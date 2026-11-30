@@ -687,6 +687,7 @@ class CustodyServiceTest {
         custody.tick();
         assertFalse(custody.isDowned(civilian));
         assertEquals(0, civilian.health);
+        assertEquals(1, civilian.kills, "deadline death must use the real death path, not setHealth(0)");
     }
 
     @Test
