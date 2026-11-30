@@ -41,6 +41,14 @@ public interface PlayerGateway {
 
     void setHealth(double value);
 
+    /**
+     * Kills the player through a real death: the platform adapter must run the full death
+     * path (death event, inventory drops, corpse mods). {@link #setHealth(double)} with 0 is NOT
+     * equivalent on a real server: it skips the death handling, so the inventory is lost.
+     * The default keeps virtual and test gateways working.
+     */
+    default void kill() { setHealth(0); }
+
     void tell(String text);
 
     /** Sends a client-localized message when the concrete adapter supports it. */

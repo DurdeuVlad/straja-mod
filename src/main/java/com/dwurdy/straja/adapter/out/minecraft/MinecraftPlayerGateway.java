@@ -66,6 +66,14 @@ public class MinecraftPlayerGateway implements PlayerGateway {
         if (p != null) p.setHealth((float) value);
     }
 
+    /** Real death: runs ServerPlayer.die so drops, LivingDeathEvent and corpse mods all fire. */
+    @Override public void kill() {
+        ServerPlayer p = entity();
+        if (p == null || p.isDeadOrDying()) return;
+        p.setHealth(0);
+        p.die(p.damageSources().genericKill());
+    }
+
     @Override public void tell(String text) {
         ServerPlayer p = entity();
         if (p != null) p.sendSystemMessage(Component.literal(text));

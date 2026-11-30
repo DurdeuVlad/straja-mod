@@ -687,6 +687,7 @@ class CustodyServiceTest {
         custody.tick();
         assertFalse(custody.isDowned(civilian));
         assertEquals(0, civilian.health);
+        assertEquals(1, civilian.kills, "deadline death must use the real death path, not setHealth(0)");
     }
 
     @Test
@@ -1222,6 +1223,7 @@ class CustodyServiceTest {
         assertFalse(store.downed.containsKey(civilian.uuid().toString()));
         assertNull(store.states.get(civilian.uuid().toString()).downedDeadlineAt);
         assertEquals(0, civilian.health);
+        assertEquals(1, civilian.kills, "giving up must go through a real death (kill), not setHealth(0)");
 
         assertTrue(custody.giveUp(civilian, true), "duplicate submit replays the accepted action");
     }
