@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.7.2 — 2026-11-30
+
+Hotfix: dying through Straja no longer deletes the inventory.
+
+### Fixes
+
+- **Inventory kept on a real death**: giving up while downed and the downed
+  deadline expiring killed the player with `setHealth(0)`, which on a real
+  server skips `die()`: no death event, no inventory drops and no corpse for
+  corpse mods. The player respawned at spawn with an empty inventory. Both
+  paths now call a new `PlayerGateway.kill()` that runs `ServerPlayer.die`,
+  so drops, the death event and the Corpse mod all fire at the death location.
+  (The Corpse mod builds its corpse from `LivingDeathEvent` and `LivingDropsEvent`,
+  neither of which fires without a real `die()`.)
+
 ## 0.7.0 — 2026-11-04
 
 The institution advertises its hunts, and criminals can hide their faces:

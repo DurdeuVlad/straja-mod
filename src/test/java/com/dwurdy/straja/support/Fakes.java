@@ -140,6 +140,8 @@ public final class Fakes {
         @Override public double maxHealth() { return maxHealth; }
         @Override public double absorption() { return absorption; }
         @Override public void setHealth(double value) { health = value; }
+        public int kills;
+        @Override public void kill() { kills++; health = 0; }
         @Override public void tell(String text) { messages.add(text); }
         @Override public void refuse(String reasonKey, String remedyKey, Object... reasonArgs) {
             messages.add(com.dwurdy.straja.adapter.in.test.VirtualLang.refusal(

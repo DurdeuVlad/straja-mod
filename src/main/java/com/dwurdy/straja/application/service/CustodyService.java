@@ -1029,7 +1029,7 @@ public class CustodyService implements CustodyRoleplayUseCase {
             if (state.condition == PlayerCondition.DEAD) {
                 if (downed != null) {
                     var target = findStored(state.playerUuid, state.playerName);
-                    if (target != null && target.health() > 0) target.setHealth(0);
+                    if (target != null && target.health() > 0) target.kill();
                     store.downed.remove(entry.getKey());
                     changed = true;
                 }
@@ -1860,12 +1860,11 @@ public class CustodyService implements CustodyRoleplayUseCase {
         store.downed.remove(playerKey);
         ctx.custody().write(store);
 
-        // The actual death event remains the adapter boundary. These two
-        // calls ensure the accepted application action immediately reaches it
-        // and cannot leave a stale passenger/menu behind in the meantime.
+        // The adapter performs a real death (die(): drops, death event, corpse mods).
+        // setHealth(0) alone skipped all of that and wiped the inventory.
         player.stopRiding();
         player.closeMenu();
-        player.setHealth(0);
+        player.kill();
         player.tellKey("straja.give_up.result");
         audit.record(AuditActions.GIVE_UP, player.name(), uuidOf(player),
                 player.name(), uuidOf(player), AuditResults.SUCCESS, "transition=" + transition.id());
