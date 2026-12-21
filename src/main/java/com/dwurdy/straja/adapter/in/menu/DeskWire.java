@@ -23,7 +23,13 @@ public final class DeskWire {
     static final int MAX_BUTTONS = 54;
     static final int MAX_ITEM_ID = 80;
     static final int MAX_NAME = 80;
-    static final int MAX_LORE_LINES = 6;
+    /**
+     * Upper bound on lore lines per tile. Headers stack wrapped guidance, the
+     * live duty hint and the page indicator, so 6 was too tight (the Secretary
+     * header reached 7 and every client disconnected on read). The client
+     * clips the header to the space it has, so a generous cap costs nothing.
+     */
+    static final int MAX_LORE_LINES = 12;
     static final int MAX_LORE_LINE = 160;
 
     /** The minimal buffer surface the codec requires. */
@@ -79,10 +85,14 @@ public final class DeskWire {
         for (Tile tile : view.tiles()) {
             buf.writeVarInt(tile.slot());
             buf.writeUtf(tile.itemId(), MAX_ITEM_ID);
-            buf.writeUtf(tile.name(), MAX_NAME);
-            buf.writeVarInt(tile.lore().size());
-            for (String line : tile.lore()) {
-                buf.writeUtf(line, MAX_LORE_LINE);
+            buf.writeUtf(truncate(tile.name(), MAX_NAME), MAX_NAME);
+            // Cap on write with the same bound read enforces: an oversized
+            // tile loses its trailing lines instead of disconnecting the client.
+            List<String> lore = tile.lore().size() > MAX_LORE_LINES
+                    ? tile.lore().subList(0, MAX_LORE_LINES) : tile.lore();
+            buf.writeVarInt(lore.size());
+            for (String line : lore) {
+                buf.writeUtf(truncate(line, MAX_LORE_LINE), MAX_LORE_LINE);
             }
         }
     }
