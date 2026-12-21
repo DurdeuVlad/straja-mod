@@ -113,9 +113,37 @@ class NpcDeskWireTest {
 
         // lore lines > MAX_LORE_LINES
         var tooMuchLore = new ArrayDeque<Object>(
-                List.of("s", 0, "t", 6, 1, 0, "minecraft:paper", "x", 9));
+                List.of("s", 0, "t", 6, 1, 0, "minecraft:paper", "x",
+                        DeskWire.MAX_LORE_LINES + 1));
         assertThrows(IllegalArgumentException.class,
                 () -> DeskWire.read(new FakeBuf(tooMuchLore)));
+    }
+
+    @Test
+    void sevenLineHeaderRoundTrips() {
+        // The Secretary header: wrapped guidance + duty hint + page indicator
+        // reached 7 lines and disconnected every client under the old cap of 6.
+        var lore = new ArrayList<String>();
+        for (int i = 0; i < 7; i++) lore.add("Rândul " + i + ".");
+        var view = new DeskWire.View("sess", 1, "Secretară", 6,
+                List.of(new DeskWire.Tile(4, "minecraft:book", "Secretară", lore)));
+        var buf = new FakeBuf();
+        DeskWire.write(buf, view);
+        assertEquals(view, DeskWire.read(buf.reader()));
+    }
+
+    @Test
+    void overCapLoreIsTrimmedOnWriteAndStaysReadable() {
+        var lore = new ArrayList<String>();
+        for (int i = 0; i < DeskWire.MAX_LORE_LINES + 5; i++) lore.add("x".repeat(200));
+        var view = new DeskWire.View("sess", 1, "t", 6,
+                List.of(new DeskWire.Tile(0, "minecraft:paper", "n".repeat(120), lore)));
+        var buf = new FakeBuf();
+        assertDoesNotThrow(() -> DeskWire.write(buf, view));
+        var tile = DeskWire.read(buf.reader()).tiles().get(0);
+        assertEquals(DeskWire.MAX_LORE_LINES, tile.lore().size());
+        assertEquals(DeskWire.MAX_LORE_LINE, tile.lore().get(0).length());
+        assertEquals(DeskWire.MAX_NAME, tile.name().length());
     }
 
     @Test
