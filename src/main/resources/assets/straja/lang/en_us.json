@@ -687,7 +687,7 @@
   "straja.help.player.cmd.stop": "end your duty",
   "straja.help.player.cmd.dispatch": "the dispatch board — answer a call",
   "straja.help.player.faq": "Questions? Every Straja NPC has an \"I have a question\" menu.",
-  "straja.help.player.first_step": "First step: go to the Receptionist and press «Depune cererea».",
+  "straja.help.player.first_step": "First step: go to the Receptionist and choose «Apply to join».",
   "straja.help.player.intro": "Straja is the garrison's police and army — it recruits members, patrols, resolves incidents and defends the realm.",
   "straja.idcard.already_active": "The player already has active ID card %s.",
   "straja.idcard.already_revoked": "ID card %s was already revoked.",
