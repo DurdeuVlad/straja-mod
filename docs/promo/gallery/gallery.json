@@ -1,0 +1,57 @@
+[
+ {
+  "file": "01-officials.jpg",
+  "title": "A station staffed by NPCs",
+  "description": "Receptionist, Instructor, Secretary, Armorer, Archivist and Comandant, with the Jailer by the cells. Each one is a desk players use."
+ },
+ {
+  "file": "02-patrol.jpg",
+  "title": "Patrols that pay",
+  "description": "On duty, wages accrue every minute in real coins. Walk the checkpoint loop; patrol NPCs keep their own posts."
+ },
+ {
+  "file": "03-bounty.jpg",
+  "title": "Post a bounty, raise the alarm",
+  "description": "A bounty goes out to every player and opens an urgent dispatch call for the officers on duty."
+ },
+ {
+  "file": "04-emergency.jpg",
+  "title": "Emergency mode",
+  "description": "The Comisar declares an emergency: hazard pay doubles and every new patrol must run two full rounds."
+ },
+ {
+  "file": "05-desk.jpg",
+  "title": "Right-click a desk, pick an action",
+  "description": "Every official opens its own screen: labeled actions, tooltips and a yes/no page before anything costly. No commands to learn."
+ },
+ {
+  "file": "06-form.jpg",
+  "title": "Forms for anything you write",
+  "description": "Citizens report incidents, file complaints and appeal fines in native form screens. In-game text is Romanian."
+ },
+ {
+  "file": "07-exam.jpg",
+  "title": "Pass the exam, join the force",
+  "description": "Six questions at the Instructor, five to pass. New recruits become Stagiar with a kit and a signing bonus."
+ },
+ {
+  "file": "08-armorer.jpg",
+  "title": "Gear by rank",
+  "description": "The Armorer sells rank-gated equipment for coins or requisition points: batons, the Service Whip, cuffs and kits."
+ },
+ {
+  "file": "09-jailer.jpg",
+  "title": "The Jailer runs custody",
+  "description": "Custody and sentence status, release files, and bail that any friend can pay for a prisoner."
+ },
+ {
+  "file": "10-army.jpg",
+  "title": "Police and army",
+  "description": "Military members enlist at the Comandant. Units schedule drills and sweeps; turnout raises readiness and pays service points."
+ },
+ {
+  "file": "11-setup.jpg",
+  "title": "Three commands to a working station",
+  "description": "/straja setup walks you through it: commissioner, desk locations, patrol checkpoints, NPCs, cells and coins."
+ }
+]
