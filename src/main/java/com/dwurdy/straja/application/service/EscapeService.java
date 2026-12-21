@@ -9,6 +9,7 @@ import com.dwurdy.straja.domain.model.EscapeStore;
 import com.dwurdy.straja.domain.model.ManhuntRecord;
 import com.dwurdy.straja.domain.model.PrisonerStatus;
 import com.dwurdy.straja.domain.model.SetupData;
+import com.dwurdy.straja.domain.model.Tr;
 import com.dwurdy.straja.domain.model.TunnelRecord;
 
 import java.util.ArrayList;
@@ -91,7 +92,7 @@ public final class EscapeService {
         var data = store();
         var t = data.at(dimension, x, y, z);
         if (t != null && t.progress >= t.required) {
-            player.tell("§7Gaura e deschisă — strecoară-te.");
+            player.tell(Tr.t("§7Gaura e deschisă — strecoară-te."));
             return true;
         }
         if (t == null) {
@@ -112,13 +113,13 @@ public final class EscapeService {
         ctx.escapes().write(data);
         if (t.progress >= t.required) {
             ctx.world().removeBlock(dimension, x, y, z);
-            player.tell("§aBlocul cedează — tunelul e deschis.");
-            notice("tunnel:" + t.id, "Zgomot de săpat la celula " + cell.id,
-                    "săpături auzite în blocul de detenție",
-                    dimension, x, y, z, "celula " + cell.id,
+            player.tell(Tr.t("§aBlocul cedează — tunelul e deschis."));
+            notice("tunnel:" + t.id, Tr.t("Zgomot de săpat la celula %s", cell.id),
+                    Tr.t("săpături auzite în blocul de detenție"),
+                    dimension, x, y, z, Tr.t("celula %s", cell.id),
                     t.diggerUuid, t.diggerName);
         } else {
-            player.actionbar("Sapi… " + t.progress + "/" + t.required);
+            player.actionbar(Tr.t("Sapi… %s/%s", t.progress, t.required));
         }
         audit.record(AuditActions.PRISON_BREAK, player.name(), uuidOf(player), cell.id, "",
                 AuditResults.SUCCESS, "dig " + t.progress + "/" + t.required);
@@ -151,7 +152,7 @@ public final class EscapeService {
         if (player == null || players.state(player).rank <= 0) return false;
         data.tunnels.remove(t);
         ctx.escapes().write(data);
-        player.tell("§7Ai acoperit tunelul de la celula " + t.cellId + ".");
+        player.tell(Tr.t("§7Ai acoperit tunelul de la celula %s.", t.cellId));
         audit.record(AuditActions.PRISON_CELL_CREATE, player.name(), uuidOf(player),
                 t.cellId, t.diggerUuid, AuditResults.SUCCESS, "tunnel_filled");
         return true;
@@ -197,13 +198,13 @@ public final class EscapeService {
         }
         if (prison != null) prison.bribeUnlock(prisoner.uuid().toString(),
                 ctx.policies().bribeDoorOpenSeconds);
-        prisoner.tell("§6Postul " + post.id + " a luat " + price + " B — ușa e deschisă o clipă. Du-te.");
+        prisoner.tell(Tr.t("§6Postul %s a luat %s B — ușa e deschisă o clipă. Du-te.", post.id, price));
         audit.record(AuditActions.PRISON_BREAK, prisoner.name(), uuidOf(prisoner), post.id, "",
                 AuditResults.SUCCESS, "bribe_post price=" + price);
         if (witnessNear(prisoner, null, post.x, post.y, post.z,
                 Math.max(1.0, ctx.policies().manhuntGuardDetectRadius))) {
-            notice("bribe:" + post.id + ":" + uuidOf(prisoner), "Mită la postul " + post.id,
-                    "un străjer a văzut plata",
+            notice("bribe:" + post.id + ":" + uuidOf(prisoner), Tr.t("Mită la postul %s", post.id),
+                    Tr.t("un străjer a văzut plata"),
                     post.dimension, post.x, post.y, post.z, post.id,
                     uuidOf(prisoner), prisoner.name());
         }
@@ -257,11 +258,11 @@ public final class EscapeService {
         }
         offers.put(gkey, new BribeOffer(uuidOf(prisoner), prisoner.name(), gkey,
                 now() + Math.max(5_000, ctx.policies().bribeOfferMs)));
-        prisoner.tell("§6Ai oferit mită lui " + guard.name() + " — așteaptă răspunsul.");
+        prisoner.tell(Tr.t("§6Ai oferit mită lui %s — așteaptă răspunsul.", guard.name()));
         guard.tellAction("straja.escape.bribe_offer",
-                List.of(new PlayerGateway.ActionLink("Acceptă", "bribe-accept",
+                List.of(new PlayerGateway.ActionLink(Tr.t("Acceptă"), "bribe-accept",
                                 Math.max(5_000, ctx.policies().bribeOfferMs)),
-                        new PlayerGateway.ActionLink("Refuză", "bribe-decline",
+                        new PlayerGateway.ActionLink(Tr.t("Refuză"), "bribe-decline",
                                 Math.max(5_000, ctx.policies().bribeOfferMs))),
                 prisoner.name(), Math.max(1, ctx.policies().bribePostPrice),
                 Math.max(5_000, ctx.policies().bribeOfferMs) / 1000);
@@ -295,14 +296,14 @@ public final class EscapeService {
             prisoner.refuse("straja.escape.bribe_no_cell", "straja.remedy.wait");
             return NpcBribeOutcome.REFUSED;
         }
-        String name = npcName == null || npcName.isBlank() ? "oficerul" : npcName;
+        String name = npcName == null || npcName.isBlank() ? Tr.t("oficerul") : npcName;
         if (!corruptible) {
-            prisoner.tell("§c" + name + " a refuzat mita — ești raportat.");
+            prisoner.tell(Tr.t("§c%s a refuzat mita — ești raportat.", name));
             notice("bribe:" + npcUuid + ":" + uuidOf(prisoner),
-                    "Tentativă de mită: " + prisoner.name(),
-                    "oficerul a refuzat și a raportat",
+                    Tr.t("Tentativă de mită: %s", prisoner.name()),
+                    Tr.t("oficerul a refuzat și a raportat"),
                     prisoner.dimension(), prisoner.x(), prisoner.y(), prisoner.z(),
-                    "penitenciar", uuidOf(prisoner), prisoner.name());
+                    Tr.t("penitenciar"), uuidOf(prisoner), prisoner.name());
             audit.record(AuditActions.PRISON_BREAK, prisoner.name(), uuidOf(prisoner),
                     name, npcUuid, AuditResults.REFUSED, "bribe_declined");
             return NpcBribeOutcome.DECLINED_REPORTED;
@@ -315,8 +316,7 @@ public final class EscapeService {
         }
         if (prison != null)
             prison.bribeUnlock(uuidOf(prisoner), ctx.policies().bribeDoorOpenSeconds);
-        prisoner.tell("§6" + name + " a luat " + price
-                + " B — ușa celulei s-a deschis. Du-te.");
+        prisoner.tell(Tr.t("§6%s a luat %s B — ușa celulei s-a deschis. Du-te.", name, price));
         audit.record(AuditActions.PRISON_BREAK, prisoner.name(), uuidOf(prisoner),
                 name, npcUuid, AuditResults.SUCCESS,
                 "bribe_accepted corrupt_guard price=" + price);
@@ -329,10 +329,10 @@ public final class EscapeService {
             corruptions.recordBribe(npcUuid, name, prisoner, price, witnessed);
         if (witnessed) {
             notice("bribe:" + npcUuid + ":" + uuidOf(prisoner),
-                    "Mită prinsă: " + prisoner.name() + " ↔ " + name,
-                    "un al doilea străjer a văzut schimbul",
+                    Tr.t("Mită prinsă: %s ↔ %s", prisoner.name(), name),
+                    Tr.t("un al doilea străjer a văzut schimbul"),
                     prisoner.dimension(), prisoner.x(), prisoner.y(), prisoner.z(),
-                    "penitenciar", uuidOf(prisoner), prisoner.name());
+                    Tr.t("penitenciar"), uuidOf(prisoner), prisoner.name());
             return NpcBribeOutcome.ACCEPTED_SEEN;
         }
         return NpcBribeOutcome.ACCEPTED_UNSEEN;
@@ -363,11 +363,11 @@ public final class EscapeService {
         int price = Math.max(1, ctx.policies().bribePostPrice);
         if (!accept) {
             if (prisoner != null)
-                prisoner.tell("§c" + guard.name() + " a refuzat mita — ești raportat.");
+                prisoner.tell(Tr.t("§c%s a refuzat mita — ești raportat.", guard.name()));
             notice("bribe:" + offer.guardUuid + ":" + offer.prisonerUuid,
-                    "Tentativă de mită: " + offer.prisonerName,
-                    "străjerul a refuzat și a raportat",
-                    guard.dimension(), guard.x(), guard.y(), guard.z(), "penitenciar",
+                    Tr.t("Tentativă de mită: %s", offer.prisonerName),
+                    Tr.t("străjerul a refuzat și a raportat"),
+                    guard.dimension(), guard.x(), guard.y(), guard.z(), Tr.t("penitenciar"),
                     offer.prisonerUuid, offer.prisonerName);
             audit.record(AuditActions.PRISON_BREAK, offer.prisonerName, offer.prisonerUuid,
                     guard.name(), offer.guardUuid, AuditResults.REFUSED, "bribe_declined");
@@ -384,14 +384,14 @@ public final class EscapeService {
         var pay = ctx.currency().withdraw(prisoner, price);
         if (!pay.ok() || pay.removed() < price) {
             guard.refuse("straja.escape.bribe_funds", "straja.remedy.wait", price);
-            if (prisoner != null) prisoner.tell("§cPlata a picat — banca a refuzat retragerea.");
+            if (prisoner != null) prisoner.tell(Tr.t("§cPlata a picat — banca a refuzat retragerea."));
             return false;
         }
         ctx.currency().deposit(guard, price, "bribe:" + offer.prisonerUuid + ":" + offer.guardUuid);
         if (prison != null) prison.bribeUnlock(offer.prisonerUuid,
                 ctx.policies().bribeDoorOpenSeconds);
-        guard.tell("§6Ai luat " + price + " B — ușa celulei s-a deschis.");
-        prisoner.tell("§6Străjerul a luat mita — ușa e deschisă o clipă. Du-te.");
+        guard.tell(Tr.t("§6Ai luat %s B — ușa celulei s-a deschis.", price));
+        prisoner.tell(Tr.t("§6Străjerul a luat mita — ușa e deschisă o clipă. Du-te."));
         // The crime is heavier in the audit when a sworn member took it.
         audit.record(AuditActions.PRISON_BREAK, offer.prisonerName, offer.prisonerUuid,
                 guard.name(), offer.guardUuid, AuditResults.SUCCESS,
@@ -402,9 +402,9 @@ public final class EscapeService {
         if (corruptions != null) corruptions.recordBribe(guard, prisoner, price, witnessed);
         if (witnessed) {
             notice("bribe:" + offer.guardUuid + ":" + offer.prisonerUuid,
-                    "Mită prinsă: " + offer.prisonerName + " ↔ " + guard.name(),
-                    "un al doilea străjer a văzut schimbul",
-                    guard.dimension(), guard.x(), guard.y(), guard.z(), "penitenciar",
+                    Tr.t("Mită prinsă: %s ↔ %s", offer.prisonerName, guard.name()),
+                    Tr.t("un al doilea străjer a văzut schimbul"),
+                    guard.dimension(), guard.x(), guard.y(), guard.z(), Tr.t("penitenciar"),
                     offer.prisonerUuid, offer.prisonerName);
         }
         return true;
@@ -471,7 +471,7 @@ public final class EscapeService {
         }
         if (!carriesUniform(prisoner)) return false;
         blended.put(key, now() + Math.max(1, ctx.policies().blendGraceSeconds) * 1_000L);
-        prisoner.tell("§6Uniforma te acoperă — patrulele încă trec pe lângă tine. Du-te departe.");
+        prisoner.tell(Tr.t("§6Uniforma te acoperă — patrulele încă trec pe lângă tine. Du-te departe."));
         audit.record(AuditActions.PRISON_BREAK, prisoner.name(), key, sentence.id, "",
                 AuditResults.SUCCESS, "blend_walkout");
         return true;
@@ -494,7 +494,7 @@ public final class EscapeService {
                     // Slipped back into the cell inside the grace window —
                     // the cover dissolves with no warrant.
                     it.remove();
-                    p.tell("§7Te-ai strecurat înapoi — patrulele încă trec pe lângă tine.");
+                    p.tell(Tr.t("§7Te-ai strecurat înapoi — patrulele încă trec pe lângă tine."));
                     continue;
                 }
                 var detected = nearestGuard(p, ctx.policies().manhuntGuardDetectRadius);
@@ -502,9 +502,8 @@ public final class EscapeService {
                     it.remove();
                     confiscateUniform(p);
                     if (prison != null) prison.flagFugitive(entry.getKey(), p, "blend_detected");
-                    p.tell("§c" + detected.name() + " te-a reperat sub uniformă — ești căutat.");
-                    detected.tell("§6Ai reperat un deținut sub uniformă — " + p.name()
-                            + " e căutat acum.");
+                    p.tell(Tr.t("§c%s te-a reperat sub uniformă — ești căutat.", detected.name()));
+                    detected.tell(Tr.t("§6Ai reperat un deținut sub uniformă — %s e căutat acum.", p.name()));
                     openHunt(p, "blend_detected");
                 } else if (now() >= entry.getValue()) {
                     it.remove();
@@ -583,19 +582,18 @@ public final class EscapeService {
                     jobs.penalizeStanding(t.diggerUuid,
                             Math.max(0, ctx.policies().standingTunnelPenalty),
                             "tunnel_found");
-                notice("tunnel_found:" + t.id, "Tunel găsit la celula " + cell.id,
-                        "inspecția lui " + guard.name(),
-                        t.dimension, t.x + 0.5, t.y + 0.5, t.z + 0.5, "celula " + cell.id,
+                notice("tunnel_found:" + t.id, Tr.t("Tunel găsit la celula %s", cell.id),
+                        Tr.t("inspecția lui %s", guard.name()),
+                        t.dimension, t.x + 0.5, t.y + 0.5, t.z + 0.5, Tr.t("celula %s", cell.id),
                         t.diggerUuid, t.diggerName);
             }
-            guard.tell("§cSăpături la " + cell.id + " (x:" + t.x + " y:" + t.y + " z:" + t.z
-                    + ") — " + t.progress + "/" + t.required
-                    + (t.progress >= t.required ? " DESCHIS" : ""));
+            guard.tell(Tr.t("§cSăpături la %s (x:%s y:%s z:%s) — %s/%s%s", cell.id, t.x, t.y, t.z, t.progress,
+                    t.required, (t.progress >= t.required ? " DESCHIS" : "")));
         }
         if (cell.jammedUntil > now()) {
             found = true;
-            guard.tell("§cBroasca celulei " + cell.id + " a fost forțată și s-a gripat"
-                    + (cell.jammedByName.isBlank() ? "" : " — autor: " + cell.jammedByName) + ".");
+            guard.tell(Tr.t("§cBroasca celulei %s a fost forțată și s-a gripat%s.", cell.id,
+                    (cell.jammedByName.isBlank() ? "" : Tr.t(" — autor: %s", cell.jammedByName))));
             if (jobs != null && !cell.jammedByUuid.isBlank())
                 jobs.penalizeStanding(cell.jammedByUuid,
                         Math.max(0, ctx.policies().standingJamPenalty), "lock_jam");
@@ -608,17 +606,17 @@ public final class EscapeService {
                 int taken = confiscateContraband(guard, occupant);
                 if (taken > 0) {
                     found = true;
-                    guard.tell("§6Confiscat " + taken + " obiecte de la " + occupant.name() + ".");
-                    occupant.tell("§cPercheziție — ți s-au confiscat uneltele de evadare.");
+                    guard.tell(Tr.t("§6Confiscat %s obiecte de la %s.", taken, occupant.name()));
+                    occupant.tell(Tr.t("§cPercheziție — ți s-au confiscat uneltele de evadare."));
                     notice("contraband:" + cell.id + ":" + assignment.targetUuid,
-                            "Contrabandă la celula " + cell.id,
-                            "inspecția lui " + guard.name(),
-                            guard.dimension(), guard.x(), guard.y(), guard.z(), "celula " + cell.id,
+                            Tr.t("Contrabandă la celula %s", cell.id),
+                            Tr.t("inspecția lui %s", guard.name()),
+                            guard.dimension(), guard.x(), guard.y(), guard.z(), Tr.t("celula %s", cell.id),
                             assignment.targetUuid, occupant.name());
                 }
             }
         }
-        if (!found) guard.tell("§7Celula " + cell.id + " e curată — nimic găsit.");
+        if (!found) guard.tell(Tr.t("§7Celula %s e curată — nimic găsit.", cell.id));
         else ctx.escapes().write(data);
         // FUN-10: a finished search satisfies an open inspection mini-call.
         if (jobs != null) jobs.completeInspection(guard, cell.id);
@@ -677,7 +675,7 @@ public final class EscapeService {
         post.price = price;
         data.bribePosts.put(id, post);
         ctx.setup().write(data);
-        admin.tell("Post coruptibil " + id + " declarat (" + price + " B, r=" + (int) radius + ").");
+        admin.tell(Tr.t("Post coruptibil %s declarat (%s B, r=%s).", id, price, (int) radius));
         audit.record(AuditActions.CAMP_SPAWN, admin.name(), uuidOf(admin), id, "",
                 AuditResults.SUCCESS, "bribe_post price=" + price);
         return true;
@@ -691,7 +689,7 @@ public final class EscapeService {
             return false;
         }
         ctx.setup().write(data);
-        admin.tell("Post coruptibil " + id + " eliminat.");
+        admin.tell(Tr.t("Post coruptibil %s eliminat.", id));
         return true;
     }
 
@@ -699,7 +697,7 @@ public final class EscapeService {
         if (admin == null) return;
         var posts = ctx.setup().read().bribePosts;
         if (posts == null || posts.isEmpty()) {
-            admin.tell("Fără posturi coruptibile declarate.");
+            admin.tell(Tr.t("Fără posturi coruptibile declarate."));
             return;
         }
         for (var post : posts.values()) {

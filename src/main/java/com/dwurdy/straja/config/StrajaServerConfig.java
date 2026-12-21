@@ -1,6 +1,7 @@
 package com.dwurdy.straja.config;
 
 import com.dwurdy.straja.domain.model.StrajaPolicies;
+import com.dwurdy.straja.domain.model.Tr;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import java.util.ArrayList;
@@ -14,6 +15,7 @@ import java.util.List;
 public final class StrajaServerConfig {
     private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
 
+    public static final ModConfigSpec.ConfigValue<String> LANGUAGE;
     public static final ModConfigSpec.ConfigValue<String> COMMISSIONER_NAME;
     public static final ModConfigSpec.ConfigValue<String> COMMISSIONER_UUID;
     public static final ModConfigSpec.ConfigValue<String> COMMISSIONER_TITLE;
@@ -432,7 +434,18 @@ public final class StrajaServerConfig {
     public static final ModConfigSpec SPEC;
 
     static {
+        // The file ships with English names and questions; toPolicies() shows
+        // the shipped ones in the configured language and keeps custom ones.
         var defaults = new StrajaPolicies();
+        defaults.mapTexts(text -> StrajaLanguage.english().getOrDefault(text, text));
+
+        LANGUAGE = B.comment(
+                        "Language of the text the server writes: menus, books, reports, chat.",
+                        "en_us and ro_ro ship with the mod. For another language, or to reword",
+                        "messages, add config/straja/lang/<language>.json: it maps the English",
+                        "text of a message to your text. Applies after a server restart.",
+                        "Item names and short notices follow each player's own game language.")
+                .define("language", StrajaLanguage.ENGLISH, StrajaLanguage::isLanguageCode);
 
         B.push("identity");
         COMMISSIONER_NAME = B.comment("Configured commissioner account name (local fallback only). "
@@ -1524,7 +1537,7 @@ public final class StrajaServerConfig {
                         "id|label|item:count+item:count|pay|standing|cooldownSeconds")
                 .defineListAllowEmpty(List.of("defs"),
                         new ArrayList<>(defaults.jobDefs),
-                        () -> "kitchen|Bucătărie|minecraft:bread:4|6|1|600",
+                        () -> "kitchen|Kitchen|minecraft:bread:4|6|1|600",
                         StrajaServerConfig::isNonBlankString);
         TRADE_OFFER_MS = B.comment(
                         "Milliseconds a prisoner market offer waits for an",
@@ -1641,6 +1654,7 @@ public final class StrajaServerConfig {
     /** Maps the loaded ModConfigSpec values into the domain policy object. */
     public static com.dwurdy.straja.domain.model.StrajaPolicies toPolicies() {
         var p = new com.dwurdy.straja.domain.model.StrajaPolicies();
+        StrajaLanguage.activate(LANGUAGE.get(), net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get());
         p.commissionerName = COMMISSIONER_NAME.get();
         p.commissionerUuid = COMMISSIONER_UUID.get();
         p.commissionerTitle = COMMISSIONER_TITLE.get();
@@ -2065,6 +2079,7 @@ public final class StrajaServerConfig {
         p.debugAllowGrantRank = DEBUG_ALLOW_GRANT_RANK.get();
         p.debugAllowCommissionerOverride = DEBUG_ALLOW_COMMISSIONER_OVERRIDE.get();
         p.testCommandsEnabled = TEST_COMMANDS_ENABLED.get();
+        p.mapTexts(Tr::data);
         return p;
     }
 

@@ -11,6 +11,7 @@ import com.dwurdy.straja.application.port.in.FineRoleplayUseCase;
 import com.dwurdy.straja.application.port.in.FormSessionUseCase;
 import com.dwurdy.straja.application.port.in.GuardRecruitmentUseCase;
 import com.dwurdy.straja.application.port.in.MissionRoleplayUseCase;
+import com.dwurdy.straja.domain.model.Tr;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -210,12 +211,12 @@ public final class FormSubmissionRouter {
                         v2Promotions.approve(gateway.uuid().toString(),
                                 application.applicationId, application.version);
                         player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                                "Cererea " + application.applicationId + " a fost aprobată."));
+                                Tr.t("Cererea %s a fost aprobată.", application.applicationId)));
                     } else {
                         v2Promotions.reject(gateway.uuid().toString(),
                                 application.applicationId, note);
                         player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                                "Cererea " + application.applicationId + " a fost respinsă."));
+                                Tr.t("Cererea %s a fost respinsă.", application.applicationId)));
                     }
                 } catch (IllegalStateException denied) {
                     player.sendSystemMessage(refusal("straja.petition.denied", "straja.remedy.retry"));
@@ -273,12 +274,12 @@ public final class FormSubmissionRouter {
                         v2JoinRequests.approve(gateway.uuid().toString(),
                                 request.requestId, request.version);
                         player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                                "Cererea " + request.requestId + " a fost aprobată."));
+                                Tr.t("Cererea %s a fost aprobată.", request.requestId)));
                     } else {
                         v2JoinRequests.reject(gateway.uuid().toString(),
                                 request.requestId, request.version, note);
                         player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                                "Cererea " + request.requestId + " a fost respinsă."));
+                                Tr.t("Cererea %s a fost respinsă.", request.requestId)));
                     }
                 } catch (IllegalStateException denied) {
                     player.sendSystemMessage(refusal("straja.petition.denied", "straja.remedy.retry"));
@@ -367,9 +368,8 @@ public final class FormSubmissionRouter {
                     gateway.refuse("straja.form.subject_history", "straja.remedy.retry");
                 } else {
                     for (var event : history) {
-                        gateway.tell(event.id() + " " + event.source() + " delta=" + event.delta()
-                                + " scor=" + event.scoreBefore() + "→" + event.scoreAfter()
-                                + " — " + event.reason());
+                        gateway.tell(Tr.t("%s %s delta=%s scor=%s→%s — %s", event.id(), event.source(),
+                                event.delta(), event.scoreBefore(), event.scoreAfter(), event.reason()));
                     }
                 }
             }

@@ -12,6 +12,7 @@ import com.dwurdy.straja.domain.model.FineTask;
 import com.dwurdy.straja.domain.model.Incident;
 import com.dwurdy.straja.domain.model.IncidentStore;
 import com.dwurdy.straja.domain.model.PrisonerStatus;
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -111,7 +112,7 @@ public class SurrenderService {
         if (!ctx.policies().surrenderEnabled) return;
         long now = now();
         long cooldownMs = Math.max(60, ctx.policies().surrenderOfferSeconds) * 1000L;
-        var links = List.of(new PlayerGateway.ActionLink("Predă-te", ACTION_ID, cooldownMs));
+        var links = List.of(new PlayerGateway.ActionLink(Tr.t("Predă-te"), ACTION_ID, cooldownMs));
         var wantedSet = wanted.wantedUuids(); // one store pass, not per-player parses
         for (var player : ctx.server().onlinePlayers()) {
             if (player == null || player.uuid() == null) continue;
@@ -219,9 +220,9 @@ public class SurrenderService {
                 player.name(), String.valueOf(player.uuid()), AuditResults.SUCCESS,
                 "debt_settled=" + result.total() + " fines=" + result.settled());
         player.tell(result.settled() == 0
-                ? "Te-ai predat. Cazierul tău este curat — ești liber."
-                : "Te-ai predat. Amenzile restante (" + result.total()
-                + " monede) au fost achitate și cazierul tău a fost curățat.");
+                ? Tr.t("Te-ai predat. Cazierul tău este curat — ești liber.")
+                : Tr.t("Te-ai predat. Amenzile restante (%s monede) au fost achitate și cazierul tău a "
+                        + "fost curățat.", result.total()));
         return true;
     }
 
@@ -255,8 +256,8 @@ public class SurrenderService {
         audit.record(AuditActions.SURRENDER_SELF, player.name(), String.valueOf(player.uuid()),
                 player.name(), String.valueOf(player.uuid()), AuditResults.SUCCESS,
                 "prison_days=" + sentence.sentenceDays + " discount=" + discount);
-        player.tell("Te-ai predat. Sentință: " + sentence.sentenceDays
-                + " zi(e) — clemență pentru predare voluntară.");
+        player.tell(Tr.t("Te-ai predat. Sentință: %s zi(e) — clemență pentru predare voluntară.",
+                sentence.sentenceDays));
         return true;
     }
 }

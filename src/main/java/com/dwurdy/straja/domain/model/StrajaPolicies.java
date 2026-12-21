@@ -3,6 +3,7 @@ package com.dwurdy.straja.domain.model;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.function.UnaryOperator;
 import java.util.Map;
 
 /**
@@ -836,6 +837,39 @@ public class StrajaPolicies {
         return salaryPerGrade.getOrDefault(grade.name(), salaryPerHour(grade.legacyRankLevel()));
     }
 
+    /**
+     * Passes every text that players read through {@code text}: titles, rank
+     * and trade names, prison job labels and quiz questions. A quiz answer
+     * gains its mapped form and stays accepted as configured.
+     */
+    public void mapTexts(UnaryOperator<String> text) {
+        commissionerTitle = text.apply(commissionerTitle);
+        comisarTitle = text.apply(comisarTitle);
+        jailerName = text.apply(jailerName);
+        protocolActorName = text.apply(protocolActorName);
+        rankNames.replaceAll((level, name) -> text.apply(name));
+        meseriasRankNames.replaceAll((level, name) -> text.apply(name));
+        gradeNames.replaceAll((grade, name) -> text.apply(name));
+        jobDefs.replaceAll(job -> {
+            String[] parts = job.split("\\|", 3);
+            return parts.length < 3 ? job : parts[0] + "|" + text.apply(parts[1]) + "|" + parts[2];
+        });
+        quiz = mapQuiz(quiz, text);
+        trainingQuiz = mapQuiz(trainingQuiz, text);
+    }
+
+    private static List<QuizQuestion> mapQuiz(List<QuizQuestion> questions, UnaryOperator<String> text) {
+        List<QuizQuestion> mapped = new ArrayList<>();
+        for (QuizQuestion item : questions) {
+            var answers = new java.util.LinkedHashSet<String>();
+            for (String answer : item.answers()) answers.add(text.apply(answer));
+            answers.addAll(item.answers());
+            mapped.add(new QuizQuestion(item.id(), item.minRank(), text.apply(item.question()),
+                    List.copyOf(answers)));
+        }
+        return mapped;
+    }
+
     /** Configurable display name for a rank level; falls back to the enum name. */
     public String rankName(int rank) {
         String name = rankNames.get(rank);
@@ -863,7 +897,7 @@ public class StrajaPolicies {
     /** Configurable display name for a trades-path level. */
     public String meseriasRankName(int level) {
         String name = meseriasRankNames.get(level);
-        return name != null && !name.isBlank() ? name : "Meseriaș";
+        return name != null && !name.isBlank() ? name : Tr.t("Meseriaș");
     }
 
     private static Map<Integer, List<ItemSpec>> defaultKits() {

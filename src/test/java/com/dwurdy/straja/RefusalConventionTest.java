@@ -266,7 +266,7 @@ class RefusalConventionTest {
 
     /** Concatenated literal parts of an expression (ignores code args). */
     private static String literalText(String expr) {
-        Matcher m = STRING_LIT.matcher(expr);
+        Matcher m = STRING_LIT.matcher(expr.replaceAll("\"\\s*\\+\\s*\"", ""));
         StringBuilder sb = new StringBuilder();
         while (m.find()) sb.append(m.group());
         return sb.toString();

@@ -8,6 +8,7 @@ import com.dwurdy.straja.domain.model.ItemSpec;
 import com.dwurdy.straja.domain.model.NpcRegistry;
 import com.dwurdy.straja.domain.model.SetupChecklist;
 import com.dwurdy.straja.domain.model.SetupData;
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.ArrayList;
 import java.util.List;
 import com.dwurdy.straja.domain.model.Text;
@@ -68,8 +69,8 @@ public class AdminToolService implements AdminToolsUseCase {
         for (String id : KIT) {
             player.give(ItemSpec.of(id, 1));
         }
-        player.tell("Kit de instrumente administrative primit: bagheta NPC, bagheta de patrulare, "
-                + "jalonul de măsurare, clonatorul și marcajele de celulă/cameră.");
+        player.tell(Tr.t("Kit de instrumente administrative primit: bagheta NPC, bagheta de patrulare, "
+                + "jalonul de măsurare, clonatorul și marcajele de celulă/cameră."));
     }
 
     @Override
@@ -97,30 +98,30 @@ public class AdminToolService implements AdminToolsUseCase {
             }
             var bind = new ArrayList<MenuAction>();
             for (String role : NpcAdminService.ROLE_ORDER) {
-                bind.add(new MenuAction("Rol: " + role,
+                bind.add(new MenuAction(Tr.t("Rol: %s", role),
                         "tool-npc-assign:" + entityUuid + "-" + role));
             }
-            return new Menu(Text.STRAJA_PREFIX + "Entitate neînregistrată — atașează un rol "
-                    + "(aspectul rămâne neschimbat):", List.copyOf(bind));
+            return new Menu(Tr.t("%sEntitate neînregistrată — atașează un rol (aspectul rămâne neschimbat):",
+                    Text.STRAJA_PREFIX), List.copyOf(bind));
         }
         var actions = new ArrayList<MenuAction>();
         for (String role : NpcAdminService.ROLE_ORDER) {
-            actions.add(new MenuAction("Rol: " + role,
+            actions.add(new MenuAction(Tr.t("Rol: %s", role),
                     "tool-npc-assign:" + entityUuid + "-" + role));
         }
         if (strajaNative) {
             // Name/skin records only reflect onto StrajaNpcEntity on join —
             // for a bound foreign entity they would be dead options.
-            actions.add(new MenuAction("Redenumește", "tool-npc-rename:" + entityUuid));
-            actions.add(new MenuAction("Skin nou", "tool-npc-skin:" + entityUuid));
+            actions.add(new MenuAction(Tr.t("Redenumește"), "tool-npc-rename:" + entityUuid));
+            actions.add(new MenuAction(Tr.t("Skin nou"), "tool-npc-skin:" + entityUuid));
         }
-        actions.add(new MenuAction(strajaNative ? "Elimină NPC" : "Detașează rolul",
+        actions.add(new MenuAction(strajaNative ? Tr.t("Elimină NPC") : Tr.t("Detașează rolul"),
                 "tool-npc-remove:" + entityUuid));
-        actions.add(new MenuAction("Fișa registrului", "tool-npc-record:" + entityUuid));
+        actions.add(new MenuAction(Tr.t("Fișa registrului"), "tool-npc-record:" + entityUuid));
         String name = record.displayName == null || record.displayName.isEmpty()
                 ? entityUuid : record.displayName;
-        return new Menu(Text.STRAJA_PREFIX + "NPC " + name + " (rol: "
-                + (record.role == null ? "—" : record.role) + "):", List.copyOf(actions));
+        return new Menu(Tr.t("%sNPC %s (rol: %s):", Text.STRAJA_PREFIX, name,
+                (record.role == null ? "—" : record.role)), List.copyOf(actions));
     }
 
     @Override
@@ -130,7 +131,7 @@ public class AdminToolService implements AdminToolsUseCase {
         // command.
         if (!gate(player)) return;
         if (npcs.assignRole(entityUuid, role).ok()) {
-            player.tell("NPC " + entityUuid + " are acum rolul " + role + ".");
+            player.tell(Tr.t("NPC %s are acum rolul %s.", entityUuid, role));
         } else {
             player.refuse("straja.npc.role_unknown_valid", "straja.remedy.fix_retry", role, NpcAdminService.KNOWN_ROLES);
         }
@@ -145,7 +146,7 @@ public class AdminToolService implements AdminToolsUseCase {
             return;
         }
         npcs.setName(entityUuid, trimmed);
-        player.tell("Numele a fost salvat: " + trimmed);
+        player.tell(Tr.t("Numele a fost salvat: %s", trimmed));
     }
 
     @Override
@@ -157,24 +158,24 @@ public class AdminToolService implements AdminToolsUseCase {
             return;
         }
         npcs.setSkin(entityUuid, trimmed);
-        player.tell("Skin salvat: " + trimmed);
+        player.tell(Tr.t("Skin salvat: %s", trimmed));
     }
 
     @Override
     public void npcRemove(PlayerGateway player, String entityUuid) {
         if (!gate(player) || !requireRecord(player, entityUuid)) return;
         npcs.remove(entityUuid);
-        player.tell("NPC " + entityUuid + " a fost eliminat din registru.");
+        player.tell(Tr.t("NPC %s a fost eliminat din registru.", entityUuid));
     }
 
     @Override
     public void npcShowRecord(PlayerGateway player, String entityUuid) {
         if (!gate(player) || !requireRecord(player, entityUuid)) return;
         NpcRegistry.Record record = recordOf(entityUuid);
-        player.tell(Text.STRAJA_PREFIX + "Fișa NPC " + entityUuid + ": rol "
-                + (record.role == null ? "—" : record.role)
-                + " · nume " + (record.displayName == null ? "—" : record.displayName)
-                + " · skin " + (record.skin == null ? "—" : record.skin));
+        player.tell(Tr.t("%sFișa NPC %s: rol %s · nume %s · skin %s", Text.STRAJA_PREFIX, entityUuid,
+                (record.role == null ? "—" : record.role),
+                (record.displayName == null ? "—" : record.displayName),
+                (record.skin == null ? "—" : record.skin)));
     }
 
     @Override
@@ -205,8 +206,8 @@ public class AdminToolService implements AdminToolsUseCase {
             if (holder.route.get(i).samePlace(dimension, x, y, z)) {
                 holder.route.remove(i);
                 ctx.adminTools().write(store);
-                player.tell("Punct eliminat. Traseu: " + holder.route.size()
-                        + " puncte înregistrate (max " + max + ").");
+                player.tell(Tr.t("Punct eliminat. Traseu: %s puncte înregistrate (max %s).",
+                        holder.route.size(), max));
                 return;
             }
         }
@@ -221,9 +222,8 @@ public class AdminToolService implements AdminToolsUseCase {
         point.z = z;
         holder.route.add(point);
         ctx.adminTools().write(store);
-        player.tell("Punct înregistrat la " + x + ", " + y + ", " + z
-                + ". Traseu: " + holder.route.size() + " puncte (min "
-                + Math.max(1, ctx.policies().patrolMinCheckpoints) + ", max " + max + ").");
+        player.tell(Tr.t("Punct înregistrat la %s, %s, %s. Traseu: %s puncte (min %s, max %s).", x, y, z,
+                holder.route.size(), Math.max(1, ctx.policies().patrolMinCheckpoints), max));
     }
 
     @Override
@@ -250,10 +250,9 @@ public class AdminToolService implements AdminToolsUseCase {
         if (!gate(player)) return;
         var holder = ctx.adminTools().read().holders.get(key(player));
         int recorded = holder == null ? 0 : holder.route.size();
-        player.tell("Traseu în lucru: " + recorded + " puncte (min "
-                + Math.max(1, ctx.policies().patrolMinCheckpoints) + ", max "
-                + Math.max(1, ctx.policies().patrolMaxCheckpoints)
-                + "). Sneak + click pe aer pentru finalizare.");
+        player.tell(Tr.t("Traseu în lucru: %s puncte (min %s, max %s). Sneak + click pe aer pentru "
+                + "finalizare.", recorded, Math.max(1, ctx.policies().patrolMinCheckpoints),
+                Math.max(1, ctx.policies().patrolMaxCheckpoints)));
     }
 
     // ---------------------------------------------------------------- AT-004 Survey Rod
@@ -274,14 +273,13 @@ public class AdminToolService implements AdminToolsUseCase {
         var actions = new ArrayList<MenuAction>();
         for (String locationKey : SetupData.LOCATION_KEYS) {
             actions.add(new MenuAction(
-                    locationKey + (missing.contains(locationKey) ? " (lipsește)" : ""),
+                    locationKey + (missing.contains(locationKey) ? Tr.t(" (lipsește)") : ""),
                     "tool-survey-stamp:" + locationKey));
         }
         if (!missing.isEmpty()) {
-            actions.add(new MenuAction("Marchează toate cele lipsă aici", "tool-survey-all"));
+            actions.add(new MenuAction(Tr.t("Marchează toate cele lipsă aici"), "tool-survey-all"));
         }
-        return new Menu(Text.STRAJA_PREFIX + "Jalon la " + x + ", " + y + ", " + z
-                + " — alege locația de marcat:", List.copyOf(actions));
+        return new Menu(Tr.t("%sJalon la %s, %s, %s — alege locația de marcat:", Text.STRAJA_PREFIX, x, y, z), List.copyOf(actions));
     }
 
     @Override
@@ -309,8 +307,8 @@ public class AdminToolService implements AdminToolsUseCase {
         for (String locationKey : missing) {
             guards.stampLocation(player, locationKey, target.dimension, target.x, target.y, target.z);
         }
-        player.tell("Au fost marcate " + missing.size() + " locații lipsă la "
-                + target.x + ", " + target.y + ", " + target.z + ".");
+        player.tell(Tr.t("Au fost marcate %s locații lipsă la %s, %s, %s.", missing.size(), target.x,
+                target.y, target.z));
     }
 
     @Override
@@ -349,8 +347,8 @@ public class AdminToolService implements AdminToolsUseCase {
             holder.cellCornerA = corner;
             holder.cellCornerB = null;
             ctx.adminTools().write(store);
-            player.tell("Primul colț al celulei la " + x + ", " + y + ", " + z
-                    + ". Click pe colțul opus pentru a continua.");
+            player.tell(Tr.t("Primul colț al celulei la %s, %s, %s. Click pe colțul opus pentru a continua.",
+                    x, y, z));
             return false;
         }
         if (!dimension.equals(holder.cellCornerA.dimension)) {
@@ -367,8 +365,8 @@ public class AdminToolService implements AdminToolsUseCase {
         corner.z = z;
         holder.cellCornerB = corner;
         ctx.adminTools().write(store);
-        player.tell("Celulă delimitată: (" + holder.cellCornerA.x + ", " + holder.cellCornerA.y
-                + ", " + holder.cellCornerA.z + ") ↔ (" + x + ", " + y + ", " + z + ").");
+        player.tell(Tr.t("Celulă delimitată: (%s, %s, %s) ↔ (%s, %s, %s).", holder.cellCornerA.x,
+                holder.cellCornerA.y, holder.cellCornerA.z, x, y, z));
         return true;
     }
 
@@ -413,8 +411,8 @@ public class AdminToolService implements AdminToolsUseCase {
             var held = holder == null ? null : holder.cloneTemplate;
             if (held != null && held.role != null) {
                 if (npcs.assignRole(entityUuid, held.role).ok()) {
-                    player.tell("Rolul " + held.role
-                            + " a fost atașat entității existente — aspectul rămâne neschimbat.");
+                    player.tell(Tr.t("Rolul %s a fost atașat entității existente — aspectul rămâne "
+                            + "neschimbat.", held.role));
                 }
                 return;
             }
@@ -428,8 +426,9 @@ public class AdminToolService implements AdminToolsUseCase {
         template.skin = record.skin;
         state(store, player).cloneTemplate = template;
         ctx.adminTools().write(store);
-        player.tell("Șablon capturat: " + (template.name != null ? template.name : entityUuid)
-                + " (rol: " + (template.role != null ? template.role : "—") + ").");
+        player.tell(Tr.t("Șablon capturat: %s (rol: %s).",
+                (template.name != null ? template.name : entityUuid),
+                (template.role != null ? template.role : "—")));
     }
 
     @Override
@@ -460,8 +459,7 @@ public class AdminToolService implements AdminToolsUseCase {
         npcs.register(entityUuid, template.role);
         if (template.name != null) npcs.setName(entityUuid, template.name);
         if (template.skin != null) npcs.setSkin(entityUuid, template.skin);
-        player.tell("Copie înregistrată: " + entityUuid
-                + " (rol: " + template.role + ").");
+        player.tell(Tr.t("Copie înregistrată: %s (rol: %s).", entityUuid, template.role));
     }
 
     @Override
@@ -475,6 +473,6 @@ public class AdminToolService implements AdminToolsUseCase {
         }
         holder.cloneTemplate = null;
         ctx.adminTools().write(store);
-        player.tell("Șablonul de clonare a fost șters.");
+        player.tell(Tr.t("Șablonul de clonare a fost șters."));
     }
 }

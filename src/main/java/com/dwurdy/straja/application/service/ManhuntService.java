@@ -8,6 +8,7 @@ import com.dwurdy.straja.domain.model.ManhuntRecord;
 import com.dwurdy.straja.domain.model.ManhuntStore;
 import com.dwurdy.straja.domain.model.PermissionLevel;
 
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
@@ -76,7 +77,7 @@ public final class ManhuntService {
             // never share a call, or closing one closes the other.
             var breakerUuid = hunt.runners.isEmpty() ? "" : hunt.runners.get(0).uuid;
             var call = dispatch.raise(DispatchService.SOURCE_MANHUNT, hunt.id,
-                    "Vânătoare: " + hunt.runners.size() + " fugitiv" + (hunt.runners.size() == 1 ? "" : "i"),
+                    Tr.t("Vânătoare: %s", runnerCount(hunt)),
                     originLabel, hunt.dimension, x, y, z, originLabel,
                     "", "", breakerUuid, "URGENT", "ALL");
             if (call != null) {
@@ -86,9 +87,8 @@ public final class ManhuntService {
         }
         for (ManhuntRecord.Runner r : hunt.runners) {
             PlayerGateway p = onlineByUuid(r.uuid);
-            if (p != null) p.tell("§cEști vânat! Vânătoarea " + hunt.id
-                    + " începe — fugi sau predă-te. Timp până la ordin de reținere: "
-                    + Math.max(1, ctx.policies().manhuntMinutes) + " min.");
+            if (p != null) p.tell(Tr.t("§cEști vânat! Vânătoarea %s începe — fugi sau predă-te. Timp până "
+                    + "la ordin de reținere: %s min.", hunt.id, Math.max(1, ctx.policies().manhuntMinutes)));
         }
         return hunt;
     }
@@ -116,9 +116,9 @@ public final class ManhuntService {
                 hunt.endedReason = "window_elapsed";
                 for (ManhuntRecord.Runner r : hunt.runners) {
                     if (bolos != null && r != null && !r.uuid.isBlank())
-                        bolos.flagSystem(r.uuid, r.name, "mandat: vânătoare " + hunt.id);
+                        bolos.flagSystem(r.uuid, r.name, Tr.t("mandat: vânătoare %s", hunt.id));
                     PlayerGateway p = onlineByUuid(r.uuid);
-                    if (p != null) p.tell("§7Vânătoarea s-a răcit — acum ai un mandat de reținere.");
+                    if (p != null) p.tell(Tr.t("§7Vânătoarea s-a răcit — acum ai un mandat de reținere."));
                 }
                 closeCall(hunt, "cooled_to_warrants");
                 dirty = true;
@@ -160,9 +160,8 @@ public final class ManhuntService {
             if (!hunt.dimension.isBlank() && !hunt.dimension.equals(runner.dimension())) continue;
             double hx = runner.x() + ThreadLocalRandom.current().nextDouble(-radius, radius);
             double hz = runner.z() + ThreadLocalRandom.current().nextDouble(-radius, radius);
-            String hint = "§eVânătoare " + hunt.id + ": " + r.name
-                    + " semnalat spre x:" + (int) hx + " z:" + (int) hz
-                    + " (±" + radius + "m)";
+            String hint = Tr.t("§eVânătoare %s: %s semnalat spre x:%s z:%s (±%sm)", hunt.id, r.name, (int) hx,
+                    (int) hz, radius);
             for (PlayerGateway p : ctx.server().onlinePlayers()) {
                 if (p == null || !hunt.dimension.equals(p.dimension())) continue;
                 // A runner who is also on duty never receives their own trail.
@@ -184,8 +183,8 @@ public final class ManhuntService {
         ctx.manhunts().write(data);
         for (PlayerGateway p : ctx.server().onlinePlayers()) {
             if (p != null && players.isOnDutyGuard(p))
-                p.tell("§aVânătoare " + hunt.id + ": un fugitiv a fost prins. "
-                        + hunt.runners.size() + " rămași.");
+                p.tell(Tr.t("§aVânătoare %s: un fugitiv a fost prins. %s rămași.", hunt.id,
+                        hunt.runners.size()));
         }
         if (hunt.runners.isEmpty()) tick(); // closes as CAPTURED
         return hunt;
@@ -214,9 +213,9 @@ public final class ManhuntService {
                 hunt.id, "", AuditResults.SUCCESS, hunt.endedReason);
         for (ManhuntRecord.Runner r : hunt.runners) {
             PlayerGateway p = onlineByUuid(r.uuid);
-            if (p != null) p.tell("§7Vânătoarea " + hunt.id + " a fost oprită.");
+            if (p != null) p.tell(Tr.t("§7Vânătoarea %s a fost oprită.", hunt.id));
         }
-        actor.tell("Vânătoarea " + hunt.id + " a fost oprită.");
+        actor.tell(Tr.t("Vânătoarea %s a fost oprită.", hunt.id));
         return true;
     }
 
@@ -239,15 +238,13 @@ public final class ManhuntService {
         if (player == null) return;
         var hunts = activeHunts();
         if (hunts.isEmpty()) {
-            player.tell("Liniște — toate dosarele de vânătoare sunt închise.");
+            player.tell(Tr.t("Liniște — toate dosarele de vânătoare sunt închise."));
             return;
         }
         for (ManhuntRecord h : hunts) {
             long left = Math.max(0, h.coolAt - now()) / 60_000L;
-            player.tell("Vânătoare " + h.id + " — " + h.runners.size()
-                    + " fugitiv" + (h.runners.size() == 1 ? "" : "i")
-                    + ", ~" + left + " min până la mandat"
-                    + (h.originLabel.isBlank() ? "" : " — origine: " + h.originLabel));
+            player.tell(Tr.t("Vânătoare %s — %s, ~%s min până la mandat%s", h.id, runnerCount(h), left,
+                    (h.originLabel.isBlank() ? "" : Tr.t(" — origine: %s", h.originLabel))));
         }
     }
 
@@ -256,14 +253,13 @@ public final class ManhuntService {
         if (player == null || player.uuid() == null) return;
         var hunt = huntFor(player.uuid().toString());
         if (hunt == null) {
-            player.tell("Liniște — fără dosar de vânătoare activ pe numele tău.");
+            player.tell(Tr.t("Liniște — fără dosar de vânătoare activ pe numele tău."));
             return;
         }
         long left = Math.max(0, hunt.coolAt - now()) / 60_000L;
-        player.tell("§cVânătoare " + hunt.id + " activă — " + hunt.runners.size()
-                + " fugitiv" + (hunt.runners.size() == 1 ? "" : "i")
-                + ", încă ~" + left + " min până la mandat. "
-                + (hunt.originLabel.isBlank() ? "" : "Origine: " + hunt.originLabel + "."));
+        player.tell(Tr.t("§cVânătoare %s activă — %s, încă ~%s min până la mandat. %s", hunt.id,
+                runnerCount(hunt), left,
+                (hunt.originLabel.isBlank() ? "" : Tr.t("Origine: %s.", hunt.originLabel))));
     }
 
     private void closeCall(ManhuntRecord hunt, String outcome) {
@@ -278,5 +274,11 @@ public final class ManhuntService {
                 return p;
         }
         return null;
+    }
+
+    /** The number of fugitives, as a phrase. */
+    public static String runnerCount(ManhuntRecord hunt) {
+        int count = hunt.runners.size();
+        return count == 1 ? Tr.t("1 fugitiv") : Tr.t("%s fugitivi", count);
     }
 }

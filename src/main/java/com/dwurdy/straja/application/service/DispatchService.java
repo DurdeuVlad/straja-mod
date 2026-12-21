@@ -8,6 +8,7 @@ import com.dwurdy.straja.domain.model.DispatchCall;
 import com.dwurdy.straja.domain.model.DispatchStore;
 import com.dwurdy.straja.domain.model.Rank;
 
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -147,10 +148,10 @@ public final class DispatchService {
             boolean already = call.offeredTo.contains(key);
             if (!already) call.offeredTo.add(key);
             if (!already || escalated) {
-                p.tell("[" + call.severity + "] Apel " + call.id + ": " + call.title + " — " + where
-                        + (call.subjectName.isBlank() ? "" : " — subiect: " + call.subjectName)
-                        + (escalated && already ? " (escaladat — încă fără răspuns)" : "")
-                        + ". Răspunde: /straja dispatch accept " + call.id);
+                p.tell(Tr.t("[%s] Apel %s: %s — %s%s%s. Răspunde: /straja dispatch accept %s", call.severity,
+                        call.id, call.title, where,
+                        (call.subjectName.isBlank() ? "" : Tr.t(" — subiect: %s", call.subjectName)),
+                        (escalated && already ? Tr.t(" (escaladat — încă fără răspuns)") : ""), call.id));
             }
         }
         ctx.dispatch().write(storeWith(call));
@@ -210,7 +211,7 @@ public final class DispatchService {
                     AuditResults.SUCCESS, "unanswered");
             for (PlayerGateway p : ctx.server().onlinePlayers()) {
                 if (p != null && players.isCommissioner(p.name(), p.uuid()))
-                    p.tell("Apelul " + call.id + " a expirat fără răspuns: " + call.title);
+                    p.tell(Tr.t("Apelul %s a expirat fără răspuns: %s", call.id, call.title));
             }
         }
         int retention = Math.max(10, ctx.policies().dispatchRetentionLimit);
@@ -292,8 +293,8 @@ public final class DispatchService {
         String where = call.placeLabel.isBlank()
                 ? String.format(java.util.Locale.ROOT, "x:%.0f y:%.0f z:%.0f", call.x, call.y, call.z)
                 : call.placeLabel;
-        player.tell("Ai preluat apelul " + call.id + ". Zonă: " + where
-                + (call.subjectName.isBlank() ? "" : " — subiect: " + call.subjectName));
+        player.tell(Tr.t("Ai preluat apelul %s. Zonă: %s%s", call.id, where,
+                (call.subjectName.isBlank() ? "" : Tr.t(" — subiect: %s", call.subjectName))));
         if (SOURCE_INCIDENT.equals(call.sourceType) && incidents != null) {
             incidents.accept(player, call.sourceId); // claim the source too
         }
@@ -319,7 +320,7 @@ public final class DispatchService {
         ctx.dispatch().write(data);
         audit.record(AuditActions.INCIDENT_LEAVE, player.name(), key, call.id, "",
                 AuditResults.SUCCESS, "declined");
-        player.tell("Ai refuzat apelul " + call.id + ".");
+        player.tell(Tr.t("Ai refuzat apelul %s.", call.id));
         return true;
     }
 

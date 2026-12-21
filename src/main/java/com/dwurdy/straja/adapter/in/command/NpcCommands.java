@@ -8,6 +8,7 @@ import com.dwurdy.straja.bootstrap.NpcPresentationRuntime;
 import com.dwurdy.straja.domain.model.NpcRegistry;
 import com.dwurdy.straja.domain.model.NpcProviderId;
 import com.dwurdy.straja.domain.model.SetupData;
+import com.dwurdy.straja.domain.model.Tr;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -46,16 +47,16 @@ final class NpcCommands {
             if (runtime == null) return 0;
             var records = runtime.npcs().list();
             if (records.isEmpty()) {
-                ctx.getSource().sendSystemMessage(Component.literal("Niciun NPC Straja înregistrat."));
+                ctx.getSource().sendSystemMessage(Component.literal(Tr.t("Niciun NPC Straja înregistrat.")));
                 return 1;
             }
             for (var record : records) {
                 String displayName = record.displayName == null ? "" : record.displayName;
                 String skin = record.skin == null ? "" : record.skin;
                 ctx.getSource().sendSystemMessage(Component.literal(
-                        record.entityUuid + " | rol: " + (record.role == null ? "" : record.role)
-                                + (displayName.isEmpty() ? "" : " | nume: " + displayName)
-                                + (skin.isEmpty() ? "" : " | skin: " + skin)));
+                        Tr.t("%s | rol: %s%s%s", record.entityUuid, (record.role == null ? "" : record.role),
+                                (displayName.isEmpty() ? "" : Tr.t(" | nume: %s", displayName)),
+                                (skin.isEmpty() ? "" : " | skin: " + skin))));
             }
             return 1;
         }));
@@ -83,7 +84,7 @@ final class NpcCommands {
                                     var entity = loaded(ctx, record.entityUuid);
                                     if (entity != null) entity.setRoleId(role);
                                     ctx.getSource().sendSystemMessage(Component.literal(
-                                            "NPC " + record.entityUuid + " are rolul " + role + "."));
+                                            Tr.t("NPC %s are rolul %s.", record.entityUuid, role)));
                                     return 1;
                                 }))));
 
@@ -104,8 +105,7 @@ final class NpcCommands {
                                 return 0;
                             }
                             ctx.getSource().sendSystemMessage(Component.literal(
-                                    "NPC " + record.entityUuid
-                                            + " are acum expertiza " + level + "."));
+                                    Tr.t("NPC %s are acum expertiza %s.", record.entityUuid, level)));
                             return 1;
                         }))));
 
@@ -137,7 +137,7 @@ final class NpcCommands {
                                     runtime.npcs().setName(record.entityUuid, name);
                                     var entity = loaded(ctx, record.entityUuid);
                                     if (entity != null) entity.setCustomName(Component.literal(name));
-                                    ctx.getSource().sendSystemMessage(Component.literal("Numele a fost salvat."));
+                                    ctx.getSource().sendSystemMessage(Component.literal(Tr.t("Numele a fost salvat.")));
                                     return 1;
                                 }))));
 
@@ -153,7 +153,8 @@ final class NpcCommands {
                                     runtime.npcs().setSkin(record.entityUuid, skin);
                                     var entity = loaded(ctx, record.entityUuid);
                                     if (entity != null) entity.setSkin(skin);
-                                    ctx.getSource().sendSystemMessage(Component.literal("Skin salvat: " + skin));
+                                    ctx.getSource().sendSystemMessage(Component.literal(Tr.t("Skin salvat: %s",
+                                            skin)));
                                     return 1;
                                 }))));
 
@@ -167,7 +168,7 @@ final class NpcCommands {
                             runtime.npcs().remove(record.entityUuid);
                             var entity = loaded(ctx, record.entityUuid);
                             if (entity != null) entity.discard();
-                            ctx.getSource().sendSystemMessage(Component.literal("NPC eliminat."));
+                            ctx.getSource().sendSystemMessage(Component.literal(Tr.t("NPC eliminat.")));
                             return 1;
                         })));
 
@@ -265,8 +266,8 @@ final class NpcCommands {
         var level = ctx.getSource().getLevel();
         var entity = spawnRoleEntity(runtime, level, role, pos);
         ctx.getSource().sendSystemMessage(Component.literal(
-                "NPC " + role + " creat: " + entity.getStringUUID()
-                        + " la " + (int) pos.x + ", " + (int) pos.y + ", " + (int) pos.z));
+                Tr.t("NPC %s creat: %s la %s, %s, %s", role, entity.getStringUUID(), (int) pos.x, (int) pos.y,
+                        (int) pos.z)));
         return 1;
     }
 
@@ -341,13 +342,13 @@ final class NpcCommands {
                 String dimensionName = location.dimension == null ? "" : location.dimension;
                 ResourceLocation dimensionId = ResourceLocation.tryParse(dimensionName);
                 if (dimensionId == null) {
-                    missingLocations.add(role + " (dimensiune invalidă: " + dimensionName + ")");
+                    missingLocations.add(Tr.t("%s (dimensiune invalidă: %s)", role, dimensionName));
                 } else {
                     ResourceKey<Level> dimensionKey = ResourceKey.create(
                             net.minecraft.core.registries.Registries.DIMENSION, dimensionId);
                     var level = ctx.getSource().getServer().getLevel(dimensionKey);
                     if (level == null) {
-                        missingLocations.add(role + " (dimensiune neîncărcată: " + dimensionName + ")");
+                        missingLocations.add(Tr.t("%s (dimensiune neîncărcată: %s)", role, dimensionName));
                     } else {
                         roleLevels.put(role, level);
                     }
@@ -365,10 +366,10 @@ final class NpcCommands {
             var entity = spawnRoleEntity(runtime, level, role, pos);
             entity.setYRot(0f);
             ctx.getSource().sendSystemMessage(Component.literal(
-                    "NPC " + role + " creat la " + (int) pos.x + ", " + (int) pos.y + ", " + (int) pos.z));
+                    Tr.t("NPC %s creat la %s, %s, %s", role, (int) pos.x, (int) pos.y, (int) pos.z)));
         }
         ctx.getSource().sendSystemMessage(Component.literal(
-                missing.size() + " NPC-uri spawnate în locațiile configurate ale sediului."));
+                Tr.t("%s NPC-uri spawnate în locațiile configurate ale sediului.", missing.size())));
         return 1;
     }
 

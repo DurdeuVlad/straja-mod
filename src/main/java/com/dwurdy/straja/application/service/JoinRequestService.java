@@ -12,6 +12,7 @@ import com.dwurdy.straja.domain.model.PersonnelStatus;
 import com.dwurdy.straja.domain.model.Text;
 import com.dwurdy.straja.domain.model.AuditActions;
 import com.dwurdy.straja.domain.model.AuditResults;
+import com.dwurdy.straja.domain.model.Tr;
 
 /**
  * Petition-gated entry into the trades: a civilian files a work petition at
@@ -186,12 +187,12 @@ public final class JoinRequestService implements com.dwurdy.straja.application.p
         }
         if (decided == null) return;
         if (decided.status == JoinRequestStatus.APPROVED) {
-            player.tell(Text.STRAJA_PREFIX + "Cererea ta de muncă " + decided.requestId
-                    + " a fost aprobată — ești acum Zilier ("
-                    + Text.displayLower(decided.profession) + ").");
+            player.tell(Tr.t("%sCererea ta de muncă %s a fost aprobată — ești acum Zilier (%s).",
+                    Text.STRAJA_PREFIX, decided.requestId, Text.displayLower(decided.profession)));
         } else {
-            player.tell(Text.STRAJA_PREFIX + "Cererea ta de muncă " + decided.requestId + " a fost respinsă"
-                    + (decided.decisionReason.isBlank() ? "." : ": " + decided.decisionReason));
+            player.tell(Tr.t("%sCererea ta de muncă %s a fost respinsă%s", Text.STRAJA_PREFIX,
+                    decided.requestId,
+                    (decided.decisionReason.isBlank() ? "." : ": " + decided.decisionReason)));
         }
         decided.outcomeDelivered = true;
         store.storeRevision++;

@@ -1,5 +1,6 @@
 package com.dwurdy.straja.adapter.out.minecraft;
 
+import com.dwurdy.straja.domain.model.Tr;
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
 import java.io.InputStream;
@@ -11,26 +12,30 @@ import net.minecraft.world.item.component.WrittenBookContent;
 import net.minecraft.server.network.Filterable;
 import com.dwurdy.straja.domain.model.Text;
 
-/** Loads the Romanian guard manual from data so the handbook is maintainable content. */
+/** Loads the guard manual in the server language from data so the handbook is maintainable content. */
 public final class GuardManualContent {
-    private static final String RESOURCE = "/data/straja/manual/guard_manual_ro.json";
+    private static final String ROMANIAN = "/data/straja/manual/guard_manual_ro.json";
+    private static final String ENGLISH = "/data/straja/manual/guard_manual_en.json";
     private static final Gson GSON = new Gson();
-    private static volatile WrittenBookContent cached;
+    private static WrittenBookContent cached;
+    private static String cachedResource = "";
 
     private GuardManualContent() {}
 
     public static WrittenBookContent content() {
-        WrittenBookContent current = cached;
-        if (current != null) return current;
+        String resource = Tr.SOURCE_LANGUAGE.equals(Tr.language()) ? ROMANIAN : ENGLISH;
         synchronized (GuardManualContent.class) {
-            if (cached == null) cached = load();
+            if (cached == null || !resource.equals(cachedResource)) {
+                cached = load(resource);
+                cachedResource = resource;
+            }
             return cached;
         }
     }
 
-    private static WrittenBookContent load() {
-        try (InputStream stream = GuardManualContent.class.getResourceAsStream(RESOURCE)) {
-            if (stream == null) throw new IllegalStateException("Missing " + RESOURCE);
+    private static WrittenBookContent load(String resource) {
+        try (InputStream stream = GuardManualContent.class.getResourceAsStream(resource)) {
+            if (stream == null) throw new IllegalStateException("Missing " + resource);
             try (InputStreamReader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
                 ManualFile file = GSON.fromJson(reader, ManualFile.class);
                 if (file == null || file.pages == null || file.pages.isEmpty()) {
@@ -47,17 +52,17 @@ public final class GuardManualContent {
             }
         } catch (Exception error) {
             com.dwurdy.straja.StrajaMod.LOGGER.error(
-                    Text.STRAJA_PREFIX + "Could not load the Romanian guard manual; using emergency fallback", error);
+                    Text.STRAJA_PREFIX + "Could not load the guard manual; using emergency fallback", error);
             return fallback();
         }
     }
 
     private static WrittenBookContent fallback() {
         return new WrittenBookContent(
-                Filterable.passThrough("Manualul Străjii"),
+                Filterable.passThrough(Tr.t("Manualul Străjii")),
                 "Straja", 0,
                 List.of(Filterable.<Component>passThrough(Component.literal(
-                        "Manual indisponibil\n\nContactează Comisarul pentru o copie nouă."))),
+                        Tr.t("Manual indisponibil\n\nContactează Comisarul pentru o copie nouă.")))),
                 true);
     }
 

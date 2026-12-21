@@ -3,6 +3,7 @@ package com.dwurdy.straja.adapter.in.crafting;
 import com.dwurdy.straja.adapter.out.minecraft.MinecraftPlayerGateway;
 import com.dwurdy.straja.application.service.ForgeryService;
 import com.dwurdy.straja.bootstrap.StrajaRuntime;
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.component.DataComponents;
@@ -104,7 +105,7 @@ public final class ForgeCrafting {
         });
         ItemLore lore = stack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY);
         List<Component> lines = new ArrayList<>(lore.lines());
-        lines.add(Component.literal("Marca: " + outcome.marking()));
+        lines.add(Component.literal(Tr.t("Marca: %s", outcome.marking())));
         stack.set(DataComponents.LORE, new ItemLore(lines));
     }
 

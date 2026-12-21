@@ -3,6 +3,7 @@ package com.dwurdy.straja.application.service;
 import com.dwurdy.straja.application.StrajaContext;
 import com.dwurdy.straja.application.port.out.PlayerGateway;
 import com.dwurdy.straja.domain.model.AuditResults;
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -263,7 +264,7 @@ public class PatrolService {
             return;
         }
         var sentence = prison.arrestNearest(target, 0,
-                "arest în teren — patrulier");
+                Tr.t("arest în teren — patrulier"));
         if (sentence == null) {
             // The booking itself was refused — no pending sentence exists to
             // hold over, so the officer does not pretend a transport is due.
@@ -282,8 +283,8 @@ public class PatrolService {
         if (dispatch == null) return;
         try {
             dispatch.raise(DispatchService.SOURCE_PATROL, officer.entityUuid(),
-                    "Prizonier reținut: " + target.name(),
-                    "nicio celulă liberă — ofițerul de patrulă păzește prizonierul",
+                    Tr.t("Prizonier reținut: %s", target.name()),
+                    Tr.t("nicio celulă liberă — ofițerul de patrulă păzește prizonierul"),
                     officer.dimension(), officer.x(), officer.y(), officer.z(), "",
                     uuidOf(target), target.name(), "", "URGENT", "ENLISTED");
         } catch (RuntimeException e) {

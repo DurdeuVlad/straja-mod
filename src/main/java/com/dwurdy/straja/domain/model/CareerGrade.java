@@ -16,15 +16,15 @@ package com.dwurdy.straja.domain.model;
  * resolving to the pre-remodel officer tier (LOCOTENENT).
  */
 public enum CareerGrade {
-    MILITARY_STAGIAR(CareerTrack.MILITARY, false, "Stagiar"),
-    MILITARY_STRAJER(CareerTrack.MILITARY, false, "Străjer"),
-    MILITARY_SERGEANT(CareerTrack.MILITARY, false, "Sergent"),
-    PROFESSIONAL_ZILIER(CareerTrack.PROFESSIONAL, false, "Zilier"),
-    PROFESSIONAL_MESERIAS(CareerTrack.PROFESSIONAL, false, "Meseriaș"),
-    PROFESSIONAL_MESTER(CareerTrack.PROFESSIONAL, false, "Maistru"),
-    OFFICER_LOCOTENENT(CareerTrack.OFFICER, true, "Locotenent"),
-    OFFICER_CAPITAN(CareerTrack.OFFICER, true, "Căpitan"),
-    OFFICER_MAIOR(CareerTrack.OFFICER, true, "Maior"),
+    MILITARY_STAGIAR(CareerTrack.MILITARY, false, Tr.n("Stagiar")),
+    MILITARY_STRAJER(CareerTrack.MILITARY, false, Tr.n("Străjer")),
+    MILITARY_SERGEANT(CareerTrack.MILITARY, false, Tr.n("Sergent")),
+    PROFESSIONAL_ZILIER(CareerTrack.PROFESSIONAL, false, Tr.n("Zilier")),
+    PROFESSIONAL_MESERIAS(CareerTrack.PROFESSIONAL, false, Tr.n("Meseriaș")),
+    PROFESSIONAL_MESTER(CareerTrack.PROFESSIONAL, false, Tr.n("Maistru")),
+    OFFICER_LOCOTENENT(CareerTrack.OFFICER, true, Tr.n("Locotenent")),
+    OFFICER_CAPITAN(CareerTrack.OFFICER, true, Tr.n("Căpitan")),
+    OFFICER_MAIOR(CareerTrack.OFFICER, true, Tr.n("Maior")),
     OFFICER_COLONEL(CareerTrack.OFFICER, true, "Colonel");
 
     private final CareerTrack track;
@@ -43,7 +43,7 @@ public enum CareerGrade {
     public boolean isOfficer() { return track == CareerTrack.OFFICER; }
 
     /** Static fallback name — prefer {@code StrajaPolicies.rankName(grade)} for display. */
-    public String displayName() { return displayName; }
+    public String displayName() { return Tr.t(displayName); }
 
     /**
      * The one bridge from the legacy {@link Rank} ladder into V2 grades.
@@ -154,12 +154,12 @@ public enum CareerGrade {
         CareerGrade parsed = of(normalized);
         if (parsed != null) return parsed;
         return switch (normalized) {
-            case "STAGIAR" -> MILITARY_STAGIAR;
-            case "STRAJER", "GENDARME", "JANDAR" -> MILITARY_STRAJER;
+            case "STAGIAR", "TRAINEE" -> MILITARY_STAGIAR;
+            case "STRAJER", "GUARD", "GENDARME", "JANDAR" -> MILITARY_STRAJER;
             case "SERGENT", "SERGEANT" -> MILITARY_SERGEANT;
-            case "ZILIER", "ZILER", "DAYMAN" -> PROFESSIONAL_ZILIER;
-            case "MESERIAS" -> PROFESSIONAL_MESERIAS;
-            case "MESTER", "TRADESMAN", "MAISTRU", "MASTER" -> PROFESSIONAL_MESTER;
+            case "ZILIER", "ZILER", "DAYMAN", "DAY_LABORER", "LABORER" -> PROFESSIONAL_ZILIER;
+            case "MESERIAS", "TRADESMAN" -> PROFESSIONAL_MESERIAS;
+            case "MESTER", "MAISTRU", "MASTER" -> PROFESSIONAL_MESTER;
             case "LOCOTENENT", "LIEUTENANT" -> OFFICER_LOCOTENENT;
             case "CAPITAN", "CAPTAIN", "INSPECTOR" -> OFFICER_CAPITAN;
             case "MAIOR", "MAJOR" -> OFFICER_MAIOR;

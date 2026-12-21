@@ -1,5 +1,6 @@
 package com.dwurdy.straja.adapter.in.menu;
 
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -53,20 +54,20 @@ public final class DeskLayout {
             DeskButton item = content.get(i);
             placed.add(new DeskButton(i - start, item.icon(), item.actionId()));
         }
-        if (hasBack) placed.add(backButton("Revii la pagina anterioară."));
+        if (hasBack) placed.add(backButton(Tr.t("Revii la pagina anterioară.")));
         if (current > 0) {
             placed.add(new DeskButton(PREV_SLOT,
                     new DeskIcon("minecraft:spectral_arrow",
-                            "« Pagina " + current + "/" + pages,
-                            List.of("Pagina anterioară.")),
+                            Tr.t("« Pagina %s/%s", current, pages),
+                            List.of(Tr.t("Pagina anterioară."))),
                     DeskPageSource.PREV));
         }
         placed.add(new DeskButton(INFO_SLOT, withPage(header, current, pages), DeskPageSource.INFO));
         if (current < pages - 1) {
             placed.add(new DeskButton(NEXT_SLOT,
                     new DeskIcon("minecraft:spectral_arrow",
-                            "Pagina " + (current + 2) + "/" + pages + " »",
-                            List.of("Pagina următoare.")),
+                            Tr.t("Pagina %s/%s »", (current + 2), pages),
+                            List.of(Tr.t("Pagina următoare."))),
                     DeskPageSource.NEXT));
         }
         String pageTitle = pages > 1 ? title + " — " + (current + 1) + "/" + pages : title;
@@ -83,13 +84,13 @@ public final class DeskLayout {
         buttons.add(new DeskButton(DETAIL_SLOT, subject, DeskPageSource.INFO));
         buttons.add(new DeskButton(YES_SLOT,
                 new DeskIcon("minecraft:lime_dye", "DA",
-                        List.of("Execută acțiunea.")),
+                        List.of(Tr.t("Execută acțiunea."))),
                 DeskPageSource.YES));
         buttons.add(new DeskButton(NO_SLOT,
                 new DeskIcon("minecraft:red_dye", "NU",
-                        List.of("Revii fără să execuți.")),
+                        List.of(Tr.t("Revii fără să execuți."))),
                 DeskPageSource.NO));
-        if (hasBack) buttons.add(backButton("Revii la pagina anterioară."));
+        if (hasBack) buttons.add(backButton(Tr.t("Revii la pagina anterioară.")));
         return new DeskPage(title, ROWS, buttons);
     }
 
@@ -97,20 +98,20 @@ public final class DeskLayout {
     public static DeskPage info(String title, DeskIcon body, boolean hasBack) {
         var buttons = new ArrayList<DeskButton>();
         buttons.add(new DeskButton(DETAIL_SLOT, body, DeskPageSource.INFO));
-        if (hasBack) buttons.add(backButton("Revii la întrebări."));
+        if (hasBack) buttons.add(backButton(Tr.t("Revii la întrebări.")));
         return new DeskPage(title, ROWS, buttons);
     }
 
     private static DeskButton backButton(String lore) {
         return new DeskButton(BACK_SLOT,
-                new DeskIcon("minecraft:arrow", "« Înapoi", List.of(lore)),
+                new DeskIcon("minecraft:arrow", Tr.t("« Înapoi"), List.of(lore)),
                 DeskPageSource.BACK);
     }
 
     private static DeskIcon withPage(DeskIcon header, int page, int pages) {
         if (header == null || pages <= 1) return header;
         var lore = new ArrayList<>(header.lore());
-        lore.add("Pagina " + (page + 1) + " din " + pages + ".");
+        lore.add(Tr.t("Pagina %s din %s.", (page + 1), pages));
         return new DeskIcon(header.itemId(), header.name(), lore);
     }
 

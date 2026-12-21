@@ -7,6 +7,7 @@ import com.dwurdy.straja.domain.model.AuditActions;
 import com.dwurdy.straja.domain.model.AuditResults;
 import com.dwurdy.straja.domain.model.SetupData;
 
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -123,7 +124,7 @@ public final class PosterService {
         spot.z = admin.z();
         data.posterSpots.put(id, spot);
         ctx.setup().write(data);
-        admin.tell("Panou de căutați " + id + " declarat — fața ciclhează singură.");
+        admin.tell(Tr.t("Panou de căutați %s declarat — fața ciclhează singură.", id));
         audit.record(AuditActions.CAMP_SPAWN, admin.name(), uuidOf(admin), id, "",
                 AuditResults.SUCCESS, "poster_spot");
         return true;
@@ -143,7 +144,7 @@ public final class PosterService {
         ctx.setup().write(data);
         states.remove(id);
         board.remove(id, spot.dimension, spot.x, spot.y, spot.z);
-        admin.tell("Panoul de căutați " + id + " eliminat.");
+        admin.tell(Tr.t("Panoul de căutați %s eliminat.", id));
         return true;
     }
 

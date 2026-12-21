@@ -4,6 +4,7 @@ import com.dwurdy.straja.adapter.out.minecraft.MinecraftPlayerGateway;
 import com.dwurdy.straja.application.service.ArtifactRegistryService;
 import com.dwurdy.straja.application.service.ForgeryService;
 import com.dwurdy.straja.bootstrap.StrajaRuntime;
+import com.dwurdy.straja.domain.model.Tr;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -118,7 +119,7 @@ public final class AnvilForgeSurface {
         });
         ItemLore lore = stack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY);
         List<Component> lines = new java.util.ArrayList<>(lore.lines());
-        lines.add(Component.literal("Marca: " + marking));
+        lines.add(Component.literal(Tr.t("Marca: %s", marking)));
         stack.set(DataComponents.LORE, new ItemLore(lines));
     }
 

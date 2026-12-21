@@ -7,6 +7,7 @@ import com.dwurdy.straja.application.port.out.PolicyOverrideStore;
 import com.dwurdy.straja.domain.model.PolicyRegistry;
 import com.dwurdy.straja.domain.model.Result;
 import com.dwurdy.straja.domain.model.StrajaPolicies;
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -65,7 +66,7 @@ public class PolicyService implements PolicyConfigUseCase {
             bySection.computeIfAbsent(path.substring(0, path.indexOf('.')), s -> new ArrayList<>())
                     .add(path);
         }
-        actor.tell("Chei configurabile (" + PolicyRegistry.keys().size() + "):");
+        actor.tell(Tr.t("Chei configurabile (%s):", PolicyRegistry.keys().size()));
         bySection.forEach((section, keys) ->
                 actor.tell("[" + section + "] " + String.join(", ", keys)));
     }
@@ -79,7 +80,7 @@ public class PolicyService implements PolicyConfigUseCase {
         }
         boolean overridden = store.read().containsKey(key);
         actor.tell(key + " = " + PolicyRegistry.read(ctx.policies(), key)
-                + (overridden ? " (suprascris în " + store.describe() + ")" : " (implicit)"));
+                + (overridden ? Tr.t(" (suprascris în %s)", store.describe()) : Tr.t(" (implicit)")));
     }
 
     @Override
@@ -109,9 +110,9 @@ public class PolicyService implements PolicyConfigUseCase {
                 persisted ? AuditResults.SUCCESS : AuditResults.PERSIST_FAILED, key);
         actor.tell(key + " = " + PolicyRegistry.read(ctx.policies(), key)
                 + (persisted
-                        ? " — aplicat imediat și salvat în " + store.describe() + "."
-                        : " — aplicat imediat, dar NU s-a putut salva în " + store.describe()
-                                + " (se pierde la restart)."));
+                        ? Tr.t(" — aplicat imediat și salvat în %s.", store.describe())
+                        : Tr.t(" — aplicat imediat, dar NU s-a putut salva în %s (se pierde la restart).",
+                                store.describe())));
     }
 
     @Override
@@ -130,7 +131,7 @@ public class PolicyService implements PolicyConfigUseCase {
         audit.record(AuditActions.POLICY_RESET, actor.name(), actor.uuid().toString(),
                 actor.name(), actor.uuid().toString(),
                 persisted ? AuditResults.SUCCESS : AuditResults.PERSIST_FAILED, key);
-        actor.tell(key + " resetat la valoarea configurată: " + baselineValue
-                + (persisted ? "." : " (dar fișierul nu s-a putut actualiza)."));
+        actor.tell(Tr.t("%s resetat la valoarea configurată: %s%s", key, baselineValue,
+                (persisted ? "." : Tr.t(" (dar fișierul nu s-a putut actualiza)."))));
     }
 }

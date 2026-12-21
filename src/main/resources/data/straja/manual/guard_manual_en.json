@@ -1,0 +1,24 @@
+{
+  "title": "The Straja Manual",
+  "author": "Straja",
+  "pages": [
+    {"title": "1. The oath", "body": "The Straja protects the realm, its people, due process and the evidence. You hold authority only within your role, your rank and the order in force."},
+    {"title": "2. The server decides", "body": "Chat, items and labels are only interfaces. The server's saved record is the authority. Never treat what an item says as a warrant."},
+    {"title": "3. Duty", "body": "Start and end your shift at the Secretary, if your rank and the local rules allow it. On duty you carry identification, you have responsibilities and you must report."},
+    {"title": "4. Calls and incidents", "body": "Reception records what citizens report. The whistle calls for urgent help and alerts the Straja nearby. Accept an incident only if you can handle it."},
+    {"title": "5. Leading a response", "body": "One guard leads an incident. Support is limited and shows in the register. At the end, record the result: resolved, transferred, false, expired or no action."},
+    {"title": "6. Call signs", "body": "Your permanent call sign looks like S-001. Use it on comms and in reports. Your player name stays visible in the roster; a call sign does not change your rank."},
+    {"title": "7. BOLO", "body": "A BOLO is an information alert: subject, reason, issuer and expiry. A BOLO alone is not a warrant and gives no right to arrest."},
+    {"title": "8. A real warrant", "body": "The authority to arrest comes from an authorized task or procedure that the server checks. Never turn a suspicion, a reputation or a BOLO into a conviction."},
+    {"title": "9. When you may search", "body": "You may search only someone in valid custody: cuffed, arrested, jailed, downed, unconscious or lawfully surrendered. The target must be close to you."},
+    {"title": "10. Confiscation", "body": "Pick the slot in the server's view. If the slot has changed, the action is refused. The exact stack is taken once; nothing is duplicated and nothing is taken out of thin air."},
+    {"title": "11. Evidence", "body": "The case file keeps the item's identifier, amount and stored data. The bag is only a reference. Deposit it with the Archivist, hand it over in the case file and keep the chain of custody."},
+    {"title": "12. Cuffing", "body": "ESCORT allows controlled movement; HARD is the strict mode. Changing the mode needs the same authority, is audited and resets on release."},
+    {"title": "13. Handover", "body": "An arrest creates a file with the detainee, guard, sentence, fine or task, incident and linked evidence. The Jailer completes the handover and closes it."},
+    {"title": "14. Reputation", "body": "Reputation is a saved score, separate from rank and merit. It has a log and never counts the same event twice. A BOLO or a negative score gives no law enforcement authority."},
+    {"title": "15. Lethal force", "body": "The lawful exception needs an active guard, a real authorized task, a target who is not restrained and recent hostility. Killing a cuffed person raises a disciplinary flag that is not forgiven automatically."},
+    {"title": "16. Rehabilitation", "body": "Serving a sentence and paying a fine can raise reputation back to neutral. An accepted appeal can reverse the source. The Commissioner can correct it only with a reason and an audit entry."},
+    {"title": "17. Abuse", "body": "Do not spam reception or the whistle, do not accept more incidents than you can handle, do not use distance or lag to get around the server, and do not alter items to fabricate evidence."},
+    {"title": "18. The order of a report", "body": "Say who, what, where, when and what you did. Record witnesses, evidence and the result. If something is unclear, stop the escalation and ask a superior. The procedure protects both the Straja and the citizen."}
+  ]
+}

@@ -15,6 +15,7 @@ import com.dwurdy.straja.domain.model.NpcSurfaceAction;
 import com.dwurdy.straja.domain.model.NpcSurfaceSnapshot;
 import com.dwurdy.straja.domain.model.ReviewForm;
 import com.dwurdy.straja.domain.model.Text;
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -103,7 +104,7 @@ public final class NpcSecretarySurfaceService {
             case "mission-draft-scope" -> List.of(
                     field(FormField.MINIMUM_RANK, "Minimum rank", 32, true),
                     field(FormField.MAX_ASSIGNEES, "Maximum assignees", 5, true),
-                    field(FormField.OPEN, "Open to all (da/nu)", 5, false));
+                    field(FormField.OPEN, Tr.t("Open to all (da/nu)"), 5, false));
             case "mission-budget-adjust" -> List.of(
                     field(FormField.HOURS, "Hours", 12, true),
                     field(FormField.RISK, "Risk", 12, true),
@@ -304,16 +305,16 @@ public final class NpcSecretarySurfaceService {
             Inputs inputs) {
         if (inputs.petitionTargetName() != null && !inputs.petitionTargetName().isBlank()) {
             add(actions, "petition-request",
-                    "Cere avansarea la " + inputs.petitionTargetName(),
-                    List.of(field(FormField.REASON, "Motiv (opțional)", Text.REASON_LIMIT, false)));
+                    Tr.t("Cere avansarea la %s", inputs.petitionTargetName()),
+                    List.of(field(FormField.REASON, Tr.t("Motiv (opțional)"), Text.REASON_LIMIT, false)));
         }
         for (PetitionEntry petition : inputs.petitions()) {
             if (petition == null) continue;
             add(actions, parameterized("petition-read", petition.applicationId()),
-                    "Citește cererea " + petition.applicationId() + " ("
-                            + bounded(petition.subjectName(), 40) + ")");
+                    Tr.t("Citește cererea %s (%s)", petition.applicationId(),
+                            bounded(petition.subjectName(), 40)));
             add(actions, parameterized("petition-review", petition.applicationId()),
-                    "Decide " + petition.applicationId() + " → " + petition.targetName(),
+                    Tr.t("Decide %s → %s", petition.applicationId(), petition.targetName()),
                     ReviewForm.decisionFields());
         }
     }
@@ -331,7 +332,7 @@ public final class NpcSecretarySurfaceService {
         if (view == null) return;
         if (view.digest().isEmpty() && view.policies().isEmpty()) return;
         add(actions, "delegation-ledger",
-                "Instituția decide — " + view.digest().size() + " în așteptare · jurnal decizii");
+                Tr.t("Instituția decide — %s în așteptare · jurnal decizii", view.digest().size()));
         for (DelegationUseCase.DigestEntry entry : view.digest()) {
             if (entry == null || entry.reviewActionId() == null) continue;
             add(actions, entry.reviewActionId(),
@@ -351,28 +352,28 @@ public final class NpcSecretarySurfaceService {
                     add(actions, parameterized("delegation-order-"
                                     + action.name().toLowerCase(java.util.Locale.ROOT),
                                     option.filter()),
-                            "   + ordin: " + bounded(option.label(), 60));
+                            Tr.t("   + ordin: %s", bounded(option.label(), 60)));
                 }
                 for (DelegationUseCase.OrderView order : policy.orders()) {
                     if (order == null || !order.active()) continue;
                     add(actions, parameterized("delegation-revoke", order.orderId()),
-                            "   − retrage ordin " + order.orderId() + " (" + order.filter() + ")");
+                            Tr.t("   − retrage ordin %s (%s)", order.orderId(), order.filter()));
                 }
             }
             if (policy.mode() == com.dwurdy.straja.domain.model.DelegationMode.TIMEOUT) {
                 add(actions, parameterized("delegation-window", action.name()),
-                        "   fereastră " + (policy.timeoutMillis() / 3_600_000L)
-                                + "h — apasă pentru schimbare");
+                        Tr.t("   fereastră %sh — apasă pentru schimbare",
+                                (policy.timeoutMillis() / 3_600_000L)));
             }
         }
     }
 
     private static String delegationModeLabel(DelegationUseCase.PolicyView policy) {
         return switch (policy.mode()) {
-            case MANUAL -> "manual — un om decide";
-            case DIGEST -> "digest — se semnează în masă";
-            case STANDING_ORDER -> "ordin permanent — se rezolvă singure";
-            case TIMEOUT -> "presupus după " + (policy.timeoutMillis() / 3_600_000L) + "h";
+            case MANUAL -> Tr.t("manual — un om decide");
+            case DIGEST -> Tr.t("digest — se semnează în masă");
+            case STANDING_ORDER -> Tr.t("ordin permanent — se rezolvă singure");
+            case TIMEOUT -> Tr.t("presupus după %sh", (policy.timeoutMillis() / 3_600_000L));
         };
     }
 

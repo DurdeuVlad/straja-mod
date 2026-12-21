@@ -16,16 +16,16 @@ public final class DecisionWords {
             "respinge", "reject", "deny", "refuza", "refuză");
     /** Complainant's own choice: withdraw the complaint. */
     public static final Set<String> COMPLAINT_WITHDRAW = Set.of(
-            "retrage", "withdraw", "anuleaza", "anulează");
+            "retrage", "withdraw", "cancel", "anuleaza", "anulează");
     /** Complainant's own choice: confirm the resolution satisfies them. */
     public static final Set<String> COMPLAINT_SATISFY = Set.of(
             "satisfy", "satisfacut", "satisfăcut", "satisfied", "accept", "confirm");
     /** Complaint review: send the case back for more information. */
     public static final Set<String> COMPLAINT_RETURN = Set.of(
-            "return", "trimite-inapoi", "corectie");
+            "return", "trimite-inapoi", "corectie", "send-back");
     /** Complaint review: close the case as unfounded. */
     public static final Set<String> COMPLAINT_DISMISS = Set.of(
-            "dismiss", "respinge", "nefondat");
+            "dismiss", "reject", "respinge", "nefondat");
     /** Complaint review: close the case as resolved. */
     public static final Set<String> COMPLAINT_RESOLVE = Set.of(
             "approve", "aproba", "rezolva", "resolve");
@@ -50,7 +50,7 @@ public final class DecisionWords {
             "reduce", "redu", "micsoreaza", "micșorează");
     /** Fine appeal review: void the fine entirely. */
     public static final Set<String> FINE_VOID = Set.of(
-            "void", "anuleaza", "anulează", "iertare");
+            "void", "cancel", "anuleaza", "anulează", "iertare");
     /** Payment-boundary review: allow the payer to retry the payment. */
     public static final Set<String> FINE_PAYMENT_RETRY = Set.of("retry", "reincearca");
     /** Payment-boundary review: mark the fine paid despite the mismatch. */

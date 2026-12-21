@@ -13,6 +13,7 @@ import com.dwurdy.straja.domain.model.ItemSpec;
 import com.dwurdy.straja.domain.model.SetupData;
 import com.dwurdy.straja.domain.model.StrajaPolicies;
 
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -276,14 +277,15 @@ public class FineService implements FineRoleplayUseCase {
         draft.writtenAt = now();
         data.drafts.put(issuer.uuid().toString(), draft);
         ctx.fines().write(data);
-        issuer.tell("Formularul amenzii este completat. Fă click dreapta pe " + target.name() + " cu Registrul de Amenzi pentru emitere.");
+        issuer.tell(Tr.t("Formularul amenzii este completat. Fă click dreapta pe %s cu Registrul de Amenzi "
+                + "pentru emitere.", target.name()));
         return true;
     }
 
     public String draftText(PlayerGateway issuer) {
         FineStore.FineDraft draft = ctx.fines().read().drafts.get(issuer.uuid().toString());
-        return draft == null ? "Nu ai formular de amendă."
-                : "Formular: " + draft.target + " | " + draft.amount + " | " + draft.law + " | " + draft.description;
+        return draft == null ? Tr.t("Nu ai formular de amendă.")
+                : Tr.t("Formular: %s | %s | %s | %s", draft.target, draft.amount, draft.law, draft.description);
     }
 
     public boolean issueFromDraft(PlayerGateway issuer, PlayerGateway target) {
@@ -341,8 +343,9 @@ public class FineService implements FineRoleplayUseCase {
         data.drafts.remove(issuer.uuid().toString());
         ctx.fines().write(data);
         audit.record(AuditActions.FINE_ISSUE, issuer.name(), issuer.uuid().toString(), target.name(), target.uuid().toString(), AuditResults.SUCCESS, "issued fineId=" + fine.id + " amount=" + fine.amount);
-        target.tell("Ai primit amenda " + fine.id + ": " + fine.amount + " monede pentru " + fine.law + ". Plata se face la recepționistă.");
-        issuer.tell("Amenda " + fine.id + " a fost emisă și predată. Registrul rămâne reutilizabil.");
+        target.tell(Tr.t("Ai primit amenda %s: %s monede pentru %s. Plata se face la recepționistă.", fine.id,
+                fine.amount, fine.law));
+        issuer.tell(Tr.t("Amenda %s a fost emisă și predată. Registrul rămâne reutilizabil.", fine.id));
         // DEBT-2: a fine landing on an in-custody prisoner triggers the levy.
         levyIfInCustody(fine.targetUuid);
         return true;
@@ -386,10 +389,10 @@ public class FineService implements FineRoleplayUseCase {
                 target.uuid().toString(), AuditResults.SUCCESS,
                 "system_issue fineId=" + fine.id + " amount=" + fine.amount
                         + (delivered ? "" : " notice_undelivered"));
-        target.tell("Ai primit amenda " + fine.id + ": " + fine.amount + " monede pentru "
-                + fine.law + ". Plata se face la recepționistă.");
-        issuer.tell("Amenda " + fine.id + " a fost emisă către " + target.name()
-                + (delivered ? "." : " (înștiințarea a rămas în registru)."));
+        target.tell(Tr.t("Ai primit amenda %s: %s monede pentru %s. Plata se face la recepționistă.", fine.id,
+                fine.amount, fine.law));
+        issuer.tell(Tr.t("Amenda %s a fost emisă către %s%s", fine.id, target.name(),
+                (delivered ? "." : Tr.t(" (înștiințarea a rămas în registru)."))));
         levyIfInCustody(fine.targetUuid);
         return true;
     }
@@ -432,7 +435,7 @@ public class FineService implements FineRoleplayUseCase {
                 .withData("StrajaFineDetails", fine.amount + "|" + fine.law + "|" + fine.description
                         + "|days=" + (fine.onlineDays > 0 ? fine.onlineDays : onlineDays())
                         + "|remainingMin=" + (long) Math.ceil(onlineRemainingMs(fine) / 60000.0))
-                .named("Înștiințare de Amendă " + fine.id);
+                .named(Tr.t("Înștiințare de Amendă %s", fine.id));
     }
 
     // ---------------------------------------------------------------- payment
@@ -506,7 +509,7 @@ public class FineService implements FineRoleplayUseCase {
         }
         ctx.fines().write(data);
         audit.record(AuditActions.FINE_PAY, player.name(), player.uuid().toString(), player.name(), player.uuid().toString(), AuditResults.SUCCESS, "paid_at_reception fineId=" + fine.id + " amount=" + fine.amount);
-        player.tell("Amenda " + fine.id + " a fost plătită la recepționistă.");
+        player.tell(Tr.t("Amenda %s a fost plătită la recepționistă.", fine.id));
         finePaidHook.accept(fine);
         return true;
     }
@@ -632,7 +635,7 @@ public class FineService implements FineRoleplayUseCase {
             fine.paymentReviewResolvedAt = now();
             ctx.fines().write(data);
             audit.record(AuditActions.FINE_PAYMENT_REVIEW, player.name(), player.uuid().toString(), player.name(), player.uuid().toString(), AuditResults.SUCCESS, "retry_authorized fineId=" + fine.id);
-            player.tell("Verificarea a fost închisă fără debitare; plata poate fi încercată din nou.");
+            player.tell(Tr.t("Verificarea a fost închisă fără debitare; plata poate fi încercată din nou."));
             return true;
         }
         if (com.dwurdy.straja.domain.model.DecisionWords.is(decision,
@@ -649,13 +652,14 @@ public class FineService implements FineRoleplayUseCase {
             fine.paymentAttempt = null;
             ctx.fines().write(data);
             audit.record(AuditActions.FINE_PAYMENT_REVIEW, player.name(), player.uuid().toString(), player.name(), player.uuid().toString(), AuditResults.SUCCESS, "marked_paid_by_commissioner fineId=" + fine.id);
-            player.tell("Amenda " + fine.id + " a fost marcată ca plătită după verificarea tranzacției.");
+            player.tell(Tr.t("Amenda %s a fost marcată ca plătită după verificarea tranzacției.", fine.id));
             finePaidHook.accept(fine);
             return true;
         }
-        player.tell("Verificare amendă: " + fine.id + " | status=" + fine.status + " | debitare estimată=" + attempt.amount
-                + " | debitare observată=" + attempt.removedValue + " | efect necunoscut=" + (attempt.sideEffectUnknown ? "DA" : "NU")
-                + ". Folosește /straja fine recover " + fine.id + " paid sau retry.");
+        player.tell(Tr.t("Verificare amendă: %s | status=%s | debitare estimată=%s | debitare observată=%s "
+                + "| efect necunoscut=%s. Folosește /straja fine recover %s paid sau retry.", fine.id,
+                fine.status, attempt.amount, attempt.removedValue, (attempt.sideEffectUnknown ? "DA" : "NU"),
+                fine.id));
         return true;
     }
 
@@ -726,7 +730,8 @@ public class FineService implements FineRoleplayUseCase {
         fine.appealLastTickAt = filedAt;
         ctx.fines().write(data);
         audit.record(AuditActions.FINE_APPEAL_SUBMIT, player.name(), key, fine.issuer, fine.issuerUuid, AuditResults.SUCCESS, "pending_review fineId=" + fine.id + " appealId=" + appeal.id);
-        player.tell("Contestația " + appeal.id + " a fost depusă. Plata și escaladarea sunt suspendate până la decizie.");
+        player.tell(Tr.t("Contestația %s a fost depusă. Plata și escaladarea sunt suspendate până la "
+                + "decizie.", appeal.id));
         return true;
     }
 
@@ -793,9 +798,10 @@ public class FineService implements FineRoleplayUseCase {
         audit.record(AuditActions.FINE_APPEAL_REVIEW, player.name(), player.uuid().toString(), fine.target, fine.targetUuid, AuditResults.SUCCESS, appeal.decision + " fineId=" + fine.id + " appealId=" + appeal.id);
         PlayerGateway target = ctx.server().findPlayer(fine.target);
         if (target != null) {
-            target.tell("Contestația " + appeal.id + " a primit decizia: " + appeal.decision + ("WAIVED".equals(fine.status) ? ". Amenda a fost iertată." : "."));
+            target.tell(Tr.t("Contestația %s a primit decizia: %s%s", appeal.id, appeal.decision,
+                    ("WAIVED".equals(fine.status) ? Tr.t(". Amenda a fost iertată.") : ".")));
         }
-        player.tell("Decizia pentru " + appeal.id + " a fost înregistrată: " + appeal.decision + ".");
+        player.tell(Tr.t("Decizia pentru %s a fost înregistrată: %s.", appeal.id, appeal.decision));
         return true;
     }
 
@@ -812,8 +818,10 @@ public class FineService implements FineRoleplayUseCase {
             if (List.of("ARRESTED", "COMPLETED", "PRESENTED").contains(task.status)) continue;
             if (!task.assignees.isEmpty() && !task.assignees.contains(player.uuid().toString()) && !players.isCommissioner(player)) continue;
             Fine fine = task.fineId == null ? null : data.find(task.fineId);
-            String value = fine != null ? String.valueOf(fine.amount) : (task.injuryAmount > 0 ? "vătămare " + task.injuryAmount : "—");
-            player.tell(task.id + " | țintă: " + task.target + " | tip: " + task.kind + " | " + value + " | străjeri: " + task.assignees.size() + "/" + Math.max(1, task.maxAssignees));
+            String value = fine != null ? String.valueOf(fine.amount) : (task.injuryAmount > 0 ? Tr.t("vătămare %s",
+                    task.injuryAmount) : "—");
+            player.tell(Tr.t("%s | țintă: %s | tip: %s | %s | străjeri: %s/%s", task.id, task.target,
+                    task.kind, value, task.assignees.size(), Math.max(1, task.maxAssignees)));
             any = true;
         }
         if (!any) player.refuse("straja.fine.no_tasks", "straja.remedy.wait");
@@ -850,7 +858,8 @@ public class FineService implements FineRoleplayUseCase {
         }
         ctx.fines().write(data);
         audit.record(AuditActions.FINE_TASK_ACCEPT, player.name(), key, null, null, AuditResults.SUCCESS, "accepted taskId=" + task.id);
-        player.tell("Misiunea " + task.id + " a fost preluată (" + task.assignees.size() + "/" + Math.max(1, task.maxAssignees) + "). Adu cetățeanul la destinație.");
+        player.tell(Tr.t("Misiunea %s a fost preluată (%s/%s). Adu cetățeanul la destinație.", task.id,
+                task.assignees.size(), Math.max(1, task.maxAssignees)));
         return true;
     }
 
@@ -893,9 +902,10 @@ public class FineService implements FineRoleplayUseCase {
         fine.status = "ARREST_PENDING";
         ctx.fines().write(data);
         audit.record(AuditActions.FINE_PRESENT, player.name(), player.uuid().toString(), target.name(), target.uuid().toString(), AuditResults.SUCCESS, "payment_requested taskId=" + task.id + " fineId=" + fine.id);
-        target.tell("Ești la recepționistă pentru plata amenzii " + fine.id
-                + ". Achită amenda la recepționistă sau declară-i refuzul (dosar " + task.id + ").");
-        player.tell("Plata a fost solicitată. Arestarea este permisă doar după refuzul explicit al cetățeanului.");
+        target.tell(Tr.t("Ești la recepționistă pentru plata amenzii %s. Achită amenda la recepționistă "
+                + "sau declară-i refuzul (dosar %s).", fine.id, task.id));
+        player.tell(Tr.t("Plata a fost solicitată. Arestarea este permisă doar după refuzul explicit al "
+                + "cetățeanului."));
         return true;
     }
 
@@ -919,10 +929,10 @@ public class FineService implements FineRoleplayUseCase {
         task.presentedAt = now();
         task.presentedBy = player.name();
         ctx.fines().write(data);
-        target.tell("Ai fost adus la audiere. Nu ai fost trimis la pușcărie.");
-        commissioner.tell("Mandatul " + task.id + " a fost executat.");
+        target.tell(Tr.t("Ai fost adus la audiere. Nu ai fost trimis la pușcărie."));
+        commissioner.tell(Tr.t("Mandatul %s a fost executat.", task.id));
         audit.record(AuditActions.HEARING_WARRANT_PRESENT, player.name(), player.uuid().toString(), target.name(), target.uuid().toString(), AuditResults.SUCCESS, "commissioner_present taskId=" + task.id);
-        player.tell("Audierea pentru " + task.id + " a fost înregistrată.");
+        player.tell(Tr.t("Audierea pentru %s a fost înregistrată.", task.id));
         return true;
     }
 
@@ -961,7 +971,7 @@ public class FineService implements FineRoleplayUseCase {
         task.arrestedAt = now();
         ctx.fines().write(data);
         audit.record(AuditActions.JAILER_ASSAULT_ARREST, player.name(), player.uuid().toString(), target.name(), target.uuid().toString(), AuditResults.SUCCESS, "captured_alive taskId=" + task.id + " sentenceId=" + sentence.id);
-        player.tell("Arestarea pentru vătămarea Temnicerului a fost înregistrată.");
+        player.tell(Tr.t("Arestarea pentru vătămarea Temnicerului a fost înregistrată."));
         payArrestReward(player, task, null, true);
         return true;
     }
@@ -995,10 +1005,10 @@ public class FineService implements FineRoleplayUseCase {
         audit.record(AuditActions.FINE_REFUSE, player.name(), player.uuid().toString(), player.name(), player.uuid().toString(), AuditResults.SUCCESS, "payment_refused taskId=" + task.id + " fineId=" + fine.id);
         if (task.assignee != null) {
             PlayerGateway assignee = ctx.server().findPlayer(task.assignee);
-            if (assignee != null) assignee.tell("Cetățeanul a refuzat plata amenzii " + fine.id
-                    + ". Poți executa arestarea conform dosarului " + task.id + " lângă țintă.");
+            if (assignee != null) assignee.tell(Tr.t("Cetățeanul a refuzat plata amenzii %s. Poți executa "
+                    + "arestarea conform dosarului %s lângă țintă.", fine.id, task.id));
         }
-        player.tell("Refuzul a fost înregistrat. Străjerii pot executa arestarea conform misiunii.");
+        player.tell(Tr.t("Refuzul a fost înregistrat. Străjerii pot executa arestarea conform misiunii."));
         return true;
     }
 
@@ -1061,7 +1071,7 @@ public class FineService implements FineRoleplayUseCase {
         fine.onlineLastTickAt = 0;
         ctx.fines().write(data);
         audit.record(AuditActions.FINE_ARREST, player.name(), player.uuid().toString(), target.name(), target.uuid().toString(), AuditResults.SUCCESS, "payment_refused taskId=" + task.id + " fineId=" + task.fineId + " sentenceId=" + sentence.id);
-        player.tell("Arestul a fost înregistrat: " + sentence.id + ".");
+        player.tell(Tr.t("Arestul a fost înregistrat: %s.", sentence.id));
         payArrestReward(player, task, fine, true);
         return true;
     }
@@ -1134,8 +1144,8 @@ public class FineService implements FineRoleplayUseCase {
                 task.target, task.targetUuid, AuditResults.SUCCESS,
                 (alive ? "captured_alive" : "suspect_killed") + " taskId=" + task.id
                         + " amount=" + payable);
-        officer.tell("Recompensă de arestare: " + payable + " monede"
-                + (payable < reward ? " (plafon zilnic atins)" : "") + ".");
+        officer.tell(Tr.t("Recompensă de arestare: %s monede%s.", payable,
+                (payable < reward ? Tr.t(" (plafon zilnic atins)") : "")));
         return true;
     }
 
@@ -1216,8 +1226,8 @@ public class FineService implements FineRoleplayUseCase {
             audit.record(AuditActions.SUSPECT_KILLED, killer.name(), killer.uuid().toString(),
                     victim.name(), victim.uuid().toString(), AuditResults.SUCCESS,
                     "taskId=" + task.id + (fine != null ? " fineId=" + fine.id : ""));
-            killer.tell("Suspectul " + victim.name() + " a fost ucis. Misiunea " + task.id
-                    + " este închisă; recompensa este redusă.");
+            killer.tell(Tr.t("Suspectul %s a fost ucis. Misiunea %s este închisă; recompensa este redusă.",
+                    victim.name(), task.id));
             payArrestReward(killer, task, fine, false);
         }
         if (changed) ctx.fines().write(data);
@@ -1260,7 +1270,7 @@ public class FineService implements FineRoleplayUseCase {
         task.missionMinutes = 30;
         task.destination = "commissionerOffice";
         task.warrantReason = details == null || details.isBlank()
-                ? "Audiere la biroul Comisaru'."
+                ? Tr.t("Audiere la biroul Comisaru'.")
                 : details.substring(0, Math.min(240, details.length()));
         task.signedBy = player.name();
         task.signedByUuid = player.uuid().toString();
@@ -1268,11 +1278,13 @@ public class FineService implements FineRoleplayUseCase {
         data.tasks.add(task);
         ctx.fines().write(data);
         for (PlayerGateway candidate : ctx.server().onlinePlayers()) {
-            if (onDutyGuard(candidate)) candidate.tell("Mandat de audiere " + task.id + ": adu " + task.target + " la biroul Comisaru'.");
+            if (onDutyGuard(candidate)) candidate.tell(Tr.t("Mandat de audiere %s: adu %s la biroul "
+                    + "Comisaru'.", task.id, task.target));
         }
-        target.tell("Un mandat de audiere a fost pus pe numele tău. Străjerii te vor conduce la biroul Comisaru'.");
+        target.tell(Tr.t("Un mandat de audiere a fost pus pe numele tău. Străjerii te vor conduce la "
+                + "biroul Comisaru'."));
         audit.record(AuditActions.HEARING_WARRANT_ISSUE, player.name(), player.uuid().toString(), target.name(), target.uuid().toString(), AuditResults.SUCCESS, "signed_warrant taskId=" + task.id);
-        player.tell("Mandatul " + task.id + " a fost emis și semnat de " + player.name() + ".");
+        player.tell(Tr.t("Mandatul %s a fost emis și semnat de %s.", task.id, player.name()));
         return true;
     }
 
@@ -1311,10 +1323,12 @@ public class FineService implements FineRoleplayUseCase {
         ctx.fines().write(data);
         for (PlayerGateway candidate : ctx.server().onlinePlayers()) {
             if (players.hasCapability(candidate, Capability.EXECUTE_ARRESTS)) {
-                candidate.tell("Misiune urgentă " + task.id + ": arestează " + task.target + " pentru vătămarea Temnicerului.");
+                candidate.tell(Tr.t("Misiune urgentă %s: arestează %s pentru vătămarea Temnicerului.",
+                        task.id, task.target));
             }
         }
-        attacker.tell("Un mandat de arest a fost emis pentru vătămarea Temnicerului. Străjerii vor veni după tine.");
+        attacker.tell(Tr.t("Un mandat de arest a fost emis pentru vătămarea Temnicerului. Străjerii vor "
+                + "veni după tine."));
         audit.record(AuditActions.JAILER_ASSAULT_MISSION, attacker.name(), attacker.uuid().toString(), jailerName, null, AuditResults.SUCCESS, result.toLowerCase() + " taskId=" + task.id);
         return task;
     }
@@ -1336,7 +1350,7 @@ public class FineService implements FineRoleplayUseCase {
         }
         fine.status = "CANCELLED";
         ctx.fines().write(data);
-        player.tell("Amenda a fost anulată.");
+        player.tell(Tr.t("Amenda a fost anulată."));
         return true;
     }
 
@@ -1348,8 +1362,9 @@ public class FineService implements FineRoleplayUseCase {
             if (!players.isCommissioner(player)
                     && !PlayerService.identityMatches(player, fine.targetUuid, fine.target)) continue;
             String remaining = List.of("ISSUED", "GRACE_AFTER_SENTENCE").contains(fine.status)
-                    ? (long) Math.ceil(onlineRemainingMs(fine) / 60000.0) + " minute online" : "—";
-            player.tell(fine.id + " [" + fine.status + "] " + fine.amount + " monede | " + fine.law + " | termen online rămas: " + remaining);
+                    ? Tr.t("%s minute online", (long) Math.ceil(onlineRemainingMs(fine) / 60000.0)) : "—";
+            player.tell(Tr.t("%s [%s] %s monede | %s | termen online rămas: %s", fine.id, fine.status,
+                    fine.amount, fine.law, remaining));
             shown++;
         }
     }
@@ -1385,7 +1400,7 @@ public class FineService implements FineRoleplayUseCase {
         ctx.fines().write(data);
         lastTickAt = 0;
         tick();
-        player.tell("Timeout debug aplicat: verifică dacă " + fine.id + " este WAIVED și AUTO_WAIVED.");
+        player.tell(Tr.t("Timeout debug aplicat: verifică dacă %s este WAIVED și AUTO_WAIVED.", fine.id));
         return true;
     }
 
@@ -1408,11 +1423,13 @@ public class FineService implements FineRoleplayUseCase {
                     fine.appeal.decision = "AUTO_WAIVED";
                     fine.appeal.reviewedAt = current;
                     fine.appeal.reviewedBy = "SYSTEM";
-                    fine.appeal.decisionReason = "Termen de " + p().appealDecisionTimeoutRealDays + " zile reale fără decizie.";
+                    fine.appeal.decisionReason = Tr.t("Termen de %s zile reale fără decizie.",
+                            p().appealDecisionTimeoutRealDays);
                     persistNow = true;
                     changed = true;
                     PlayerGateway target = ctx.server().findPlayer(fine.target);
-                    if (target != null) target.tell("Contestația " + fine.appeal.id + " nu a primit decizie în termen. Amenda " + fine.id + " a fost iertată automat.");
+                    if (target != null) target.tell(Tr.t("Contestația %s nu a primit decizie în termen. "
+                            + "Amenda %s a fost iertată automat.", fine.appeal.id, fine.id));
                     audit.record(AuditActions.FINE_APPEAL_AUTO_WAIVE, null, null, fine.target, fine.targetUuid, AuditResults.SUCCESS, "review_timeout fineId=" + fine.id);
                 }
                 continue;
@@ -1429,7 +1446,9 @@ public class FineService implements FineRoleplayUseCase {
                     changed = true;
                     persistNow = true;
                     PlayerGateway target = ctx.server().findPlayer(fine.target);
-                    if (target != null) target.tell("Ai fost eliberat, dar amenda " + fine.id + " rămâne neachitată. Ai " + onlineDays() + " zile Minecraft online să obții banii înainte de o nouă misiune de recuperare.");
+                    if (target != null) target.tell(Tr.t("Ai fost eliberat, dar amenda %s rămâne "
+                            + "neachitată. Ai %s zile Minecraft online să obții banii înainte de o nouă "
+                            + "misiune de recuperare.", fine.id, onlineDays()));
                 }
                 continue;
             }
@@ -1487,13 +1506,15 @@ public class FineService implements FineRoleplayUseCase {
                 data.tasks.add(task);
                 for (PlayerGateway candidate : ctx.server().onlinePlayers()) {
                     if (onDutyGuard(candidate)) {
-                        candidate.tell("Misiune nouă la secretariat: " + task.id + ". Adu " + fine.target + " la recepționistă pentru amenda restantă.");
+                        candidate.tell(Tr.t("Misiune nouă la secretariat: %s. Adu %s la recepționistă "
+                                + "pentru amenda restantă.", task.id, fine.target));
                     }
                 }
             }
             changed = true;
             audit.record(AuditActions.FINE_ESCALATE, null, null, fine.target, fine.targetUuid, AuditResults.SUCCESS, "online_minecraft_days fineId=" + fine.id + " taskId=" + taskId + " cycle=" + fine.recoveryCycle);
-            target.tell("Amenda " + fine.id + " a fost escaladată la secretariat; prezintă-te la recepționistă.");
+            target.tell(Tr.t("Amenda %s a fost escaladată la secretariat; prezintă-te la recepționistă.",
+                    fine.id));
         }
         if (changed && (persistNow || current - lastPersistAt >= PERSIST_MS)) {
             ctx.fines().write(data);

@@ -7,6 +7,7 @@ import com.dwurdy.straja.domain.model.AuditResults;
 import com.dwurdy.straja.domain.model.JobDef;
 import com.dwurdy.straja.domain.model.JobStore;
 import com.dwurdy.straja.domain.model.SetupData;
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -320,9 +321,9 @@ public final class PrisonJobService {
         var bg = findOnline(buyer);
         if (bg != null) {
             bg.tellAction("straja.trade.offer",
-                    List.of(new PlayerGateway.ActionLink("Acceptă", "trade-accept",
+                    List.of(new PlayerGateway.ActionLink(Tr.t("Acceptă"), "trade-accept",
                                     Math.max(1, ctx.policies().tradeOfferMs)),
-                            new PlayerGateway.ActionLink("Refuză", "trade-decline",
+                            new PlayerGateway.ActionLink(Tr.t("Refuză"), "trade-decline",
                                     Math.max(1, ctx.policies().tradeOfferMs))),
                     seller.name(), held.count() + "×" + held.id(), price);
         }

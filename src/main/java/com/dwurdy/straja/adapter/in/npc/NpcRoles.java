@@ -1,5 +1,6 @@
 package com.dwurdy.straja.adapter.in.npc;
 
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -135,7 +136,7 @@ public final class NpcRoles {
                     .withColor(ChatFormatting.AQUA)
                     .withUnderlined(true)
                     .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
-                            Component.literal("Apasă pentru a deschide."))));
+                            Component.literal(Tr.t("Apasă pentru a deschide.")))));
             if (player != null) {
                 label.withStyle(style -> style.withClickEvent(new ClickEvent(
                         ClickEvent.Action.RUN_COMMAND,
@@ -204,14 +205,14 @@ public final class NpcRoles {
                 if (offers.isEmpty()) {
                     gw.refuse("straja.armorer.no_items", "straja.remedy.wait");
                 } else {
-                    gw.tell("Stoc armurier: " + offers.stream()
+                    gw.tell(Tr.t("Stoc armurier: %s", offers.stream()
                             .filter(o -> !o.reserve())
-                            .map(o -> o.count() + "× " + o.itemId() + " = " + o.cost() + " monede")
-                            .collect(java.util.stream.Collectors.joining("; ")));
-                    gw.tell("Rezerve (puncte de rechiziție): " + offers.stream()
+                            .map(o -> Tr.t("%s× %s = %s monede", o.count(), o.itemId(), o.cost()))
+                            .collect(java.util.stream.Collectors.joining("; "))));
+                    gw.tell(Tr.t("Rezerve (puncte de rechiziție): %s", offers.stream()
                             .filter(com.dwurdy.straja.application.port.in.ArmoryUseCase.Offer::reserve)
-                            .map(o -> o.count() + "× " + o.itemId() + " = " + o.cost() + " pct")
-                            .collect(java.util.stream.Collectors.joining("; ")));
+                            .map(o -> Tr.t("%s× %s = %s pct", o.count(), o.itemId(), o.cost()))
+                            .collect(java.util.stream.Collectors.joining("; "))));
                 }
             }
             case "army-enlist" -> armyEnlist(runtime, gw);
@@ -360,7 +361,7 @@ public final class NpcRoles {
         var expertise = com.dwurdy.straja.application.service.ForgeryDetectionService
                 .expertiseOf(registration == null ? "" : registration.expertise());
         String npcName = registration == null || registration.displayName() == null
-                || registration.displayName().isBlank() ? "Inspectorul" : registration.displayName();
+                || registration.displayName().isBlank() ? Tr.t("Inspectorul") : registration.displayName();
         runtime.forgeryDetection().npcInspect(gw, expertise, npcName,
                 runtime.seizure(), runtime.bolos());
         return true;
@@ -375,25 +376,24 @@ public final class NpcRoles {
         }
         String gradeName = record.careerGrade == null ? "-"
                 : runtime.policies().rankName(record.careerGrade) + " (" + record.careerGrade + ")";
-        player.tell("Fișă V2: " + record.serviceNumber + " | " + record.membershipStatus
-                + " | " + gradeName + " | " + record.employmentMode
-                + " | stație: " + record.homeStationId + " | versiune: " + record.version);
+        player.tell(Tr.t("Fișă V2: %s | %s | %s | %s | stație: %s | versiune: %s", record.serviceNumber,
+                record.membershipStatus, gradeName, record.employmentMode, record.homeStationId,
+                record.version));
         // Announced weekly minimum: the member sees their own standing and
         // how to stay compliant — log in weekly or file /straja absence.
         long inactivityWindow = (long) runtime.policies().weeklyInactivityDays * 86_400_000L;
         var activity = runtime.v2Personnel().activityState(record, runtime.nowMillis(), inactivityWindow);
         switch (activity) {
-            case NOTICED_ABSENT -> player.tell("Activitate: absență anunțată până la "
-                    + java.time.format.DateTimeFormatter.ISO_LOCAL_DATE.format(
+            case NOTICED_ABSENT -> player.tell(Tr.t("Activitate: absență anunțată până la %s", java.time.format.DateTimeFormatter.ISO_LOCAL_DATE.format(
                             java.time.Instant.ofEpochMilli(record.absentUntil)
-                                    .atZone(java.time.ZoneId.systemDefault())));
-            case INACTIVE -> player.tell("Activitate: INACTIV — lipsă de prezență în ultimele "
-                    + runtime.policies().weeklyInactivityDays
-                    + " zile. Intră în tura de serviciu sau vorbește cu Comandamentul.");
-            case UNOBSERVED -> player.tell("Activitate: neînregistrată încă — prima ta prezență "
-                    + "începe contorul săptămânal.");
-            case ACTIVE -> player.tell("Activitate: în regulă (minimul săptămânal: o prezență "
-                    + "la " + runtime.policies().weeklyInactivityDays + " zile).");
+                                    .atZone(java.time.ZoneId.systemDefault()))));
+            case INACTIVE -> player.tell(Tr.t("Activitate: INACTIV — lipsă de prezență în ultimele %s "
+                    + "zile. Intră în tura de serviciu sau vorbește cu Comandamentul.",
+                    runtime.policies().weeklyInactivityDays));
+            case UNOBSERVED -> player.tell(Tr.t("Activitate: neînregistrată încă — prima ta prezență "
+                    + "începe contorul săptămânal."));
+            case ACTIVE -> player.tell(Tr.t("Activitate: în regulă (minimul săptămânal: o prezență la %s "
+                    + "zile).", runtime.policies().weeklyInactivityDays));
         }
         // Announced officer-corps postings: section leadership and
         // specialist desks assigned by Comandament.
@@ -401,9 +401,9 @@ public final class NpcRoles {
         record.appointments.stream()
                 .filter(a -> a.type == com.dwurdy.straja.domain.model.AppointmentType.POSTING
                         && a.activeAt(nowPost))
-                .forEach(a -> player.tell("Postare: " + a.postTitle
-                        + (a.stationId.isBlank() ? "" : " @ " + a.stationId)
-                        + (a.jurisdiction.isBlank() ? "" : " (" + a.jurisdiction + ")")));
+                .forEach(a -> player.tell(Tr.t("Postare: %s%s%s", a.postTitle,
+                        (a.stationId.isBlank() ? "" : " @ " + a.stationId),
+                        (a.jurisdiction.isBlank() ? "" : " (" + a.jurisdiction + ")"))));
     }
 
     private static void tellV2Promotion(com.dwurdy.straja.bootstrap.StrajaRuntime runtime,
@@ -416,11 +416,8 @@ public final class NpcRoles {
             return;
         }
         applications.forEach(application -> {
-            player.tell("Promovare V2 " + application.applicationId
-                    + ": " + application.fromGrade + " → " + application.targetGrade
-                    + " | " + application.status
-                    + (application.decisionReason.isBlank() ? ""
-                            : " | motiv: " + application.decisionReason));
+            player.tell(Tr.t("Promovare V2 %s: %s → %s | %s%s", application.applicationId, application.fromGrade, application.targetGrade, application.status, (application.decisionReason.isBlank() ? ""
+                            : Tr.t(" | motiv: %s", application.decisionReason))));
         });
     }
 
@@ -429,15 +426,16 @@ public final class NpcRoles {
         var documents = runtime.v2Documents().documents().stream()
                 .filter(document -> player.uuid().toString().equals(document.subject))
                 .toList();
-        player.tell(documents.isEmpty() ? "Nu ai acte V2 emise." : "Acte V2 active: " + documents.size());
+        player.tell(documents.isEmpty() ? Tr.t("Nu ai acte V2 emise.") : Tr.t("Acte V2 active: %s",
+                documents.size()));
         documents.forEach(document -> player.tell(document.documentId + " | " + document.type + " | " + document.status));
     }
 
     private static void tellV2Equipment(com.dwurdy.straja.bootstrap.StrajaRuntime runtime,
                                         com.dwurdy.straja.application.port.out.PlayerGateway player) {
         var obligations = runtime.v2EquipmentLedger().obligationsFor(player.uuid().toString());
-        player.tell(obligations.isEmpty() ? "Nu ai obligații în registrul de echipament V2."
-                : "Obligații echipament V2: " + obligations.size());
+        player.tell(obligations.isEmpty() ? Tr.t("Nu ai obligații în registrul de echipament V2.")
+                : Tr.t("Obligații echipament V2: %s", obligations.size()));
         obligations.forEach(obligation -> player.tell(obligation.itemId + " "
                 + obligation.outstandingQuantity + "/" + obligation.issuedQuantity + " | " + obligation.status));
     }
@@ -447,9 +445,10 @@ public final class NpcRoles {
         var active = runtime.v2Campaigns().all().stream()
                 .filter(campaign -> campaign.status == com.dwurdy.straja.domain.model.MissionCampaign.CampaignStatus.ACTIVE)
                 .toList();
-        player.tell(active.isEmpty() ? "Nu există campanii V2 active." : "Campanii V2 active: " + active.size());
-        active.forEach(campaign -> player.tell(campaign.campaignId + " | " + campaign.type
-                + " | cotă " + campaign.quantityAccepted + "/" + campaign.globalQuota));
+        player.tell(active.isEmpty() ? Tr.t("Nu există campanii V2 active.") : Tr.t("Campanii V2 active: %s",
+                active.size()));
+        active.forEach(campaign -> player.tell(Tr.t("%s | %s | cotă %s/%s", campaign.campaignId,
+                campaign.type, campaign.quantityAccepted, campaign.globalQuota)));
     }
 
     private static void tellV2ProfessionalWork(Player mcPlayer,
@@ -459,12 +458,12 @@ public final class NpcRoles {
         if (mission == null) return;
         if (mcPlayer instanceof ServerPlayer serverPlayer) {
             sendToolPrompt(serverPlayer,
-                    Component.literal("Ofertă profesională " + mission.id + " — " + mission.objective),
-                    Component.literal("Acceptă"),
+                    Component.literal(Tr.t("Ofertă profesională %s — %s", mission.id, mission.objective)),
+                    Component.literal(Tr.t("Acceptă")),
                     "v2-mission-claim:" + mission.id);
         } else {
-            player.tell("Ofertă profesională V2: " + mission.id + " — " + mission.objective
-                    + " (scadentă la " + mission.dueAt + ").");
+            player.tell(Tr.t("Ofertă profesională V2: %s — %s (scadentă la %s).", mission.id,
+                    mission.objective, mission.dueAt));
         }
     }
 
@@ -503,8 +502,8 @@ public final class NpcRoles {
                                        String missionId) {
         try {
             var mission = runtime.v2Missions().claim(gw.uuid().toString(), missionId);
-            gw.tell("Misiune acceptată: " + mission.id + " — " + mission.objective
-                    + " (+" + mission.xpReward + " puncte de serviciu la finalizare).");
+            gw.tell(Tr.t("Misiune acceptată: %s — %s (+%s puncte de serviciu la finalizare).", mission.id,
+                    mission.objective, mission.xpReward));
         } catch (IllegalStateException | IllegalArgumentException e) {
             gw.refuse("straja.npc.action_stale_mission", "straja.remedy.retry");
         }
@@ -631,10 +630,11 @@ public final class NpcRoles {
                 new com.dwurdy.straja.application.port.in.FormSessionUseCase.Request(
                         com.dwurdy.straja.application.port.in.FormSessionUseCase.Action.JOIN_REQUEST,
                         normalized,
-                        "Cerere de muncă — " + com.dwurdy.straja.domain.model.Text.displayLower(normalized),
-                        "Scrie motivul pentru care vrei să te înscrii la meseriași (opțional).",
+                        Tr.t("Cerere de muncă — %s",
+                                com.dwurdy.straja.domain.model.Text.displayLower(normalized)),
+                        Tr.t("Scrie motivul pentru care vrei să te înscrii la meseriași (opțional)."),
                         java.util.List.of(new com.dwurdy.straja.application.port.in.FormSessionUseCase.Field(
-                                FormField.REASON, "Motiv",
+                                FormField.REASON, Tr.t("Motiv"),
                                 com.dwurdy.straja.domain.model.Text.REASON_LIMIT, true, false))));
     }
 
@@ -654,15 +654,13 @@ public final class NpcRoles {
             return true;
         }
         String subjectName = runtime.playerQueries().displayName(request.subjectUuid);
-        gw.giveWrittenBook("Cerere " + request.requestId, "Recepția Straja",
+        gw.giveWrittenBook(Tr.t("Cerere %s", request.requestId), Tr.t("Recepția Straja"),
                 java.util.List.of(
-                        "Cerere de muncă\n\n"
-                                + "ID: " + request.requestId + "\n"
-                                + "Solicitant: " + subjectName + "\n"
-                                + "Meserie: " + com.dwurdy.straja.domain.model.Text.displayLower(request.profession),
-                        "Motivul solicitantului:\n\n"
-                                + (request.reason.isBlank()
-                                        ? "(fără motiv scris)" : request.reason)));
+                        Tr.t("Cerere de muncă\n\nID: %s\nSolicitant: %s\nMeserie: %s", request.requestId,
+                                subjectName,
+                                com.dwurdy.straja.domain.model.Text.displayLower(request.profession)),
+                        Tr.t("Motivul solicitantului:\n\n%s", (request.reason.isBlank()
+                                        ? Tr.t("(fără motiv scris)") : request.reason))));
         return true;
     }
 
@@ -945,10 +943,10 @@ public final class NpcRoles {
                 name ? FormSessionUseCase.Action.TOOL_NPC_NAME
                         : FormSessionUseCase.Action.TOOL_NPC_SKIN,
                 entityUuid,
-                name ? "Redenumește NPC" : "Skin nou",
-                name ? "Noul nume afișat al NPC-ului." : "ID-ul skin-ului pentru acest NPC.",
+                name ? Tr.t("Redenumește NPC") : Tr.t("Skin nou"),
+                name ? Tr.t("Noul nume afișat al NPC-ului.") : Tr.t("ID-ul skin-ului pentru acest NPC."),
                 java.util.List.of(new FormSessionUseCase.Field(
-                        name ? FormField.NAME : FormField.SKIN, name ? "Nume" : "Skin", 80, false))));
+                        name ? FormField.NAME : FormField.SKIN, name ? Tr.t("Nume") : "Skin", 80, false))));
         return true;
     }
 
@@ -966,18 +964,18 @@ public final class NpcRoles {
         // registry record; a loaded StrajaNpcEntity is deleted with it.
         boolean nativeEntity = loadedNpc(player, entityUuid) != null;
         MutableComponent confirm = Component.literal(
-                nativeEntity ? "[Confirmă eliminarea]" : "[Confirmă detașarea]").withStyle(style -> style
+                nativeEntity ? Tr.t("[Confirmă eliminarea]") : Tr.t("[Confirmă detașarea]")).withStyle(style -> style
                 .withColor(ChatFormatting.RED)
                 .withUnderlined(true)
                 .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
                         Component.literal(nativeEntity
-                                ? "Acțiunea este permanentă."
-                                : "Entitatea rămâne în lume; doar rolul Straja este retras.")))
+                                ? Tr.t("Acțiunea este permanentă.")
+                                : Tr.t("Entitatea rămâne în lume; doar rolul Straja este retras."))))
                 .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,
                         "/straja npc-action " + token)));
         player.sendSystemMessage(Component.literal(nativeEntity
-                ? Text.STRAJA_PREFIX + "Eliminarea este permanentă. "
-                : Text.STRAJA_PREFIX + "Detașarea retrage doar rolul Straja. ").append(confirm));
+                ? Tr.t("%sEliminarea este permanentă. ", Text.STRAJA_PREFIX)
+                : Tr.t("%sDetașarea retrage doar rolul Straja. ", Text.STRAJA_PREFIX)).append(confirm));
         return true;
     }
 
@@ -1013,7 +1011,7 @@ public final class NpcRoles {
     public static void sendToolPrompt(ServerPlayer player, Component text, Component label, String actionId) {
         if (player == null) return;
         if (tryOpenToolPrompt(player, text == null ? "" : text.getString(),
-                label == null ? "Acțiune" : label.getString(), actionId)) return;
+                label == null ? Tr.t("Acțiune") : label.getString(), actionId)) return;
         player.sendSystemMessage(text.copy().append(Component.literal(" "))
                 .append(toolButton(player, label, actionId)));
     }
@@ -1039,7 +1037,7 @@ public final class NpcRoles {
                 .withColor(ChatFormatting.AQUA)
                 .withUnderlined(true)
                 .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
-                        Component.literal("Apasă pentru a executa.")))
+                        Component.literal(Tr.t("Apasă pentru a executa."))))
                 .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,
                         "/straja npc-action " + token)));
     }
@@ -1049,10 +1047,10 @@ public final class NpcRoles {
         if (!(player instanceof ServerPlayer serverPlayer)) return true;
         FormSessionBridge.open(serverPlayer, new FormSessionUseCase.Request(
                 FormSessionUseCase.Action.INCIDENT_REPORT, "",
-                "Raport de incident", "Descrie pe scurt ce s-a întâmplat și unde.",
+                Tr.t("Raport de incident"), Tr.t("Descrie pe scurt ce s-a întâmplat și unde."),
                 java.util.List.of(
-                        new FormSessionUseCase.Field(FormField.CATEGORY, "Categorie", 80, false),
-                        new FormSessionUseCase.Field(FormField.DESCRIPTION, "Descriere",
+                        new FormSessionUseCase.Field(FormField.CATEGORY, Tr.t("Categorie"), 80, false),
+                        new FormSessionUseCase.Field(FormField.DESCRIPTION, Tr.t("Descriere"),
                                 runtime.policies().incidentMaxDescriptionLength, true))));
         return true;
     }
@@ -1063,11 +1061,11 @@ public final class NpcRoles {
         if (!(player instanceof ServerPlayer serverPlayer)) return true;
         FormSessionBridge.open(serverPlayer, new FormSessionUseCase.Request(
                 FormSessionUseCase.Action.INCIDENT_RESOLVE, incidentId,
-                "Încheiere incident", "Alege rezultatul și notează ce s-a întâmplat.",
+                Tr.t("Încheiere incident"), Tr.t("Alege rezultatul și notează ce s-a întâmplat."),
                 java.util.List.of(
                         new FormSessionUseCase.Field(FormField.RESOLUTION,
-                                "Cod (RESOLVED/TRANSFERRED/FALSE_REPORT/NO_ACTION)", 32, false),
-                        new FormSessionUseCase.Field(FormField.NOTES, "Note",
+                                Tr.t("Cod (RESOLVED/TRANSFERRED/FALSE_REPORT/NO_ACTION)"), 32, false),
+                        new FormSessionUseCase.Field(FormField.NOTES, Tr.t("Note"),
                                 runtime.policies().incidentMaxDescriptionLength, true))));
         return true;
     }
@@ -1077,13 +1075,13 @@ public final class NpcRoles {
         if (!(player instanceof ServerPlayer serverPlayer)) return true;
         FormSessionBridge.open(serverPlayer, new FormSessionUseCase.Request(
                 FormSessionUseCase.Action.BOLO_CREATE, "",
-                "Emite BOLO", "BOLO-ul este alertă de informare; nu este mandat de arest.",
+                Tr.t("Emite BOLO"), Tr.t("BOLO-ul este alertă de informare; nu este mandat de arest."),
                 java.util.List.of(
-                        new FormSessionUseCase.Field(FormField.SUBJECT, "Jucător online", 64, false),
-                        new FormSessionUseCase.Field(FormField.REASON, "Motiv", runtime.policies().boloMaxReasonLength, true),
-                        new FormSessionUseCase.Field(FormField.NOTES, "Note", runtime.policies().incidentMaxDescriptionLength, true),
+                        new FormSessionUseCase.Field(FormField.SUBJECT, Tr.t("Jucător online"), 64, false),
+                        new FormSessionUseCase.Field(FormField.REASON, Tr.t("Motiv"), runtime.policies().boloMaxReasonLength, true),
+                        new FormSessionUseCase.Field(FormField.NOTES, Tr.t("Note"), runtime.policies().incidentMaxDescriptionLength, true),
                         new FormSessionUseCase.Field(FormField.AUTHORITY, "INFORMATION_ONLY", 32, false),
-                        new FormSessionUseCase.Field(FormField.INCIDENT_ID, "Incident legat (opțional)", 80, false, false))));
+                        new FormSessionUseCase.Field(FormField.INCIDENT_ID, Tr.t("Incident legat (opțional)"), 80, false, false))));
         return true;
     }
 
@@ -1091,9 +1089,9 @@ public final class NpcRoles {
         if (!(player instanceof ServerPlayer serverPlayer)) return true;
         FormSessionBridge.open(serverPlayer, new FormSessionUseCase.Request(
                 FormSessionUseCase.Action.REPUTATION_VIEW, "",
-                "Istoric reputație", "Disponibil doar Comisarului; indică un jucător online.",
+                Tr.t("Istoric reputație"), Tr.t("Disponibil doar Comisarului; indică un jucător online."),
                 java.util.List.of(new FormSessionUseCase.Field(
-                        FormField.SUBJECT, "Jucător", 64, false))));
+                        FormField.SUBJECT, Tr.t("Jucător"), 64, false))));
         return true;
     }
 
@@ -1101,11 +1099,12 @@ public final class NpcRoles {
         if (!(player instanceof ServerPlayer serverPlayer)) return true;
         FormSessionBridge.open(serverPlayer, new FormSessionUseCase.Request(
                 FormSessionUseCase.Action.REPUTATION_CORRECTION, "",
-                "Corecție reputație", "Doar Comisarul poate modifica reputația; motivul este obligatoriu.",
+                Tr.t("Corecție reputație"), Tr.t("Doar Comisarul poate modifica reputația; motivul este "
+                        + "obligatoriu."),
                 java.util.List.of(
-                        new FormSessionUseCase.Field(FormField.SUBJECT, "Jucător online", 64, false),
-                        new FormSessionUseCase.Field(FormField.DELTA, "Modificare", 8, false),
-                        new FormSessionUseCase.Field(FormField.REASON, "Motiv", 240, true))));
+                        new FormSessionUseCase.Field(FormField.SUBJECT, Tr.t("Jucător online"), 64, false),
+                        new FormSessionUseCase.Field(FormField.DELTA, Tr.t("Modificare"), 8, false),
+                        new FormSessionUseCase.Field(FormField.REASON, Tr.t("Motiv"), 240, true))));
         return true;
     }
 
@@ -1119,15 +1118,15 @@ public final class NpcRoles {
                 .collect(java.util.stream.Collectors.joining("; "));
         FormSessionBridge.open(serverPlayer, new FormSessionUseCase.Request(
                 FormSessionUseCase.Action.EVIDENCE_CONFISCATE, search.token(),
-                "Percheziție: " + search.targetName(),
-                "Sloturi disponibile: " + slots,
+                Tr.t("Percheziție: %s", search.targetName()),
+                Tr.t("Sloturi disponibile: %s", slots),
                 java.util.List.of(
-                        new FormSessionUseCase.Field(FormField.SLOT, "Slot", 3, false),
-                        new FormSessionUseCase.Field(FormField.AMOUNT, "Cantitate exactă", 4, false),
-                        new FormSessionUseCase.Field(FormField.REASON, "Motiv",
+                        new FormSessionUseCase.Field(FormField.SLOT, Tr.t("Slot"), 3, false),
+                        new FormSessionUseCase.Field(FormField.AMOUNT, Tr.t("Cantitate exactă"), 4, false),
+                        new FormSessionUseCase.Field(FormField.REASON, Tr.t("Motiv"),
                                 runtime.policies().evidenceMaxReasonLength, true),
                         new FormSessionUseCase.Field(FormField.INCIDENT_ID,
-                                "Incident legat (opțional)", 80, false, false))));
+                                Tr.t("Incident legat (opțional)"), 80, false, false))));
         return true;
     }
 
@@ -1135,11 +1134,11 @@ public final class NpcRoles {
         if (!(player instanceof ServerPlayer serverPlayer)) return true;
         FormSessionBridge.open(serverPlayer, new FormSessionUseCase.Request(
                 FormSessionUseCase.Action.EVIDENCE_TRANSFER, evidenceId,
-                "Transferă proba " + evidenceId,
-                "Indică numele custodelui autorizat online și motivul transferului.",
+                Tr.t("Transferă proba %s", evidenceId),
+                Tr.t("Indică numele custodelui autorizat online și motivul transferului."),
                 java.util.List.of(
-                        new FormSessionUseCase.Field(FormField.CUSTODIAN, "Custode", 64, false),
-                        new FormSessionUseCase.Field(FormField.REASON, "Motiv", 200, true))));
+                        new FormSessionUseCase.Field(FormField.CUSTODIAN, Tr.t("Custode"), 64, false),
+                        new FormSessionUseCase.Field(FormField.REASON, Tr.t("Motiv"), 200, true))));
         return true;
     }
 
@@ -1147,9 +1146,9 @@ public final class NpcRoles {
         if (!(player instanceof ServerPlayer serverPlayer)) return true;
         FormSessionBridge.open(serverPlayer, new FormSessionUseCase.Request(
                 FormSessionUseCase.Action.EVIDENCE_DESTROY, evidenceId,
-                "Distruge proba " + evidenceId,
-                "Acțiunea este definitivă și disponibilă doar Comisarului. Motivul este obligatoriu.",
-                java.util.List.of(new FormSessionUseCase.Field(FormField.REASON, "Motiv", 200, true))));
+                Tr.t("Distruge proba %s", evidenceId),
+                Tr.t("Acțiunea este definitivă și disponibilă doar Comisarului. Motivul este obligatoriu."),
+                java.util.List.of(new FormSessionUseCase.Field(FormField.REASON, Tr.t("Motiv"), 200, true))));
         return true;
     }
 
@@ -1157,8 +1156,8 @@ public final class NpcRoles {
         if (!(player instanceof ServerPlayer serverPlayer)) return true;
         FormSessionBridge.open(serverPlayer, new FormSessionUseCase.Request(
                 FormSessionUseCase.Action.EVIDENCE_CASE_VIEW, "",
-                "Probe pe dosar", "Introdu ID-ul dosarului de arest.",
-                java.util.List.of(new FormSessionUseCase.Field(FormField.CASE_ID, "Dosar", 80, false))));
+                Tr.t("Probe pe dosar"), Tr.t("Introdu ID-ul dosarului de arest."),
+                java.util.List.of(new FormSessionUseCase.Field(FormField.CASE_ID, Tr.t("Dosar"), 80, false))));
         return true;
     }
 
@@ -1166,11 +1165,11 @@ public final class NpcRoles {
         if (!(player instanceof ServerPlayer serverPlayer)) return true;
         FormSessionBridge.open(serverPlayer, new FormSessionUseCase.Request(
                 FormSessionUseCase.Action.ARREST_HANDOFF, "",
-                "Predare la Temnicer", "Completează hand-off-ul unei sentințe active.",
+                Tr.t("Predare la Temnicer"), Tr.t("Completează hand-off-ul unei sentințe active."),
                 java.util.List.of(
-                        new FormSessionUseCase.Field(FormField.DETAINEE, "Deținut online", 64, false),
-                        new FormSessionUseCase.Field(FormField.SENTENCE_ID, "ID sentință", 80, false),
-                        new FormSessionUseCase.Field(FormField.NOTES, "Note", 240, true))));
+                        new FormSessionUseCase.Field(FormField.DETAINEE, Tr.t("Deținut online"), 64, false),
+                        new FormSessionUseCase.Field(FormField.SENTENCE_ID, Tr.t("ID sentință"), 80, false),
+                        new FormSessionUseCase.Field(FormField.NOTES, Tr.t("Note"), 240, true))));
         return true;
     }
 
@@ -1211,7 +1210,7 @@ public final class NpcRoles {
         for (var bolo : bolos) {
             player.tell(bolo.id() + " — " + bolo.subject() + " — " + bolo.reason()
                     + " — " + bolo.authority()
-                    + (bolo.arrestAuthority() ? " [task autoritativ]" : " [INFORMARE]"));
+                    + (bolo.arrestAuthority() ? Tr.t(" [task autoritativ]") : Tr.t(" [INFORMARE]")));
         }
     }
 
@@ -1226,19 +1225,20 @@ public final class NpcRoles {
         }
         var calls = runtime.dispatch().board();
         if (calls.isEmpty()) {
-            gw.tell("Tabloul de dispecerat este gol — liniște pe teren.");
+            gw.tell(Tr.t("Tabloul de dispecerat este gol — liniște pe teren."));
             return;
         }
-        gw.tell("Dispecerat — " + calls.size() + " apeluri:");
+        gw.tell(Tr.t("Dispecerat — %s apeluri:", calls.size()));
         for (var call : calls) {
             boolean open = "OPEN".equals(call.status);
             gw.tell("  " + call.id + " [" + call.severity + "] " + call.title
-                    + " — " + (open ? "deschis (" + call.band + ")" : "preluat de " + call.acceptedByName)
+                    + " — " + (open ? Tr.t("deschis (%s)", call.band) : Tr.t("preluat de %s",
+                            call.acceptedByName))
                     + (call.subjectName.isBlank() ? "" : " — " + call.subjectName));
             if (open && player instanceof ServerPlayer serverPlayer) {
-                sendToolPrompt(serverPlayer, "", "Preia " + call.id,
+                sendToolPrompt(serverPlayer, "", Tr.t("Preia %s", call.id),
                         "dispatch-accept:" + call.id);
-                sendToolPrompt(serverPlayer, "", "Refuză " + call.id,
+                sendToolPrompt(serverPlayer, "", Tr.t("Refuză %s", call.id),
                         "dispatch-decline:" + call.id);
             }
         }
@@ -1251,13 +1251,13 @@ public final class NpcRoles {
             player.refuse("straja.delegation.ledger_empty", "straja.remedy.wait");
             return;
         }
-        player.tell("— Jurnal decizii delegate —");
+        player.tell(Tr.t("— Jurnal decizii delegate —"));
         for (var decision : decisions) {
             player.tell("• " + decision.action + " " + decision.requestId + " → "
                     + decision.outcome
                     + (decision.orderId == null || decision.orderId.isBlank()
                             ? "" : " (" + decision.orderId + ")")
-                    + (decision.presumed ? " [presupus]" : "")
+                    + (decision.presumed ? Tr.t(" [presupus]") : "")
                     + " — " + decision.authorityName);
         }
     }
@@ -1266,8 +1266,8 @@ public final class NpcRoles {
                                        com.dwurdy.straja.application.port.out.PlayerGateway player) {
         var view = runtime.expansionRoleplay().reputation(player, player);
         if (view == null) return;
-        player.tell("Reputația ta: " + view.score() + " — " + view.band()
-                + ". Reputația nu este autoritate de arest.");
+        player.tell(Tr.t("Reputația ta: %s — %s. Reputația nu este autoritate de arest.", view.score(),
+                view.band()));
     }
 
     private static void tellArrestRecord(com.dwurdy.straja.bootstrap.StrajaRuntime runtime,
@@ -1278,8 +1278,8 @@ public final class NpcRoles {
             return;
         }
         for (var record : records) {
-            player.tell(record.id + " [" + record.status + "] motiv: "
-                    + record.detentionReason + " — sentință " + record.sentenceDays + " zile");
+            player.tell(Tr.t("%s [%s] motiv: %s — sentință %s zile", record.id, record.status,
+                    record.detentionReason, record.sentenceDays));
         }
     }
 
@@ -1291,9 +1291,8 @@ public final class NpcRoles {
             return;
         }
         for (var record : records) {
-            player.tell(record.id + " [" + record.status + "] " + record.detaineeName
-                    + " — motiv: " + record.detentionReason
-                    + " — probe: " + String.join(", ", record.evidenceIds));
+            player.tell(Tr.t("%s [%s] %s — motiv: %s — probe: %s", record.id, record.status,
+                    record.detaineeName, record.detentionReason, String.join(", ", record.evidenceIds)));
         }
     }
 
@@ -1307,11 +1306,12 @@ public final class NpcRoles {
         for (var record : records) {
             player.tell(record.id + " — " + record.itemId + " x" + record.amount
                     + " — " + record.status + " — " + record.currentLocation
-                    + (record.caseId == null || record.caseId.isBlank() ? "" : " — dosar " + record.caseId));
+                    + (record.caseId == null || record.caseId.isBlank() ? "" : Tr.t(" — dosar %s",
+                            record.caseId)));
             if (record.custodyHistory != null) {
                 for (var event : record.custodyHistory) {
-                    player.tell("  lanț: " + event.previousStatus + " → " + event.newStatus
-                            + " / " + event.reason + " / " + event.actorName);
+                    player.tell(Tr.t("  lanț: %s → %s / %s / %s", event.previousStatus, event.newStatus,
+                            event.reason, event.actorName));
                 }
             }
         }
@@ -1329,7 +1329,7 @@ public final class NpcRoles {
                 prompt.get().title(),
                 prompt.get().question(),
                 java.util.List.of(new FormSessionUseCase.Field(
-                        FormField.ANSWER, "Răspuns", prompt.get().maxLength(), false))));
+                        FormField.ANSWER, Tr.t("Răspuns"), prompt.get().maxLength(), false))));
         return true;
     }
 
@@ -1340,10 +1340,10 @@ public final class NpcRoles {
         int maxLength = runtime.guardRecruitment().nativeFactionMaxLength();
         FormSessionBridge.open(serverPlayer, new FormSessionUseCase.Request(
                 FormSessionUseCase.Action.FACTION_DECLARE, "",
-                "Facțiune nativă", "Declară facțiunea din care provii. "
-                        + "În timpul turei acționezi ca Străjer al Castelului. Scrie \"niciuna\" pentru a șterge.",
+                Tr.t("Facțiune nativă"), Tr.t("Declară facțiunea din care provii. În timpul turei "
+                        + "acționezi ca Străjer al Castelului. Scrie \"niciuna\" pentru a șterge."),
                 java.util.List.of(new FormSessionUseCase.Field(
-                        FormField.FACTION, "Facțiune", maxLength, false))));
+                        FormField.FACTION, Tr.t("Facțiune"), maxLength, false))));
         return true;
     }
 
@@ -1363,43 +1363,46 @@ public final class NpcRoles {
         FormSessionUseCase.Request request = switch (required) {
             case REPORT -> new FormSessionUseCase.Request(
                     FormSessionUseCase.Action.MISSION_REPORT, expected,
-                    "Raport de misiune", "Descrie rezultatul misiunii.",
-                    java.util.List.of(new FormSessionUseCase.Field(FormField.REPORT, "Raport", 2000, true)));
+                    Tr.t("Raport de misiune"), Tr.t("Descrie rezultatul misiunii."),
+                    java.util.List.of(new FormSessionUseCase.Field(FormField.REPORT, Tr.t("Raport"), 2000, true)));
             case FAIL -> new FormSessionUseCase.Request(
                     FormSessionUseCase.Action.MISSION_FAIL, expected,
-                    "Încheiere voluntară", "Explică motivul renunțării.",
-                    java.util.List.of(new FormSessionUseCase.Field(FormField.REASON, "Motiv", 240, true)));
+                    Tr.t("Încheiere voluntară"), Tr.t("Explică motivul renunțării."),
+                    java.util.List.of(new FormSessionUseCase.Field(FormField.REASON, Tr.t("Motiv"), 240, true)));
             case DRAFT_WRITE -> new FormSessionUseCase.Request(
                     FormSessionUseCase.Action.MISSION_DRAFT_WRITE, "",
-                    "Ordin nou", "Completează ordinul de misiune.",
+                    Tr.t("Ordin nou"), Tr.t("Completează ordinul de misiune."),
                     java.util.List.of(
-                            new FormSessionUseCase.Field(FormField.MINUTES, "Timp (minute)", 5, false),
-                            new FormSessionUseCase.Field(FormField.START, "Începere", 16, false),
-                            new FormSessionUseCase.Field(FormField.REWARD, "Recompensă", 10, false),
-                            new FormSessionUseCase.Field(FormField.XP, "Puncte serviciu (gol = automat)", 7, false, false),
-                            new FormSessionUseCase.Field(FormField.OBJECTIVE, "Obiectiv", 2000, true)));
+                            new FormSessionUseCase.Field(FormField.MINUTES, Tr.t("Timp (minute)"), 5, false),
+                            new FormSessionUseCase.Field(FormField.START, Tr.t("Începere"), 16, false),
+                            new FormSessionUseCase.Field(FormField.REWARD, Tr.t("Recompensă"), 10, false),
+                            new FormSessionUseCase.Field(FormField.XP, Tr.t("Puncte serviciu (gol = "
+                                    + "automat)"), 7, false, false),
+                            new FormSessionUseCase.Field(FormField.OBJECTIVE, Tr.t("Obiectiv"), 2000, true)));
             case DRAFT_SCOPE -> new FormSessionUseCase.Request(
                     FormSessionUseCase.Action.MISSION_DRAFT_SCOPE, "",
-                    "Participanți ordin", "Configurează rangul minim, numărul maxim și recrutarea.",
+                    Tr.t("Participanți ordin"), Tr.t("Configurează rangul minim, numărul maxim și recrutarea."),
                     java.util.List.of(
-                            new FormSessionUseCase.Field(FormField.MINIMUM_RANK, "Rang minim", 16, false),
-                            new FormSessionUseCase.Field(FormField.MAX_ASSIGNEES, "Max participanți", 3, false),
-                            new FormSessionUseCase.Field(FormField.OPEN, "Deschis tuturor (da/nu)", 5, false, false)));
+                            new FormSessionUseCase.Field(FormField.MINIMUM_RANK, Tr.t("Rang minim"), 16, false),
+                            new FormSessionUseCase.Field(FormField.MAX_ASSIGNEES, Tr.t("Max participanți"), 3, false),
+                            new FormSessionUseCase.Field(FormField.OPEN, Tr.t("Deschis tuturor (da/nu)"), 5, false, false)));
             case ADJUST_BUDGET -> new FormSessionUseCase.Request(
                     FormSessionUseCase.Action.MISSION_BUDGET_ADJUST, "",
-                    "Ajustare buget", "Ore estimate și risc recalculează recompensa. "
-                            + "Completează „Recompensă” doar pentru o depășire motivată — "
-                            + "peste marja permisă motivul este obligatoriu și se înregistrează.",
+                    Tr.t("Ajustare buget"), Tr.t("Ore estimate și risc recalculează recompensa. "
+                            + "Completează „Recompensă” doar pentru o depășire motivată — peste marja "
+                            + "permisă motivul este obligatoriu și se înregistrează."),
                     java.util.List.of(
-                            new FormSessionUseCase.Field(FormField.HOURS, "Ore estimate", 6, false),
-                            new FormSessionUseCase.Field(FormField.RISK, "Risc (multiplicator)", 6, false),
-                            new FormSessionUseCase.Field(FormField.REWARD, "Recompensă (gol = calculată)", 10, false, false),
-                            new FormSessionUseCase.Field(FormField.REASON, "Motiv depășire", 240, false, false)));
+                            new FormSessionUseCase.Field(FormField.HOURS, Tr.t("Ore estimate"), 6, false),
+                            new FormSessionUseCase.Field(FormField.RISK, Tr.t("Risc (multiplicator)"), 6, false),
+                            new FormSessionUseCase.Field(FormField.REWARD, Tr.t("Recompensă (gol = "
+                                    + "calculată)"), 10, false, false),
+                            new FormSessionUseCase.Field(FormField.REASON, Tr.t("Motiv depășire"), 240, false, false)));
             case INVITE -> new FormSessionUseCase.Request(
                     FormSessionUseCase.Action.MISSION_INVITE, expected,
-                    "Alocare participant", "Numele jucătorului alocat la acest ordin; poate accepta sau refuza.",
+                    Tr.t("Alocare participant"), Tr.t("Numele jucătorului alocat la acest ordin; poate "
+                            + "accepta sau refuza."),
                     java.util.List.of(
-                            new FormSessionUseCase.Field(FormField.SUBJECT, "Jucător", 64, false)));
+                            new FormSessionUseCase.Field(FormField.SUBJECT, Tr.t("Jucător"), 64, false)));
             default -> null;
         };
         if (request == null) return true;
@@ -1424,25 +1427,25 @@ public final class NpcRoles {
         FormSessionUseCase.Request request = switch (required) {
             case SUBMIT -> new FormSessionUseCase.Request(
                     FormSessionUseCase.Action.COMPLAINT_SUBMIT, "",
-                    "Plângere nouă", "Completează datele plângerii.",
+                    Tr.t("Plângere nouă"), Tr.t("Completează datele plângerii."),
                     java.util.List.of(
-                            new FormSessionUseCase.Field(FormField.ACCUSED, "Acuzat", 80, false),
-                            new FormSessionUseCase.Field(FormField.CATEGORY, "Categorie", 80, false),
-                            new FormSessionUseCase.Field(FormField.DESCRIPTION, "Descriere",
+                            new FormSessionUseCase.Field(FormField.ACCUSED, Tr.t("Acuzat"), 80, false),
+                            new FormSessionUseCase.Field(FormField.CATEGORY, Tr.t("Categorie"), 80, false),
+                            new FormSessionUseCase.Field(FormField.DESCRIPTION, Tr.t("Descriere"),
                                     limits.description(), true)));
             case REPORT -> new FormSessionUseCase.Request(
                     FormSessionUseCase.Action.COMPLAINT_REPORT, expected,
-                    "Raport de investigație", "Descrie constatările dosarului.",
-                    java.util.List.of(new FormSessionUseCase.Field(FormField.REPORT, "Raport",
+                    Tr.t("Raport de investigație"), Tr.t("Descrie constatările dosarului."),
+                    java.util.List.of(new FormSessionUseCase.Field(FormField.REPORT, Tr.t("Raport"),
                             limits.evidence(), true)));
             case WITHDRAW -> new FormSessionUseCase.Request(
                     FormSessionUseCase.Action.COMPLAINT_WITHDRAW, expected,
-                    "Retragere plângere", "Explică motivul retragerii.",
-                    java.util.List.of(new FormSessionUseCase.Field(FormField.REASON, "Motiv",
+                    Tr.t("Retragere plângere"), Tr.t("Explică motivul retragerii."),
+                    java.util.List.of(new FormSessionUseCase.Field(FormField.REASON, Tr.t("Motiv"),
                             limits.withdrawalReason(), true)));
             case REVIEW -> new FormSessionUseCase.Request(
                     FormSessionUseCase.Action.COMPLAINT_REVIEW, expected,
-                    "Verificare dosar", "Alege approve, return sau dismiss și recompensa.",
+                    Tr.t("Verificare dosar"), Tr.t("Alege approve, return sau dismiss și recompensa."),
                     java.util.List.of(
                             FormSessionUseCase.fieldOf(com.dwurdy.straja.domain.model.ReviewForm.DECISION_COMPLAINT, false),
                             FormSessionUseCase.fieldOf(com.dwurdy.straja.domain.model.ReviewForm.REWARD, false)));
@@ -1470,32 +1473,32 @@ public final class NpcRoles {
         FormSessionUseCase.Request request = switch (required) {
             case DRAFT_WRITE -> new FormSessionUseCase.Request(
                     FormSessionUseCase.Action.FINE_DRAFT, "",
-                    "Amendă nouă", "Completează datele amenzii.",
+                    Tr.t("Amendă nouă"), Tr.t("Completează datele amenzii."),
                     java.util.List.of(
-                            new FormSessionUseCase.Field(FormField.TARGET, "Cetățean", 80, false),
-                            new FormSessionUseCase.Field(FormField.AMOUNT, "Sumă", 10, false),
-                            new FormSessionUseCase.Field(FormField.LAW, "Lege", limits.law(), false),
-                            new FormSessionUseCase.Field(FormField.DESCRIPTION, "Descriere",
+                            new FormSessionUseCase.Field(FormField.TARGET, Tr.t("Cetățean"), 80, false),
+                            new FormSessionUseCase.Field(FormField.AMOUNT, Tr.t("Sumă"), 10, false),
+                            new FormSessionUseCase.Field(FormField.LAW, Tr.t("Lege"), limits.law(), false),
+                            new FormSessionUseCase.Field(FormField.DESCRIPTION, Tr.t("Descriere"),
                                     limits.description(), true)));
             case APPEAL -> new FormSessionUseCase.Request(
                     FormSessionUseCase.Action.FINE_APPEAL, expected,
-                    "Contestație", "Explică motivul contestației.",
-                    java.util.List.of(new FormSessionUseCase.Field(FormField.REASON, "Motiv",
+                    Tr.t("Contestație"), Tr.t("Explică motivul contestației."),
+                    java.util.List.of(new FormSessionUseCase.Field(FormField.REASON, Tr.t("Motiv"),
                             limits.appealReason(), true)));
             case REVIEW_APPEAL -> new FormSessionUseCase.Request(
                     FormSessionUseCase.Action.FINE_APPEAL_REVIEW, expected,
-                    "Decizie contestație", "Alege uphold, reduce sau void.",
+                    Tr.t("Decizie contestație"), Tr.t("Alege uphold, reduce sau void."),
                     java.util.List.of(
                             FormSessionUseCase.fieldOf(com.dwurdy.straja.domain.model.ReviewForm.DECISION_APPEAL, false),
                             FormSessionUseCase.fieldOf(com.dwurdy.straja.domain.model.ReviewForm.REDUCED_AMOUNT, false),
-                            new FormSessionUseCase.Field(FormField.REASON, "Motiv",
+                            new FormSessionUseCase.Field(FormField.REASON, Tr.t("Motiv"),
                                     limits.reviewReason(), true)));
             case HEARING_WARRANT -> new FormSessionUseCase.Request(
                     FormSessionUseCase.Action.FINE_WARRANT, "",
-                    "Mandat de audiere", "Completează ținta și detaliile mandatului.",
+                    Tr.t("Mandat de audiere"), Tr.t("Completează ținta și detaliile mandatului."),
                     java.util.List.of(
-                            new FormSessionUseCase.Field(FormField.TARGET, "Țintă", 80, false),
-                            new FormSessionUseCase.Field(FormField.DETAILS, "Detalii",
+                            new FormSessionUseCase.Field(FormField.TARGET, Tr.t("Țintă"), 80, false),
+                            new FormSessionUseCase.Field(FormField.DETAILS, Tr.t("Detalii"),
                                     limits.warrantReason(), true)));
             default -> null;
         };
@@ -1523,16 +1526,16 @@ public final class NpcRoles {
         String incidents = draft == null ? "" : draft.incidents();
         FormSessionBridge.open(serverPlayer, new FormSessionUseCase.Request(
                 FormSessionUseCase.Action.REPORT_SUBMIT, "",
-                "Raport de activitate",
-                "Raportul a fost întocmit din registrul de activitate. Verifică-l și semnează.",
+                Tr.t("Raport de activitate"),
+                Tr.t("Raportul a fost întocmit din registrul de activitate. Verifică-l și semnează."),
                 java.util.List.of(
-                        new FormSessionUseCase.Field(FormField.ACTIVITY, "Activitate",
+                        new FormSessionUseCase.Field(FormField.ACTIVITY, Tr.t("Activitate"),
                                 2000, true, true, activity),
-                        new FormSessionUseCase.Field(FormField.MISSIONS, "Misiuni",
+                        new FormSessionUseCase.Field(FormField.MISSIONS, Tr.t("Misiuni"),
                                 2000, true, true, missions),
-                        new FormSessionUseCase.Field(FormField.INCIDENTS, "Incidente",
+                        new FormSessionUseCase.Field(FormField.INCIDENTS, Tr.t("Incidente"),
                                 2000, true, true, incidents),
-                        new FormSessionUseCase.Field(FormField.NOTES, "Note pentru Comisar",
+                        new FormSessionUseCase.Field(FormField.NOTES, Tr.t("Note pentru Comisar"),
                                 1000, true, false))));
         return true;
     }
@@ -1550,9 +1553,9 @@ public final class NpcRoles {
         if (!(player instanceof ServerPlayer serverPlayer)) return true;
         FormSessionBridge.open(serverPlayer, new FormSessionUseCase.Request(
                 FormSessionUseCase.Action.AUDIENCE_REQUEST, "",
-                "Cerere de audiență", "Scrie motivul pentru care ceri audiență la Comisar.",
+                Tr.t("Cerere de audiență"), Tr.t("Scrie motivul pentru care ceri audiență la Comisar."),
                 java.util.List.of(new FormSessionUseCase.Field(
-                        FormField.REASON, "Motiv",
+                        FormField.REASON, Tr.t("Motiv"),
                         com.dwurdy.straja.domain.model.Text.REASON_LIMIT, true))));
         return true;
     }
@@ -1564,7 +1567,7 @@ public final class NpcRoles {
         if (!(player instanceof ServerPlayer serverPlayer)) return true;
         FormSessionBridge.open(serverPlayer, new FormSessionUseCase.Request(
                 FormSessionUseCase.Action.AUDIENCE_REVIEW, recordId,
-                "Decide cererea " + recordId, "Decizie: resolve sau dismiss (notă opțională).",
+                Tr.t("Decide cererea %s", recordId), Tr.t("Decizie: resolve sau dismiss (notă opțională)."),
                 java.util.List.of(
                         FormSessionUseCase.fieldOf(com.dwurdy.straja.domain.model.ReviewForm.DECISION_AUDIENCE, false),
                         FormSessionUseCase.fieldOf(com.dwurdy.straja.domain.model.ReviewForm.NOTE, true))));
@@ -1592,10 +1595,10 @@ public final class NpcRoles {
         if (!(player instanceof ServerPlayer serverPlayer)) return true;
         FormSessionBridge.open(serverPlayer, new FormSessionUseCase.Request(
                 FormSessionUseCase.Action.PETITION_REQUEST, "",
-                "Cerere de avansare", "Scrie motivul pentru care ceri avansarea la "
-                        + runtime.policies().rankName(target) + " (opțional).",
+                Tr.t("Cerere de avansare"), Tr.t("Scrie motivul pentru care ceri avansarea la %s "
+                        + "(opțional).", runtime.policies().rankName(target)),
                 java.util.List.of(new FormSessionUseCase.Field(
-                        FormField.REASON, "Motiv",
+                        FormField.REASON, Tr.t("Motiv"),
                         com.dwurdy.straja.domain.model.Text.REASON_LIMIT, true, false))));
         return true;
     }
@@ -1623,11 +1626,11 @@ public final class NpcRoles {
         FormSessionBridge.open(serverPlayer, new FormSessionUseCase.Request(
                 FormSessionUseCase.Action.PAROLE_FILE,
                 appeal ? "APPEAL" : "PAROLE",
-                appeal ? "Contestație" : "Cerere de eliberare",
-                appeal ? "Scrie motivele contestației (opțional)."
-                        : "Scrie motivele cererii (opțional).",
+                appeal ? Tr.t("Contestație") : Tr.t("Cerere de eliberare"),
+                appeal ? Tr.t("Scrie motivele contestației (opțional).")
+                        : Tr.t("Scrie motivele cererii (opțional)."),
                 java.util.List.of(new FormSessionUseCase.Field(
-                        FormField.REASON, "Motiv",
+                        FormField.REASON, Tr.t("Motiv"),
                         com.dwurdy.straja.domain.model.Text.REASON_LIMIT, true, false))));
         return true;
     }
@@ -1645,9 +1648,9 @@ public final class NpcRoles {
         if (!(player instanceof ServerPlayer serverPlayer)) return true;
         FormSessionBridge.open(serverPlayer, new FormSessionUseCase.Request(
                 FormSessionUseCase.Action.PAROLE_ADVOCATE, "",
-                "Avocat", "Numele jucătorului care vorbește pentru tine.",
+                Tr.t("Avocat"), Tr.t("Numele jucătorului care vorbește pentru tine."),
                 java.util.List.of(new FormSessionUseCase.Field(
-                        FormField.NAME, "Jucător", 40, false))));
+                        FormField.NAME, Tr.t("Jucător"), 40, false))));
         return true;
     }
 
@@ -1701,11 +1704,11 @@ public final class NpcRoles {
         if (!(player instanceof ServerPlayer serverPlayer)) return true;
         FormSessionBridge.open(serverPlayer, new FormSessionUseCase.Request(
                 FormSessionUseCase.Action.TRADE_OFFER, "",
-                "Propune un schimb",
-                "Deținutul cumpărător și prețul în credite de muncă (0 = favor, se emite cambie).",
+                Tr.t("Propune un schimb"),
+                Tr.t("Deținutul cumpărător și prețul în credite de muncă (0 = favor, se emite cambie)."),
                 java.util.List.of(
-                        new FormSessionUseCase.Field(FormField.TARGET, "Deținut", 40, false),
-                        new FormSessionUseCase.Field(FormField.AMOUNT, "Preț", 10, false))));
+                        new FormSessionUseCase.Field(FormField.TARGET, Tr.t("Deținut"), 40, false),
+                        new FormSessionUseCase.Field(FormField.AMOUNT, Tr.t("Preț"), 10, false))));
         return true;
     }
 
@@ -1716,11 +1719,11 @@ public final class NpcRoles {
         if (!(player instanceof ServerPlayer serverPlayer)) return true;
         FormSessionBridge.open(serverPlayer, new FormSessionUseCase.Request(
                 FormSessionUseCase.Action.IOU_ISSUE, "",
-                "Semnează o cambie",
-                "Creditorul și textul favorului — nota se predă fizic.",
+                Tr.t("Semnează o cambie"),
+                Tr.t("Creditorul și textul favorului — nota se predă fizic."),
                 java.util.List.of(
-                        new FormSessionUseCase.Field(FormField.TARGET, "Creditor", 40, false),
-                        new FormSessionUseCase.Field(FormField.REASON, "Favor",
+                        new FormSessionUseCase.Field(FormField.TARGET, Tr.t("Creditor"), 40, false),
+                        new FormSessionUseCase.Field(FormField.REASON, Tr.t("Favor"),
                                 com.dwurdy.straja.domain.model.Text.REASON_LIMIT, true, false))));
         return true;
     }
@@ -1732,11 +1735,11 @@ public final class NpcRoles {
         if (!(player instanceof ServerPlayer serverPlayer)) return true;
         FormSessionBridge.open(serverPlayer, new FormSessionUseCase.Request(
                 FormSessionUseCase.Action.BAIL_PAY, "",
-                "Plătește cauțiunea",
-                "Numele deținutului și suma — gol acoperă întreaga datorie rămasă.",
+                Tr.t("Plătește cauțiunea"),
+                Tr.t("Numele deținutului și suma — gol acoperă întreaga datorie rămasă."),
                 java.util.List.of(
-                        new FormSessionUseCase.Field(FormField.TARGET, "Deținut", 40, false),
-                        new FormSessionUseCase.Field(FormField.AMOUNT, "Sumă", 10, false, false))));
+                        new FormSessionUseCase.Field(FormField.TARGET, Tr.t("Deținut"), 40, false),
+                        new FormSessionUseCase.Field(FormField.AMOUNT, Tr.t("Sumă"), 10, false, false))));
         return true;
     }
 
@@ -1747,12 +1750,12 @@ public final class NpcRoles {
         if (!(player instanceof ServerPlayer serverPlayer)) return true;
         FormSessionBridge.open(serverPlayer, new FormSessionUseCase.Request(
                 FormSessionUseCase.Action.BOUNTY_POST, "",
-                "Pune recompensă",
-                "Ținta (jucător online), suma și motivul — un BOLO se emite automat.",
+                Tr.t("Pune recompensă"),
+                Tr.t("Ținta (jucător online), suma și motivul — un BOLO se emite automat."),
                 java.util.List.of(
-                        new FormSessionUseCase.Field(FormField.TARGET, "Țintă", 40, false),
-                        new FormSessionUseCase.Field(FormField.AMOUNT, "Sumă", 10, false),
-                        new FormSessionUseCase.Field(FormField.REASON, "Motiv",
+                        new FormSessionUseCase.Field(FormField.TARGET, Tr.t("Țintă"), 40, false),
+                        new FormSessionUseCase.Field(FormField.AMOUNT, Tr.t("Sumă"), 10, false),
+                        new FormSessionUseCase.Field(FormField.REASON, Tr.t("Motiv"),
                                 com.dwurdy.straja.domain.model.Text.REASON_LIMIT, false, false))));
         return true;
     }
@@ -1764,10 +1767,10 @@ public final class NpcRoles {
         if (!(player instanceof ServerPlayer serverPlayer)) return true;
         FormSessionBridge.open(serverPlayer, new FormSessionUseCase.Request(
                 FormSessionUseCase.Action.INSPECT_PLAYER, "",
-                "Verifică documentele",
-                "Numele jucătorului ale cărui documente le verifici.",
+                Tr.t("Verifică documentele"),
+                Tr.t("Numele jucătorului ale cărui documente le verifici."),
                 java.util.List.of(
-                        new FormSessionUseCase.Field(FormField.TARGET, "Jucător", 40, false))));
+                        new FormSessionUseCase.Field(FormField.TARGET, Tr.t("Jucător"), 40, false))));
         return true;
     }
 
@@ -1778,11 +1781,11 @@ public final class NpcRoles {
         if (!(player instanceof ServerPlayer serverPlayer)) return true;
         FormSessionBridge.open(serverPlayer, new FormSessionUseCase.Request(
                 FormSessionUseCase.Action.ABSENCE_DECLARE, "",
-                "Anunță o absență",
-                "Câte zile lipsă și motivul (opțional) — Comandamentul îl vede.",
+                Tr.t("Anunță o absență"),
+                Tr.t("Câte zile lipsă și motivul (opțional) — Comandamentul îl vede."),
                 java.util.List.of(
-                        new FormSessionUseCase.Field(FormField.DAYS, "Zile", 4, false),
-                        new FormSessionUseCase.Field(FormField.REASON, "Motiv",
+                        new FormSessionUseCase.Field(FormField.DAYS, Tr.t("Zile"), 4, false),
+                        new FormSessionUseCase.Field(FormField.REASON, Tr.t("Motiv"),
                                 com.dwurdy.straja.domain.model.Text.REASON_LIMIT, true, false))));
         return true;
     }
@@ -1807,8 +1810,8 @@ public final class NpcRoles {
                         com.dwurdy.straja.adapter.in.menu.DeskDynamicPages.PAROLE_HEARING, id)) {
             return;
         }
-        gw.tell("Dosar " + hearing.id + " · " + hearing.kind + " · "
-                + hearing.prisonerName + " · " + hearing.status);
+        gw.tell(Tr.t("Dosar %s · %s · %s · %s", hearing.id, hearing.kind, hearing.prisonerName,
+                hearing.status));
     }
 
     /** Hands the reviewer a written book with the petition text + advisory stats. */
@@ -1830,24 +1833,22 @@ public final class NpcRoles {
         try {
             var subjectState = runtime.playerQueries().readState(
                     java.util.UUID.fromString(application.subjectUuid));
-            advisory = "Blocuri de serviciu: " + subjectState.serviceBlocks
-                    + "\nRang actual: " + runtime.policies().rankName(subjectState.rank);
+            advisory = Tr.t("Blocuri de serviciu: %s\nRang actual: %s", subjectState.serviceBlocks,
+                    runtime.policies().rankName(subjectState.rank));
         } catch (IllegalArgumentException ignored) {}
         String subjectName = runtime.playerQueries().displayName(application.subjectUuid);
         java.util.List<String> pages = new java.util.ArrayList<>(java.util.List.of(
-                "Cerere de avansare\n\n"
-                        + "ID: " + application.applicationId + "\n"
-                        + "Solicitant: " + subjectName + "\n"
-                        + "De la: " + runtime.policies().rankName(application.fromGrade) + "\n"
-                        + "Spre: " + runtime.policies().rankName(application.targetGrade),
-                "Motivul solicitantului:\n\n"
-                        + (application.petitionReason.isBlank()
-                                ? "(fără motiv scris)" : application.petitionReason)));
+                Tr.t("Cerere de avansare\n\nID: %s\nSolicitant: %s\nDe la: %s\nSpre: %s",
+                        application.applicationId, subjectName,
+                        runtime.policies().rankName(application.fromGrade),
+                        runtime.policies().rankName(application.targetGrade)),
+                Tr.t("Motivul solicitantului:\n\n%s", (application.petitionReason.isBlank()
+                                ? Tr.t("(fără motiv scris)") : application.petitionReason))));
         if (!advisory.isBlank()) {
-            pages.add("Date de serviciu (orientative):\n\n" + advisory);
+            pages.add(Tr.t("Date de serviciu (orientative):\n\n%s", advisory));
         }
-        gw.giveWrittenBook("Cerere " + application.applicationId,
-                "Secretariatul Straja", pages);
+        gw.giveWrittenBook(Tr.t("Cerere %s", application.applicationId),
+                Tr.t("Secretariatul Straja"), pages);
         return true;
     }
 
@@ -1892,27 +1893,29 @@ public final class NpcRoles {
         FormSessionUseCase.Request request = switch (required) {
             case AUTHORIZE -> new FormSessionUseCase.Request(
                     FormSessionUseCase.Action.ADMIN_AUTHORIZE, "",
-                    "Autorizare directă", "Numele jucătorului și rangul (1=Stagiar … 5=Colonel).",
+                    Tr.t("Autorizare directă"), Tr.t("Numele jucătorului și rangul (1=Stagiar … 5=Colonel)."),
                     java.util.List.of(
-                            new FormSessionUseCase.Field(FormField.NAME, "Nume jucător", 32, false),
-                            new FormSessionUseCase.Field(FormField.RANK, "Rang (1-4)", 2, false)));
+                            new FormSessionUseCase.Field(FormField.NAME, Tr.t("Nume jucător"), 32, false),
+                            new FormSessionUseCase.Field(FormField.RANK, Tr.t("Rang (1-4)"), 2, false)));
             case POLICY_SET -> new FormSessionUseCase.Request(
                     FormSessionUseCase.Action.ADMIN_POLICY_SET, "",
-                    "Modifică o regulă", "Cheia din lista de reguli și noua valoare.",
+                    Tr.t("Modifică o regulă"), Tr.t("Cheia din lista de reguli și noua valoare."),
                     java.util.List.of(
-                            new FormSessionUseCase.Field(FormField.KEY, "Cheie", 80, false),
-                            new FormSessionUseCase.Field(FormField.VALUE, "Valoare", 200, false)));
+                            new FormSessionUseCase.Field(FormField.KEY, Tr.t("Cheie"), 80, false),
+                            new FormSessionUseCase.Field(FormField.VALUE, Tr.t("Valoare"), 200, false)));
             case EMERGENCY_ALERT -> new FormSessionUseCase.Request(
                     FormSessionUseCase.Action.ADMIN_EMERGENCY_ALERT, "",
-                    "Alertă de urgență", "Mesajul ajunge la toți membrii online și la cei care se conectează cât e activă.",
-                    java.util.List.of(new FormSessionUseCase.Field(FormField.MESSAGE, "Mesaj", 240, true)));
+                    Tr.t("Alertă de urgență"), Tr.t("Mesajul ajunge la toți membrii online și la cei care "
+                            + "se conectează cât e activă."),
+                    java.util.List.of(new FormSessionUseCase.Field(FormField.MESSAGE, Tr.t("Mesaj"), 240, true)));
             case EMERGENCY_START -> new FormSessionUseCase.Request(
                     FormSessionUseCase.Action.ADMIN_EMERGENCY_START, "",
-                    "Stare de urgență", "Multiplicator de plată și runde obligatorii (gol = valorile configurate).",
+                    Tr.t("Stare de urgență"), Tr.t("Multiplicator de plată și runde obligatorii (gol = "
+                            + "valorile configurate)."),
                     java.util.List.of(
-                            new FormSessionUseCase.Field(FormField.MULTIPLIER, "Multiplicator plată", 6, false, false),
-                            new FormSessionUseCase.Field(FormField.ROUNDS, "Runde obligatorii", 4, false, false),
-                            new FormSessionUseCase.Field(FormField.REASON, "Motiv", 240, false)));
+                            new FormSessionUseCase.Field(FormField.MULTIPLIER, Tr.t("Multiplicator plată"), 6, false, false),
+                            new FormSessionUseCase.Field(FormField.ROUNDS, Tr.t("Runde obligatorii"), 4, false, false),
+                            new FormSessionUseCase.Field(FormField.REASON, Tr.t("Motiv"), 240, false)));
             default -> null;
         };
         if (request == null) return true;
@@ -1927,8 +1930,8 @@ public final class NpcRoles {
         if (!(player instanceof ServerPlayer serverPlayer)) return true;
         FormSessionBridge.open(serverPlayer, new FormSessionUseCase.Request(
                 FormSessionUseCase.Action.REPORT_REVIEW, recordId,
-                "Verifică raportul " + recordId,
-                "Decizie: accept, return (cu notă) sau call (audiență).",
+                Tr.t("Verifică raportul %s", recordId),
+                Tr.t("Decizie: accept, return (cu notă) sau call (audiență)."),
                 java.util.List.of(
                         FormSessionUseCase.fieldOf(com.dwurdy.straja.domain.model.ReviewForm.DECISION_REPORT, false),
                         FormSessionUseCase.fieldOf(com.dwurdy.straja.domain.model.ReviewForm.NOTE, true))));
@@ -1952,52 +1955,52 @@ public final class NpcRoles {
         FormSessionUseCase.Request request = switch (required) {
             case CREATE_FOLDER -> new FormSessionUseCase.Request(
                     FormSessionUseCase.Action.ARCHIVE_FOLDER_CREATE, "",
-                    "Dosar nou", "Completează datele dosarului.",
+                    Tr.t("Dosar nou"), Tr.t("Completează datele dosarului."),
                     java.util.List.of(
-                            new FormSessionUseCase.Field(FormField.TITLE, "Titlu", limits.title(), false),
-                            new FormSessionUseCase.Field(FormField.DEPARTMENT, "Departament", 80, false)));
+                            new FormSessionUseCase.Field(FormField.TITLE, Tr.t("Titlu"), limits.title(), false),
+                            new FormSessionUseCase.Field(FormField.DEPARTMENT, Tr.t("Departament"), 80, false)));
             case ISSUE_FOLDER -> new FormSessionUseCase.Request(
                     FormSessionUseCase.Action.ARCHIVE_FOLDER_ISSUE, expected,
-                    "Emitere dosar", "Indică jucătorul căruia îi este emis dosarul.",
-                    java.util.List.of(new FormSessionUseCase.Field(FormField.TARGET, "Țintă",
+                    Tr.t("Emitere dosar"), Tr.t("Indică jucătorul căruia îi este emis dosarul."),
+                    java.util.List.of(new FormSessionUseCase.Field(FormField.TARGET, Tr.t("Țintă"),
                             limits.target(), false)));
             case NEW_SHEET -> new FormSessionUseCase.Request(
                     FormSessionUseCase.Action.ARCHIVE_SHEET_NEW, expected,
-                    "Foaie nouă", "Completează tipul și titlul foii.",
+                    Tr.t("Foaie nouă"), Tr.t("Completează tipul și titlul foii."),
                     java.util.List.of(
-                            new FormSessionUseCase.Field(FormField.TYPE, "Tip", 32, false),
-                            new FormSessionUseCase.Field(FormField.TITLE, "Titlu", limits.title(), false)));
+                            new FormSessionUseCase.Field(FormField.TYPE, Tr.t("Tip"), 32, false),
+                            new FormSessionUseCase.Field(FormField.TITLE, Tr.t("Titlu"), limits.title(), false)));
             case EDIT_SHEET -> new FormSessionUseCase.Request(
                     FormSessionUseCase.Action.ARCHIVE_SHEET_EDIT, expected,
-                    "Editare foaie", "Scrie conținutul actului.",
-                    java.util.List.of(new FormSessionUseCase.Field(FormField.CONTENT, "Conținut",
+                    Tr.t("Editare foaie"), Tr.t("Scrie conținutul actului."),
+                    java.util.List.of(new FormSessionUseCase.Field(FormField.CONTENT, Tr.t("Conținut"),
                             limits.content(), true)));
             case SET_RECIPIENTS -> new FormSessionUseCase.Request(
                     FormSessionUseCase.Action.ARCHIVE_RECIPIENTS, expected,
-                    "Destinatari", "Listează destinatarii separați prin virgulă.",
-                    java.util.List.of(new FormSessionUseCase.Field(FormField.RECIPIENTS, "Destinatari",
+                    Tr.t("Destinatari"), Tr.t("Listează destinatarii separați prin virgulă."),
+                    java.util.List.of(new FormSessionUseCase.Field(FormField.RECIPIENTS, Tr.t("Destinatari"),
                             limits.recipients(), true)));
             case SIGN_SHEET -> new FormSessionUseCase.Request(
                     FormSessionUseCase.Action.ARCHIVE_SIGN, expected,
-                    "Semnare act", "Notează motivul semnăturii.",
-                    java.util.List.of(new FormSessionUseCase.Field(FormField.REASON, "Motiv",
+                    Tr.t("Semnare act"), Tr.t("Notează motivul semnăturii."),
+                    java.util.List.of(new FormSessionUseCase.Field(FormField.REASON, Tr.t("Motiv"),
                             limits.signatureReason(), false)));
             case COPY_SHEET -> new FormSessionUseCase.Request(
                     FormSessionUseCase.Action.ARCHIVE_COPY, expected,
-                    "Copie indigo", "Alege numărul de copii și destinatarii.",
+                    Tr.t("Copie indigo"), Tr.t("Alege numărul de copii și destinatarii."),
                     java.util.List.of(
-                            new FormSessionUseCase.Field(FormField.COUNT, "Număr copii", 10, false),
-                            new FormSessionUseCase.Field(FormField.TARGETS, "Destinatari",
+                            new FormSessionUseCase.Field(FormField.COUNT, Tr.t("Număr copii"), 10, false),
+                            new FormSessionUseCase.Field(FormField.TARGETS, Tr.t("Destinatari"),
                                     limits.recipients(), true)));
             case PACK_ENVELOPE -> new FormSessionUseCase.Request(
                     FormSessionUseCase.Action.ARCHIVE_ENVELOPE, expected,
-                    "Plic oficial", "Indică destinatarul plicului.",
-                    java.util.List.of(new FormSessionUseCase.Field(FormField.TARGET, "Țintă",
+                    Tr.t("Plic oficial"), Tr.t("Indică destinatarul plicului."),
+                    java.util.List.of(new FormSessionUseCase.Field(FormField.TARGET, Tr.t("Țintă"),
                             limits.target(), false)));
             case ISSUE_DOCUMENT -> new FormSessionUseCase.Request(
                     FormSessionUseCase.Action.ARCHIVE_DOCUMENT_ISSUE, expected,
-                    "Emitere act", "Indică jucătorul căruia îi este emis actul.",
-                    java.util.List.of(new FormSessionUseCase.Field(FormField.TARGET, "Țintă",
+                    Tr.t("Emitere act"), Tr.t("Indică jucătorul căruia îi este emis actul."),
+                    java.util.List.of(new FormSessionUseCase.Field(FormField.TARGET, Tr.t("Țintă"),
                             limits.target(), false)));
             default -> null;
         };
@@ -2322,17 +2325,17 @@ public final class NpcRoles {
                         grade -> runtime.policies().rankName(grade),
                         runtime.playerQueries()::displayName));
                 if (runtime.playerQueries().isCommissioner(gateway)) {
-                    actions.add(new NpcPlayerSurface.ChatAction("Istoric reputație", "reputation-view"));
-                    actions.add(new NpcPlayerSurface.ChatAction("Corectează reputația", "reputation-correction"));
-                    actions.add(new NpcPlayerSurface.ChatAction("Dosare de arest", "arrest-record-admin"));
-                    actions.add(new NpcPlayerSurface.ChatAction("Probe și lanțul custodiei", "evidence-list"));
+                    actions.add(new NpcPlayerSurface.ChatAction(Tr.t("Istoric reputație"), "reputation-view"));
+                    actions.add(new NpcPlayerSurface.ChatAction(Tr.t("Corectează reputația"), "reputation-correction"));
+                    actions.add(new NpcPlayerSurface.ChatAction(Tr.t("Dosare de arest"), "arrest-record-admin"));
+                    actions.add(new NpcPlayerSurface.ChatAction(Tr.t("Probe și lanțul custodiei"), "evidence-list"));
                 }
                 // FUN-11: the parole docket row for every reviewing officer —
                 // the digest's parole-review rows already reach the Comisar
                 // through the delegation console below.
                 if (runtime.parole().officerCapable(gateway)) {
                     actions.add(new NpcPlayerSurface.ChatAction(
-                            "Dosare de eliberare", "parole-docket"));
+                            Tr.t("Dosare de eliberare"), "parole-docket"));
                 }
                 // Announced absence — the member-facing notice that keeps a
                 // week offline from costing the roster spot rides the desk.
@@ -2340,7 +2343,7 @@ public final class NpcRoles {
                 if (memberState != null && memberState.rank > 0
                         && !memberState.fired && !memberState.resigned) {
                     actions.add(new NpcPlayerSurface.ChatAction(
-                            "Anunță o absență", "absence-declare"));
+                            Tr.t("Anunță o absență"), "absence-declare"));
                 }
                 // FUN-1 parity (NPCDM-4): the delegation console joins the
                 // native surface. The service itself gates the view to
@@ -2377,7 +2380,7 @@ public final class NpcRoles {
                     // Third-party bail: a visitor or guard pays a prisoner's
                     // cauțiune — the form asks for the name; the service re-checks.
                     actions.add(new NpcPlayerSurface.ChatAction(
-                            "Plătește cauțiunea altui deținut", "bail-other"));
+                            Tr.t("Plătește cauțiunea altui deținut"), "bail-other"));
                 }
                 var jailerState = runtime.playerQueries().readState(gateway);
                 actions.addAll(NpcPlayerSurface.guardCustodyActions(
@@ -2387,12 +2390,12 @@ public final class NpcRoles {
                                         .service.BountyService.MIN_POSTER_RANK
                                 || runtime.playerQueries().isCommissioner(gateway)));
                 if (runtime.escapes().pendingBribeFor(paroleUuid)) {
-                    actions.add(new NpcPlayerSurface.ChatAction("Acceptă mita", "bribe-accept"));
-                    actions.add(new NpcPlayerSurface.ChatAction("Refuză mita", "bribe-decline"));
+                    actions.add(new NpcPlayerSurface.ChatAction(Tr.t("Acceptă mita"), "bribe-accept"));
+                    actions.add(new NpcPlayerSurface.ChatAction(Tr.t("Refuză mita"), "bribe-decline"));
                 }
                 if (runtime.prisonJobs().pendingTradeFor(paroleUuid)) {
-                    actions.add(new NpcPlayerSurface.ChatAction("Acceptă schimbul", "trade-accept"));
-                    actions.add(new NpcPlayerSurface.ChatAction("Refuză schimbul", "trade-decline"));
+                    actions.add(new NpcPlayerSurface.ChatAction(Tr.t("Acceptă schimbul"), "trade-accept"));
+                    actions.add(new NpcPlayerSurface.ChatAction(Tr.t("Refuză schimbul"), "trade-decline"));
                 }
             }
             case ARCHIVIST -> {
@@ -2409,9 +2412,9 @@ public final class NpcRoles {
                 if (guardState != null && !guardState.fired && !guardState.suspended && !guardState.resigned
                         && guardState.rank < com.dwurdy.straja.domain.model.Rank.STAGIAR.level()
                         && (guardState.invited || "APPLIED".equals(guardState.applicationState))) {
-                    actions.add(new NpcPlayerSurface.ChatAction("Examen de admitere", "recruit"));
+                    actions.add(new NpcPlayerSurface.ChatAction(Tr.t("Examen de admitere"), "recruit"));
                     actions.add(new NpcPlayerSurface.ChatAction(
-                            "Răspunde la examen (formular)", "quiz-answer"));
+                            Tr.t("Răspunde la examen (formular)"), "quiz-answer"));
                 }
                 actions.addAll(NpcPlayerSurface.trainingActions(
                         runtime.guardRecruitment().trainingView(gateway)));
@@ -2428,7 +2431,7 @@ public final class NpcRoles {
                 if (unit == null) {
                     if (military) {
                         actions.add(new NpcPlayerSurface.ChatAction(
-                                "Înscrie-te în unitate", "army-enlist"));
+                                Tr.t("Înscrie-te în unitate"), "army-enlist"));
                     }
                 } else {
                     var op = army.nextOpFor(unit.unitId);
@@ -2436,28 +2439,27 @@ public final class NpcRoles {
                             == com.dwurdy.straja.domain.model.ArmyOperation.Status.ACTIVE
                             && !op.ensureParticipants().contains(playerId)) {
                         actions.add(new NpcPlayerSurface.ChatAction(
-                                "Prezintă-te: " + op.kind.label, "army-report"));
+                                Tr.t("Prezintă-te: %s", op.kind.label()), "army-report"));
                     } else if (op != null && op.status
                             == com.dwurdy.straja.domain.model.ArmyOperation.Status.SCHEDULED
                             && !op.ensureSignups().contains(playerId)) {
                         long minutes = Math.max(0,
                                 (op.scheduledStart - runtime.nowMillis()) / 60_000L);
                         actions.add(new NpcPlayerSurface.ChatAction(
-                                "Înrolează-te: " + op.kind.label
-                                        + " (start în " + minutes + " min)",
+                                Tr.t("Înrolează-te: %s (start în %s min)", op.kind.label(), minutes),
                                 "army-signup"));
                     }
                     if (record != null && record.active() && record.careerGrade != null
                             && record.careerGrade.isOfficer()) {
                         actions.add(new NpcPlayerSurface.ChatAction(
-                                "Planifică instrucție", "army-plan-instructie"));
+                                Tr.t("Planifică instrucție"), "army-plan-instructie"));
                         actions.add(new NpcPlayerSurface.ChatAction(
-                                "Planifică patrulare", "army-plan-patrula"));
+                                Tr.t("Planifică patrulare"), "army-plan-patrula"));
                         actions.add(new NpcPlayerSurface.ChatAction(
-                                "Planifică exercițiu", "army-plan-exercitiu"));
+                                Tr.t("Planifică exercițiu"), "army-plan-exercitiu"));
                     }
                     actions.add(new NpcPlayerSurface.ChatAction(
-                            "Părăsește unitatea", "army-leave"));
+                            Tr.t("Părăsește unitatea"), "army-leave"));
                 }
             }
             case RECEPTIONIST -> {
@@ -2494,8 +2496,8 @@ public final class NpcRoles {
                                    com.dwurdy.straja.application.port.out.PlayerGateway player) {
         try {
             var unit = runtime.army().enlist(player.uuid().toString());
-            player.tell("Te-ai înscris în " + unit.name + " — " + unit.ensureMembers().size()
-                    + " membri, pregătire " + unit.readiness + "/100.");
+            player.tell(Tr.t("Te-ai înscris în %s — %s membri, pregătire %s/100.", unit.name,
+                    unit.ensureMembers().size(), unit.readiness));
         } catch (IllegalStateException denied) {
             armyRefuse(player, denied);
         }
@@ -2505,7 +2507,7 @@ public final class NpcRoles {
                                    com.dwurdy.straja.application.port.out.PlayerGateway player) {
         try {
             var op = runtime.army().signup(player.uuid().toString());
-            player.tell("Înscris la " + op.kind.label + " — prezintă-te când începe.");
+            player.tell(Tr.t("Înscris la %s — prezintă-te când începe.", op.kind.label()));
         } catch (IllegalStateException denied) {
             armyRefuse(player, denied);
         }
@@ -2515,8 +2517,8 @@ public final class NpcRoles {
                                    com.dwurdy.straja.application.port.out.PlayerGateway player) {
         try {
             var op = runtime.army().report(player.uuid().toString());
-            player.tell("Prezent la " + op.kind.label + " — " + op.ensureParticipants().size()
-                    + "/" + op.ensureSignups().size() + " prezenți.");
+            player.tell(Tr.t("Prezent la %s — %s/%s prezenți.", op.kind.label(), op.ensureParticipants().size(),
+                    op.ensureSignups().size()));
         } catch (IllegalStateException denied) {
             armyRefuse(player, denied);
         }
@@ -2539,7 +2541,7 @@ public final class NpcRoles {
                 || record.homeStationId.isBlank() ? "hq" : record.homeStationId;
         unit = runtime.army().unitForStationId(station);
         if (unit == null) {
-            player.tell("Încă nu s-a organizat o unitate militară la stația " + station + ".");
+            player.tell(Tr.t("Încă nu s-a organizat o unitate militară la stația %s.", station));
         }
         return unit;
     }
@@ -2580,14 +2582,14 @@ public final class NpcRoles {
         }
         String token = NpcInteractionService.issueActionToken(
                 entity.getUUID(), "army-leave-confirm");
-        entity.sendSystemMessage(Component.literal(com.dwurdy.straja.domain.model.Text.STRAJA_PREFIX
-                        + "Părăsești «" + unit.name + "» — înscrierile la operații se anulează. ")
-                .append(Component.literal("[Confirmă]")
+        entity.sendSystemMessage(Component.literal(Tr.t("%sPărăsești «%s» — înscrierile la operații se "
+                + "anulează. ", com.dwurdy.straja.domain.model.Text.STRAJA_PREFIX, unit.name))
+                .append(Component.literal(Tr.t("[Confirmă]"))
                         .withStyle(style -> style
                                 .withColor(ChatFormatting.RED)
                                 .withUnderlined(true)
                                 .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
-                                        Component.literal("Apasă pentru a confirma.")))
+                                        Component.literal(Tr.t("Apasă pentru a confirma."))))
                                 .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,
                                         "/straja npc-action " + token)))));
     }
@@ -2595,7 +2597,7 @@ public final class NpcRoles {
     private static void armyLeave(com.dwurdy.straja.bootstrap.StrajaRuntime runtime,
                                   com.dwurdy.straja.application.port.out.PlayerGateway player) {
         if (runtime.army().leave(player.uuid().toString())) {
-            player.tell("Ai părăsit unitatea militară.");
+            player.tell(Tr.t("Ai părăsit unitatea militară."));
         } else {
             armyUnitOrRefuse(runtime, player);
         }
@@ -2612,10 +2614,9 @@ public final class NpcRoles {
             var op = runtime.army().schedule(player.uuid().toString(), unit.unitId, kind,
                     com.dwurdy.straja.application.service.ArmyService.MUSTER_DELAY_MS,
                     com.dwurdy.straja.application.service.ArmyService.ACTIVE_WINDOW_MS);
-            player.tell("Operație planificată: " + op.kind.label + " — înscrierea e deschisă, "
-                    + "muster începe în "
-                    + (com.dwurdy.straja.application.service.ArmyService.MUSTER_DELAY_MS / 60_000L)
-                    + " min.");
+            player.tell(Tr.t("Operație planificată: %s — înscrierea e deschisă, muster începe în %s min.",
+                    op.kind.label(),
+                    (com.dwurdy.straja.application.service.ArmyService.MUSTER_DELAY_MS / 60_000L)));
         } catch (IllegalStateException denied) {
             armyRefuse(player, denied);
         }
@@ -2629,22 +2630,19 @@ public final class NpcRoles {
         }
         String commander = unit.commanderUuid.isBlank() ? "—"
                 : runtime.playerQueries().displayName(unit.commanderUuid);
-        player.tell(unit.name + " | comandant: " + commander
-                + " | membri: " + unit.ensureMembers().size()
-                + " | pregătire: " + unit.readiness + "/100"
-                + " | operații: " + unit.operationsCompleted + " reușite, "
-                + unit.operationsFailed + " ratate");
+        player.tell(Tr.t("%s | comandant: %s | membri: %s | pregătire: %s/100 | operații: %s reușite, %s "
+                + "ratate", unit.name, commander, unit.ensureMembers().size(), unit.readiness,
+                unit.operationsCompleted, unit.operationsFailed));
         var op = runtime.army().nextOpFor(unit.unitId);
         if (op == null) {
-            player.tell("Următoarea operație se planifică singură — revino în scurt timp.");
+            player.tell(Tr.t("Următoarea operație se planifică singură — revino în scurt timp."));
         } else if (op.status == com.dwurdy.straja.domain.model.ArmyOperation.Status.ACTIVE) {
-            player.tell("Operație în desfășurare: " + op.kind.label + " — "
-                    + op.ensureParticipants().size() + "/" + op.ensureSignups().size()
-                    + " prezenți. Prezintă-te!");
+            player.tell(Tr.t("Operație în desfășurare: %s — %s/%s prezenți. Prezintă-te!", op.kind.label(),
+                    op.ensureParticipants().size(), op.ensureSignups().size()));
         } else {
             long minutes = Math.max(0, (op.scheduledStart - runtime.nowMillis()) / 60_000L);
-            player.tell("Operația programată: " + op.kind.label + " — start în " + minutes
-                    + " min | înscriși: " + op.ensureSignups().size());
+            player.tell(Tr.t("Operația programată: %s — start în %s min | înscriși: %s", op.kind.label(),
+                    minutes, op.ensureSignups().size()));
         }
     }
 
@@ -2656,15 +2654,16 @@ public final class NpcRoles {
         }
         var history = runtime.army().historyFor(unit.unitId, 5);
         if (history.isEmpty()) {
-            player.tell(unit.name + ": istoric gol — prima operație e în desfășurare sau în planificare.");
+            player.tell(Tr.t("%s: istoric gol — prima operație e în desfășurare sau în planificare.",
+                    unit.name));
             return;
         }
-        player.tell(unit.name + " — ultimele operații:");
-        history.forEach(op -> player.tell("  " + op.kind.label + " | "
+        player.tell(Tr.t("%s — ultimele operații:", unit.name));
+        history.forEach(op -> player.tell("  " + op.kind.label() + " | "
                 + (op.status == com.dwurdy.straja.domain.model.ArmyOperation.Status.COMPLETED
-                        ? "reușită" : "ratată")
+                        ? Tr.t("reușită") : Tr.t("ratată"))
                 + " | " + op.resultNote
-                + (op.awardedBlocks > 0 ? " | +" + op.awardedBlocks + " blocuri" : "")));
+                + (op.awardedBlocks > 0 ? Tr.t(" | +%s blocuri", op.awardedBlocks) : "")));
     }
 
     private static void armyRefuse(com.dwurdy.straja.application.port.out.PlayerGateway player,

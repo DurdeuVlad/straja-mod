@@ -7,11 +7,11 @@ package com.dwurdy.straja.domain.model;
  * format; the former Sergent/Inspector levels map to Locotenent/Căpitan.
  */
 public enum Rank {
-    CIVIL(0, "Civil"),
-    STAGIAR(1, "Stagiar"),
-    GUARD(2, "Străjer"),
-    LOCOTENENT(3, "Locotenent"),
-    CAPITAN(4, "Căpitan"),
+    CIVIL(0, Tr.n("Civil")),
+    STAGIAR(1, Tr.n("Stagiar")),
+    GUARD(2, Tr.n("Străjer")),
+    LOCOTENENT(3, Tr.n("Locotenent")),
+    CAPITAN(4, Tr.n("Căpitan")),
     COLONEL(5, "Colonel");
 
     private final int level;
@@ -28,7 +28,7 @@ public enum Rank {
 
     /** Static fallback name — prefer {@code StrajaPolicies.rankName(level)} for display. */
     public String displayName() {
-        return displayName;
+        return Tr.t(displayName);
     }
 
     public static Rank of(int level) {

@@ -20,6 +20,7 @@ import com.dwurdy.straja.application.service.GuardService;
 import com.dwurdy.straja.application.service.PlayerService;
 import com.dwurdy.straja.config.StrajaServerConfig;
 import com.dwurdy.straja.domain.model.StrajaPolicies;
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 import net.minecraft.server.MinecraftServer;
@@ -587,8 +588,8 @@ public final class StrajaRuntime {
                 try {
                     this.dispatch.raise(com.dwurdy.straja.application.service.DispatchService.SOURCE_OFFENSE,
                             target.uuid() + ":escape:" + ctx.clock().nowMillis(),
-                            "Evadare din custodie: " + target.name(),
-                            "Subiectul a ieșit din custodie fără autorizare.",
+                            Tr.t("Evadare din custodie: %s", target.name()),
+                            Tr.t("Subiectul a ieșit din custodie fără autorizare."),
                             target.dimension(), target.x(), target.y(), target.z(), "",
                             String.valueOf(target.uuid()), target.name(),
                             actor != null && actor.uuid() != null

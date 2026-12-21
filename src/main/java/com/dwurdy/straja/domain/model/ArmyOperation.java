@@ -13,18 +13,22 @@ import java.util.Set;
 public class ArmyOperation {
     public enum Kind {
         /** Drill — the default formation exercise. */
-        INSTRUCTIE(2, "Instrucție"),
+        INSTRUCTIE(2, Tr.n("Instrucție")),
         /** Patrol sweep — a longer field operation. */
-        PATRULA(3, "Patrulare"),
+        PATRULA(3, Tr.n("Patrulare")),
         /** Full exercise — the biggest reward and readiness swing. */
-        EXERCITIU(4, "Exercițiu");
+        EXERCITIU(4, Tr.n("Exercițiu"));
 
         public final int rewardBlocks;
-        public final String label;
+        private final String label;
 
         Kind(int rewardBlocks, String label) {
             this.rewardBlocks = rewardBlocks;
             this.label = label;
+        }
+
+        public String label() {
+            return Tr.t(label);
         }
 
         public static Kind byName(String value) {

@@ -21,6 +21,7 @@ import com.dwurdy.straja.bootstrap.NpcPresentationRuntime;
 import com.dwurdy.straja.bootstrap.StrajaRuntime;
 import com.dwurdy.straja.bootstrap.StrajaItems;
 import com.dwurdy.straja.domain.model.Capability;
+import com.dwurdy.straja.domain.model.Tr;
 import net.minecraft.network.chat.Component;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -273,8 +274,8 @@ public final class StrajaEvents {
         runtime.checkpoints().clearPlayer(gateway.uuid());
         String setupHint = runtime.playerQueries().setupHintFor(gateway, runtime.setupProbes());
         if (setupHint != null) {
-            gateway.tell(Text.STRAJA_PREFIX + "Configurarea este incompletă. " + setupHint
-                    + " Rulează /straja setup pentru checklist-ul complet.");
+            gateway.tell(Tr.t("%sConfigurarea este incompletă. %s Rulează /straja setup pentru "
+                    + "checklist-ul complet.", Text.STRAJA_PREFIX, setupHint));
         }
     }
 
@@ -747,8 +748,8 @@ public final class StrajaEvents {
                 if (runtime.adminTools().cellClick(gateway, dimension,
                         pos.getX(), pos.getY(), pos.getZ())) {
                     NpcRoles.sendToolPrompt(player,
-                            Text.STRAJA_PREFIX + "Celula este delimitată.",
-                            "Confirmă înregistrarea celulei", "tool-cell-confirm");
+                            Tr.t("%sCelula este delimitată.", Text.STRAJA_PREFIX),
+                            Tr.t("Confirmă înregistrarea celulei"), "tool-cell-confirm");
                 }
             }
             case PATROL_WAND -> runtime.adminTools().patrolClick(gateway, dimension,
@@ -826,7 +827,8 @@ public final class StrajaEvents {
                 // Carbon paper, the archive stamp and official envelopes are
                 // consumables/tools: they never act on item metadata. The
                 // archivist's projected actions appear while carrying them.
-                player.tell("Folosește acest obiect la Arhivistă — acțiunile apar în funcție de ce porți la tine.");
+                player.tell(Tr.t("Folosește acest obiect la Arhivistă — acțiunile apar în funcție de ce "
+                        + "porți la tine."));
                 return true;
             }
             case FINE_BOOK -> {
@@ -853,7 +855,7 @@ public final class StrajaEvents {
                 return false;
             }
             case EVIDENCE_BAG, CONFISCATION_RECEIPT -> {
-                player.tell("Obiect de referință. Autoritatea este în registrul serverului.");
+                player.tell(Tr.t("Obiect de referință. Autoritatea este în registrul serverului."));
                 return true;
             }
             case IDENTITY_CARD -> {
@@ -870,8 +872,8 @@ public final class StrajaEvents {
                 String documentId = PhysicalItemSurface.validRecordId(item.data("DocumentId"));
                 var document = documentId == null ? null : runtime.v2Documents().inspect(documentId);
                 if (document == null) player.refuse("straja.item.doc_ref", "straja.remedy.archivist");
-                else player.tell("Document oficial " + document.documentId + " | " + document.type
-                        + " | " + document.status);
+                else player.tell(Tr.t("Document oficial %s | %s | %s", document.documentId, document.type,
+                        document.status));
                 return true;
             }
             case OFFICIAL_INSTRUMENT -> {
@@ -883,8 +885,9 @@ public final class StrajaEvents {
                         && !runtime.playerQueries().isCommissioner(player))) {
                     player.refuse("straja.item.tool_ref", "straja.remedy.retry");
                 } else {
-                    player.tell("Instrument " + instrument.instrumentId + " | " + instrument.instrumentType
-                            + " | cantitate " + instrument.remainingQuantity + "/" + instrument.initialQuantity);
+                    player.tell(Tr.t("Instrument %s | %s | cantitate %s/%s", instrument.instrumentId,
+                            instrument.instrumentType, instrument.remainingQuantity,
+                            instrument.initialQuantity));
                 }
                 return true;
             }
@@ -959,7 +962,7 @@ public final class StrajaEvents {
         }
         if (runtime.roomRoleplay().roomAtSign(dimension, pos.getX(), pos.getY(), pos.getZ()) != null) {
             event.setCanceled(true);
-            gateway.tell("Semnul camerei este gestionat automat de Straja.");
+            gateway.tell(Tr.t("Semnul camerei este gestionat automat de Straja."));
             return;
         }
         String brokenId = net.minecraft.core.registries.BuiltInRegistries.BLOCK

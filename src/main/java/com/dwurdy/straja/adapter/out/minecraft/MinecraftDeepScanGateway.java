@@ -3,6 +3,7 @@ package com.dwurdy.straja.adapter.out.minecraft;
 import com.dwurdy.straja.application.port.out.DeepScanGateway;
 import com.dwurdy.straja.domain.model.SeizedStack;
 import com.dwurdy.straja.domain.model.SnapshotItem;
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -322,7 +323,7 @@ public final class MinecraftDeepScanGateway implements DeepScanGateway {
                     : (compound.contains("Count") ? "Count" : null);
             if (!id.isEmpty() && countKey != null && isNumericTag(compound.getTagType(countKey))) {
                 SnapshotItem row = new SnapshotItem(slotPath + ">deep", id,
-                        compound.getInt(countKey), null, id + " (în container)");
+                        compound.getInt(countKey), null, Tr.t("%s (în container)", id));
                 // Foreign storage formats still serialize vanilla components —
                 // lift custom_data strings when visible so a physically marked
                 // deep item validates instead of reading as unmarked stock.

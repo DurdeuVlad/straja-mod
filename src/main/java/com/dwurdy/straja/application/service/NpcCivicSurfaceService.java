@@ -8,6 +8,7 @@ import com.dwurdy.straja.domain.model.NpcSurfaceAction;
 import com.dwurdy.straja.domain.model.NpcSurfaceSnapshot;
 import com.dwurdy.straja.domain.model.ReviewForm;
 import com.dwurdy.straja.domain.model.Text;
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -154,20 +155,18 @@ public final class NpcCivicSurfaceService {
                 if (profession == null) continue;
                 String normalized = Text.normalize(profession);
                 add(actions, parameterized("join-request", normalized),
-                        "Depune cerere de muncă — "
-                                + Text.displayLower(normalized),
-                        List.of(field(FormField.REASON, "Motiv (opțional)", Text.REASON_LIMIT, false)));
+                        Tr.t("Depune cerere de muncă — %s", Text.displayLower(normalized)),
+                        List.of(field(FormField.REASON, Tr.t("Motiv (opțional)"), Text.REASON_LIMIT, false)));
             }
         }
         if (joinRequests != null) {
             for (JoinEntry request : joinRequests) {
                 if (request == null) continue;
                 add(actions, parameterized("join-read", request.requestId()),
-                        "Citește cererea " + request.requestId() + " ("
-                                + bounded(request.subjectName(), 40) + ")", List.of());
+                        Tr.t("Citește cererea %s (%s)", request.requestId(),
+                                bounded(request.subjectName(), 40)), List.of());
                 add(actions, parameterized("join-review", request.requestId()),
-                        "Decide " + request.requestId() + " — "
-                                + Text.displayLower(request.profession()),
+                        Tr.t("Decide %s — %s", request.requestId(), Text.displayLower(request.profession())),
                         ReviewForm.decisionFields());
             }
         }

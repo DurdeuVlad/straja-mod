@@ -9,6 +9,7 @@ import com.dwurdy.straja.domain.model.PrisonerStatus;
 import com.dwurdy.straja.domain.model.SeizedStack;
 import com.dwurdy.straja.domain.model.SnapshotItem;
 import com.dwurdy.straja.domain.model.StoragePoint;
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -272,7 +273,7 @@ public final class SeizureService {
         }
         ctx.prisonerRegister().write(reg);
         if (restored > 0) {
-            target.tell("Bunurile tale din dulapul personal au fost restituite.");
+            target.tell(Tr.t("Bunurile tale din dulapul personal au fost restituite."));
             audit.record(AuditActions.LOCKER_RELEASE, "system", "", target.name(),
                     uuidOf(target), AuditResults.SUCCESS, "pending restored=" + restored);
         }
@@ -564,23 +565,23 @@ public final class SeizureService {
     private void giveReport(PlayerGateway target, PrisonerRegisterRecord rec,
                             LawCheckpointRecord site, int contraband, int personal, int dropped) {
         List<String> pages = new ArrayList<>();
-        pages.add("PROCES-VERBAL DE CONFISCARE\n\nDeținut: " + target.name()
-                + "\nMotiv: " + (rec.detentionReason.isBlank() ? "arest" : rec.detentionReason)
-                + (site != null ? "\nLoc: " + site.id : ""));
+        pages.add(Tr.t("PROCES-VERBAL DE CONFISCARE\n\nDeținut: %s\nMotiv: %s%s", target.name(),
+                (rec.detentionReason.isBlank() ? "arest" : rec.detentionReason),
+                (site != null ? Tr.t("\nLoc: %s", site.id) : "")));
         StringBuilder inventoryPage = new StringBuilder();
-        inventoryPage.append("Contraband: ").append(contraband).append(" obiecte\n")
-                .append("Bunuri personale: ").append(personal).append(" obiecte\n");
+        inventoryPage.append(Tr.t("Contraband: ")).append(contraband).append(Tr.t(" obiecte\n"))
+                .append(Tr.t("Bunuri personale: ")).append(personal).append(Tr.t(" obiecte\n"));
         if (dropped > 0) {
-            inventoryPage.append("Resturi nedepozitate: ").append(dropped);
+            inventoryPage.append(Tr.t("Resturi nedepozitate: ")).append(dropped);
         }
         if (!rec.confiscatedSummary.isEmpty()) {
             inventoryPage.append("\n\n").append(String.join("\n", rec.confiscatedSummary));
         }
         pages.add(inventoryPage.toString());
-        pages.add("Bunurile personale sunt păstrate în dulapul personal și îți sunt "
-                + "restituite la eliberare. Contrabandul este reținut ca probă.");
+        pages.add(Tr.t("Bunurile personale sunt păstrate în dulapul personal și îți sunt restituite la "
+                + "eliberare. Contrabandul este reținut ca probă."));
         try {
-            target.giveWrittenBook("Proces-verbal Straja", "Straja", pages);
+            target.giveWrittenBook(Tr.t("Proces-verbal Straja"), "Straja", pages);
         } catch (RuntimeException ignored) {
             // A report that cannot be delivered must never undo the seizure.
         }

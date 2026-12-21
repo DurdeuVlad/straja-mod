@@ -1,6 +1,7 @@
 package com.dwurdy.straja.adapter.out.minecraft;
 
 import com.dwurdy.straja.application.service.PatrolGuideService;
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.component.DataComponents;
@@ -82,8 +83,8 @@ public final class PatrolBookSurface {
             pages.add(Filterable.passThrough(Component.literal(page == null ? "" : page)));
         }
         book.set(DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(
-                Filterable.passThrough("Ghid de patrulare — ziua " + Math.max(0, worldDay)),
-                "Comisariatul Straja", 0, pages, true));
+                Filterable.passThrough(Tr.t("Ghid de patrulare — ziua %s", Math.max(0, worldDay))),
+                Tr.t("Comisariatul Straja"), 0, pages, true));
         CompoundTag tag = new CompoundTag();
         tag.putString(PatrolGuideService.PATROL_DAY_KEY, guide.edition(worldDay));
         book.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));

@@ -2,6 +2,7 @@ package com.dwurdy.straja.adapter.in.menu;
 
 import com.dwurdy.straja.adapter.in.npc.NpcFaqSurface;
 import com.dwurdy.straja.adapter.out.theme.GuiTheme;
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -308,20 +309,20 @@ public final class DeskActionStyle {
     /** 1–3 Romanian lines telling the player what the click does next. */
     public static List<String> lore(String actionId) {
         if (actionId == null || actionId.isBlank()) {
-            return List.of("Se execută imediat.");
+            return List.of(Tr.t("Se execută imediat."));
         }
         if (needsConfirm(actionId)) {
             var lines = new java.util.ArrayList<String>();
-            lines.add("Cere confirmare.");
+            lines.add(Tr.t("Cere confirmare."));
             lines.addAll(consequence(actionId));
             return List.copyOf(lines);
         }
         if (actionId.startsWith("faq:")) return faqLore(actionId);
-        if (isPage(actionId)) return List.of("Deschide pagina.");
-        if (isForm(actionId)) return List.of("Deschide formularul.");
-        if (isGive(actionId)) return List.of("Primești obiectul.", "Se execută imediat.");
-        if (isChat(actionId)) return List.of("Afișează rezultatul în chat.");
-        return List.of("Se execută imediat.");
+        if (isPage(actionId)) return List.of(Tr.t("Deschide pagina."));
+        if (isForm(actionId)) return List.of(Tr.t("Deschide formularul."));
+        if (isGive(actionId)) return List.of(Tr.t("Primești obiectul."), Tr.t("Se execută imediat."));
+        if (isChat(actionId)) return List.of(Tr.t("Afișează rezultatul în chat."));
+        return List.of(Tr.t("Se execută imediat."));
     }
 
     /**
@@ -345,110 +346,110 @@ public final class DeskActionStyle {
 
     /** Consequence lines shown on the confirm page's subject item. */
     public static List<String> consequence(String actionId) {
-        if (actionId == null) return List.of("Acțiunea se execută imediat.");
+        if (actionId == null) return List.of(Tr.t("Acțiunea se execută imediat."));
         if (actionId.startsWith("fine-pay:")) {
-            return List.of("Amenda este achitată imediat", "din monedele tale.");
+            return List.of(Tr.t("Amenda este achitată imediat"), Tr.t("din monedele tale."));
         }
         if (actionId.startsWith("fine-refuse:")) {
-            return List.of("Refuzul este înregistrat și", "pornește procedura disciplinară.");
+            return List.of(Tr.t("Refuzul este înregistrat și"), Tr.t("pornește procedura disciplinară."));
         }
         if (actionId.startsWith("complaint-confirm:")) {
-            return List.of("Plângerea se închide", "ca soluționată.");
+            return List.of(Tr.t("Plângerea se închide"), Tr.t("ca soluționată."));
         }
         if ("room-release".equals(actionId)) {
-            return List.of("Camera se eliberează imediat;", "cererea nu poate fi anulată.");
+            return List.of(Tr.t("Camera se eliberează imediat;"), Tr.t("cererea nu poate fi anulată."));
         }
         if ("army-leave".equals(actionId)) {
-            return List.of("Părăsești unitatea militară;", "înscrierile la operații se anulează.");
+            return List.of(Tr.t("Părăsești unitatea militară;"), Tr.t("înscrierile la operații se anulează."));
         }
         if ("parole-settle".equals(actionId)) {
-            return List.of("Cauțiunea se ia imediat", "din creditul de muncă.");
+            return List.of(Tr.t("Cauțiunea se ia imediat"), Tr.t("din creditul de muncă."));
         }
         if (actionId.startsWith("parole-open:")) {
-            return List.of("Ședința începe; deținutul", "trebuie să fie prezent.");
+            return List.of(Tr.t("Ședința începe; deținutul"), Tr.t("trebuie să fie prezent."));
         }
         if (actionId.startsWith("parole-decide-paroled:")) {
-            return List.of("Deținutul este eliberat imediat", "sub condiții de supraveghere.");
+            return List.of(Tr.t("Deținutul este eliberat imediat"), Tr.t("sub condiții de supraveghere."));
         }
         if (actionId.startsWith("parole-decide-denied:")) {
-            return List.of("Cererea este respinsă;", "redepunerea pornește după răgaz.");
+            return List.of(Tr.t("Cererea este respinsă;"), Tr.t("redepunerea pornește după răgaz."));
         }
         if (actionId.startsWith("parole-decide-conditional:")) {
-            return List.of("Eliberarea așteaptă plata", "cauțiunii în fereastra ei.");
+            return List.of(Tr.t("Eliberarea așteaptă plata"), Tr.t("cauțiunii în fereastra ei."));
         }
         if (actionId.startsWith("custody-accept:")) {
-            return List.of("Accepți cererea — vei fi", "încătușat imediat.");
+            return List.of(Tr.t("Accepți cererea — vei fi"), Tr.t("încătușat imediat."));
         }
         if (actionId.startsWith("custody-refuse:")) {
-            return List.of("Refuzi cererea; la o predare", "refuzul te doboară.");
+            return List.of(Tr.t("Refuzi cererea; la o predare"), Tr.t("refuzul te doboară."));
         }
         if (actionId.startsWith("custody-release:")) {
-            return List.of("Persoana este eliberată imediat", "din custodie.");
+            return List.of(Tr.t("Persoana este eliberată imediat"), Tr.t("din custodie."));
         }
         if ("bribe-offer".equals(actionId)) {
-            return List.of("Oferta de mită ajunge la străjer;",
-                    "un refuz te raportează.");
+            return List.of(Tr.t("Oferta de mită ajunge la străjer;"),
+                    Tr.t("un refuz te raportează."));
         }
         if ("bribe-accept".equals(actionId)) {
-            return List.of("Iei mita — ușa celulei se deschide;",
-                    "actul se scrie în jurnal.");
+            return List.of(Tr.t("Iei mita — ușa celulei se deschide;"),
+                    Tr.t("actul se scrie în jurnal."));
         }
         if ("debt-pay".equals(actionId)) {
-            return List.of("Plata se ia imediat din monedele tale",
-                    "și acoperă datoriile în ordine.");
+            return List.of(Tr.t("Plata se ia imediat din monedele tale"),
+                    Tr.t("și acoperă datoriile în ordine."));
         }
         if ("bail-pay".equals(actionId)) {
-            return List.of("Cauțiunea se plătește acum;",
-                    "o datorie de captură acoperită eliberează.");
+            return List.of(Tr.t("Cauțiunea se plătește acum;"),
+                    Tr.t("o datorie de captură acoperită eliberează."));
         }
         if ("surrender".equals(actionId)) {
-            return List.of("Te predai — următoarea reținere",
-                    "reusșește fără doborâre.");
+            return List.of(Tr.t("Te predai — următoarea reținere"),
+                    Tr.t("reusșește fără doborâre."));
         }
         if ("trade-accept".equals(actionId)) {
-            return List.of("Plata pleacă din creditul tău de muncă",
-                    "și obiectele îți ajung imediat.");
+            return List.of(Tr.t("Plata pleacă din creditul tău de muncă"),
+                    Tr.t("și obiectele îți ajung imediat."));
         }
         if (actionId.startsWith("manhunt-calloff:")) {
-            return List.of("Vânătoarea se oprește pentru", "toți fugitivii rămași.");
+            return List.of(Tr.t("Vânătoarea se oprește pentru"), Tr.t("toți fugitivii rămași."));
         }
         if (actionId.startsWith("transfer-cancel:")) {
-            return List.of("Cursa se anulează; deținutul", "revine în custodie.");
+            return List.of(Tr.t("Cursa se anulează; deținutul"), Tr.t("revine în custodie."));
         }
         if (actionId.startsWith("bounty-cancel:")) {
-            return List.of("Recompensa și BOLO-ul legat", "se retrag imediat.");
+            return List.of(Tr.t("Recompensa și BOLO-ul legat"), Tr.t("se retrag imediat."));
         }
         if (actionId.startsWith("armory-buy:")) {
-            return List.of("Cumperi echipamentul; monedele", "se iau imediat din inventar.");
+            return List.of(Tr.t("Cumperi echipamentul; monedele"), Tr.t("se iau imediat din inventar."));
         }
         if (actionId.startsWith("armory-reserve:")) {
-            return List.of("Rezervi echipamentul; punctele", "de rechiziție se iau imediat.");
+            return List.of(Tr.t("Rezervi echipamentul; punctele"), Tr.t("de rechiziție se iau imediat."));
         }
         if (actionId.startsWith("admin-")) {
-            return List.of("Schimbarea se aplică imediat", "și se scrie în jurnalul de audit.");
+            return List.of(Tr.t("Schimbarea se aplică imediat"), Tr.t("și se scrie în jurnalul de audit."));
         }
         if (actionId.startsWith("fine-task-arrest:")) {
-            return List.of("Pornește procedura de arestare", "pentru această sarcină.");
+            return List.of(Tr.t("Pornește procedura de arestare"), Tr.t("pentru această sarcină."));
         }
         if (actionId.startsWith("bolo-cancel:")) {
-            return List.of("BOLO-ul se retrage imediat.");
+            return List.of(Tr.t("BOLO-ul se retrage imediat."));
         }
         if (actionId.startsWith("evidence-return:")) {
-            return List.of("Piesa se înapoiază imediat", "proprietarului.");
+            return List.of(Tr.t("Piesa se înapoiază imediat"), Tr.t("proprietarului."));
         }
         if (actionId.startsWith("evidence-deposit:")) {
-            return List.of("Proba intră în depozitul Arhivei", "și iese din custodia ta.");
+            return List.of(Tr.t("Proba intră în depozitul Arhivei"), Tr.t("și iese din custodia ta."));
         }
         if (actionId.startsWith("archive-sheet-submit:")) {
-            return List.of("Foaia pleacă la semnat și", "nu se mai poate edita.");
+            return List.of(Tr.t("Foaia pleacă la semnat și"), Tr.t("nu se mai poate edita."));
         }
         if (actionId.startsWith("archive-sheet-revoke:")) {
-            return List.of("Actul semnat este revocat;", "nu mai poate fi folosit.");
+            return List.of(Tr.t("Actul semnat este revocat;"), Tr.t("nu mai poate fi folosit."));
         }
         if (actionId.startsWith("tool-npc-remove-confirm:")) {
-            return List.of("NPC-ul este eliminat sau legătura", "detașată — nu se poate anula.");
+            return List.of(Tr.t("NPC-ul este eliminat sau legătura"), Tr.t("detașată — nu se poate anula."));
         }
-        return List.of("Acțiunea se execută imediat", "și nu se poate anula.");
+        return List.of(Tr.t("Acțiunea se execută imediat"), Tr.t("și nu se poate anula."));
     }
 
     /** Header item: the role icon (GuiTheme fallback chain) + wrapped guidance. */
@@ -456,7 +457,7 @@ public final class DeskActionStyle {
         String itemId = GuiTheme.roleIconItemId("straja:" + (roleId == null ? "" : roleId));
         if (itemId == null) itemId = DeskIcon.FALLBACK_ITEM;
         var lore = new java.util.ArrayList<>(DeskLayout.wrapLore(guidance, DeskLayout.LORE_WRAP));
-        if (lore.isEmpty()) lore.add("Alege o acțiune.");
+        if (lore.isEmpty()) lore.add(Tr.t("Alege o acțiune."));
         return new DeskIcon(itemId, title, lore);
     }
 
@@ -492,11 +493,11 @@ public final class DeskActionStyle {
 
     private static List<String> faqLore(String actionId) {
         var target = NpcFaqSurface.parseTarget(actionId.substring("faq:".length()));
-        if (target.isEmpty()) return List.of("Întrebări frecvente.");
+        if (target.isEmpty()) return List.of(Tr.t("Întrebări frecvente."));
         return switch (target.get().kind()) {
-            case "menu" -> List.of("Deschide tema.");
-            case "answer" -> List.of("Afișează răspunsul.");
-            default -> List.of("Întrebări frecvente.");
+            case "menu" -> List.of(Tr.t("Deschide tema."));
+            case "answer" -> List.of(Tr.t("Afișează răspunsul."));
+            default -> List.of(Tr.t("Întrebări frecvente."));
         };
     }
 }

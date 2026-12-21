@@ -6,6 +6,7 @@ import com.dwurdy.straja.application.port.out.PlayerGateway;
 import com.dwurdy.straja.adapter.in.form.StrajaFormMenu;
 import com.dwurdy.straja.bootstrap.StrajaItems;
 import com.dwurdy.straja.domain.model.ItemSpec;
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.UUID;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -163,7 +164,7 @@ public class MinecraftPlayerGateway implements PlayerGateway {
             book.set(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT,
                     new net.minecraft.world.item.component.WrittenBookContent(
                             net.minecraft.server.network.Filterable.passThrough(
-                                    title == null ? "Proces-verbal" : title),
+                                    title == null ? Tr.t("Proces-verbal") : title),
                             author == null ? "Straja" : author, 0, written, true));
             if (!p.getInventory().add(book)) {
                 p.drop(book, false);

@@ -7,6 +7,7 @@ import com.dwurdy.straja.domain.model.BoloRecord;
 import com.dwurdy.straja.domain.model.BoloStatus;
 import com.dwurdy.straja.domain.model.BoloStore;
 import com.dwurdy.straja.domain.model.FineTask;
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -56,7 +57,7 @@ public final class BoloService {
                 "BOLO: " + record.subjectName, record.reason,
                 subjectDimension(record.subjectUuid),
                 pos != null ? pos[0] : 0, pos != null ? pos[1] : 0, pos != null ? pos[2] : 0,
-                pos != null ? "ultima poziție cunoscută" : "",
+                pos != null ? Tr.t("ultima poziție cunoscută") : "",
                 record.subjectUuid, record.subjectName,
                 record.issuerUuid, severity, "ENLISTED");
     }
@@ -97,7 +98,7 @@ public final class BoloService {
         BoloAuthority requested = authority == null ? BoloAuthority.INFORMATION_ONLY : authority;
         if (requested == BoloAuthority.ARREST_AUTHORIZED
                 && !hasAuthoritativeTask(subject, null)) {
-            issuer.tell("Un BOLO nu poate crea singur autoritate de arest.");
+            issuer.tell(Tr.t("Un BOLO nu poate crea singur autoritate de arest."));
             audit.record(AuditActions.BOLO_CREATE, issuer.name(), uuid(issuer), subject.name(),
                     uuid(subject), AuditResults.REFUSED, "missing_authoritative_task");
             return null;
@@ -129,8 +130,8 @@ public final class BoloService {
         }
         data.records.add(record);
         ctx.bolos().write(data);
-        issuer.tell("BOLO " + record.id + " a fost emis pentru " + subject.name()
-                + ". INFORMARE — NU ESTE MANDAT DE AREST.");
+        issuer.tell(Tr.t("BOLO %s a fost emis pentru %s. INFORMARE — NU ESTE MANDAT DE AREST.", record.id,
+                subject.name()));
         audit.record(AuditActions.BOLO_CREATE, issuer.name(), uuid(issuer), record.id,
                 record.subjectUuid, AuditResults.SUCCESS, record.authority.name());
         raiseBoloCall(record, "ROUTINE");
@@ -159,7 +160,7 @@ public final class BoloService {
                 record.subjectUuid, AuditResults.SUCCESS, "");
         if (dispatch != null)
             dispatch.closeForSource(DispatchService.SOURCE_BOLO, record.id, "cancelled");
-        actor.tell("BOLO " + record.id + " a fost anulat.");
+        actor.tell(Tr.t("BOLO %s a fost anulat.", record.id));
         return true;
     }
 
@@ -286,8 +287,7 @@ public final class BoloService {
                 // lands on the warrant so the record reflects why (#248).
                 if (record.reason == null || !record.reason.contains("fals")) {
                     record.reason = clean(
-                            (record.reason == null ? "" : record.reason)
-                                    + "; falsificare depistată",
+                            Tr.t("%s; falsificare depistată", (record.reason == null ? "" : record.reason)),
                             ctx.policies().boloMaxReasonLength);
                     ctx.bolos().write(data);
                 }

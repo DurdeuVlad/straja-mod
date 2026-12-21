@@ -1,5 +1,6 @@
 package com.dwurdy.straja.adapter.in.menu;
 
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -138,23 +139,23 @@ public final class DeskSections {
     /** Romanian drawer title, used for the button name and the page title. */
     public static String title(String section) {
         return switch (section == null ? "" : section) {
-            case DUTY -> "Serviciu și tură";
-            case MISSIONS -> "Misiuni și ordine";
-            case RECORDS -> "Registre și dosare";
-            case BOARD -> "Panou operațional";
-            case COMISAR -> "Comisar";
-            default -> "Secretariat";
+            case DUTY -> Tr.t("Serviciu și tură");
+            case MISSIONS -> Tr.t("Misiuni și ordine");
+            case RECORDS -> Tr.t("Registre și dosare");
+            case BOARD -> Tr.t("Panou operațional");
+            case COMISAR -> Tr.t("Comisar");
+            default -> Tr.t("Secretariat");
         };
     }
 
     private static String description(String section) {
         return switch (section == null ? "" : section) {
-            case DUTY -> "Tura, checkpoint-urile, salariul, hrana, kitul și demisia.";
-            case MISSIONS -> "Ordine de misiune, înscrieri, rapoarte și recompense.";
-            case RECORDS -> "Plângeri, amenzi, rapoarte, audiențe, petiții și cereri de muncă.";
-            case BOARD -> "Incidente, dispecerat și BOLO-uri.";
-            case COMISAR -> "Personal, politici, delegări și urgență — doar cu autoritate.";
-            default -> "Acțiuni generale.";
+            case DUTY -> Tr.t("Tura, checkpoint-urile, salariul, hrana, kitul și demisia.");
+            case MISSIONS -> Tr.t("Ordine de misiune, înscrieri, rapoarte și recompense.");
+            case RECORDS -> Tr.t("Plângeri, amenzi, rapoarte, audiențe, petiții și cereri de muncă.");
+            case BOARD -> Tr.t("Incidente, dispecerat și BOLO-uri.");
+            case COMISAR -> Tr.t("Personal, politici, delegări și urgență — doar cu autoritate.");
+            default -> Tr.t("Acțiuni generale.");
         };
     }
 
@@ -170,7 +171,7 @@ public final class DeskSections {
     }
 
     private static String countLine(int count) {
-        return count == 1 ? "1 acțiune." : count + " acțiuni.";
+        return count == 1 ? Tr.t("1 acțiune.") : Tr.t("%s acțiuni.", count);
     }
 
     /**
@@ -200,12 +201,12 @@ public final class DeskSections {
         }
         if (onDuty) {
             return checkpoint == null || checkpoint.isBlank()
-                    ? "În tură."
-                    : "În tură — checkpoint «" + checkpoint + "» te așteaptă.";
+                    ? Tr.t("În tură.")
+                    : Tr.t("În tură — checkpoint «%s» te așteaptă.", checkpoint);
         }
-        if (resigning) return "Demisie în curs — confirmă sau anulează la timp.";
-        if (canStart) return "Liber — poți începe tura aici.";
-        if (resigned) return "Demisionat — te poți reîntoarce în Strajă.";
+        if (resigning) return Tr.t("Demisie în curs — confirmă sau anulează la timp.");
+        if (canStart) return Tr.t("Liber — poți începe tura aici.");
+        if (resigned) return Tr.t("Demisionat — te poți reîntoarce în Strajă.");
         return "";
     }
 }

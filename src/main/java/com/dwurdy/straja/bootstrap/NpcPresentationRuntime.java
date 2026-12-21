@@ -36,6 +36,7 @@ import com.dwurdy.straja.domain.model.NpcProviderResult;
 import com.dwurdy.straja.domain.model.NpcSurfaceSnapshot;
 import com.dwurdy.straja.domain.model.GuardState;
 import com.dwurdy.straja.config.StrajaServerConfig;
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -551,7 +552,7 @@ public final class NpcPresentationRuntime {
         var expertise = com.dwurdy.straja.application.service.ForgeryDetectionService
                 .expertiseOf(registration == null ? "" : registration.expertise());
         String npcName = registration == null || registration.displayName() == null
-                || registration.displayName().isBlank() ? "Inspectorul" : registration.displayName();
+                || registration.displayName().isBlank() ? Tr.t("Inspectorul") : registration.displayName();
         runtime.forgeryDetection().npcInspect(gw, expertise, npcName,
                 runtime.seizure(), runtime.bolos());
         return true;
