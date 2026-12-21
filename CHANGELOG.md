@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.3 — 2026-12-21
+
+Hotfix: the Secretary desk no longer disconnects players.
+
+### Fixes
+
+- **Opening the Secretary desk kicked the player** with `desk lore lines out
+  of bounds: 7` at every rank. The desk header (wrapped guidance, the live duty
+  hint and the page indicator) reached 7 lore lines, but the client accepted at
+  most 6. The limit is now 12, and the server trims lore and truncates long
+  names and lines before sending, so an oversized tile loses trailing text
+  instead of disconnecting the client (#301).
+
 ## 0.7.2 — 2026-11-30
 
 Hotfix: dying through Straja no longer deletes the inventory.
