@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.7.4 — 2026-12-21
+
+New item icons and a mod-list logo. No gameplay changes.
+
+### Changed
+
+- **17 items had flat one-colour placeholder squares** (baton, crowbar,
+  handcuffs, cuff key, bolt cutters, keychain, archive document, folder and
+  stamp, carbon paper, fine book, order book, mission carnet, fine notice,
+  head sack, official envelope, rope). Each now has its own 16x16 pixel art in
+  the vanilla item style. The alarm whistle is redrawn too.
+- The whip, identity card and training manual showed vanilla textures (lead,
+  paper, written book). They now use their own; the whip shows its animated
+  crack texture.
+- The NeoForge mod list now shows the Straja shield logo (#304).
+
 ## 0.7.3 — 2026-12-21
 
 Hotfix: the Secretary desk no longer disconnects players.
