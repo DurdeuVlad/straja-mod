@@ -50,6 +50,7 @@ public final class StrajaCommands {
         dispatcher.register(checkpointAlias());
         dispatcher.register(prisonAlias());
         dispatcher.register(salaryAlias());
+        dispatcher.register(letterAlias());
         AdminCommandHelp.attach(dispatcher);
     }
 
@@ -68,6 +69,7 @@ public final class StrajaCommands {
         root.then(Commands.literal("regulament").executes(c -> player(c, StrajaRuntime.get().guards()::showRules)));
         root.then(adminOnly(Commands.literal("backup").executes(StrajaCommands::backup)));
         root.then(storageCommands());
+        root.then(letterTree(adminOnly(Commands.literal("letter")), "send", "templates", "queue", "cancel", "held"));
         root.then(v2PersonnelCommands());
         root.then(v2StationCommands());
         root.then(v2DoctorCommands());
@@ -2089,6 +2091,60 @@ public final class StrajaCommands {
         }
         for (String line : lines) c.getSource().sendSystemMessage(Component.literal(line));
         return 1;
+    }
+
+    /** /strajapost — the prototype's perm-2 verbs over the same letter service. */
+    private static LiteralArgumentBuilder<CommandSourceStack> letterAlias() {
+        return letterTree(Commands.literal("strajapost").requires(source -> source.hasPermission(2)),
+                "trimite", "sabloane", "coada", "anuleaza", "mana");
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> letterTree(
+            LiteralArgumentBuilder<CommandSourceStack> node, String send, String templates, String queue,
+            String cancel, String held) {
+        node.then(Commands.literal(send)
+                .then(Commands.argument("player", StringArgumentType.word())
+                        .suggests((c, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                c.getSource().getOnlinePlayerNames(), builder))
+                        .then(Commands.argument("letter", StringArgumentType.word())
+                                .suggests((c, builder) -> {
+                                    var options = new java.util.ArrayList<>(
+                                            com.dwurdy.straja.application.service.LetterService.templateKeys());
+                                    options.add(held);
+                                    return net.minecraft.commands.SharedSuggestionProvider.suggest(options, builder);
+                                })
+                                .executes(c -> sendLetter(c, held)))));
+        node.then(Commands.literal(templates).executes(c -> adminActor(c,
+                p -> StrajaRuntime.get().letters().showTemplates(p))));
+        node.then(Commands.literal(queue).executes(c -> adminActor(c,
+                p -> StrajaRuntime.get().letters().showQueue(p))));
+        node.then(Commands.literal(cancel)
+                .then(Commands.argument("which", StringArgumentType.word())
+                        .executes(c -> StrajaRuntime.get().letters().cancel(actor(c),
+                                StringArgumentType.getString(c, "which")))));
+        return node;
+    }
+
+    private static int sendLetter(CommandContext<CommandSourceStack> c, String held) {
+        String recipient = StringArgumentType.getString(c, "player");
+        String letter = StringArgumentType.getString(c, "letter");
+        var runtime = StrajaRuntime.get();
+        // A typed name must belong to someone who has played here; a typo
+        // would otherwise wait in the queue forever.
+        var online = runtime.playerQueries().findPlayer(recipient);
+        String known = online != null ? online.name()
+                : java.util.Optional.ofNullable(c.getSource().getServer().getProfileCache())
+                        .flatMap(cache -> cache.get(recipient))
+                        .map(com.mojang.authlib.GameProfile::getName).orElse(null);
+        if (known == null) {
+            c.getSource().sendFailure(refusal("straja.letter.recipient_unknown", "straja.remedy.fix_retry",
+                    recipient));
+            return 0;
+        }
+        boolean sent = held.equalsIgnoreCase(letter)
+                ? runtime.letters().sendHeld(actor(c), known)
+                : runtime.letters().sendTemplate(actor(c), known, letter);
+        return sent ? 1 : 0;
     }
 
     /**

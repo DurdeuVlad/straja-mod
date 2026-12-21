@@ -86,10 +86,11 @@ requiredMods=["customnpcs"]
     ordering="NONE"
     side="BOTH"
 
-# Envelope provides letters, sealed packages and mail delivery.
+# Envelope, when installed, carries Straja's mail through its mailboxes. Without
+# it, letters arrive as books in the recipient's inventory.
 [[dependencies.${mod_id}]]
     modId="envelope"
-    type="required"
+    type="optional"
     versionRange="[0.6.2,)"
     ordering="AFTER"
     side="BOTH"

@@ -2,7 +2,11 @@ package com.dwurdy.straja.bootstrap;
 
 import com.dwurdy.straja.StrajaMod;
 import com.dwurdy.straja.adapter.out.minecraft.WhipItem;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -113,9 +117,37 @@ public final class StrajaItems {
     public static final DeferredItem<Item> SEALED_MILITARY_CRATE = ITEMS.register("sealed_military_crate",
             () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
 
+    /** The default currency, so pay and fines work without another mod. */
+    public static final DeferredItem<Item> BRONZE_COIN = coin("bronze_coin");
+    public static final DeferredItem<Item> BRASS_COIN = coin("brass_coin");
+    public static final DeferredItem<Item> SILVER_COIN = coin("silver_coin");
+    public static final DeferredItem<Item> GOLD_COIN = coin("gold_coin");
+
+    private static DeferredItem<Item> coin(String name) {
+        return ITEMS.register(name,
+                () -> new com.dwurdy.straja.adapter.in.item.CoinItem(new Item.Properties()));
+    }
+
+    private static final DeferredRegister<CreativeModeTab> TABS =
+            DeferredRegister.create(Registries.CREATIVE_MODE_TAB, StrajaMod.MOD_ID);
+
+    /** Kept registered for old worlds; their replacements are in the tab. */
+    private static final java.util.Set<DeferredItem<?>> LEGACY = java.util.Set.of(MISSION_CARNET, CROWBAR);
+
+    static {
+        TABS.register("straja", () -> CreativeModeTab.builder()
+                .title(Component.translatable("itemGroup.straja"))
+                .icon(() -> new ItemStack(CUFFS.get()))
+                .displayItems((parameters, output) -> ITEMS.getEntries().stream()
+                        .filter(item -> !LEGACY.contains(item))
+                        .forEach(item -> output.accept(item.get())))
+                .build());
+    }
+
     private StrajaItems() {}
 
     public static void register(IEventBus bus) {
         ITEMS.register(bus);
+        TABS.register(bus);
     }
 }

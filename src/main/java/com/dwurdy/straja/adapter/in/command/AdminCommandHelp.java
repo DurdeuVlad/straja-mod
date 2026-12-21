@@ -83,6 +83,8 @@ final class AdminCommandHelp {
 
             new RootEntry("/straja report|message|request <text>", Tr.n("Trimite o sesizare, un mesaj sau "
                     + "o cerere în inbox."), ADMIN_PERMISSION, Tr.n("COMUNICARE — OP 3")),
+            new RootEntry("/straja letter ...", Tr.n("Trimite scrisori și obiecte direct jucătorilor, și celor "
+                    + "deconectați."), ADMIN_PERMISSION, Tr.n("COMUNICARE — OP 3")),
             new RootEntry("/straja inbox", Tr.n("Citește inbox-ul administrativ; accesul final este "
                     + "verificat de serviciu."), ADMIN_PERMISSION, Tr.n("COMUNICARE — OP 3")),
             new RootEntry("/straja mission ...", Tr.n("Gestionează misiuni, carnete, invitații și șabloane."), ADMIN_PERMISSION, Tr.n("OPERAȚIUNI — OP 3")),
@@ -565,7 +567,7 @@ final class AdminCommandHelp {
 
     static String description(String command) {
         String known = DESCRIPTIONS.get(command);
-        if (known != null) return known;
+        if (known != null) return Tr.t(known);
         if (command == null || command.isBlank()) return Tr.t("Indexul comenzilor Straja.");
         String last = command.substring(command.lastIndexOf(' ') + 1);
         if (last.startsWith("<")) return Tr.t("Completează parametrul %s.", last);

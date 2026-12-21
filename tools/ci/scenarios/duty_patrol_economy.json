@@ -3,7 +3,7 @@
   "group": "duty-economy",
   "blocking": true,
   "timeoutSeconds": 240,
-  "observable": "commissioner configures checkpoints, guard starts patrol duty, salary accrues and pays out in real adys_decorations coin items, receipt is idempotent",
+  "observable": "commissioner configures checkpoints, guard starts patrol duty, salary accrues and pays out in real coin items, receipt is idempotent",
   "failure": "patrol never starts, salary not accrued, payout absent, or coin items missing",
   "prerequisites": ["adys_decorations dependency (combined profile)", "testing.enableTestCommands=true"],
   "steps": [
@@ -26,7 +26,7 @@
     {"name": "salary-accrued", "command": "straja test dump-state duty_g1", "expectRegex": "salary=[1-9]"},
     {"name": "payout", "command": "straja test salary duty_g1", "expectNotContains": "disabled"},
     {"name": "paid-physical", "command": "straja test tell-log duty_g1", "expectContains": "Salariu plătit în monede fizice"},
-    {"name": "coins-in-inventory", "command": "straja test inventory duty_g1", "expectContains": "adys_decorations:"},
+    {"name": "coins-in-inventory", "command": "straja test inventory duty_g1", "expectContains": "straja:"},
     {"name": "salary-zeroed", "command": "straja test dump-state duty_g1", "expectRegex": "salary=0"},
     {"name": "payout-idempotent", "command": "straja test salary duty_g1", "expectNotContains": "disabled"},
     {"name": "no-double-pay", "command": "straja test tell-log duty_g1", "expectNotContains": "Salariu plătit în monede fizice.\\n.*Salariu plătit"},

@@ -128,6 +128,11 @@ public class MinecraftPlayerGateway implements PlayerGateway {
         if (p != null) p.displayClientMessage(Component.literal(text), true);
     }
 
+    @Override public void actionbarKey(String translationKey, Object... args) {
+        ServerPlayer p = entity();
+        if (p != null) p.displayClientMessage(Component.translatable(translationKey, args), true);
+    }
+
     @Override public String gameModeName() {
         ServerPlayer p = entity();
         return p != null ? p.gameMode.getGameModeForPlayer().getName() : "survival";

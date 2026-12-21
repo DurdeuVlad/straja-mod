@@ -353,7 +353,7 @@ public class RoomService implements RoomRoleplayUseCase {
     private void sendLetter(PlayerGateway target, String subject, String body) {
         var result = ctx.delivery().sendLetter(null, target.name(), subject, body);
         switch (result.mode()) {
-            case DELIVERED, PENDING_MAILBOX -> target.tell(Tr.t("Ai primit o scrisoare Envelope: %s.",
+            case DELIVERED, PENDING_MAILBOX -> target.tell(Tr.t("Ai primit o scrisoare: %s.",
                     subject));
             case FAILED -> target.refuse("straja.room.letter_fail", "straja.remedy.retry", subject);
             case CHAT_FALLBACK -> target.tell(Tr.t("Scrisoare Straja (%s): %s", subject, body));

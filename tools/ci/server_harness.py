@@ -707,8 +707,8 @@ def check_salary_physical_coins(ctx):
     if "Salariu plătit în monede fizice" not in text:
         raise HarnessError(FAIL, f"expected physical-coin payout; got: {text[-300:]}")
     inv = _rcon(ctx, "straja test inventory pay1")
-    if "adys_decorations:" not in inv:
-        raise HarnessError(FAIL, f"no adys coin items in inventory: {inv[-200:]}")
+    if "straja:" not in inv:
+        raise HarnessError(FAIL, f"no Straja coin items in inventory: {inv[-200:]}")
     return "physical coin payout confirmed"
 
 

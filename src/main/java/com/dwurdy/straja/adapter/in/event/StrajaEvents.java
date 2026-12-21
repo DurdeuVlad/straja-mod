@@ -66,6 +66,7 @@ public final class StrajaEvents {
         runtime.fineRoleplay().tick();
         runtime.expansionRoleplay().tick();
         runtime.storage().tick();
+        runtime.letters().tick();
         runtime.checkpoints().tick();
         runtime.bounties().tick();
         runtime.marks().tick();
@@ -270,6 +271,7 @@ public final class StrajaEvents {
         runtime.v2Promotions().deliverOutcome(gateway);
         runtime.v2JoinRequests().deliverOutcome(gateway);
         runtime.storage().onLogin(gateway);
+        runtime.letters().deliverTo(gateway);
         // Stale crossing/board state from a previous session must not seed M2.
         runtime.checkpoints().clearPlayer(gateway.uuid());
         String setupHint = runtime.playerQueries().setupHintFor(gateway, runtime.setupProbes());

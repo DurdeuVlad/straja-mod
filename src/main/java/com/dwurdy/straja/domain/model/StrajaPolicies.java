@@ -617,10 +617,10 @@ public class StrajaPolicies {
     // tierRatio shifts every denomination's key.
     public int coinTierRatio = 64;
     public Map<Integer, String> coinItemIds = new LinkedHashMap<>(Map.of(
-            1, "adys_decorations:bronze_coin",
-            64, "adys_decorations:brass_coin",
-            4096, "adys_decorations:silver_coin",
-            262144, "adys_decorations:gold_coin"));
+            1, "straja:bronze_coin",
+            64, "straja:brass_coin",
+            4096, "straja:silver_coin",
+            262144, "straja:gold_coin"));
 
     /**
      * Resolves the four coin-tier base-unit values (bronze..gold): bronze is

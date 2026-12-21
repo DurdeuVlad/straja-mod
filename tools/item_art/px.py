@@ -1,6 +1,9 @@
 """Tiny pixel-art toolkit: paint material ids, then auto outline + top-left light shading."""
 from PIL import Image
 RAMPS = {  # outline, dark, mid, light, highlight
+ 'bronze': ['#33160a','#6b3318','#9c5328','#c97a43','#edae78'],
+ 'coingold': ['#6b3d00','#c07d0a','#f0b81e','#ffd94a','#fff8c0'],
+ 'silver': ['#2c3038','#68707e','#9aa3b1','#c9d0da','#f5f8fc'],
  'steel':  ['#25262d','#4a4e59','#767c89','#a7adb8','#dde1e7'],
  'dsteel': ['#1b1c21','#33353d','#4d505a','#6b6f7a','#8d929c'],
  'wood':   ['#3a230f','#5c3a1b','#87582a','#ad7a3d','#cf9c58'],

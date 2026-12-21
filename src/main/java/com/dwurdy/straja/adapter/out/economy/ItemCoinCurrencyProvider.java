@@ -14,8 +14,8 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * Physical coin economy backed by configured item IDs ([economy] config).
  * Default denominations (64:1 ladder, §10): bronze=1, brass=64,
- * silver=4096, gold=262144 (Ady's Decorations items), but any
- * registered item IDs work.
+ * silver=4096, gold=262144 (Straja's own coins), but any registered item
+ * IDs work.
  * Withdrawals are exact-change aware; deposits carry payout receipts.
  */
 public class ItemCoinCurrencyProvider implements CurrencyProvider {
@@ -35,6 +35,12 @@ public class ItemCoinCurrencyProvider implements CurrencyProvider {
     private TreeMap<Integer, String> denominationsTable() {
         return new TreeMap<>(denominationsSource.get());
     }
+
+    /** A receipt only has to outlive the retries of its own payout. */
+    private static final long RECEIPT_LIFETIME_NANOS = java.time.Duration.ofMinutes(10).toNanos();
+
+    /** Payouts completed since the server started; a crash keeps its receipts. */
+    private final Map<String, Long> completedPayouts = new java.util.concurrent.ConcurrentHashMap<>();
 
     @Override public String name() { return "configured coin items"; }
 
@@ -188,6 +194,74 @@ public class ItemCoinCurrencyProvider implements CurrencyProvider {
         return stacks;
     }
 
+    @Override public boolean tidy(PlayerGateway player) {
+        InventoryView inventory = player.inventory();
+        int total = balanceOf(player);
+        if (inventory == null || total <= 0) return false;
+        List<ItemSpec> sorted = stacksFor(total, null);
+        if (isTidy(inventory, sorted)) return false;
+        return exchange(player, inventory, null, sorted);
+    }
+
+    /** True when the coins already are exactly {@code sorted}, one receipt-free stack each. */
+    private boolean isTidy(InventoryView inventory, List<ItemSpec> sorted) {
+        var held = new java.util.HashMap<String, Integer>();
+        for (int slot = 0; slot < inventory.slots(); slot++) {
+            ItemView stack = inventory.stackAt(slot);
+            if (!denominationsTable().containsValue(stack.id())) continue;
+            if (stack.data(RECEIPT_TAG) != null || held.containsKey(stack.id())) return false;
+            held.put(stack.id(), stack.count());
+        }
+        return sorted.stream().allMatch(spec -> held.getOrDefault(spec.id(), 0) == spec.count())
+                && held.size() == sorted.size();
+    }
+
+    @Override public boolean breakCoin(PlayerGateway player, String itemId) {
+        InventoryView inventory = player.inventory();
+        Integer value = denominationsTable().entrySet().stream()
+                .filter(entry -> entry.getValue().equals(itemId))
+                .map(Map.Entry::getKey).findFirst().orElse(null);
+        if (inventory == null || value == null) return false;
+        var smaller = denominationsTable().lowerEntry(value);
+        if (smaller == null || value % smaller.getKey() != 0) return false;
+        return exchange(player, inventory, itemId,
+                List.of(ItemSpec.of(smaller.getValue(), value / smaller.getKey())));
+    }
+
+    /**
+     * Swaps coins for {@code replacement} of the same value: one {@code itemId}
+     * coin, or every coin when it is null. The taken stacks go back unchanged
+     * when the replacement does not fit.
+     */
+    private boolean exchange(PlayerGateway player, InventoryView inventory, String itemId,
+                             List<ItemSpec> replacement) {
+        var taken = new java.util.ArrayList<ItemSpec>();
+        for (int slot = 0; slot < inventory.slots(); slot++) {
+            ItemView stack = inventory.stackAt(slot);
+            boolean matches = itemId != null ? itemId.equals(stack.id())
+                    : denominationsTable().containsValue(stack.id());
+            if (stack.isEmpty() || !matches) continue;
+            ItemView removed = inventory.extract(slot, itemId != null ? 1 : stack.count());
+            taken.add(new ItemSpec(removed.id(), removed.count(), stack.customData(), null));
+            if (itemId != null) break;
+        }
+        if (taken.isEmpty()) return false;
+        if (!inventory.canReceive(replacement)) {
+            restore(player, taken);
+            return false;
+        }
+        var delivered = new java.util.ArrayList<ItemSpec>();
+        for (ItemSpec stack : replacement) {
+            if (!player.giveVerified(stack)) {
+                reclaimDelivered(inventory, delivered);
+                restore(player, taken);
+                return false;
+            }
+            delivered.add(stack);
+        }
+        return true;
+    }
+
     @Override public Deposit deposit(PlayerGateway player, int amount, String payoutId) {
         if (amount < 0) return Deposit.failed("invalid_amount");
         if (payoutId != null && hasReceipt(player, payoutId, amount)) {
@@ -196,6 +270,7 @@ public class ItemCoinCurrencyProvider implements CurrencyProvider {
         if (payoutId != null && hasAnyReceipt(player, payoutId)) {
             return Deposit.failed("partial_receipt_requires_review");
         }
+        dropSpentReceipts(player);
         List<ItemSpec> stacks = stacksFor(amount, payoutId);
         InventoryView inventory = player.inventory();
         if (inventory == null || !inventory.canReceive(stacks)) return Deposit.failed("inventory_full");
@@ -209,7 +284,25 @@ public class ItemCoinCurrencyProvider implements CurrencyProvider {
                     .filter(entry -> entry.getValue().equals(stack.id()))
                     .mapToInt(Map.Entry::getKey).findFirst().orElse(0);
         }
+        if (payoutId != null) completedPayouts.put(payoutId, System.nanoTime());
         return Deposit.ok(delivered);
+    }
+
+    /** Untags coins of payouts completed long ago, so that pay stacks in the purse. */
+    private void dropSpentReceipts(PlayerGateway player) {
+        long now = System.nanoTime();
+        InventoryView inventory = player.inventory();
+        if (inventory == null) return;
+        for (int slot = 0; slot < inventory.slots(); slot++) {
+            ItemView stack = inventory.stackAt(slot);
+            String payoutId = stack.data(RECEIPT_TAG);
+            Long completed = payoutId == null ? null : completedPayouts.get(payoutId);
+            if (completed == null || now - completed < RECEIPT_LIFETIME_NANOS
+                    || !denominationsTable().containsValue(stack.id())) continue;
+            ItemView coins = inventory.extract(slot, stack.count());
+            player.giveVerified(ItemSpec.of(coins.id(), coins.count()));
+        }
+        completedPayouts.values().removeIf(completed -> now - completed > 24 * 6 * RECEIPT_LIFETIME_NANOS);
     }
 
     @Override public boolean hasReceipt(PlayerGateway player, String payoutId) {

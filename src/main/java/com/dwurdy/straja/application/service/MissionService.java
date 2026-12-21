@@ -895,7 +895,7 @@ public class MissionService implements MissionRoleplayUseCase {
                     + "sau Refuză.", mission.id, mission.issuer));
             if (delivery.mode() == DeliveryProvider.Mode.DELIVERED
                     || delivery.mode() == DeliveryProvider.Mode.PENDING_MAILBOX) {
-                target.tell(Tr.t("Scrisoarea misiunii a fost trimisă prin Envelope."));
+                target.tell(Tr.t("Scrisoarea misiunii a fost trimisă prin poștă."));
             }
         }
         issuer.tell(Tr.t("Misiune emisă: %s. Livrare: %s.", summary(mission), delivery.mode()));
@@ -1049,7 +1049,7 @@ public class MissionService implements MissionRoleplayUseCase {
         ctx.missions().write(store);
         audit.record(AuditActions.MISSION_GIVE, issuer.name(), mission.issuerUuid,
                 target.name(), mission.targetUuid, AuditResults.SUCCESS, "envelope_package_delivered" + " missionId=" + mission.id);
-        target.tell(Tr.t("Ai primit un ordin sigilat prin Envelope, de la %s. Deschide pachetul și alege "
+        target.tell(Tr.t("Ai primit un ordin sigilat de la %s, cu o copie prin poștă. Deschide-l și alege "
                 + "Acceptă pentru misiunea #%s.", mission.issuer, mission.id));
         issuer.tell(Tr.t("Ordinul #%s a fost semnat, sigilat și predat lui %s. Carnetul rămâne disponibil "
                 + "pentru următoarea predare.", mission.id, mission.target));
@@ -1105,8 +1105,8 @@ public class MissionService implements MissionRoleplayUseCase {
         ctx.missions().write(store);
         audit.record(AuditActions.MISSION_RESEND_PACKAGE, actor.name(), actor.uuid() == null ? "" : actor.uuid().toString(),
                 mission.target, mission.targetUuid, AuditResults.SUCCESS, "envelope_package_delivered missionId=" + mission.id);
-        notify(mission.target, Tr.t("Scrisoarea misiunii #%s a fost trimisă prin Envelope.", mission.id));
-        actor.tell(Tr.t("Pachetul Envelope pentru misiunea #%s a fost trimis.", mission.id));
+        notify(mission.target, Tr.t("Scrisoarea misiunii #%s a fost trimisă prin poștă.", mission.id));
+        actor.tell(Tr.t("Pachetul pentru misiunea #%s a fost trimis prin poștă.", mission.id));
         return true;
     }
 

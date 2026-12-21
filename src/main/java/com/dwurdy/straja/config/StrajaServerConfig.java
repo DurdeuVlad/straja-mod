@@ -822,12 +822,12 @@ public final class StrajaServerConfig {
         B.push("economy");
         COIN_BRONZE_ITEM = B.comment(
                         "Item IDs for the four coin denominations (values 1, 64, 4096, 262144).",
-                        "Any mod's items work — the coin provider is unavailable until all",
-                        "four IDs resolve in the item registry. Defaults use Ady's Decorations.")
-                .define("bronzeCoin", "adys_decorations:bronze_coin", StrajaServerConfig::isItemId);
-        COIN_BRASS_ITEM = B.define("brassCoin", "adys_decorations:brass_coin", StrajaServerConfig::isItemId);
-        COIN_SILVER_ITEM = B.define("silverCoin", "adys_decorations:silver_coin", StrajaServerConfig::isItemId);
-        COIN_GOLD_ITEM = B.define("goldCoin", "adys_decorations:gold_coin", StrajaServerConfig::isItemId);
+                        "Any mod's items work. An ID that no installed mod provides falls",
+                        "back to Straja's own coin.")
+                .define("bronzeCoin", "straja:bronze_coin", StrajaServerConfig::isItemId);
+        COIN_BRASS_ITEM = B.define("brassCoin", "straja:brass_coin", StrajaServerConfig::isItemId);
+        COIN_SILVER_ITEM = B.define("silverCoin", "straja:silver_coin", StrajaServerConfig::isItemId);
+        COIN_GOLD_ITEM = B.define("goldCoin", "straja:gold_coin", StrajaServerConfig::isItemId);
         COIN_TIER_RATIO = B.comment(
                         "Value multiplier between consecutive coin tiers (default 64 —",
                         "bronze=1, brass=64, silver=4096, gold=262144).")
@@ -1809,10 +1809,10 @@ public final class StrajaServerConfig {
         // the slot, so a misconfigured upper tier is unvalued rather than
         // silently re-pricing a lower tier's coin.
         p.coinItemIds = new java.util.LinkedHashMap<>();
-        p.coinItemIds.putIfAbsent(tiers[0], COIN_BRONZE_ITEM.get());
-        p.coinItemIds.putIfAbsent(tiers[1], COIN_BRASS_ITEM.get());
-        p.coinItemIds.putIfAbsent(tiers[2], COIN_SILVER_ITEM.get());
-        p.coinItemIds.putIfAbsent(tiers[3], COIN_GOLD_ITEM.get());
+        p.coinItemIds.putIfAbsent(tiers[0], coinItem(COIN_BRONZE_ITEM));
+        p.coinItemIds.putIfAbsent(tiers[1], coinItem(COIN_BRASS_ITEM));
+        p.coinItemIds.putIfAbsent(tiers[2], coinItem(COIN_SILVER_ITEM));
+        p.coinItemIds.putIfAbsent(tiers[3], coinItem(COIN_GOLD_ITEM));
         p.laborFreedomPriceMode = LABOR_FREEDOM_MODE.get();
         p.laborFreedomFlatPrice = LABOR_FREEDOM_FLAT_PRICE.get();
         p.laborFreedomFineMultiplier = LABOR_FREEDOM_FINE_MULTIPLIER.get();
@@ -2083,6 +2083,17 @@ public final class StrajaServerConfig {
         p.testCommandsEnabled = TEST_COMMANDS_ENABLED.get();
         p.mapTexts(Tr::data);
         return p;
+    }
+
+    /** The configured coin, or Straja's own when no installed mod provides it. */
+    private static String coinItem(ModConfigSpec.ConfigValue<String> tier) {
+        String configured = tier.get();
+        ResourceLocation id = ResourceLocation.tryParse(configured);
+        if (id != null && net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(id)) return configured;
+        org.slf4j.LoggerFactory.getLogger("Straja").warn(
+                com.dwurdy.straja.domain.model.Text.STRAJA_PREFIX + "Coin item '{}' does not exist; using {}",
+                configured, tier.getDefault());
+        return tier.getDefault();
     }
 
     /** Built-in defaults used as fallback when a configured list parses to nothing. */

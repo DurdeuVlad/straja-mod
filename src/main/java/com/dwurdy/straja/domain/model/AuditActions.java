@@ -227,6 +227,8 @@ public final class AuditActions {
     public static final String SEIZURE = "seizure";
     public static final String SEIZURE_ROUTE_FAILURE = "seizure_route_failure";
     public static final String SPECIALIZATION = "specialization";
+    public static final String LETTER_CANCEL = "letter_cancel";
+    public static final String LETTER_SEND = "letter_send";
     public static final String STORAGE_CFG_RESET = "storage_cfg_reset";
     public static final String STORAGE_DEPOSIT = "storage_deposit";
     public static final String STORAGE_THIEF_CLEARED = "storage_thief_cleared";
