@@ -22,6 +22,10 @@ public class Mission {
     public int minimumRank = 1;
     public int maxAssignees = 1;
     public String objective = "";
+    /** Goal the server counts; null when an officer judges the work. */
+    public MissionObjective goal;
+    /** Player UUID to units counted toward {@link #goal}. */
+    public Map<String, Integer> goalProgress = new LinkedHashMap<>();
     public int minutes;
     public int reward;
     /** Service-block (XP) grant per participant on completion. */

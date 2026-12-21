@@ -282,6 +282,16 @@ public final class StrajaEvents {
         }
     }
 
+    /** A closed deposit chest hands in what the player left for their missions. */
+    @SubscribeEvent
+    public void onContainerClose(net.neoforged.neoforge.event.entity.player.PlayerContainerEvent.Close event) {
+        StrajaRuntime runtime = StrajaRuntime.get();
+        if (runtime == null
+                || !(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)) return;
+        runtime.missionBoard().onContainerClosed(
+                new MinecraftPlayerGateway(player.getServer(), player.getUUID()));
+    }
+
     @SubscribeEvent
     public void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         StrajaRuntime runtime = StrajaRuntime.get();
@@ -297,6 +307,7 @@ public final class StrajaEvents {
                 new MinecraftPlayerGateway(player.getServer(), player.getUUID()), null, "off");
         runtime.desks().disarmPick(player.getUUID());
         runtime.payroll().onLogout(player.getUUID());
+        runtime.missionBoard().onLogout(player.getUUID());
         var gateway = new MinecraftPlayerGateway(event.getEntity().getServer(), player.getUUID());
         runtime.checkpoints().clearPlayer(gateway.uuid());
         runtime.custodyRoleplay().recoverOnLogout(gateway);
@@ -726,6 +737,7 @@ public final class StrajaEvents {
         // tools below, or a single zone click would complete both corners.
         if (event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND
                 && (runtime.storage().onPickClick(gateway, dimension, pos.getX(), pos.getY(), pos.getZ())
+                || runtime.missionBoard().onClick(gateway, dimension, pos.getX(), pos.getY(), pos.getZ())
                 || runtime.prisonRoleplay().onPickClick(gateway, dimension, pos.getX(), pos.getY(), pos.getZ())
                 || runtime.checkpoints().onPickClick(gateway, dimension, pos.getX(), pos.getY(), pos.getZ())
                 || runtime.desks().onPickClick(gateway, dimension, pos.getX(), pos.getY(), pos.getZ())
@@ -1112,6 +1124,13 @@ public final class StrajaEvents {
         }
         if (attacker == null) return;
         var gateway = new MinecraftPlayerGateway(attacker.getServer(), attacker.getUUID());
+        if (event.getEntity() != attacker) {
+            runtime.missionRoleplay().onKill(gateway,
+                    net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE
+                            .getKey(event.getEntity().getType()).toString(),
+                    event.getEntity().getName().getString(),
+                    event.getEntity() instanceof net.minecraft.server.level.ServerPlayer);
+        }
         if (com.dwurdy.straja.adapter.in.npc.NpcRoles.isOfficerRole(
                 npcRoleOf(runtime, event.getEntity()))) {
             runtime.reputation().recordJailerAssault(gateway,

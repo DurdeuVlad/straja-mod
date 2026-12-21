@@ -737,6 +737,9 @@ public final class NpcRoles {
             case "custody-refuse" -> runtime.custodyRoleplay().refuse(gw, id);
             case "frisk-accept" -> runtime.frisks().accept(gw, id);
             case "frisk-decline" -> runtime.frisks().decline(gw, id);
+            case "board-take" -> runtime.missionBoard().take(gw, id);
+            case "board-turn-in" -> runtime.missionBoard().turnIn(gw, id);
+            case "board-remove" -> runtime.missionBoard().remove(gw, id);
             case "surrender" -> runtime.surrenders().surrender(gw);
             case "custody-release" -> runtime.custodyRoleplay().releaseById(gw, id);
             case "complaint-claim" -> runtime.complaintRoleplay().claim(gw, id);
@@ -2051,6 +2054,8 @@ public final class NpcRoles {
             }
             case "frisk-accept", "frisk-decline" ->
                 runtime.frisks().hasPending(player, id);
+            // The board service checks the order and the reader again on use.
+            case "board-take", "board-turn-in", "board-remove" -> true;
             case "surrender" -> runtime.surrenders().canSurrender(player);
             case "complaint-claim", "complaint-join", "complaint-leave", "complaint-report",
                     "complaint-review", "complaint-confirm", "complaint-withdraw" -> {

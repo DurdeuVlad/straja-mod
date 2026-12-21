@@ -71,6 +71,18 @@ public final class StrajaCommands {
         root.then(Commands.literal("regulament").executes(c -> player(c, StrajaRuntime.get().guards()::showRules)));
         root.then(adminOnly(Commands.literal("backup").executes(StrajaCommands::backup)));
         root.then(storageCommands());
+        var board = Commands.literal("board")
+                .executes(c -> player(c, p -> StrajaRuntime.get().missionBoard().showNearby(p)));
+        board.then(Commands.literal("take").then(Commands.argument("id", StringArgumentType.word())
+                .executes(c -> player(c, p -> StrajaRuntime.get().missionBoard()
+                        .take(p, StringArgumentType.getString(c, "id"))))));
+        board.then(Commands.literal("turnin").then(Commands.argument("id", StringArgumentType.word())
+                .executes(c -> player(c, p -> StrajaRuntime.get().missionBoard()
+                        .turnIn(p, StringArgumentType.getString(c, "id"))))));
+        board.then(Commands.literal("remove").then(Commands.argument("id", StringArgumentType.word())
+                .executes(c -> player(c, p -> StrajaRuntime.get().missionBoard()
+                        .remove(p, StringArgumentType.getString(c, "id"))))));
+        root.then(board);
         var payroll = Commands.literal("payroll").requires(source -> source.hasPermission(2));
         payrollVerbs(payroll);
         root.then(payroll);
@@ -763,6 +775,12 @@ public final class StrajaCommands {
         var node = adminOnly(Commands.literal("mission"));
         node.executes(c -> player(c, p -> StrajaRuntime.get().missions().list(p)));
         node.then(Commands.literal("list").executes(c -> player(c, p -> StrajaRuntime.get().missions().list(p))));
+        node.then(Commands.literal("board").executes(c -> player(c, p -> StrajaRuntime.get().missionBoard()
+                .togglePick(p, com.dwurdy.straja.application.service.MissionBoardService.BOARD))));
+        for (String deposit : new String[]{"deposit", "depozit"}) {
+            node.then(Commands.literal(deposit).executes(c -> player(c, p -> StrajaRuntime.get().missionBoard()
+                    .togglePick(p, com.dwurdy.straja.application.service.MissionBoardService.DEPOSIT))));
+        }
         node.then(Commands.literal("carnet").executes(c -> player(c, StrajaRuntime.get().missions()::giveCarnet)));
 
         // quick/secretary create
@@ -930,6 +948,8 @@ public final class StrajaCommands {
                 Tr.t("/straja mission [list] | carnet | create <jucător> <min> <reward> <obiectiv>"),
                 "/straja mission draft write <min> <start|acum> <reward> <obiectiv> | scope <rank> <max> | status | sign | package",
                 Tr.t("/straja mission give <jucător> | invite <id> <jucător> | resend <id>"),
+                Tr.t("/straja mission board | deposit — alege cufărul care devine panou de misiuni sau depozit"),
+                Tr.t("Obiectiv numărat automat: [kill zombie 10] | [fetch bread 32] | [player <nume> 1], apoi textul"),
                 "/straja mission join|accept|decline|fail|report|complete|claim|recover <id> [text]"
         };
         for (String line : lines) ctx.getSource().sendSystemMessage(Component.literal(line));
@@ -3048,6 +3068,7 @@ public final class StrajaCommands {
                 new PlayerHelpEntry("/straja transfer", "straja.help.player.cmd.transfer"),
                 new PlayerHelpEntry("/straja bribe", "straja.help.player.cmd.bribe"),
                 new PlayerHelpEntry("/straja search", "straja.help.player.cmd.search"),
+                new PlayerHelpEntry("/straja board", "straja.help.player.cmd.board"),
                 new PlayerHelpEntry("/straja job", "straja.help.player.cmd.job"),
                 new PlayerHelpEntry("/straja trade", "straja.help.player.cmd.trade"),
                 new PlayerHelpEntry("/straja iou", "straja.help.player.cmd.iou"),

@@ -169,6 +169,7 @@ public final class AuditActions {
     public static final String MISSION_GIVE = "mission_give";
     public static final String MISSION_INVITE = "mission_invite";
     public static final String MISSION_JOIN = "mission_join";
+    public static final String MISSION_POST = "mission_post";
     public static final String MISSION_PRUNED = "mission_pruned";
     public static final String MISSION_REPORT = "mission_report";
     public static final String MISSION_RESEND_PACKAGE = "mission_resend_package";

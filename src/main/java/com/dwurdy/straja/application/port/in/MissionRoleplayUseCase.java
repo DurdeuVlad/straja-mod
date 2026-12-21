@@ -52,6 +52,8 @@ public interface MissionRoleplayUseCase {
     void accept(PlayerGateway player, String id);
     boolean decline(PlayerGateway player, String id);
     boolean report(PlayerGateway player, String id, String report);
+    /** A kill counts once for the killer, in each of their missions that asks for it. */
+    void onKill(PlayerGateway killer, String entityId, String victimName, boolean victimIsPlayer);
     boolean fail(PlayerGateway player, String id, String reason);
     boolean complete(PlayerGateway player, String id);
     boolean claimReward(PlayerGateway player, String id);

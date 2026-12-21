@@ -10,12 +10,15 @@ import com.dwurdy.straja.domain.model.ItemSpec;
 import com.dwurdy.straja.domain.model.Mission;
 import com.dwurdy.straja.domain.model.MissionBudget;
 import com.dwurdy.straja.domain.model.MissionDraft;
+import com.dwurdy.straja.domain.model.MissionObjective;
+import com.dwurdy.straja.domain.model.MissionPosting;
 import com.dwurdy.straja.domain.model.MissionStore;
 import com.dwurdy.straja.domain.model.MissionTemplate;
 import com.dwurdy.straja.domain.model.MissionTemplateStore;
 import com.dwurdy.straja.domain.model.PermissionLevel;
 import com.dwurdy.straja.domain.model.Rank;
 import com.dwurdy.straja.domain.model.SetupData;
+import com.dwurdy.straja.domain.model.StoragePoint;
 import com.dwurdy.straja.domain.model.Tr;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -38,15 +41,24 @@ public class MissionService implements MissionRoleplayUseCase {
     public static final String MISSION_CARNET = "straja:mission_carnet";
     private static final long MINUTE_MS = 60_000L;
     private static final long DAY_MS = 24 * 60 * MINUTE_MS;
+    private static final int POSTING_DAYS = 7;
+    /** Missions taken from a board close by themselves once their goal is met. */
+    private static final String BOARD_ORIGIN = "BOARD";
 
     private final StrajaContext ctx;
     private final PlayerService players;
     private final AuditService audit;
+    /** Receives the item id and count of goods handed in for missions. */
+    private java.util.function.BiConsumer<String, Integer> supply = (item, count) -> {};
 
     public MissionService(StrajaContext ctx, PlayerService players, AuditService audit) {
         this.ctx = ctx;
         this.players = players;
         this.audit = audit;
+    }
+
+    public void useSupply(java.util.function.BiConsumer<String, Integer> receiver) {
+        this.supply = receiver;
     }
 
     private long now() {
@@ -311,6 +323,7 @@ public class MissionService implements MissionRoleplayUseCase {
             player.refuse("straja.mission.objective_after_start", "straja.remedy.fix_retry");
             return;
         }
+        if (!goalValid(player, objective)) return;
         var store = store();
         var draft = new MissionDraft();
         draft.issuer = player.name();
@@ -714,6 +727,7 @@ public class MissionService implements MissionRoleplayUseCase {
                     player.refuse("straja.mission.objective_length", "straja.remedy.fix_retry", ctx.policies().envelopeMaxBodyLength);
                     return;
                 }
+                if (!goalValid(player, v)) return;
                 t.objective = v;
             }
             case "supersedespatrol" -> t.supersedesPatrol = "da".equals(v) || "true".equals(v) || "yes".equals(v);
@@ -795,6 +809,8 @@ public class MissionService implements MissionRoleplayUseCase {
                     new Object[]{ctx.policies().missionMinMinutes, ctx.policies().missionMaxMinutes});
         if (objective == null || objective.isBlank() || objective.length() > ctx.policies().envelopeMaxBodyLength)
             return new Denied("straja.mission.tpl_objective", new Object[]{ctx.policies().envelopeMaxBodyLength});
+        if (parse(objective).error() != null)
+            return new Denied(parse(objective).error(), new Object[0]);
         return null;
     }
 
@@ -832,6 +848,7 @@ public class MissionService implements MissionRoleplayUseCase {
             issuer.refuse("straja.mission.time_range", "straja.remedy.fix_retry", ctx.policies().missionMinMinutes, ctx.policies().missionMaxMinutes);
             return;
         }
+        if (!goalValid(issuer, objective)) return;
         if (!rewardValid(reward)) {
             issuer.refuse("straja.mission.reward_invalid", "straja.remedy.fix_retry", ctx.policies().missionMaxReward);
             return;
@@ -860,7 +877,7 @@ public class MissionService implements MissionRoleplayUseCase {
         mission.invited.add(identity);
         mission.minimumRank = minimumRank;
         mission.maxAssignees = maxAssignees;
-        mission.objective = objective.substring(0, Math.min(objective.length(), ctx.policies().envelopeMaxBodyLength));
+        applyObjective(mission, objective);
         mission.minutes = minutes;
         mission.reward = reward;
         mission.xpReward = derivedXp(minutes);
@@ -971,7 +988,7 @@ public class MissionService implements MissionRoleplayUseCase {
         mission.minimumRank = draft.minimumRank;
         mission.maxAssignees = draft.maxAssignees;
         mission.openRecruitment = draft.openRecruitment;
-        mission.objective = draft.objective;
+        applyObjective(mission, draft.objective);
         mission.minutes = draft.minutes;
         mission.reward = draft.reward;
         mission.xpReward = draft.xpReward;
@@ -1482,6 +1499,14 @@ public class MissionService implements MissionRoleplayUseCase {
             player.refuse("straja.mission.timed_out", "straja.remedy.wait");
             return false;
         }
+        if (mission.goal != null) {
+            if (!handIn(player, store, mission)) return false;
+            if (BOARD_ORIGIN.equals(mission.origin)) {
+                finishBoardMission(player, store, mission);
+                return true;
+            }
+            if (report == null || report.isBlank()) report = Tr.t("Obiectiv îndeplinit.");
+        }
         if (report == null || report.isBlank()) {
             player.refuse("straja.mission.write_report", "straja.remedy.fix_retry");
             return false;
@@ -1548,6 +1573,16 @@ public class MissionService implements MissionRoleplayUseCase {
             player.tell(Tr.t("Misiunea a eșuat: termenul a fost depășit înainte de închidere."));
             return false;
         }
+        int claimed = close(player, store, mission);
+        player.tell(Tr.t("Misiunea #%s a fost închisă.", mission.id));
+        if (mission.reward > 0 && claimed < mission.assignees.size()) {
+            player.tell(Tr.t("Recompensa participanților offline rămâne în așteptare până la reconectare."));
+        }
+        return true;
+    }
+
+    /** Completes a mission, credits its participants and pays those online. */
+    private int close(PlayerGateway player, MissionStore store, Mission mission) {
         mission.status = "COMPLETED";
         mission.completedAt = now();
         ctx.missions().write(store);
@@ -1564,11 +1599,265 @@ public class MissionService implements MissionRoleplayUseCase {
         participantNames(mission).forEach(name ->
                 notify(name, Tr.t("%sMisiunea #%s a fost închisă de %s.", Text.STRAJA_PREFIX, mission.id,
                         player.name())));
-        player.tell(Tr.t("Misiunea #%s a fost închisă.", mission.id));
-        if (mission.reward > 0 && claimed < mission.assignees.size()) {
-            player.tell(Tr.t("Recompensa participanților offline rămâne în așteptare până la reconectare."));
+        return claimed;
+    }
+
+    // ------------------------------------------------------------ counted goals (#261)
+
+    private MissionObjective.Parsed parse(String objective) {
+        return MissionObjective.parse(objective, ctx.world()::knownItem, ctx.world()::knownEntityType);
+    }
+
+    private boolean goalValid(PlayerGateway writer, String objective) {
+        String error = parse(objective).error();
+        if (error != null) writer.refuse(error, "straja.remedy.fix_retry", MissionObjective.MAX_COUNT);
+        return error == null;
+    }
+
+    private void applyObjective(Mission mission, String objective) {
+        var parsed = parse(objective);
+        mission.goal = parsed.goal();
+        mission.objective = parsed.text().substring(0,
+                Math.min(parsed.text().length(), ctx.policies().envelopeMaxBodyLength));
+    }
+
+    /** The objective as players read it, without the goal tag. */
+    String readable(String objective) {
+        return parse(objective).text();
+    }
+
+    boolean workingOn(PlayerGateway player, Mission mission) {
+        return "ACCEPTED".equals(mission.status) && targetMatches(player, mission) && mission.dueAt > now();
+    }
+
+    String progressText(PlayerGateway player, Mission mission) {
+        return mission.goal == null ? "-"
+                : mission.goalProgress.getOrDefault(playerKey(player), 0) + "/" + mission.goal.count();
+    }
+
+    @Override
+    public void onKill(PlayerGateway killer, String entityId, String victimName, boolean victimIsPlayer) {
+        var store = store();
+        var counted = new ArrayList<Mission>();
+        for (Mission mission : store.missions) {
+            if (mission.goal == null || !workingOn(killer, mission)
+                    || !mission.goal.countsKill(entityId, victimName, victimIsPlayer)) continue;
+            if (advance(killer, mission, 1)) counted.add(mission);
         }
+        if (!counted.isEmpty()) announceProgress(killer, store, counted);
+    }
+
+    /** Takes from the chest what the player's fetch missions still need. */
+    void collectDeposit(PlayerGateway player, StoragePoint chest) {
+        var store = store();
+        var counted = new ArrayList<Mission>();
+        for (Mission mission : store.missions) {
+            if (mission.goal == null || mission.goal.type() != MissionObjective.Type.FETCH_ITEM
+                    || !workingOn(player, mission)) continue;
+            int taken = ctx.containers().remove(chest.dimension(), chest.x(), chest.y(), chest.z(),
+                    mission.goal.target(), missing(player, mission));
+            if (taken <= 0) continue;
+            advance(player, mission, taken);
+            supply.accept(mission.goal.target(), taken);
+            counted.add(mission);
+        }
+        if (!counted.isEmpty()) announceProgress(player, store, counted);
+    }
+
+    private int missing(PlayerGateway player, Mission mission) {
+        return Math.max(0, mission.goal.count() - mission.goalProgress.getOrDefault(playerKey(player), 0));
+    }
+
+    private boolean advance(PlayerGateway player, Mission mission, int units) {
+        int step = Math.min(units, missing(player, mission));
+        if (step > 0) mission.goalProgress.merge(playerKey(player), step, Integer::sum);
+        return step > 0;
+    }
+
+    private void announceProgress(PlayerGateway player, MissionStore store, List<Mission> counted) {
+        ctx.missions().write(store);
+        for (Mission mission : counted) {
+            player.actionbarKey("straja.mission.goal_progress", mission.id, progressText(player, mission));
+            if (missing(player, mission) > 0) continue;
+            if (BOARD_ORIGIN.equals(mission.origin)) {
+                // Paying one mission writes the store, so each one starts from a fresh read.
+                var fresh = store();
+                finishBoardMission(player, fresh, fresh.find(mission.id));
+            } else {
+                player.tellKey("straja.mission.goal_met", mission.id);
+            }
+        }
+    }
+
+    /** Checks the goal at report time; carried items make up what a fetch mission still lacks. */
+    private boolean handIn(PlayerGateway player, MissionStore store, Mission mission) {
+        int missing = missing(player, mission);
+        if (missing == 0) return true;
+        var inventory = player.inventory();
+        int carried = 0;
+        if (mission.goal.type() == MissionObjective.Type.FETCH_ITEM && inventory != null) {
+            for (int slot = 0; slot < inventory.slots(); slot++) {
+                if (mission.goal.target().equals(inventory.stackAt(slot).id())) carried += inventory.stackAt(slot).count();
+            }
+        }
+        if (carried < missing) {
+            player.refuse("straja.mission.goal_unmet", "straja.remedy.fix_retry", progressText(player, mission),
+                    mission.goal.describe());
+            return false;
+        }
+        int left = missing;
+        for (int slot = 0; slot < inventory.slots() && left > 0; slot++) {
+            var stack = inventory.stackAt(slot);
+            if (mission.goal.target().equals(stack.id())) left -= inventory.extract(slot, Math.min(left, stack.count())).count();
+        }
+        advance(player, mission, missing);
+        ctx.missions().write(store);
+        supply.accept(mission.goal.target(), missing);
         return true;
+    }
+
+    /** The officer approved the reward by posting the order, so a met goal pays at once. */
+    private void finishBoardMission(PlayerGateway player, MissionStore store, Mission mission) {
+        mission.report = Tr.t("Obiectiv îndeplinit.");
+        mission.reportedAt = now();
+        close(player, store, mission);
+        notify(mission.issuer, Tr.t("%s a terminat misiunea #%s de pe panou.",
+                Text.STRAJA_PREFIX + player.name(), mission.id));
+    }
+
+    // ------------------------------------------------------------ mission board (#262)
+
+    boolean holdsSealedOrder(PlayerGateway player) {
+        if (!hasCarnet(player) || !missionAuthority(player)) return false;
+        var draft = draft(player, store());
+        return draft != null && draft.packagedAt != null && !draft.signedBy.isEmpty()
+                && draft.issuedCount < draft.maxCopies;
+    }
+
+    /** Pins every remaining copy of the sealed order to the board. */
+    void postDraft(PlayerGateway issuer) {
+        var store = store();
+        var draft = draft(issuer, store);
+        if (!goalValid(issuer, draft.objective) || !scopeValid(issuer, draft.minimumRank, 1)) return;
+        int copies = draft.maxCopies - draft.issuedCount;
+        if (draft.reward > 0) copies = Math.min(copies, draft.remainingRewardPool / draft.reward);
+        if (copies < 1) {
+            issuer.refuse("straja.mission.order_funds", "straja.remedy.wait", draft.remainingRewardPool);
+            return;
+        }
+        var budget = reserveIssuerBudget(store, issuer, draft.reward * copies);
+        if (!budget.ok()) {
+            issuer.refuse("straja.mission.budget_exhausted", "straja.remedy.wait", budget.used(), budget.limit());
+            return;
+        }
+        var posting = new MissionPosting();
+        posting.id = store.nextMissionId();
+        posting.issuer = issuer.name();
+        posting.issuerUuid = issuer.uuid().toString();
+        posting.issuerRank = players.state(issuer.uuid()).rank;
+        posting.objective = draft.objective;
+        posting.minutes = draft.minutes;
+        posting.reward = draft.reward;
+        posting.xpReward = draft.xpReward;
+        posting.minimumRank = draft.minimumRank;
+        posting.copiesLeft = copies;
+        posting.supersedesPatrol = draft.supersedesPatrol;
+        posting.templateId = draft.templateId;
+        posting.issuerBudgetKey = budget.key();
+        posting.postedAt = now();
+        posting.expiresAt = now() + POSTING_DAYS * DAY_MS;
+        store.postings.add(posting);
+        store.drafts.remove(playerKey(issuer));
+        ctx.missions().write(store);
+        audit.record(AuditActions.MISSION_POST, issuer.name(), posting.issuerUuid, "", "", AuditResults.SUCCESS,
+                "postingId=" + posting.id + " copies=" + copies);
+        issuer.tellKey("straja.board.posted", readable(posting.objective), copies, POSTING_DAYS);
+    }
+
+    /** Message key of what stops the player from taking the order, or null. */
+    String takeProblem(PlayerGateway player, MissionPosting posting) {
+        if (posting.copiesLeft < 1 || posting.expiresAt <= now()) return "straja.board.gone";
+        if (posting.issuerUuid.equals(playerKey(player))) return "straja.mission.participant_invalid";
+        if (posting.takenBy.contains(playerKey(player))) return "straja.board.already_taken";
+        var state = players.state(player.uuid());
+        return state.rank < posting.minimumRank || state.resignationPending ? "straja.mission.rank_unmet" : null;
+    }
+
+    boolean takePosting(PlayerGateway player, String id) {
+        if (!guardActive(player, Tr.t("intra într-o misiune"))) return false;
+        var store = store();
+        var posting = findPosting(store, id);
+        String problem = posting == null ? "straja.board.gone" : takeProblem(player, posting);
+        if (problem == null && openCountFor(player, store) >= ctx.policies().missionMaxActivePerPlayer) {
+            problem = "straja.mission.participant_busy";
+        }
+        if (problem != null) {
+            player.refuse(problem, "straja.remedy.retry");
+            return false;
+        }
+        var mission = new Mission();
+        mission.id = store.nextMissionId();
+        mission.issuer = posting.issuer;
+        mission.issuerUuid = posting.issuerUuid;
+        mission.issuerRank = posting.issuerRank;
+        mission.target = player.name();
+        mission.targetUuid = player.uuid().toString();
+        mission.assignees.add(new Mission.Identity(mission.targetUuid, mission.target, now()));
+        mission.minimumRank = posting.minimumRank;
+        applyObjective(mission, posting.objective);
+        mission.minutes = posting.minutes;
+        mission.reward = posting.reward;
+        mission.xpReward = posting.xpReward;
+        mission.rewardStatus = posting.reward > 0 ? "PENDING" : "NONE";
+        mission.rewardPayoutId = "mission:" + mission.id + ":reward";
+        mission.issuerBudgetKey = posting.issuerBudgetKey;
+        mission.issuerBudgetAmount = posting.reward;
+        mission.issuerBudgetStatus = posting.reward > 0 ? "RESERVED" : "NONE";
+        mission.createdAt = mission.startAt = now();
+        mission.acceptedAt = now();
+        mission.dueAt = now() + posting.minutes * MINUTE_MS;
+        mission.status = "ACCEPTED";
+        mission.delivery = "BOARD";
+        mission.origin = BOARD_ORIGIN;
+        mission.templateId = posting.templateId;
+        mission.supersedesPatrol = posting.supersedesPatrol;
+        store.missions.add(mission);
+        posting.takenBy.add(playerKey(player));
+        if (--posting.copiesLeft < 1) store.postings.remove(posting);
+        ctx.missions().write(store);
+        audit.record(AuditActions.MISSION_ACCEPT, player.name(), mission.targetUuid, mission.issuer,
+                mission.issuerUuid, AuditResults.SUCCESS, "board postingId=" + posting.id + " missionId=" + mission.id);
+        player.tellKey(mission.goal == null ? "straja.board.taken_manual" : "straja.board.taken",
+                mission.id, mission.objective, mission.minutes);
+        return true;
+    }
+
+    boolean canRemove(PlayerGateway player, MissionPosting posting) {
+        return players.isCommissioner(player) || posting.issuerUuid.equals(playerKey(player));
+    }
+
+    boolean removePosting(PlayerGateway player, String id) {
+        var store = store();
+        var posting = findPosting(store, id);
+        if (posting == null || !canRemove(player, posting)) {
+            player.refuse("straja.board.gone", "straja.remedy.retry");
+            return false;
+        }
+        withdraw(store, posting);
+        ctx.missions().write(store);
+        player.tellKey("straja.board.withdrawn", readable(posting.objective));
+        return true;
+    }
+
+    private static MissionPosting findPosting(MissionStore store, String id) {
+        return store.postings.stream().filter(posting -> posting.id.equals(id)).findFirst().orElse(null);
+    }
+
+    /** Takes the order off the board and frees the budget of its unused copies. */
+    private void withdraw(MissionStore store, MissionPosting posting) {
+        store.postings.remove(posting);
+        store.rewardBudgets.computeIfPresent(posting.issuerBudgetKey,
+                (key, used) -> Math.max(0, used - posting.reward * posting.copiesLeft));
     }
 
     // ------------------------------------------------------------ rewards
@@ -1875,6 +2164,11 @@ public class MissionService implements MissionRoleplayUseCase {
             notify(mission.issuer, Text.STRAJA_PREFIX
                     + Tr.t("Misiunea #%s %s pentru %s.", mission.id, resultText, mission.target));
         }
+        for (MissionPosting posting : List.copyOf(store.postings)) {
+            if (posting.expiresAt > now()) continue;
+            withdraw(store, posting);
+            changed = true;
+        }
         changed |= pruneClosedMissions(store);
         if (changed) ctx.missions().write(store);
     }
@@ -1983,6 +2277,15 @@ public class MissionService implements MissionRoleplayUseCase {
                 (mission.openRecruitment ? Tr.t(" — deschis") : ""),
                 ctx.policies().rankName(mission.minimumRank), participants.size(), mission.maxAssignees,
                 Tr.t(mission.startLabel), mission.objective);
+        if (mission.goal != null) {
+            List<String> progress = new ArrayList<>();
+            for (var entry : mission.assignees) {
+                progress.add(entry.name + " " + mission.goalProgress.getOrDefault(
+                        entry.uuid.isEmpty() ? PlayerService.canon(entry.name) : entry.uuid, 0)
+                        + "/" + mission.goal.count());
+            }
+            base += Tr.t(" — progres: %s", String.join(", ", progress));
+        }
         if ("REPORTED".equals(mission.status) && mission.report != null && !mission.report.isEmpty()) {
             base += Tr.t(" — raport: %s", mission.report.substring(0, Math.min(mission.report.length(), 160)));
         }

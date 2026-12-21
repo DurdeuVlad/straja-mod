@@ -2317,5 +2317,16 @@
  "Gărzile sunt plătite pentru timpul de serviciu. Ceilalți angajați sunt plătiți cât sunt conectați și activi.\n\nPlata se face la ziua de plată. Dacă nu ești conectat, o primești la următoarea conectare.": "Guards are paid for their time on duty. Other employees are paid while they are online and active.\n\nWages are paid on payday. If you are offline, you get yours when you next join.",
  "%s alamă": "%s Brass",
  "%s bronz": "%s Bronze",
- "%s alamă și %s bronz": "%s Brass and %s Bronze"
+ "%s alamă și %s bronz": "%s Brass and %s Bronze",
+ "Adu %s × %s": "Bring %s × %s",
+ "Ucide %s × %s": "Kill %s × %s",
+ "Învinge jucătorul %s de %s ori": "Defeat the player %s %s time(s)",
+ "Obiectiv îndeplinit.": "Objective met.",
+ "%s a terminat misiunea #%s de pe panou.": "%s finished board mission #%s.",
+ " — progres: %s": " — progress: %s",
+ "Ia misiunea": "Take mission",
+ "Scoate de pe panou": "Take down",
+ "Predă": "Turn in",
+ "/straja mission board | deposit — alege cufărul care devine panou de misiuni sau depozit": "/straja mission board | deposit — pick the chest that becomes a mission board or a deposit",
+ "Obiectiv numărat automat: [kill zombie 10] | [fetch bread 32] | [player <nume> 1], apoi textul": "Counted objective: [kill zombie 10] | [fetch bread 32] | [player <name> 1], then the text"
 }

@@ -451,21 +451,37 @@ public final class StorageService {
         if (dest == null || !ctx.containers().isContainer(dest.dimension(), dest.x(), dest.y(), dest.z())) {
             return new DepositResult(false, 0, count);
         }
-        int leftover = ctx.containers().insert(dest.dimension(), dest.x(), dest.y(), dest.z(), itemId, count);
+        int leftover = insertAtDest(store, dest, itemId, count);
         if (leftover < 0) return new DepositResult(false, 0, count); // item id does not resolve
         int inserted = count - leftover;
+        audit.record(AuditActions.STORAGE_DEPOSIT, "storage", "", playerName, "", AuditResults.OK,
+                count + "x " + itemId + " (leftover " + leftover + ")");
+        return new DepositResult(true, inserted, leftover);
+    }
+
+    /** Puts goods handed in for missions into the storage chest; without one they are used up. */
+    public void supply(String itemId, int count) {
+        var store = store();
+        StoragePoint dest = store.setup().dest();
+        if (dest == null || !ctx.containers().isContainer(dest.dimension(), dest.x(), dest.y(), dest.z())) return;
+        insertAtDest(store, dest, itemId, count);
+    }
+
+    /** Returns the count that was dropped beside a full chest, or -1 for an unknown item. */
+    private int insertAtDest(StorageWatchStore store, StoragePoint dest, String itemId, int count) {
+        int leftover = ctx.containers().insert(dest.dimension(), dest.x(), dest.y(), dest.z(), itemId, count);
+        if (leftover < 0) return leftover;
+        int value = (count - leftover) * unitValue(itemId);
         String destKey = ctx.containers().canonicalKey(dest.dimension(), dest.x(), dest.y(), dest.z());
-        if (inserted > 0 && isWatched(store, destKey)) {
+        if (value > 0 && isWatched(store, destKey)) {
             // Only a watched chest needs the netting entry — unwatched dests
             // would accumulate the map forever for no benefit.
-            pendingDeposits.merge(destKey, inserted * value, Integer::sum);
+            pendingDeposits.merge(destKey, value, Integer::sum);
         }
         if (leftover > 0) {
             ctx.containers().dropItem(dest.dimension(), dest.x(), dest.y(), dest.z(), itemId, leftover);
         }
-        audit.record(AuditActions.STORAGE_DEPOSIT, "storage", "", playerName, "", AuditResults.OK,
-                count + "x " + itemId + " (leftover " + leftover + ")");
-        return new DepositResult(true, inserted, leftover);
+        return leftover;
     }
 
     private boolean isWatched(StorageWatchStore store, String canonicalKey) {

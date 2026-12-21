@@ -20,6 +20,7 @@ public final class NpcPlayerSurface {
             "mission-invite", "v2-mission-claim",
             "custody-accept", "custody-refuse", "custody-release",
             "frisk-accept", "frisk-decline",
+            "board-take", "board-turn-in", "board-remove",
             "complaint-claim", "complaint-join", "complaint-leave", "complaint-report",
             "complaint-review", "complaint-confirm", "complaint-withdraw",
             "fine-pay", "fine-refuse", "fine-task-accept", "fine-task-complete", "fine-task-arrest",

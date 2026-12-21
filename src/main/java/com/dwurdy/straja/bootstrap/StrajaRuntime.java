@@ -126,6 +126,12 @@ public final class StrajaRuntime {
     private com.dwurdy.straja.application.service.LetterService letters;
     private final com.dwurdy.straja.application.service.PayrollService payroll;
 
+    private final com.dwurdy.straja.application.service.MissionBoardService missionBoard;
+
+    public com.dwurdy.straja.application.service.MissionBoardService missionBoard() {
+        return missionBoard;
+    }
+
     public com.dwurdy.straja.application.service.PayrollService payroll() {
         return payroll;
     }
@@ -514,6 +520,8 @@ public final class StrajaRuntime {
                 ctx, players, audit, bolos, prison);
         this.storage.useCustody(this.custody);
         this.storage.useWanted(this.wanted);
+        this.missions.useSupply(this.storage::supply);
+        this.missionBoard = new com.dwurdy.straja.application.service.MissionBoardService(ctx, players, missions);
         this.prison.useBolos(bolos);
         this.checkpoints = new com.dwurdy.straja.application.service.CheckpointService(
                 ctx, audit, prison, storage, bolos, v2Personnel, custody);
