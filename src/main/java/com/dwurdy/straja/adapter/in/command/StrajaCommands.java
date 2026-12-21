@@ -38,6 +38,8 @@ public final class StrajaCommands {
     private static final String AUDIT_SOURCE_COMMAND = "COMMAND";
     private StrajaCommands() {}
 
+    private static final int MAX_BRASS_PER_HOUR = 4096;
+
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         CommandDispatcher<CommandSourceStack> dispatcher = event.getDispatcher();
         dispatcher.register(root());
@@ -69,6 +71,9 @@ public final class StrajaCommands {
         root.then(Commands.literal("regulament").executes(c -> player(c, StrajaRuntime.get().guards()::showRules)));
         root.then(adminOnly(Commands.literal("backup").executes(StrajaCommands::backup)));
         root.then(storageCommands());
+        var payroll = Commands.literal("payroll").requires(source -> source.hasPermission(2));
+        payrollVerbs(payroll);
+        root.then(payroll);
         root.then(letterTree(adminOnly(Commands.literal("letter")), "send", "templates", "queue", "cancel", "held"));
         root.then(v2PersonnelCommands());
         root.then(v2StationCommands());
@@ -2103,9 +2108,7 @@ public final class StrajaCommands {
             LiteralArgumentBuilder<CommandSourceStack> node, String send, String templates, String queue,
             String cancel, String held) {
         node.then(Commands.literal(send)
-                .then(Commands.argument("player", StringArgumentType.word())
-                        .suggests((c, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
-                                c.getSource().getOnlinePlayerNames(), builder))
+                .then(playerName()
                         .then(Commands.argument("letter", StringArgumentType.word())
                                 .suggests((c, builder) -> {
                                     var options = new java.util.ArrayList<>(
@@ -2125,22 +2128,87 @@ public final class StrajaCommands {
         return node;
     }
 
+    /**
+     * The profile named by the "player" argument, online or not. It must have
+     * played here: a typo would otherwise wait in a queue forever.
+     */
+    private static com.mojang.authlib.GameProfile knownPlayer(CommandContext<CommandSourceStack> c) {
+        String name = StringArgumentType.getString(c, "player");
+        var online = StrajaRuntime.get().playerQueries().findPlayer(name);
+        if (online != null) return new com.mojang.authlib.GameProfile(online.uuid(), online.name());
+        var cache = c.getSource().getServer().getProfileCache();
+        var profile = cache == null ? null : cache.get(name).orElse(null);
+        if (profile == null) {
+            c.getSource().sendFailure(refusal("straja.cmd.player_unknown", "straja.remedy.fix_retry", name));
+        }
+        return profile;
+    }
+
+    private static com.mojang.brigadier.builder.RequiredArgumentBuilder<CommandSourceStack, String> playerName() {
+        return Commands.argument("player", StringArgumentType.word())
+                .suggests((c, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                        c.getSource().getOnlinePlayerNames(), builder));
+    }
+
+    private static com.mojang.brigadier.builder.RequiredArgumentBuilder<CommandSourceStack, String> payRank() {
+        return Commands.argument("rank", StringArgumentType.word())
+                .suggests((c, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                        StrajaRuntime.get().payroll().rankNames(), builder));
+    }
+
+    /** /straja payroll and /strajasalary share these verbs (perm 2, as the prototype had). */
+    private static void payrollVerbs(LiteralArgumentBuilder<CommandSourceStack> node) {
+        var rank = opOnly("rank");
+        rank.then(Commands.literal("add").then(Commands.argument("rank", StringArgumentType.word())
+                .then(Commands.argument("brass", IntegerArgumentType.integer(1, MAX_BRASS_PER_HOUR))
+                        .executes(c -> StrajaRuntime.get().payroll().addRank(actor(c),
+                                StringArgumentType.getString(c, "rank"),
+                                IntegerArgumentType.getInteger(c, "brass")) ? 1 : 0))));
+        rank.then(Commands.literal("set").then(payRank()
+                .then(Commands.argument("brass", IntegerArgumentType.integer(1, MAX_BRASS_PER_HOUR))
+                        .executes(c -> StrajaRuntime.get().payroll().setRank(actor(c),
+                                StringArgumentType.getString(c, "rank"),
+                                IntegerArgumentType.getInteger(c, "brass")) ? 1 : 0))));
+        rank.then(Commands.literal("del").then(payRank()
+                .executes(c -> StrajaRuntime.get().payroll().deleteRank(actor(c),
+                        StringArgumentType.getString(c, "rank")) ? 1 : 0)));
+        node.then(rank);
+        var member = opOnly("member");
+        member.then(Commands.literal("add").then(playerName().then(payRank()
+                .executes(c -> {
+                    var profile = knownPlayer(c);
+                    return profile != null && StrajaRuntime.get().payroll().addMember(actor(c), profile.getId(),
+                            profile.getName(), StringArgumentType.getString(c, "rank")) ? 1 : 0;
+                }))));
+        member.then(Commands.literal("del").then(playerName()
+                .executes(c -> StrajaRuntime.get().payroll().removeMember(actor(c),
+                        StringArgumentType.getString(c, "player")) ? 1 : 0)));
+        node.then(member);
+        node.then(opOnly("members").executes(c -> adminActor(c,
+                p -> StrajaRuntime.get().payroll().showMembers(p))));
+        node.then(opOnly("payday").executes(c -> StrajaRuntime.get().payroll().payday(actor(c))));
+        node.then(opOnly("pay").then(playerName()
+                .then(Commands.argument("amount", IntegerArgumentType.integer(1))
+                        .executes(c -> {
+                            var profile = knownPlayer(c);
+                            return profile != null && StrajaRuntime.get().payroll().pay(actor(c), profile.getId(),
+                                    profile.getName(), IntegerArgumentType.getInteger(c, "amount")) ? 1 : 0;
+                        }))));
+        node.then(opOnly("ledger").executes(c -> adminActor(c,
+                p -> StrajaRuntime.get().payroll().showLedger(p))));
+        node.then(opOnly("book").executes(c -> player(c, StrajaRuntime.get().payroll()::giveBook)));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> opOnly(String name) {
+        return Commands.literal(name).requires(source -> source.hasPermission(2));
+    }
+
     private static int sendLetter(CommandContext<CommandSourceStack> c, String held) {
-        String recipient = StringArgumentType.getString(c, "player");
         String letter = StringArgumentType.getString(c, "letter");
         var runtime = StrajaRuntime.get();
-        // A typed name must belong to someone who has played here; a typo
-        // would otherwise wait in the queue forever.
-        var online = runtime.playerQueries().findPlayer(recipient);
-        String known = online != null ? online.name()
-                : java.util.Optional.ofNullable(c.getSource().getServer().getProfileCache())
-                        .flatMap(cache -> cache.get(recipient))
-                        .map(com.mojang.authlib.GameProfile::getName).orElse(null);
-        if (known == null) {
-            c.getSource().sendFailure(refusal("straja.letter.recipient_unknown", "straja.remedy.fix_retry",
-                    recipient));
-            return 0;
-        }
+        var recipient = knownPlayer(c);
+        if (recipient == null) return 0;
+        String known = recipient.getName();
         boolean sent = held.equalsIgnoreCase(letter)
                 ? runtime.letters().sendHeld(actor(c), known)
                 : runtime.letters().sendTemplate(actor(c), known, letter);
@@ -2154,43 +2222,16 @@ public final class StrajaCommands {
      */
     private static LiteralArgumentBuilder<CommandSourceStack> salaryAlias() {
         var node = Commands.literal("strajasalary");
-        node.then(Commands.literal("pay")
-                .requires(source -> source.hasPermission(2))
-                .then(Commands.argument("player", EntityArgument.player())
-                        .then(Commands.argument("amount", IntegerArgumentType.integer(1))
-                                .executes(c -> {
-                                    var t = target(c, "player");
-                                    if (t == null) {
-                                        c.getSource().sendFailure(refusal(
-                                                "straja.cmd.offline", "straja.remedy.retry"));
-                                        return 0;
-                                    }
-                                    int amount = IntegerArgumentType.getInteger(c, "amount");
-                                    var settlements = StrajaRuntime.get().v2Settlements();
-                                    var settled = settlements.payout(settlements.create(
-                                            t.uuid().toString(),
-                                            com.dwurdy.straja.domain.model.Settlement.SettlementCategory.LEGACY_SALARY,
-                                            amount,
-                                            "legacy_salary:" + t.uuid() + ":"
-                                                    + java.util.UUID.randomUUID(),
-                                            "legacy_pay"), t);
-                                    String outcome = settled.status
-                                            == com.dwurdy.straja.domain.model.Settlement.SettlementStatus.PAID
-                                            ? Tr.t("achitată")
-                                            : settled.status == com.dwurdy.straja.domain.model.Settlement.SettlementStatus.REVIEW
-                                                    ? Tr.t("marcată pentru revizie")
-                                                    : Tr.t("înregistrată — plata se reîncearcă");
-                                    c.getSource().sendSystemMessage(Component.literal(
-                                            Tr.t("Plată %s alamă către %s %s.", amount, t.name(), outcome)));
-                                    return 1;
-                                }))));
+        payrollVerbs(node);
+        node.executes(c -> player(c, StrajaRuntime.get().guards()::showStatus));
         node.then(Commands.literal("claim")
                 .executes(c -> player(c, StrajaRuntime.get().guards()::salary)));
         node.then(Commands.literal("status")
                 .executes(c -> player(c, StrajaRuntime.get().guards()::showStatus)));
         node.then(Commands.literal("help").executes(c -> {
             for (String line : List.of(
-                    Tr.t("/strajasalary pay <player> <alamă> — queue a payout [OP 2]"),
+                    Tr.t("/strajasalary rank | member | members | payday | pay | ledger | book — "
+                            + "administrarea salariilor [OP 2]"),
                     "/strajasalary claim — collect your pay · /strajasalary status — your record")) {
                 c.getSource().sendSystemMessage(Component.literal(line));
             }

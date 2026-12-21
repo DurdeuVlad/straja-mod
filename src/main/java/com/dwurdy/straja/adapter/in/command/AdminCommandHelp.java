@@ -83,6 +83,8 @@ final class AdminCommandHelp {
 
             new RootEntry("/straja report|message|request <text>", Tr.n("Trimite o sesizare, un mesaj sau "
                     + "o cerere în inbox."), ADMIN_PERMISSION, Tr.n("COMUNICARE — OP 3")),
+            new RootEntry("/straja payroll ...", Tr.n("Stabilește salarii pe ranguri, plătește leafa și "
+                    + "arată cine are de primit."), 2, Tr.n("SERVICIU ȘI ECHIPARE — OP 3")),
             new RootEntry("/straja letter ...", Tr.n("Trimite scrisori și obiecte direct jucătorilor, și celor "
                     + "deconectați."), ADMIN_PERMISSION, Tr.n("COMUNICARE — OP 3")),
             new RootEntry("/straja inbox", Tr.n("Citește inbox-ul administrativ; accesul final este "

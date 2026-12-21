@@ -20,6 +20,7 @@ import com.dwurdy.straja.domain.model.Tr;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import com.dwurdy.straja.domain.model.Text;
 import com.dwurdy.straja.domain.model.AuditActions;
 import com.dwurdy.straja.domain.model.AuditResults;
@@ -42,6 +43,7 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
     private PromotionService v2PromotionService;
     private com.dwurdy.straja.application.service.PersonnelService v2PersonnelService;
     private SettlementService v2SettlementService;
+    private java.util.function.Function<UUID, Integer> payrollWage = player -> null;
     private java.util.function.Consumer<PlayerGateway> v2PersonnelProjection = player -> {};
     @FunctionalInterface
     public interface V2PersonnelAuthorization { boolean authorize(PlayerGateway actor, PlayerGateway target, int rank); }
@@ -90,6 +92,8 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         this.v2PersonnelService = service;
     }
     public void useV2Settlements(SettlementService service) { this.v2SettlementService = service; }
+    /** Payroll wages (#263) by player; null keeps the configured salary. */
+    public void usePayrollWage(java.util.function.Function<UUID, Integer> wage) { this.payrollWage = wage; }
     public void useV2PersonnelProjection(java.util.function.Consumer<PlayerGateway> projection) {
         this.v2PersonnelProjection = projection == null ? player -> {} : projection;
     }
@@ -109,7 +113,10 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
      * §25 hazard pay multiplies every accrual path through this funnel. */
     private int salaryFor(PlayerGateway player, GuardState state) {
         int wage;
-        if (players.isCommissioner(player)) {
+        Integer payroll = payrollWage.apply(player.uuid());
+        if (payroll != null) {
+            wage = payroll;
+        } else if (players.isCommissioner(player)) {
             wage = ctx.policies().salaryCommissionerPerHour;
         } else {
             var record = v2PersonnelService != null
@@ -1914,8 +1921,80 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
 
     // ------------------------------------------------------------ economy/equipment
 
+    /**
+     * Moves the earned salary into the durable payout queue and returns the
+     * amount moved. The balance and the entitlement never hold the same money,
+     * so a payout that is retried later cannot pay it twice.
+     */
+    public long bankSalary(UUID playerId) {
+        GuardState state = players.state(playerId);
+        if (v2SettlementService == null || salaryLocked(state)) return 0;
+        if (state.unpaidSalary <= 0 && state.salaryPayoutId == null) return 0;
+        dropSupersededPayout(state);
+        long amount = Math.max(0, state.unpaidSalary);
+        if (amount > 0) {
+            v2SettlementService.create(playerId.toString(),
+                    com.dwurdy.straja.domain.model.Settlement.SettlementCategory.LEGACY_SALARY, amount,
+                    "SALARY:" + playerId + ":" + ctx.ids().token(), "salary");
+            state.unpaidSalary = 0;
+            state.salaryPaymentStatus = "PENDING";
+        }
+        state.salaryPaymentError = null;
+        state.salaryPayoutId = null;
+        players.save(playerId, state);
+        return amount;
+    }
+
+    /**
+     * Versions before 1.0 kept the balance while its settlement waited. Void
+     * that settlement, or take off what it already paid at a later login.
+     */
+    private void dropSupersededPayout(GuardState state) {
+        if (state.salaryPayoutId == null || !"PENDING".equals(state.salaryPaymentStatus)) return;
+        var old = v2SettlementService.find(state.salaryPayoutId);
+        if (old == null) return;
+        if (old.status == com.dwurdy.straja.domain.model.Settlement.SettlementStatus.PAID) {
+            state.unpaidSalary = (int) Math.max(0, state.unpaidSalary - old.amount);
+        } else {
+            v2SettlementService.voidSettlement(old.settlementId, "superseded");
+        }
+    }
+
+    /** An unconfirmed direct payout waits for a review before any new one. */
+    private static boolean salaryLocked(GuardState state) {
+        return "IN_PROGRESS".equals(state.salaryPaymentStatus) || "REVIEW".equals(state.salaryPaymentStatus);
+    }
+
+    private void payQueuedSalary(PlayerGateway player) {
+        if (!ctx.currency().available()) {
+            player.refuse("straja.duty.no_currency", "straja.remedy.ask_comisar");
+            return;
+        }
+        bankSalary(player.uuid());
+        var due = v2SettlementService.pendingFor(player.uuid().toString());
+        GuardState state = players.state(player);
+        boolean waiting = false;
+        boolean review = false;
+        for (var settlement : due) {
+            var status = v2SettlementService.payout(settlement, player).status;
+            review |= status == com.dwurdy.straja.domain.model.Settlement.SettlementStatus.REVIEW;
+            waiting |= status != com.dwurdy.straja.domain.model.Settlement.SettlementStatus.PAID
+                    && status != com.dwurdy.straja.domain.model.Settlement.SettlementStatus.REVIEW;
+        }
+        state.salaryPaymentStatus = waiting ? "PENDING" : due.isEmpty() ? "NONE" : "PAID";
+        players.save(player.uuid(), state);
+        if (due.isEmpty()) player.refuse("straja.duty.no_salary", "straja.remedy.duty");
+        else if (review) player.tell(Tr.t("Plata salariului este blocată pentru verificarea Comisarului."));
+        else if (waiting) player.tell(Tr.t("Plata salariului rămâne în coada de decontare."));
+        else player.tell(Tr.t("Salariu plătit în monede fizice."));
+    }
+
     public void salary(PlayerGateway player) {
         GuardState state = players.state(player);
+        if (v2SettlementService != null && !salaryLocked(state)) {
+            payQueuedSalary(player);
+            return;
+        }
         int amount = Math.max(0, state.unpaidSalary);
         if (amount <= 0) {
             player.refuse("straja.duty.no_salary", "straja.remedy.duty");
@@ -1923,31 +2002,6 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         }
         if (!ctx.currency().available()) {
             player.refuse("straja.duty.no_currency", "straja.remedy.ask_comisar");
-            return;
-        }
-        if (v2SettlementService != null && !"IN_PROGRESS".equals(state.salaryPaymentStatus)
-                && !"REVIEW".equals(state.salaryPaymentStatus)) {
-            String window = state.salaryWindowKey == null ? "legacy" : String.valueOf(state.salaryWindowKey);
-            String settlementKey = "LEGACY_SALARY:" + player.uuid() + ":window=" + window + ":amount=" + amount;
-            var settlement = v2SettlementService.create(player.uuid().toString(),
-                    com.dwurdy.straja.domain.model.Settlement.SettlementCategory.LEGACY_SALARY,
-                    amount, settlementKey, window);
-            var paid = v2SettlementService.payout(settlement, player);
-            if (paid.status == com.dwurdy.straja.domain.model.Settlement.SettlementStatus.PAID) {
-                state.unpaidSalary = 0; state.salaryPaymentStatus = "PAID";
-                state.salaryPaymentError = null; state.salaryPayoutId = null;
-                players.save(player.uuid(), state);
-                player.tell(Tr.t("Salariu plătit în monede fizice."));
-            } else {
-                state.salaryPaymentStatus = paid.status == com.dwurdy.straja.domain.model.Settlement.SettlementStatus.REVIEW
-                        ? "REVIEW" : "PENDING";
-                state.salaryPaymentError = "settlement_" + paid.status;
-                state.salaryPayoutId = paid.settlementId;
-                players.save(player.uuid(), state);
-                player.tell(state.salaryPaymentStatus.equals("REVIEW")
-                        ? Tr.t("Plata salariului este blocată pentru verificarea Comisarului.")
-                        : Tr.t("Plata salariului rămâne în coada de decontare."));
-            }
             return;
         }
         String payoutId = state.salaryPayoutId != null ? state.salaryPayoutId

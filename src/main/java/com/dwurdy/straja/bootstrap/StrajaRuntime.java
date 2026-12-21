@@ -124,6 +124,11 @@ public final class StrajaRuntime {
     private final String bootId = UUID.randomUUID().toString();
 
     private com.dwurdy.straja.application.service.LetterService letters;
+    private final com.dwurdy.straja.application.service.PayrollService payroll;
+
+    public com.dwurdy.straja.application.service.PayrollService payroll() {
+        return payroll;
+    }
 
     /** Envelope mail when that mod is installed, else books through the Straja post. */
     private com.dwurdy.straja.application.port.out.DeliveryProvider delivery() {
@@ -416,6 +421,8 @@ public final class StrajaRuntime {
                 ctx, forgery, artifactRegistry, players, audit);
         this.letters = new com.dwurdy.straja.application.service.LetterService(
                 new SavedStores.Letters(stores), serverView, clock, audit);
+        this.payroll = new com.dwurdy.straja.application.service.PayrollService(ctx,
+                new SavedStores.Payroll(stores), players, guards, v2Settlements, letters, audit);
         this.patrolGuide = new com.dwurdy.straja.application.service.PatrolGuideService(ctx.policies());
         this.secretary = new com.dwurdy.straja.application.service.SecretaryService();
         this.migration = new com.dwurdy.straja.application.service.MigrationService(ctx, audit);

@@ -67,6 +67,7 @@ public final class StrajaEvents {
         runtime.expansionRoleplay().tick();
         runtime.storage().tick();
         runtime.letters().tick();
+        runtime.payroll().tick();
         runtime.checkpoints().tick();
         runtime.bounties().tick();
         runtime.marks().tick();
@@ -295,6 +296,7 @@ public final class StrajaEvents {
         runtime.checkpoints().setPickMode(
                 new MinecraftPlayerGateway(player.getServer(), player.getUUID()), null, "off");
         runtime.desks().disarmPick(player.getUUID());
+        runtime.payroll().onLogout(player.getUUID());
         var gateway = new MinecraftPlayerGateway(event.getEntity().getServer(), player.getUUID());
         runtime.checkpoints().clearPlayer(gateway.uuid());
         runtime.custodyRoleplay().recoverOnLogout(gateway);

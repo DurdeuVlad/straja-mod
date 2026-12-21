@@ -89,6 +89,7 @@ final class CommandPermissions {
             Map.entry("post", ADMIN),
             Map.entry("poster", ADMIN),
             Map.entry("letter", ADMIN),
+            Map.entry("payroll", 2),
             Map.entry("job", 0),
             Map.entry("jobpost", ADMIN),
             Map.entry("trade", 0),

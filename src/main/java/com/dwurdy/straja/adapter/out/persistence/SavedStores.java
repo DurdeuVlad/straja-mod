@@ -224,6 +224,12 @@ public final class SavedStores {
         @Override public void write(StorageWatchStore store) { writeJson(store); }
     }
 
+    public static class Payroll extends JsonBackedStore implements PayrollRepository {
+        public Payroll(StoreAccess access) { super(access, "payroll"); }
+        @Override public PayrollStore read() { return readJson(PayrollStore.class, PayrollStore::new); }
+        @Override public void write(PayrollStore store) { writeJson(store); }
+    }
+
     public static class Letters extends JsonBackedStore implements LetterRepository {
         public Letters(StoreAccess access) { super(access, "letters"); }
         @Override public LetterStore read() { return readJson(LetterStore.class, LetterStore::new); }
