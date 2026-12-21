@@ -272,30 +272,9 @@ def alarm_whistle():
     s.line(14, 2, 11, 1, 'red', w=1)
     return s.render()
 
-@spr
-def whip():
-    s = S()
-    s.rows(0, 0, [
-        '................',
-        '........LLLL....',
-        '......LL....LL..',
-        '.....L........L.',
-        '.....L........L.',
-        '......L......L..',
-        '.......L....L...',
-        '......L.LLLL....',
-        '.....LL.........',
-        '....HH..........',
-        '...HHH..........',
-        '..HHH...........',
-        '.HHH............',
-        'HHH.............',
-        'HG..............',
-        '................',
-    ], {'L': 'leather', 'H': 'wood', 'G': 'gold'})
-    for x, y in ((8, 1), (9, 1), (6, 2), (5, 3)): s.c(x, y, ('leather', 4))
-    s.c(4, 9, ('gold', 3)); s.c(5, 9, ('gold', 2))
-    return s.render()
+# whip.png is Vlad's own 32x256 animated texture (8 crack frames, see
+# whip.png.mcmeta and WhipAssetTest); it is not generated here.
+
 if __name__ == '__main__':
     root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
     out = os.path.join(root, 'src/main/resources/assets/straja/textures/item')
