@@ -1,4 +1,4 @@
-![Straja](BANNER_URL)
+![Straja](https://media.forgecdn.net/attachments/2448/619/banner-png.png)
 
 **Straja turns a roleplay server's police into a working institution.** NPC officials staff a station, players apply, sit an exam and earn wages in real coins, patrols arrest wanted players, and prisoners serve sentences, pay bail or appeal. It keeps running when no admin is online.
 
