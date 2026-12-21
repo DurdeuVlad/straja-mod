@@ -439,6 +439,7 @@ public final class StrajaServerConfig {
         var defaults = new StrajaPolicies();
         defaults.mapTexts(text -> StrajaLanguage.english().getOrDefault(text, text));
 
+        B.push("general");
         LANGUAGE = B.comment(
                         "Language of the text the server writes: menus, books, reports, chat.",
                         "en_us and ro_ro ship with the mod. For another language, or to reword",
@@ -446,6 +447,7 @@ public final class StrajaServerConfig {
                         "text of a message to your text. Applies after a server restart.",
                         "Item names and short notices follow each player's own game language.")
                 .define("language", StrajaLanguage.ENGLISH, StrajaLanguage::isLanguageCode);
+        B.pop();
 
         B.push("identity");
         COMMISSIONER_NAME = B.comment("Configured commissioner account name (local fallback only). "

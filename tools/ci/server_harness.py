@@ -362,9 +362,13 @@ def _toml_value(val) -> str:
 
 
 def write_straja_config(server_dir: str, config: dict):
-    """Write a minimal straja-server.toml; NeoForge fills unset defaults."""
+    """Write a minimal straja-server.toml; NeoForge fills unset defaults.
+
+    Scenarios assert the Romanian source text, so the server runs in ro_ro
+    unless a profile sets ``general.language``.
+    """
     sections: dict = {}
-    for dotted, val in config.items():
+    for dotted, val in {"general.language": "ro_ro", **config}.items():
         section, key = dotted.split(".", 1)
         sections.setdefault(section, []).append((key, val))
     path = os.path.join(server_dir, "config")
