@@ -56,6 +56,7 @@ expectations. Cleanup steps run in order even after a failure.
 from __future__ import annotations
 
 import argparse
+import glob
 import json
 import os
 import re
@@ -171,8 +172,30 @@ def preflight(manifest: dict, env: dict, log) -> str:
             break
     if not mct:
         raise ClientUiError("no_tool", "mct not found after npm install")
+    language = manifest.get("client", {}).get("language", "en_us")
+    if not pin_client_language(install_root, language):
+        log(f"warning: mct's client language could not be set to {language}")
     log(f"mct installed: {spec} -> {mct}")
     return mct
+
+
+def pin_client_language(install_root: str, language: str) -> bool:
+    """mct's launcher writes Chinese into options.txt at every start, over
+    whatever stands there. Straja's menus follow the client's language, so the
+    scenarios need the language the manifest names."""
+    pattern = os.path.join(install_root, "node_modules", "@*", "*",
+                           "scripts", "launch-*-client.mjs")
+    pinned = False
+    for path in glob.glob(pattern):
+        with open(path, encoding="utf-8") as fh:
+            script = fh.read()
+        script, count = re.subn(r'(DEFAULT_CLIENT_LANGUAGE = )"\w+"',
+                                rf'\1"{language}"', script)
+        if count:
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(script)
+            pinned = True
+    return pinned
 
 
 def seed_client_mod(manifest: dict, env: dict, log):

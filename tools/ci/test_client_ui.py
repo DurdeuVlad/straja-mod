@@ -447,6 +447,23 @@ class InterpCaptureTests(unittest.TestCase):
             cu._capture({"capture": {"name": "a", "regex": "zzz"}}, "abc", ctx)
 
 
+class ClientLanguageTests(unittest.TestCase):
+    def test_the_launcher_starts_in_the_manifest_language(self):
+        with tempfile.TemporaryDirectory() as root:
+            scripts = os.path.join(root, "node_modules", "@a", "mct", "scripts")
+            os.makedirs(scripts)
+            launcher = os.path.join(scripts, "launch-fabric-client.mjs")
+            with open(launcher, "w", encoding="utf-8") as fh:
+                fh.write('const DEFAULT_CLIENT_LANGUAGE = "zh_cn";\n')
+            self.assertTrue(cu.pin_client_language(root, "ro_ro"))
+            with open(launcher, encoding="utf-8") as fh:
+                self.assertIn('LANGUAGE = "ro_ro"', fh.read())
+
+    def test_an_unknown_launcher_is_reported(self):
+        with tempfile.TemporaryDirectory() as root:
+            self.assertFalse(cu.pin_client_language(root, "en_us"))
+
+
 class VarStepTests(unittest.TestCase):
     def test_var_rules(self):
         ctx = _ctx()
