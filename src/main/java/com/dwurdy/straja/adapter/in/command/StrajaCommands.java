@@ -946,7 +946,7 @@ public final class StrajaCommands {
     private static int missionHelp(CommandContext<CommandSourceStack> ctx) {
         String[] lines = {
                 Tr.t("/straja mission [list] | carnet | create <jucător> <min> <reward> <obiectiv>"),
-                "/straja mission draft write <min> <start|acum> <reward> <obiectiv> | scope <rank> <max> | status | sign | package",
+                Tr.t("/straja mission draft write <min> <start|acum> <reward> <obiectiv> | scope <rank> <max> | status | sign | package"),
                 Tr.t("/straja mission give <jucător> | invite <id> <jucător> | resend <id>"),
                 Tr.t("/straja mission board | deposit — alege cufărul care devine panou de misiuni sau depozit"),
                 Tr.t("Obiectiv numărat automat: [kill zombie 10] | [fetch bread 32] | [player <nume> 1], apoi textul"),
@@ -2515,7 +2515,7 @@ public final class StrajaCommands {
                     var obligation = StrajaRuntime.get().v2EquipmentLedger().obligationsFor(actor(c).uuid().toString()).stream()
                             .filter(value -> value.obligationId.equals(StringArgumentType.getString(c, "id"))).findFirst().orElse(null);
                     if (obligation == null) { c.getSource().sendFailure(refusal("straja.cmd.obligation_unknown", "straja.remedy.fix_retry")); return 0; }
-                    c.getSource().sendSystemMessage(Component.literal("Datorie " + obligation.debtAmount + " status=" + obligation.status)); return 1;
+                    c.getSource().sendSystemMessage(Component.literal(Tr.t("Datorie: %s, stare: %s", obligation.debtAmount, obligation.status))); return 1;
                 })));
         node.then(Commands.literal("reconcile").executes(c -> {
             int changed = StrajaRuntime.get().v2EquipmentLedger().reconcile();
@@ -3099,7 +3099,7 @@ public final class StrajaCommands {
                 return List.of(
                         Tr.t("/straja help | ajutor — orientare pentru jucători"),
                         Tr.t("/straja status — starea și rangul tău"),
-                        "/straja rules | regulament — regulamentul",
+                        Tr.t("/straja rules | regulament — regulamentul"),
                         Tr.t("/straja stop — încheierea serviciului"));
             }
             return List.of(

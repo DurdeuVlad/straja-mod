@@ -117,6 +117,12 @@ public final class GameTestChunkWatchdog {
         arm(level);
     }
 
+    /** Same arming for the isolated reset-all batch (see StrajaGameTests). */
+    @BeforeBatch(batch = "resetAll")
+    public static void armResetAllBatchWatchdog(ServerLevel level) {
+        arm(level);
+    }
+
     private static void arm(ServerLevel level) {
         ensureTickerRegistered();
         armedLevel = level;

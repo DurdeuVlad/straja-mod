@@ -428,7 +428,7 @@ public class ReportService implements ReportUseCase {
 
     private static String describeStatus(ActivityReport r) {
         return switch (r.status) {
-            case ActivityReport.ACCEPTED -> "ACCEPTAT";
+            case ActivityReport.ACCEPTED -> Tr.t("ACCEPTAT");
             case ActivityReport.RETURNED -> Tr.t("RETURNAT — corectează și retrimite");
             case ActivityReport.COMISAR_REVIEW -> Tr.t("ești așteptat la Comisar");
             default -> Tr.t("DEPUS, în așteptarea verificării");

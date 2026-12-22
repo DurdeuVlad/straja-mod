@@ -329,9 +329,9 @@ public class IdentityCardService implements IdentityCardRoleplayUseCase {
     }
 
     private String status(IdentityCard card) {
-        if (card == null) return "NEVALID";
-        if (IdentityCardStatus.REVOKED.name().equals(card.status)) return "REVOCAT";
-        return card.validAt(now()) ? "VALID" : "EXPIRAT";
+        if (card == null) return Tr.t("NEVALID");
+        if (IdentityCardStatus.REVOKED.name().equals(card.status)) return Tr.t("REVOCAT");
+        return card.validAt(now()) ? Tr.t("VALID") : Tr.t("EXPIRAT");
     }
 
     private static String date(long timestamp) {

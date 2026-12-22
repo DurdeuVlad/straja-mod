@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.1 - 2026-12-22
+
+### Fixed
+
+- English servers still showed some Romanian: the "INFORMARE" heading and the
+  names of the values to type in `/straja help`, the `/straja mission` help, the
+  state of an identity card or an activity report, a finished tunnel in a cell
+  search, and an equipment debt.
+
 ## 1.0.0 - 2026-12-22
 
 The first stable release. It holds everything from 0.8.0, and long-running
