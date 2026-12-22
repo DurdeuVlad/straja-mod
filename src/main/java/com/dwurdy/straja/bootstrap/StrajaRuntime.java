@@ -910,13 +910,7 @@ public final class StrajaRuntime {
                             com.dwurdy.straja.domain.model.AppointmentType.COMMISSIONER, "hq", "", null);
                 }
             }
-            for (var settlement : v2Settlements.pendingFor(player.uuid().toString())) {
-                if (settlement.status == com.dwurdy.straja.domain.model.Settlement.SettlementStatus.PENDING
-                        || settlement.status == com.dwurdy.straja.domain.model.Settlement.SettlementStatus.FAILED_RETRYABLE
-                        || settlement.status == com.dwurdy.straja.domain.model.Settlement.SettlementStatus.IN_PROGRESS) {
-                    v2Settlements.payout(settlement, player);
-                }
-            }
+            v2Settlements.payAll(player.uuid().toString(), player);
             int pendingOperations = v2Operations.pendingFor(player.uuid().toString()).size();
             if (pendingOperations > 0) {
                 com.dwurdy.straja.StrajaMod.LOGGER.info(

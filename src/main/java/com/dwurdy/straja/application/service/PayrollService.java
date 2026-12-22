@@ -261,9 +261,7 @@ public final class PayrollService {
     private void payOnline(UUID playerId) {
         PlayerGateway player = ctx.server().findPlayer(playerId);
         if (player == null || !player.isOnline()) return;
-        long before = owed(playerId);
-        for (Settlement due : settlements.pendingFor(playerId.toString())) settlements.payout(due, player);
-        long received = before - owed(playerId);
+        long received = settlements.payAll(playerId.toString(), player).paid();
         if (received > 0) player.tellKey("straja.payroll.received", brassText(received));
     }
 

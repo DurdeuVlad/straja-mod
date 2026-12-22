@@ -364,7 +364,7 @@ Releases are evidence-gated. Push `vX.Y.Z-rc.N` to run
 [`.github/workflows/rc.yml`](.github/workflows/rc.yml): the JAR is built once,
 attested with Sigstore provenance, verified by digest through GameTests,
 dedicated-server profiles, the RCON scenario suite, and the performance
-budgets, then published as a **beta** to Modrinth and CurseForge and
+budgets, then published as a **beta** to CurseForge and
 finalized as a GitHub **prerelease** carrying the release manifest, SBOM,
 checksums, and publication ledger. The advisory real-client UI job reports
 its verdict in the manifest but never blocks publication.

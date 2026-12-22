@@ -10,6 +10,9 @@ import com.dwurdy.straja.domain.model.SettlementStore;
 
 /** Exactly-once business settlement records; coin receipts are transport evidence only. */
 public final class SettlementService {
+    /** Settled records older than this are dropped; no caller reuses a key for that long. */
+    static final long SETTLED_RETENTION_MS = 90L * 24 * 60 * 60 * 1000;
+
     private final SettlementRepository repository;
     private final Clock clock;
     private final IdGenerator ids;
@@ -39,7 +42,46 @@ public final class SettlementService {
         settlement.category = category; settlement.amount = amount; settlement.workUnitId = workUnitId == null ? "" : workUnitId;
         settlement.createdAt = clock.nowMillis();
         store.settlements.put(settlement.settlementId, settlement); store.settlementKeyIndex.put(settlementKey, settlement.settlementId);
+        dropOldSettled(store, settlement.createdAt);
         store.storeRevision++; repository.write(store); return settlement;
+    }
+
+    /** What {@link #payAll} did for one player. */
+    public record Payment(int due, long paid, boolean waiting, boolean review) {}
+
+    /**
+     * Pays everything the player is owed, smallest first. It stops at the first
+     * payout with no room for the coins, because the larger ones have none either.
+     */
+    public synchronized Payment payAll(String playerUuid, PlayerGateway player) {
+        var due = pendingFor(playerUuid).stream()
+                .sorted(java.util.Comparator.comparingLong((Settlement value) -> value.amount)).toList();
+        long paid = 0;
+        boolean review = false;
+        for (Settlement settlement : due) {
+            var status = payout(settlement, player).status;
+            if (status == Settlement.SettlementStatus.PAID) paid += settlement.amount;
+            else if (status == Settlement.SettlementStatus.REVIEW) review = true;
+            else return new Payment(due.size(), paid, true, review);
+        }
+        return new Payment(due.size(), paid, false, review);
+    }
+
+    /**
+     * Keeps the store from growing forever. Salaries from versions before 0.8.0
+     * stay, because a guard's old balance may still point at one.
+     */
+    private static void dropOldSettled(SettlementStore store, long now) {
+        store.settlements.values().removeIf(value -> {
+            if (value == null || value.settlementKey == null
+                    || value.settlementKey.startsWith("LEGACY_SALARY:")) return false;
+            boolean settled = value.status == Settlement.SettlementStatus.PAID
+                    || value.status == Settlement.SettlementStatus.VOID;
+            long settledAt = value.paidAt == null ? value.createdAt : value.paidAt;
+            if (!settled || now - settledAt < SETTLED_RETENTION_MS) return false;
+            store.settlementKeyIndex.remove(value.settlementKey);
+            return true;
+        });
     }
 
     /** Creates the calendar-period stipend entitlement exactly once. */
@@ -63,6 +105,7 @@ public final class SettlementService {
         if (current.status == Settlement.SettlementStatus.IN_PROGRESS
                 || current.status == Settlement.SettlementStatus.REVIEW) return current;
         if (player == null || !player.isOnline() || currency == null || !currency.available()) {
+            if (current.status == Settlement.SettlementStatus.FAILED_RETRYABLE) return current;
             current.status = Settlement.SettlementStatus.FAILED_RETRYABLE;
             store.storeRevision++; repository.write(store); return current;
         }
@@ -70,6 +113,11 @@ public final class SettlementService {
         if (current.payoutAttempts == null) current.payoutAttempts = new java.util.ArrayList<>();
         Settlement.PayoutAttempt attempt = new Settlement.PayoutAttempt();
         attempt.attemptId = ids.newId("PAY"); attempt.startedAt = clock.nowMillis(); attempt.status = "IN_PROGRESS";
+        // A failed attempt moved no coins, so the next one takes its place in the record.
+        while (!current.payoutAttempts.isEmpty()
+                && "FAILED_RETRYABLE".equals(current.payoutAttempts.getLast().status)) {
+            current.payoutAttempts.removeLast();
+        }
         current.payoutAttempts.add(attempt); current.version++;
         store.storeRevision++; repository.write(store);
         CurrencyProvider.Deposit result = currency.deposit(player, (int) current.amount, current.settlementId);

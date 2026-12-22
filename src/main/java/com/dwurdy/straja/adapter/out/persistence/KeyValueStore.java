@@ -15,4 +15,10 @@ public interface KeyValueStore {
     void remove(String key);
 
     Set<String> keys();
+
+    /** The live value is about to change: the store must be saved with the world. */
+    void markChanged();
+
+    /** Object form of the payload shared by everyone who opens this store. */
+    LiveValue live();
 }

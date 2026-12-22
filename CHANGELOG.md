@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.0.0 - 2026-12-22
+
+The first stable release. It holds everything from 0.8.0, and long-running
+servers stay fast.
+
+### Fixed
+
+- **Straja no longer slows down as records pile up.** Every fine, payment and
+  arrest used to re-read and rewrite the whole history. On a test world with
+  800 waiting payments, one more took about 450 ms. It now takes about 7 ms.
+- **Pay that waits for room in a full inventory no longer grows the save.** Each
+  retry added a permanent record, and the weekly stipend retried every second.
+  Only the last attempt is kept now, and old saves shrink when that pay is
+  tried again.
+- `/straja backup` left out payroll, letters, join requests, delegations,
+  dispatch calls, manhunts, transfers, escapes, prison jobs and parole. It now
+  copies every Straja store.
+- Opening the duty roster no longer reads every known player once per guard.
+
+### Changed
+
+- Waiting pay is handed out smallest amount first, so one large payment that
+  does not fit cannot hold up the smaller ones.
+- The weekly stipend is checked once a minute.
+- Paid and cancelled payment records are removed after 90 days. Unpaid ones
+  stay.
+
 ## 0.8.0 - 2026-12-22
 
 Straja now speaks English, needs no other mod, and fixes players who could not
@@ -31,7 +58,6 @@ die. Mission boards, payroll and letters are new.
   without giving any coins.
 - A delayed salary claim could be paid twice, once at login and once from the
   balance.
-
 - Commands run from the console or RCON could print raw text keys
   instead of messages.
 

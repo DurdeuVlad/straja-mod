@@ -12,11 +12,18 @@ public class SavedPlayerStateRepository extends JsonBackedStore implements Playe
         super(access, STORE);
     }
 
+    /** Parsed states with the exact text they came from; stale once the text is replaced. */
+    private final java.util.Map<String, Parsed> parsed = new java.util.HashMap<>();
+
+    private record Parsed(String raw, GuardState state) {}
+
     @Override
     public GuardState read(UUID playerId) {
         String key = playerId.toString();
         String raw = store().get(key);
         if (raw == null || raw.isEmpty()) return new GuardState();
+        Parsed known = parsed.get(key);
+        if (known != null && known.raw().equals(raw)) return copy(known.state());
         try {
             GuardState state = GSON.fromJson(raw, GuardState.class);
             if (state == null) return new GuardState();
@@ -24,6 +31,7 @@ public class SavedPlayerStateRepository extends JsonBackedStore implements Playe
             // come back null.
             if (state.specializations == null) state.specializations = new java.util.LinkedHashSet<>();
             if (state.applicationState == null) state.applicationState = "NONE";
+            parsed.put(key, new Parsed(raw, copy(state)));
             return state;
         } catch (RuntimeException error) {
             store().put(key + "_corrupt_backup", raw);

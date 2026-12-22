@@ -193,6 +193,43 @@ class PayrollServiceTest {
     }
 
     @Test
+    void aFullInventoryNeitherGrowsTheRecordNorLosesPay() {
+        currency.room = 0;
+        for (int i = 0; i < 50; i++) assertTrue(payroll.pay(admin, builder.uuid, builder.name, 1));
+        assertEquals(50, currency.depositCalls, "one payment tries one payout, not every waiting one");
+        for (Settlement waiting : settlements.all()) {
+            assertTrue(waiting.payoutAttempts.size() <= 1, "failed attempts replace each other");
+        }
+        assertEquals(0, currency.balance);
+
+        currency.room = Integer.MAX_VALUE;
+        guards.salary(builder);
+        assertEquals(50 * BRASS, currency.balance);
+        guards.salary(builder);
+        assertEquals(50 * BRASS, currency.balance);
+    }
+
+    @Test
+    void aPayoutThatFitsIsNotHeldUpByALargerOne() {
+        currency.room = 10 * BRASS;
+        assertTrue(payroll.pay(admin, builder.uuid, builder.name, 500));
+        assertTrue(payroll.pay(admin, builder.uuid, builder.name, 5));
+        assertEquals(5 * BRASS, currency.balance);
+    }
+
+    @Test
+    void oldPaidRecordsAreDroppedAndUnpaidOnesStay() {
+        assertTrue(payroll.pay(admin, builder.uuid, builder.name, 1));
+        currency.room = 0;
+        assertTrue(payroll.pay(admin, builder.uuid, builder.name, 2));
+        clock.advance(SettlementService.SETTLED_RETENTION_MS + 1);
+        assertTrue(payroll.pay(admin, builder.uuid, builder.name, 3));
+        assertEquals(java.util.List.of(2L * BRASS, 3L * BRASS),
+                settlements.all().stream().map(s -> s.amount).toList());
+        assertEquals(2, new SavedStores.Settlements(access).read().settlementKeyIndex.size());
+    }
+
+    @Test
     void ranksAndMembersSurviveARestart() {
         hire(10);
         wire();
