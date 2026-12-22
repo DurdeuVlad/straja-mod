@@ -237,6 +237,12 @@
       "expectRegex": "commissioner"
     },
     {
+      "name": "recruit",
+      "type": "rcon",
+      "command": "straja test set-rank {account} 1",
+      "expectRegex": "rank=1"
+    },
+    {
       "name": "tosec",
       "type": "rcon",
       "command": "execute at @e[type=straja:straja_npc,nbt={StrajaRole:\"secretary\"},limit=1] run tp {account} ~ ~ ~1.5 180 10",
