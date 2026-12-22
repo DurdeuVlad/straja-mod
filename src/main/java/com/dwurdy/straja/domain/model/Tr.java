@@ -43,7 +43,7 @@ public final class Tr {
     /** How many recent messages a thread can still {@link #reword}. */
     private static final int REMEMBERED = 256;
 
-    private record Said(String source, Object[] args) {}
+    private record Said(String source, String[] args) {}
 
     /** What this thread wrote lately, by the text that came out. */
     private static final ThreadLocal<Map<String, Said>> recent = ThreadLocal.withInitial(() ->
@@ -125,8 +125,16 @@ public final class Tr {
         String said = args == null || args.length == 0 ? text : fill(text, args);
         var memory = recent.get();
         memory.remove(said);
-        memory.put(said, new Said(source, args));
+        memory.put(said, new Said(source, asText(args)));
         return said;
+    }
+
+    /** Text only, so that remembering a message never keeps a player or an item alive. */
+    private static String[] asText(Object[] args) {
+        if (args == null) return null;
+        String[] parts = new String[args.length];
+        for (int i = 0; i < parts.length; i++) parts[i] = String.valueOf(args[i]);
+        return parts;
     }
 
     /**
@@ -139,10 +147,11 @@ public final class Tr {
         Said said = text == null ? null : recent.get().get(text);
         if (said == null) return text;
         if (said.args() == null) return t(said.source());
-        Object[] args = said.args().clone();
+        Object[] args = new Object[said.args().length];
+        System.arraycopy(said.args(), 0, args, 0, args.length);
         for (int i = 0; i < args.length; i++) {
             // An argument equal to the message itself would never end.
-            if (args[i] instanceof String part && !part.equals(text)) args[i] = reword(part);
+            if (!text.equals(args[i])) args[i] = reword((String) args[i]);
         }
         return t(said.source(), args);
     }
