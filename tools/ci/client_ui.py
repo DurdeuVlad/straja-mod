@@ -480,11 +480,20 @@ def _capture(step: dict, text: str, ctx: ClientContext):
                               {cap["name"]: ctx.vars[cap["name"]]})
 
 
+def _screen(info: dict) -> dict:
+    """The screen part of a `gui info` reply, without its per-call ids."""
+    return (info.get("data") or {}).get("data", info)
+
+
 def _form_fill(step: dict, ctx: ClientContext):
-    """Fill the StrajaFormScreen via real keyboard input: Tab cycles
-    widgets in declaration order (fields first, then Submit, Cancel), a
-    focused EditBox takes `input type`, Enter activates the focused
-    button. No pixel math — fully deterministic."""
+    """Fill the StrajaFormScreen via real keyboard input: the first field
+    opens focused, Tab cycles widgets in declaration order (fields first,
+    then Submit, Cancel), a focused EditBox takes `input type`, Enter
+    activates the focused button. No pixel math — fully deterministic.
+
+    `input type` only sends characters. A player also sends key presses, and
+    the inventory key closes container screens, so each field gets a real
+    press of E and the form must still be open afterwards."""
     ctx.mct(["gui", "wait-open", "--timeout", "20"], timeout=40)
     info = ctx.mct.json(["gui", "info"], timeout=30)
     ctx.transcript.record("form-info", info)
@@ -495,9 +504,16 @@ def _form_fill(step: dict, ctx: ClientContext):
             raise ClientUiError(
                 "assertion", f"form title misses /{title_rule}/: {blob[:300]}")
     fields = step.get("fill", [])
-    for value in fields:
-        ctx.mct(["input", "key", "press", "tab"], timeout=15)
+    for index, value in enumerate(fields):
+        if index:
+            ctx.mct(["input", "key", "press", "tab"], timeout=15)
         ctx.mct(["input", "type", _interp(str(value), ctx)], timeout=30)
+        ctx.mct(["input", "key", "press", "e"], timeout=15)
+        after = ctx.mct.json(["gui", "info"], timeout=30)
+        if _screen(after) != _screen(info):
+            raise ClientUiError(
+                "assertion", "pressing E in a text field closed the form: "
+                f"{json.dumps(after, ensure_ascii=False)[:300]}")
     if step.get("close"):
         ctx.mct(["input", "key", "press", "escape"], timeout=15)
     elif step.get("submit"):
