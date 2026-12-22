@@ -1,260 +1,228 @@
-# Ghid rapid pentru administratori
+# Admin quick start
 
-De la jar la **„Instalare funcțională — gata pentru jucători."** Pagina asta
-urmează exact checklist-ul afișat de `/straja setup` — dacă o verificare e
-marcată ✗ în joc, găsești remediul aici.
+From the jar to **"The installation works - ready for players."** The steps
+follow the checklist that `/straja setup` prints, so if a line is marked ✗ in
+the game, the fix is here.
 
-## 1. Instalare
+## 1. Install
 
-- **Minecraft** 1.21.1 · **NeoForge** 21.1.x · **Java** 21
-- Pune `straja-<versiune>.jar` în `mods/`.
-- **Dependență obligatorie:** [Envelope](https://modrinth.com/mod/envelope)
-  0.6.2+ (sistemul de poștă/livrări).
-- **Opțional:** iteme-monedă pentru economie — implicit monedele din
-  Ady's Decorations; alte ID-uri se configurează în `[economy]`.
+- **Minecraft** 1.21.1, **NeoForge** 21.1.x, **Java** 21.
+- Put `straja-<version>.jar` in `mods/` on the server **and on every client**.
+- No other mod is required.
+- Optional: [Envelope](https://www.curseforge.com/minecraft/mc-mods/envelope)
+  0.6.2 or newer. With it, official mail arrives in its mailboxes. Without it,
+  Straja keeps a queue and hands letters to the player.
 
-Configurația serverului este în `world/serverconfig/straja-server.toml`
-(fișier de tip SERVER — pornește serverul o dată ca să fie generat).
+Settings are in `config/straja-server.toml`. Start the server once to create it.
 
-## 2. Comisarul
+**Language.** Straja speaks English. For Romanian, set this and restart:
 
-**Calea recomandată (data-first, fără repornire):**
-
-```
-/straja setup commissioner <jucător>
+```toml
+[general]
+language = "ro_ro"
 ```
 
-Un operator (OP 4) numește Comisarul direct din lume — mandatul se salvează
-în registrul de personal (appointment `COMMISSIONER`), funcționează imediat
-și supraviețuiește repornirilor. Re-rularea comenzii mută mandatul: fostul
-Comisar pierde appointment-ul automat. Argumentul acceptă numele unui
-jucător online sau un UUID — pentru un jucător offline folosește UUID-ul
-(căutarea după nume offline e refuzată, numele sunt falsificabile).
+**Coins.** Straja has its own bronze, brass, silver and gold coins, each worth
+64 of the one before. To pay in another mod's coins or in vanilla items, set
+`bronzeCoin`, `brassCoin`, `silverCoin` and `goldCoin` under `[economy]`. If an
+item you set does not exist, Straja falls back to its own coin.
 
-**Alternativ (bootstrap prin pin în config, OP 4 sau consolă):**
+**Being knocked out.** By default only hits by players and Straja NPCs knock a
+player out. Falls, mobs and lava kill as usual, and `/kill` always kills. See
+`enabled` and `onlyFromPeople` under `[downed]`.
+
+## 2. The Commissioner
 
 ```
-/straja commissioner select <jucător-online>
-/straja commissioner status
+/straja setup commissioner <player>
 ```
 
-`select` scrie numele și UUID-ul țintei direct în `straja-server.toml`
-(secțiunea `[identity]`) și activează identitatea imediat, fără restart;
-`status` arată cine deține rolul și starea pin-ului. Ambele cer OP 4 și sunt
-auditate (`commissioner_pin`). Un mandat `COMMISSIONER` din registrul de
-personal are prioritate peste pin-ul din config — pin-ul rămâne calea de
-bootstrap până la prima numire.
+An operator (level 4) names the Commissioner. It works at once and survives
+restarts. Run it again to move the office to someone else. For an offline
+player, use the UUID: names can be faked on offline-mode servers, so they are
+refused.
 
-**Manual**, în `[identity]` din `straja-server.toml`:
+You can also pin the Commissioner in the config, either with
+`/straja commissioner select <online player>` or by hand:
 
 ```toml
 [identity]
-commissionerName = "numele_tau"      # fallback după nume (allowNameFallback)
-commissionerUuid = "uuid-ul-tau"     # pin explicit, opțional
+commissionerName = "your_name"
+commissionerUuid = "your-uuid"
 ```
 
-Fără Comisar numit (mandat sau `commissionerUuid` fixat), instalările
-non-local opresc la pornire cu `DEPLOYMENT GATE FAILED` — rulează
-`/straja setup commissioner <jucător>` sau `/straja commissioner select
-<jucător>` ori fixează UUID-ul și repornește. În staging / producție
-păstrează `allowNameFallback = false` — numele sunt falsificabile pe
-servere offline-mode.
+An appointment made in the game wins over the pin. `environment` is `local` by
+default. If you change it to `staging` or `production`, the server refuses to
+start without a Commissioner, so appoint one first.
 
-## 3. Checklist-ul `/straja setup` (OP 4)
+## 3. The `/straja setup` checklist (operator level 4)
 
-Rulează `/straja setup` în orice moment — afișează starea și **Următorul
-pas**. Ordinea verificărilor:
+`/straja setup` shows what is done and the single next step.
 
-1. **Comisar** — numit prin `/straja setup commissioner <jucător>` (pasul 2).
-2. **Locații administrative** (9: reportsLectern, commissionerMailbox,
-   commissionerOffice, receptionist, secretary, trainer, armorer,
-   prisonRelease, infirmary, HQ) — stai unde vrei sediul și rulează
-   `/straja setup here` (le scrie pe toate aici), apoi mută-le individual cu
-   `/straja set-location <nume>`.
-3. **Checkpoint-uri de patrulare** — `/straja setup patrol` așază ruta
-   configurată ca inel în jurul tău; rafinează cu
-   `/straja set-checkpoint <id>` și `/straja checkpoint add|remove`.
-4. **NPC-uri** (Recepționist, Instructor, Secretară, Armurier, Comandant) —
-   `/straja setup npcs` spawnează ce lipsește; mută/leagă NPC-uri existente
-   cu bagheta din `/straja setup tools`. Comandantul — biroul armatei
-   (unitate + operații) — se așază la ancora **HQ**, fără locație nouă.
-5. **Celule de detenție** — marchează colțurile cu itemul `prison_marker`
-   (în kitul `/straja setup tools`).
-6. **Economie** — `coinItemIds` în `[economy]` (implicit monede Ady's
-   Decorations).
-7. **Stații** — lanțul de fallback al stațiilor trebuie să fie valid; erorile
-   sunt listate în checklist.
+1. **Commissioner.** See above.
+2. **Locations.** Stand where the station should be and run
+   `/straja setup here`. It places all of them there. Move one with
+   `/straja set-location <name>`.
+3. **Patrol checkpoints.** `/straja setup patrol` lays a ring around you. Adjust
+   it with `/straja set-checkpoint <id>` and `/straja checkpoint add|remove`.
+4. **NPCs.** `/straja setup npcs` spawns the officials that are missing. Move
+   them, or turn another mod's NPC into one, with the NPC Wand.
+5. **Cells.** Mark two opposite corners with the Prison Marker.
+6. **Economy.** The configured coins exist.
+7. **Stations.** Every station has a valid fallback.
 
-`/straja setup tools` dă kitul de instrumente (bagheta NPC, bagheta de
-patrulare, jalonul de măsurare, clonatorul, marcajele de celulă/cameră) —
-itemii re-verifică autoritatea Comisarului/op la fiecare folosire.
+`/straja setup tools` gives you the NPC Wand, Patrol Wand, Survey Rod, NPC
+Cloner and markers. They only work for the Commissioner and operators.
 
-### 3.1 Birouri de negustor (LAW-005)
+When you are done, run `/straja setup verify`. It changes nothing and tells you
+whether the server is ready for players.
 
-Biroul de negustor e un tejghea de cumpărare: jucătorii vând bunurile listate,
-marfa intră fizic în cuferele legate (primul se umple, restul curge în
-următorul), iar plata se face în monedele din `[economy]` sau în contul de
-muncă al deținuților.
+## 4. Missions that count by themselves
 
-```
-/straja desk create <id> <npcName|npcUuid>   # creează biroul la poziția ta
-/straja desk add-chest <id>                  # apoi click dreapta pe cufere, în ordinea de umplere
-/straja desk set-price <id> <mod:item> <unități bază>   # preț 0 = scoate din listă
-/straja desk labor <id> on|off               # deținuții primesc credit de muncă, nu monede
-/straja desk quartermaster <campId> <id> <preț>  # profil de intendent: preia interdicțiile porții taberei
-/straja desk ledger <id> [vânzător]          # registrul de vânzări
-/straja desk remove <id> | /straja desk list
-```
+Put a goal in square brackets anywhere in the text of a mission:
 
-Jucătorii vând cu `/straja desk sell <id> [item] [cantitate]` stând lângă
-birou — leagă comanda la un dialog CustomNPCs (opțiunea „rulează comandă") sau
-la un buton de suprafață nativă. Fiecare vânzare e atomică: cuferele pline
-refuză fără să atingă inventarul sau banii, iar fiecare tranzacție scrie un
-rând imuabil în registrul de vânzări.
+| Goal | Meaning |
+|---|---|
+| `[kill zombie 10]` | kill 10 zombies |
+| `[kill mymod:troll 3]` | kill 3 of another mod's mob |
+| `[fetch bread 32]` | bring 32 bread |
+| `[player Name 1]` | defeat that player once |
 
-### 3.2 Lagăre de muncă (LAW-006)
+Straja counts the progress and shows it to the player.
 
-Un lagăr de muncă e o custodie pe perimetru: deținuții minează, vând la
-intendent, iar vânzările le creditează contul de muncă până la prețul
-libertății — atunci eliberarea e automată.
+**Mission board.** Run `/straja mission board`, then right-click a chest. An
+officer then writes and seals an Order Book and right-clicks the board with it
+to post every remaining copy. Straja members right-click the board, or use
+`/straja board` within 8 blocks, to take an order and turn it in. The pay arrives as soon as the
+goal is met. Orders nobody takes expire after 7 days and their budget is freed.
+
+**Deposit chest.** Run `/straja mission deposit`, then right-click a chest. What a
+player leaves in it counts toward their fetch missions.
+
+Do the same on that chest again to remove a board or deposit.
+
+## 5. Payroll
 
 ```
-/straja camp register <id> <nume> <minX,minY,minZ> <maxX,maxY,maxZ>
-/straja camp spawn <id> intake|release|dormitory   # spawn-uri la poziția ta
-/straja camp link-exit <id> <checkpointId>          # poarta care respinge deținuții
-/straja camp link-desk <id> <deskId>                # intendentul din lagăr
-/straja camp set-freedom-price <id> flat "1g 32s"   # sau fines_multiplier <x>
-/straja checkpoint arrestdest <site> CAMP:<id>      # arestările site-ului ajung în lagăr
-/straja camp transfer <jucător> <id>                # mută un deținut din celulă
-/straja camp status [jucător] | /straja camp list | /straja camp unregister <id>
+/straja payroll rank add <rank> <brass per hour>
+/straja payroll rank set|del <rank> ...
+/straja payroll member add <player> <rank>
+/straja payroll member del <player>
+/straja payroll members | payday | ledger
+/straja payroll pay <player> <amount>
 ```
 
-Ordine recomandată: înregistrează lagărul → setează spawn-urile → creează
-checkpoint-ul de ieșire cu carry-ban pe minereuri → `link-exit` → creează
-biroul intendentului și `link-desk` (sau `desk quartermaster` care leagă și
-prețuiește din interdicții) → opțional `arrestdest CAMP:` pe checkpoint-urile
-de frontieră.
+Use it to pay anyone, not only guards: a judge, a mayor, a builder. Guards earn
+while on duty. Everybody else on the payroll earns while online and active.
+Members collect with `/strajasalary claim`.
 
-Detalii de comportament: deținutul care trece firul fără escortă devine
-FUGITIVE cu BOLO; moartea îl întoarce la dormitor fără să ridice custodia;
-poarta de ieșire respinge deținuții și le confiscă mărfurile interzise spre
-cuferele de probatoriu; civililor li se plătește în monede chiar la același
-birou. Comisarul poate elibera manual oricând — balanța nu e o condiție pentru
-`/straja prison release`.
-
-Configurare TOML (`straja-server.toml`): `[economy].tierRatio` (implicit 64),
-coinItemIds pentru cele patru monede, `[labor_camp].freedomPriceMode` /
-`freedomFlatPrice` / `freedomFineMultiplier` ca fallbackuri per-lagăr.
-
-### Gărzi și urmărire (LAW-007)
-
-Gărzile NPC (facțiunea `[storage].factionId`, implicit 12) atacă din proprie
-inițiativă orice jucător **wanted**: BOLO activ (`/straja bolo`), fugitiv
-înregistrat (evadare din celulă/lagăr) sau marcă wanted moștenită. Reguli de
-angajare: **niciodată** un suspect încătușat aflat în escortă (ofițerul în
-raza lesei) — lovitura e anulată chiar și între două cicluri de scanare;
-niciodată un deținut în custodie sau un jucător în afara survival/adventure.
-Arestarea rezolvă marcajele ca `RESOLVED`; eliberarea face la fel. Anularea
-manuală a unui BOLO **nu** oprește urmărirea unui fugitiv înregistrat —
-statutul de custodie rămâne adevărul autoritar.
-
-### Recompense de stat (#231)
-
-Doar **ofițerii (Locotenent+) și Comisarul** pot pune recompense pe jucători:
+## 6. Letters
 
 ```
-/straja bounty post <jucător> <sumă> [motiv]
-/straja bounty cancel <nume|id>
+/straja letter send <player> <template>
+/straja letter templates | queue
+/straja letter cancel <id>
+```
+
+The templates are `summons`, `project`, `request`, `questioning` and `order`.
+Use `held` to send the item in your hand. A letter waits until the player is
+online and has a free slot. If you cancel a parcel, you get the item back.
+
+## 7. Trader desks
+
+Players sell the goods you list. The goods go into linked chests and the seller
+is paid in coins, or in labour credit if they are a prisoner.
+
+```
+/straja desk create <id> <npc name or uuid>
+/straja desk add-chest <id>                    then right-click the chests in order
+/straja desk set-price <id> <mod:item> <bronze>   0 removes the item
+/straja desk labor <id> on|off                 pay prisoners in labour credit
+/straja desk quartermaster <camp> <id> <price>
+/straja desk ledger <id> [seller]
+/straja desk list | /straja desk remove <id>
+```
+
+Players sell with `/straja desk sell <id> [item] [amount]` next to the desk. If
+the chests are full, the sale is refused and nobody loses anything.
+
+## 8. Labour camps
+
+Prisoners mine, sell at the camp desk and are freed when their labour account
+reaches the price of freedom.
+
+```
+/straja camp register <id> <name> <minX,minY,minZ> <maxX,maxY,maxZ>
+/straja camp spawn <id> intake|release|dormitory
+/straja camp link-exit <id> <checkpoint>
+/straja camp link-desk <id> <desk>
+/straja camp set-freedom-price <id> flat "1g 32s"      or: fines_multiplier <x>
+/straja checkpoint arrestdest <site> CAMP:<id>
+/straja camp transfer <player> <id>
+/straja camp status [player] | list | unregister <id>
+```
+
+Do it in this order: register the camp, set its spawns, create the exit
+checkpoint, link the exit, then link the desk. A prisoner who leaves without an
+escort becomes a wanted fugitive. One who dies wakes up in the dormitory. The
+Commissioner can release anyone at any time.
+
+## 9. Bounties and wanted players
+
+Officers (Lieutenant and above) and the Commissioner can post a bounty:
+
+```
+/straja bounty post <player> <amount> [reason]
+/straja bounty cancel <name or id>
 /straja bounty list
 ```
 
-- Postarea creează automat un **BOLO legat** — ținta e vânată din mers la
-  porți (wanted-on-sight). Pe o țintă fără dosar penal motivul e obligatoriu.
-- Suma e în unități de bază (bronz = 1), între `[bounty] minAmount` /
-  `maxAmount` (implicit 64–65536). TTL implicit 7 zile → `EXPIRED`.
-- Orice civil poate captura ținta cu **Frânghia** — dar numai **doborâtă**
-  sau **predată** (`/straja surrender`). Ofițerii ocolesc regula prin
-  cătușe, nu prin frânghie.
-- Captivul tras la o **poartă cu arest** intră în pipeline-ul complet de
-  arest → statul plătește recompensa vânătorului → prizonierul primește o
-  **cauțiune de 2×** recompensa (`fineMultiplier`), plătibilă în monede
-  fizice de către oricine (`/straja bail`). Neachitată în
-  `bailWindowHours` (implicit 24h) → **transfer automat în lagăr**
-  (`defaultCampId`, sau primul lagăr dacă e gol).
-- Anti-abuz: cel care a postat nu-și poate încasa propria recompensă;
-  vânătorul offline la captură încasează la următorul login; o singură
-  recompensă activă per țintă; plata e idempotentă (bon `bounty:<id>`).
+- The amount is in bronze, between `minAmount` and `maxAmount` under `[bounty]`.
+  A bounty lasts 7 days by default. A target with no criminal record needs a
+  reason.
+- The target becomes wanted. Guard NPCs attack wanted players on sight, but
+  never one who is cuffed and escorted, or already a prisoner.
+- Anyone can catch the target with a Rope once they are knocked out or have
+  surrendered (`/straja surrender`), then bring them to an arrest checkpoint.
+- The hunter is paid. The prisoner gets bail of twice the bounty, which anyone
+  can pay with `/straja bail`. After `bailWindowHours` they go to the camp.
+- You cannot collect a bounty you posted.
 
-### Datorii de deținut ([debt], DEBT)
-
-Fiecare amendă duce un `paidAmount` și un istoric de contribuții
-(`FINE_PAY` | `LEVY` | `CONTRIBUTION` | `BAIL`). Comenzile:
+## 10. Prisoners' debts
 
 ```
-/straja debt <jucător>                 # soldul restant, rând cu rând (ofițerii văd orice ledger, civilii doar propriul)
-/straja debt pay <jucător> [sumă]      # contribuție terță — fără sumă acoperă tot restul
-/straja bail <jucător> [sumă]          # idem, dar servește întâi amenzile bounty_capture
+/straja debt <player>
+/straja debt pay <player> [amount]
+/straja bail <player> [amount]
 ```
 
 ```toml
 [debt]
-enabled = true                 # levy + poarta de eliberare
-releaseBlockThreshold = 0      # sold peste prag blochează eliberarea (0 = orice datorie)
-onBlocked = "CAMP"             # CAMP → lagărul implicit; CELL → refuz, rămâne în celulă
+enabled = true
+releaseBlockThreshold = 0   # a larger debt blocks release
+onBlocked = "CAMP"          # CAMP: move to the labour camp. CELL: stay in the cell
 ```
 
-- **Levy (sechestru)** rulează la: emiterea unei amenzi pe un deținut, orice
-  încercare de eliberare (înainte de poartă) și înainte de transferul în
-  lagăr. Ordinea de tragere: buzunare live → dulap personal → rezervări
-  `pendingLockers`; monedele ies valoare-descrescător, cu rest vărsat înapoi
-  în cufăr când schimbul exact nu iese. Aplicarea pe amenzi e mereu
-  **oldest-first** și scrie contribuții `LEVY`.
-- **Poarta de eliberare:** sold > `releaseBlockThreshold` → `CAMP` mută
-  deținutul în lagărul implicit (`[bounty].defaultCampId`, altfel primul
-  înregistrat; fără niciun lagăr cade pe refuzul CELL); `CELL` refuză
-  direct. Eliberarea Comisarului/op e `FORCED_RELEASE` și ocolește poarta.
-- **Cărți emise:** „Proces-verbal de sechestru" (levy), „Refuz de eliberare"
-  / „Ordin de transfer" (poartă), „Înștiințare de plată" (contribuții).
-  Online se dau în mână; offline se pun la `pendingNotices` și se livrează
-  la login.
-- **Audit:** `levy` (`extracted=`/`applied=`/`remaining=`), `debt_apply`
-  (`fineId=`/`applied=`/`source=`), `prison_release` REFUSED cu
-  `debt_gate camp=<id> owed=<n> threshold=<n>` (sau `debt_gate cell …`),
-  `camp_transfer` cu `source=debt_gate`, `notice_delivery`.
+A prisoner's coins are taken from their pockets, then from their personal
+locker, and applied to their fines, oldest first. They get a written notice each
+time. The Commissioner and operators can release a prisoner despite a debt.
 
-## 4. Verificare finală
+## 11. Your first player
 
-```
-/straja setup verify
-```
+A new player goes to the Receptionist, chooses **Apply to join** and, once you
+accept, takes the exam at the Instructor: 6 questions, 5 to pass. Tradesmen send
+a job request at the Receptionist. Promotions are requested at the Secretary.
+You decide each one after reading it.
 
-Read-only: recheck-uiește checklist-ul, lanțul de stații și consistența
-datelor (doctor). Verdictul „**Instalare funcțională — gata pentru
-jucători.**" e criteriul de ieșire.
+Share the [player quick start](player-quickstart.md) with your players.
 
-## 5. Primul jucător
+## 12. Giving a build to a tester
 
-Un jucător nou ajunge la Recepție → «Depune cererea» → examen la Instructor
-(6 întrebări fixe, trece cu ≥5). Meseriașii depun o **cerere de muncă** tot
-la Recepție — tu o aprobi sau respingi acolo. Avansările se cer la Secretară
-și le decizi citind fiecare cerere. Detalii complete:
-**[manualul Străjii](guard-manual.md)** · **[player quickstart](player-quickstart.md)**.
+A tester only needs operator rights. `/straja protocol start` builds the test
+gate, cell and camp it needs around them, then guides them through every feature
+with written books. Progress survives a relog. The `protocol_*` places stay
+afterwards and can be deleted by hand.
 
-## 6. Predarea unui build unui tester
-
-Testerul are nevoie doar de drepturi de operator (OP pe server, sau cheats
-pornit în singleplayer) — **nu este nevoie de editări de config**. La
-`/straja protocol start` protocolul își construiește singur fixture-urile
-lipsă din jurul testerului: o poartă civilă (`protocol_gate`, mod DENY), o
-poartă de arest (`protocol_intake`, mod ARREST), o celulă (`protocol_cell`)
-și un lagăr (`protocol_camp`) — doar dacă dimensiunea nu are deja echivalente.
-Pe o lume deja provisionată nu se adaugă nimic. Pentru a deschide protocolul
-și testerilor fără OP, `protocol.enabled = true` în
-`config/straja-server.toml` — doar pe lumea de test, nu în producție
-(protocolul acordă rang de ofițer și invocă un suspect fals).
-
-Testerul este ghidat prin toate suprafețele: checkpoint, amendă, carieră,
-arest, datorie, vânătoare, administrație. Primește cărți scrise cu pași și
-rezultate așteptate, iar progresul se păstrează la relog. Suspectul fals
-(«Suspectul») e demis automat la final; fixture-urile `protocol_*` rămân
-(idempotente) — le poți șterge manual după sesiune.
+To let testers without operator rights use it, set `protocol.enabled = true` in
+`config/straja-server.toml`. Do this on a test world only: the protocol hands
+out officer rank and spawns a fake suspect.

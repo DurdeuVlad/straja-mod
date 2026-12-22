@@ -109,13 +109,11 @@ PAGE = """<!DOCTYPE html>
 <ol>
   <li><strong>Minecraft 1.21.1</strong> + <strong>NeoForge 21.1.x</strong> +
       <strong>Java 21</strong>.</li>
-  <li>Instalează dependența obligatorie
-      <a href="https://modrinth.com/mod/envelope">Envelope 0.6.2+</a>.</li>
   <li>Descarcă <code>straja-&lt;versiune&gt;.jar</code> din release-ul dorit de
-      mai jos și pune-l în <code>mods/</code>.</li>
-  <li>Opțional (economie): iteme-monedă — implicit monedele Ady's Decorations;
-      configurabile în <code>world/serverconfig/straja-server.toml</code>,
-      secțiunea <code>[economy]</code>.</li>
+      mai jos și pune-l în <code>mods/</code>, pe server și pe fiecare client.
+      Nu are nevoie de alt mod.</li>
+  <li>Pentru textul în română pune <code>language = "ro_ro"</code> la
+      <code>[general]</code> în <code>config/straja-server.toml</code>.</li>
 </ol>
 <p>Ghizi de pornire:
   <a href="https://github.com/__REPO__/blob/main/docs/admin-quickstart.md">admin quick-start</a> ·

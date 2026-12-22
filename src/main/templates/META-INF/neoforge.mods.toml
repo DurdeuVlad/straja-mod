@@ -104,8 +104,8 @@ requiredMods=["customnpcs"]
     ordering="AFTER"
     side="BOTH"
 
-# Ady's Decorations is the default source of physical coin items for salaries,
-# fines and rewards. Optional: any item IDs may be configured under [economy].
+# Ady's Decorations coins can replace Straja's own coins under [economy]. Load
+# after it so its items exist when Straja checks the configured coins.
 [[dependencies.${mod_id}]]
     modId="adys_decorations"
     type="optional"

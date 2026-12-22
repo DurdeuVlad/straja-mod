@@ -2,21 +2,25 @@
 
 ![Straja Mod banner](docs/media/straja-banner.png)
 
-Native NeoForge 1.21.1 implementation of the Straja police system, replacing the
-legacy KubeJS runtime (`Politie Rustic Craft`). Romanian in-game text, English
-canonical commands with Romanian aliases.
+A police force, army and prison for roleplay servers, run by NPCs. Players
+apply, pass an exam, patrol for wages in real coins, arrest wanted players and
+guard the prison. It keeps running when no admin is online.
 
-- **Minecraft** 1.21.1 · **NeoForge** 21.1.252 · **Java** 21
-- **Mod version** `0.2.0` · **Mod ID** `straja` · **Package** `com.dwurdy.straja` · **License** LGPL-3.0
-- **Required:** NeoForge, [Envelope](https://modrinth.com/mod/envelope) 0.6.2+
-- **Optional:** any coin items for the physical economy — defaults are
-  Ady's Decorations coins; configure other item IDs under `[economy]` in
-  `world/serverconfig/straja-server.toml`.
-  No KubeJS, no CustomNPCs, no scripting runtime.
+- **Minecraft** 1.21.1, **NeoForge** 21.1.x, **Java** 21
+- **Required mods:** none. Install Straja on the server and on every client.
+- **Optional:** Envelope (mailboxes for official mail), Vampirism (vampires keep
+  its own downed rules), CustomNPCs (use its NPCs as Straja officials), and any
+  mod's coins
+- **Language:** English. Set `[general] language = "ro_ro"` in
+  `config/straja-server.toml` for Romanian.
+- **License:** LGPL-3.0
 
-**Quick starts:** [ghid pentru jucători](docs/player-quickstart.md) ·
-[ghid pentru administratori](docs/admin-quickstart.md) ·
-[manualul complet](docs/guard-manual.md)
+**Start here:** [player quick start](docs/player-quickstart.md)
+([în română](docs/ro/player-quickstart.md)),
+[admin quick start](docs/admin-quickstart.md),
+[changelog](CHANGELOG.md)
+
+Download: [CurseForge](https://www.curseforge.com/minecraft/mc-mods/straja)
 
 ## Architecture (hexagonal)
 
@@ -46,7 +50,8 @@ adapter/
   out/minecraft       ServerPlayer-backed gateways (inventory, position, effects)
   out/client          StrajaFormScreen (native EditBox/MultiLineEditBox UI)
   out/persistence     JsonBackedStore + NbtStore SavedData adapters
-  out/delivery        EnvelopeDeliveryProvider (real MailService)
+  out/delivery        EnvelopeDeliveryProvider (Envelope's mail), LetterDeliveryProvider
+                      (Straja's own queue, used without Envelope)
   out/economy         ItemCoinCurrencyProvider (configurable coin items)
   out/migration       KubeJsNbtReader (pure-Java gzipped NBT reader)
 bootstrap/            StrajaRuntime composition root, StrajaServerConfig → StrajaPolicies
@@ -61,7 +66,7 @@ Straja is roleplay-first. Normal players and officers use native Straja NPCs,
 physical items, clickable chat prompts, and native form screens in the world.
 The NPC roles are:
 
-- **Receptionist** — records the Straja application ("Depune cererea"),
+- **Receptionist** — records the Straja application ("Apply to join"),
   rules, status, complaint submission/confirmation/withdrawal, fine
   payment/refusal/appeals, room status/release, native-faction declaration.
 - **Trainer / Recruiter (Instructorul)** — handles the admission exam for
@@ -105,7 +110,7 @@ The NPC roles are:
 - **Armorer** — rank-gated equipment, coin purchases and requisition-reserve
   offers in the second-floor changing room.
 
-Every role surface also exposes a contextual **Am o întrebare** FAQ. The FAQ
+Every role surface also exposes a contextual **I have a question** FAQ. The FAQ
 is read-only and filters explanations by lifecycle state, rank and Comisar
 authority; it never replaces the server-side use-case checks. The Secretary
 also copies a book held in the player's main hand on right-click, preserving
@@ -266,6 +271,9 @@ not the target player UX:
   tasks|accept|complete|refuse|arrest|warrant|cancel` — fines & recovery
 - `/straja complaint submit|list|claim|mobilize|join|leave|report|decide|
   review` — complaints
+- `/straja mission board|deposit`, `/straja board`: mission boards and deposit chests
+- `/straja payroll`: pay ranks and members, guards or not
+- `/straja letter`: summons, orders and parcels that wait for offline players
 - `/straja room mark|discover|assign|release|status|waitlist` — rooms
 - `/straja archive folder|sheet|edit|recipients|submit|sign|revoke|copy|
   envelope|catalog` — archive
@@ -290,12 +298,11 @@ surface.
 
 ## Economy
 
-Salaries, fines and rewards pay out as physical coin items. The four
-denominations follow a 64:1 ladder — Bronze (1), Brass (64), Silver (4096),
-Gold (262144) Bronze-equivalents — and are item IDs configured under
-`[economy]`; defaults are Ady's Decorations coins, but any mod's items work
-(vanilla emeralds, custom coins, …). If the configured items aren't in the
-registry the provider reports unavailable and all coin operations fail closed.
+Salaries, fines and rewards are physical coins. Straja has its own bronze,
+brass, silver and gold coins. Each is worth 64 of the one before
+(`tierRatio`). Set `bronzeCoin`, `brassCoin`, `silverCoin` and `goldCoin` under
+`[economy]` to use another mod's coins or vanilla items. If a configured item
+does not exist, Straja uses its own coin for it.
 
 ## Configuration
 
@@ -351,9 +358,7 @@ as the TOML. Identity, security gates and debug/test flags are deliberately
 ./gradlew build         # produces build/libs/straja-<version>.jar
 ```
 
-Contributing to dev runs: Envelope resolves automatically from Modrinth Maven.
-Ady's Decorations is not redistributed — drop its jar into `libs/` to have the
-default coins in `runServer`.
+For dev runs, Envelope resolves automatically from Modrinth Maven.
 
 Releases are evidence-gated. Push `vX.Y.Z-rc.N` to run
 [`.github/workflows/rc.yml`](.github/workflows/rc.yml): the JAR is built once,

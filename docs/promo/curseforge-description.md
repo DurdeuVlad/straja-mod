@@ -4,27 +4,28 @@
 
 Most police mods add handcuffs and a `/jail` command. Straja adds everything around them: the careers, the paperwork, the money, the prison and the consequences.
 
-> **Language:** the in-game text is **Romanian** (it was built for the Romanian RusticCraft 2 server). Item names and parts of the interface have English translations; most chat and desk text does not yet.
+> **Language:** English. Romanian is one server setting away (`language = "ro_ro"`).
 
 ## What players do
 
 | | |
 |---|---|
-| **Join** | Apply at the Receptionist, pass a 6-question exam at the Instructor (5 to pass) and start as Stagiar with a kit and a signing bonus. |
-| **Work** | Start a shift, walk the patrol checkpoints and earn an hourly wage paid every minute in physical coins. Trades (Zilier, Meseriaș, Maistru) earn on work shifts. |
-| **Rise** | File a written promotion petition. The Comisar reads it and approves or refuses. Officers go Locotenent, Căpitan, Maior, Colonel. |
-| **Serve in the army** | Enlist at the Comandant, sign up for drills and sweeps, report at muster. Turnout raises unit readiness and pays service points. |
+| **Join** | Apply at the Receptionist, pass a 6-question exam at the Instructor (5 to pass) and start as a Trainee with a kit and a signing bonus. |
+| **Work** | Start a shift, walk the patrol checkpoints and earn an hourly wage paid every minute in physical coins. Trades earn on work shifts. |
+| **Rise** | File a written promotion petition. The Commissioner reads it and approves or refuses. Officers go Lieutenant, Captain, Colonel. |
+| **Take orders from a board** | Pick a mission from a mission board: kill 10 zombies, bring 32 bread, defeat a rival. Progress is counted for you and the pay arrives as soon as the goal is met. |
+| **Serve in the army** | Enlist at the Commander, sign up for drills and sweeps, report at muster. Turnout raises unit readiness and pays service points. |
 | **Break the law** | Get marked wanted, dodge patrols behind a mask, bribe a guard with coins, forge documents on an anvil. |
 | **Do the time** | Cells, sentences, prison work, trades between prisoners, bail that any friend can pay, parole hearings. |
 
 ## The station runs itself
 
-- **NPC desks instead of commands.** Receptionist, Instructor, Secretary, Armorer, Archivist, Jailer and Comandant each open their own screen with labeled actions, tooltips and a yes/no page before anything costly.
+- **NPC desks instead of commands.** Receptionist, Instructor, Secretary, Armorer, Archivist, Jailer and Commander each open their own screen with labeled actions, tooltips and a yes/no page before anything costly.
 - **Native forms** for everything players write: incident reports, complaints, fine appeals, mission reports.
 - **Patrol NPCs** scan their post, engage wanted players, cuff them and book them into a free cell.
 - **Automatic criminal marking.** An unlawful kill writes the incident, the wanted notice and, after a grace period, a state bounty.
 - **Wanted posters** on your walls show each active bounty's face, name and reward and change on their own.
-- **Emergency mode.** The Comisar declares an emergency: hazard pay up to the configured multiplier and patrols of fixed full rounds.
+- **Emergency mode.** The Commissioner declares an emergency: hazard pay up to the configured multiplier and patrols of fixed full rounds.
 
 ## Roleplay depth
 
@@ -39,7 +40,9 @@ Most police mods add handcuffs and a `/jail` command. Straja adds everything aro
 - **Setup in three commands:** `/straja setup here`, `/straja setup patrol`, `/straja setup npcs`. `/straja setup` always shows a checklist of what is left.
 - **Admin tools as items:** NPC Wand, Patrol Wand, Survey Rod, Prison Marker, Room Marker and NPC Cloner. Every use is re-checked on the server, so a stolen wand does nothing.
 - **Tune it live:** about 120 rules change in game with `/straja policy set`, no restart. Everything else is in `straja-server.toml`.
-- **Bring your own coins:** defaults are Ady's Decorations coins; set any four item IDs instead (vanilla items work).
+- **Coins included, or bring your own:** Straja has bronze, brass, silver and gold coins. Set any four item IDs to use another mod's coins or vanilla items.
+- **Payroll for anyone:** put a judge, a mayor or a builder on a wage with `/straja payroll`.
+- **Letters:** send a summons, an order or a parcel with `/straja letter`. It waits until the player is online.
 - **Audited and backed up:** arrests, payments, promotions and admin actions go to an audit log; `/straja backup` snapshots the data.
 - **No scripting runtime:** native NeoForge. No KubeJS, no CustomNPCs needed. CustomNPCs hosts are supported if you already use them.
 - **Console and RCON** work for every admin flow.
@@ -47,8 +50,8 @@ Most police mods add handcuffs and a `/jail` command. Straja adds everything aro
 ## Requirements
 
 - Minecraft **1.21.1**, NeoForge **21.1.x**, Java 21
-- [Envelope](https://modrinth.com/mod/envelope) **0.6.2+** (required, for official mail)
-- Optional: Ady's Decorations, for the default coins
+- No other mod is required
+- Optional: [Envelope](https://www.curseforge.com/minecraft/mc-mods/envelope) 0.6.2+, to deliver official mail to mailboxes
 - Optional: Vampirism. When it is present, vampires use Vampirism's own downed and resurrection rules.
 
 Install Straja on the server and on every client: it adds items, NPCs and screens.

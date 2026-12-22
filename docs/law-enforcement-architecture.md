@@ -408,5 +408,5 @@ no combat goals by design.
    `strajagold` shares the
    storage `deposit` bridge; `strajasalary pay` queues a `LEGACY_SALARY`
    settlement payout while `claim`/`status` stay ungated for soldiers.
-5. **Economy denomination source**: Ady's Decorations coins by default
-   (per #219), tier ratios in `[economy]` TOML — confirm item IDs at M5.
+5. **Economy denomination source**: Straja's own coins by default, any item
+   IDs by config, tier ratios in `[economy]` TOML — confirm item IDs at M5.

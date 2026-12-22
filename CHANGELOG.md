@@ -1,5 +1,59 @@
 # Changelog
 
+## 0.8.0 - 2026-12-22
+
+Straja now speaks English, needs no other mod, and fixes players who could not
+die. Mission boards, payroll and letters are new.
+
+### Before you update
+
+- **Romanian servers:** the server text is now English by default. Set
+  `[general] language = "ro_ro"` in `config/straja-server.toml` to keep
+  Romanian.
+- **Coins:** new installs pay in Straja's own coins. An existing config keeps
+  the coins it already names.
+- **`/strajasalary pay <player> <amount>`** now counts in Brass, like the rest
+  of the payroll.
+- **Being knocked out:** falls, mobs, lava and other causes now kill as usual.
+  Only players and Straja NPCs knock players out. Set
+  `[downed] onlyFromPeople = false` for the old behaviour.
+
+### Fixed
+
+- **A player who died while knocked out could never be killed again.** Straja
+  kept them recorded as dead and ignored every later lethal hit. Players who are
+  already stuck are repaired when they log in, respawn or take a lethal hit.
+- `/kill` and the void always kill, also in custody.
+- Logging out while knocked out no longer avoids the death.
+- The knocked-out message promised that you would wake up. It now says how long
+  you have to be resuscitated.
+- A second salary claim for the same amount on the same day was marked as paid
+  without giving any coins.
+- A delayed salary claim could be paid twice, once at login and once from the
+  balance.
+
+- Commands run from the console or RCON could print raw text keys
+  instead of messages.
+
+### Added
+
+- **English for all server text**, about 2,200 messages. Romanian is a server
+  setting.
+- **Straja coins:** bronze, brass, silver and gold. No coin mod is needed.
+- **Mission goals that count themselves:** `[kill zombie 10]`,
+  `[fetch bread 32]` or `[player Name 1]` in the mission text (#261).
+- **Mission boards and deposit chests:** `/straja mission board` and
+  `/straja mission deposit` (#262).
+- **Payroll for anyone:** `/straja payroll` (#263).
+- **Letters:** `/straja letter` sends a summons, an order or a parcel, and keeps
+  it until the player is online (#260).
+- A Straja tab in the creative inventory.
+
+### Changed
+
+- **Envelope is optional.** Without it, Straja delivers mail itself.
+- The README and the player and admin guides are in English and up to date.
+
 ## 0.7.4 — 2026-12-21
 
 New item icons and a mod-list logo. No gameplay changes.
