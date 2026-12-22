@@ -17,6 +17,8 @@ servers stay fast.
 - `/straja backup` left out payroll, letters, join requests, delegations,
   dispatch calls, manhunts, transfers, escapes, prison jobs and parole. It now
   copies every Straja store.
+- The official document and the official instrument showed a raw text key
+  instead of a name.
 - Opening the duty roster no longer reads every known player once per guard.
 
 ### Changed
