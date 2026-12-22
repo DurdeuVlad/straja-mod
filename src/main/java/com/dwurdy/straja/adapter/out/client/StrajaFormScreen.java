@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.MultiLineEditBox;
@@ -21,6 +22,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.lwjgl.glfw.GLFW;
 
 /** Native client form: renders the server-provided view, sends payloads only. */
 public class StrajaFormScreen extends AbstractContainerScreen<StrajaFormMenu> {
@@ -43,7 +45,7 @@ public class StrajaFormScreen extends AbstractContainerScreen<StrajaFormMenu> {
     private boolean cancelSent;
     private Button submitButton;
 
-    private record Input(Field field, Supplier<String> value, int labelY) {}
+    private record Input(Field field, AbstractWidget box, Supplier<String> value, int labelY) {}
 
     public StrajaFormScreen(StrajaFormMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, StrajaFormMenu.textComponent(menu.view().title()));
@@ -96,28 +98,32 @@ public class StrajaFormScreen extends AbstractContainerScreen<StrajaFormMenu> {
                         + fieldsHeight(fieldCount, multiCount, singleCount) + FOOTER_HEIGHT + 4,
                 height - SCREEN_MARGIN * 2);
         super.init();
+        // A resized window builds the boxes again: keep what was already typed.
+        Map<String, String> typed = new LinkedHashMap<>();
+        for (Input input : inputs) typed.put(input.field().id(), input.value().get());
         inputs.clear();
         int x = leftPos + GuiTheme.MARGIN;
         int y = topPos + GuiTheme.BODY_Y + promptHeight + 8;
         int width = imageWidth - GuiTheme.MARGIN * 2;
         for (Field field : getMenu().view().fields()) {
             int labelY = y - topPos;
+            String text = typed.getOrDefault(field.id(), field.prefill());
             if (field.multiline()) {
                 MultiLineEditBox box = new MultiLineEditBox(font, x, y + LABEL_HEIGHT, width,
                         multiLineHeight, Component.empty(),
                         Component.literal(field.label()));
                 box.setCharacterLimit(field.maxLength());
-                if (!field.prefill().isBlank()) box.setValue(field.prefill());
+                if (!text.isBlank()) box.setValue(text);
                 addRenderableWidget(box);
-                inputs.add(new Input(field, box::getValue, labelY));
+                inputs.add(new Input(field, box, box::getValue, labelY));
                 y += LABEL_HEIGHT + multiLineHeight + fieldGap;
             } else {
                 EditBox box = new EditBox(font, x, y + LABEL_HEIGHT, width, SINGLE_LINE_HEIGHT,
                         Component.literal(field.label()));
                 box.setMaxLength(field.maxLength());
-                if (!field.prefill().isBlank()) box.setValue(field.prefill());
+                if (!text.isBlank()) box.setValue(text);
                 addRenderableWidget(box);
-                inputs.add(new Input(field, box::getValue, labelY));
+                inputs.add(new Input(field, box, box::getValue, labelY));
                 y += LABEL_HEIGHT + SINGLE_LINE_HEIGHT + fieldGap;
             }
         }
@@ -127,6 +133,27 @@ public class StrajaFormScreen extends AbstractContainerScreen<StrajaFormMenu> {
         refreshSubmitState();
         addRenderableWidget(Button.builder(Component.translatable("straja.form.cancel"), b -> onClose())
                 .bounds(x + 88, footerY, 80, 20).build());
+    }
+
+    /** The player can type at once, without a click into the first box. */
+    @Override
+    protected void setInitialFocus() {
+        if (!inputs.isEmpty()) setInitialFocus(inputs.get(0).box());
+    }
+
+    /**
+     * Container screens close on the inventory key, E by default, and a text box
+     * does not claim letter keys. A form keeps that key: only Escape and the
+     * Cancel button may throw typed text away.
+     */
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (keyCode != GLFW.GLFW_KEY_ESCAPE && !inputs.isEmpty()
+                && minecraft.options.keyInventory.matches(keyCode, scanCode)) {
+            if (getFocused() != null) getFocused().keyPressed(keyCode, scanCode, modifiers);
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     /** Multiline box height that fits the field budget (boxes scroll internally). */

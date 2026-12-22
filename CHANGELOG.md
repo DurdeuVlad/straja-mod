@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.2 - 2026-12-22
+
+### Fixed
+
+- **Typing the letter E in a form closed it and threw the text away**, because E
+  is also the inventory key. Every form was affected: with the default keys a
+  recruit could not write "commissioner" in the exam.
+- Resizing the game window no longer clears a half-written form.
+
+### Changed
+
+- The first box of a form is ready to type in, without a click.
+
 ## 1.0.1 - 2026-12-22
 
 ### Fixed

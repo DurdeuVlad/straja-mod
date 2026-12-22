@@ -534,10 +534,21 @@ class FormStepTests(unittest.TestCase):
                        "submit": True}, ctx, [])
         presses = [c for c in mct.calls if c[:3] == ["input", "key", "press"]]
         types = [c for c in mct.calls if c[:2] == ["input", "type"]]
-        # fill: tab+type per field, then submit: tab+enter
+        # the first field opens focused; every field survives the inventory key
         self.assertEqual([p[3] for p in presses],
-                         ["tab", "tab", "tab", "enter"])
+                         ["e", "tab", "e", "tab", "enter"])
         self.assertEqual([t[2] for t in types], ["a", "b"])
+
+    def test_form_closed_by_the_inventory_key_fails(self):
+        replies = iter([{"data": {"id": "1", "data": {"open": True}}},
+                        {"data": {"id": "2", "data": {"open": True}}},
+                        {"data": {"id": "3", "data": {"open": False}}}])
+        mct = _FakeMct()
+        mct.json = lambda args, timeout=60: next(replies)
+        with self.assertRaises(cu.ClientUiError) as cm:
+            cu._exec_step({"type": "form", "fill": ["a", "b"]},
+                          _ctx(mct=mct), [])
+        self.assertIn("closed the form", str(cm.exception))
 
     def test_cancel_tabs_past_submit(self):
         mct = _FakeMct({("gui", "info"): {"title": "Give up"}})
