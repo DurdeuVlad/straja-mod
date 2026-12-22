@@ -338,7 +338,7 @@ class StorageServiceTest {
     void nonContainerPickIsRefusedWithRemedy() {
         assertTrue(storage.setPickMode(admin, "dest"));
         assertTrue(storage.onPickClick(admin, DIM, 30, 60, 30));
-        assertTrue(admin.told("nu este un container"));
+        assertTrue(admin.told("is not a container"));
         assertNull(ctx.storage().read().setup().dest());
     }
 

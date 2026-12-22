@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
  */
 class NpcDeskMenuLayoutTest {
     private static DeskIcon header() {
-        return new DeskIcon("straja:mission_carnet", "Recepție",
+        return new DeskIcon("straja:mission_carnet", "Reception",
                 List.of("Depui aici cererea."));
     }
 
@@ -48,7 +48,7 @@ class NpcDeskMenuLayoutTest {
 
     @Test
     void emptyGridRendersOnlyTheInfoItem() {
-        var page = DeskLayout.grid("Recepție", header(), items(0), 0, false);
+        var page = DeskLayout.grid("Reception", header(), items(0), 0, false);
         assertEquals(DeskLayout.ROWS, page.rows());
         assertEquals(List.of(DeskLayout.INFO_SLOT), slots(page));
         assertEquals(DeskPageSource.INFO, page.buttonAt(DeskLayout.INFO_SLOT).actionId());
@@ -56,7 +56,7 @@ class NpcDeskMenuLayoutTest {
 
     @Test
     void contentFillsSequentiallyFromSlotZero() {
-        var page = DeskLayout.grid("Recepție", header(), items(8), 0, false);
+        var page = DeskLayout.grid("Reception", header(), items(8), 0, false);
         for (int i = 0; i < 8; i++) {
             var button = page.buttonAt(i);
             assertNotNull(button, "slot " + i + " must hold a content button");
@@ -67,8 +67,8 @@ class NpcDeskMenuLayoutTest {
 
     @Test
     void fullPageOfRowsNeedsNoArrows() {
-        var page = DeskLayout.grid("Recepție", header(), items(8), 0, false);
-        assertEquals("Recepție", page.title(), "single page keeps the bare title");
+        var page = DeskLayout.grid("Reception", header(), items(8), 0, false);
+        assertEquals("Reception", page.title(), "single page keeps the bare title");
         for (int i = 0; i < 8; i++) assertNotNull(page.buttonAt(i));
         assertNull(page.buttonAt(DeskLayout.PREV_SLOT));
         assertNull(page.buttonAt(DeskLayout.NEXT_SLOT));
@@ -78,11 +78,11 @@ class NpcDeskMenuLayoutTest {
     @Test
     void ninthItemSplitsOntoTwoPages() {
         var all = items(9);
-        var first = DeskLayout.grid("Recepție", header(), all, 0, false);
-        var second = DeskLayout.grid("Recepție", header(), all, 1, false);
+        var first = DeskLayout.grid("Reception", header(), all, 0, false);
+        var second = DeskLayout.grid("Reception", header(), all, 1, false);
 
-        assertEquals("Recepție — 1/2", first.title());
-        assertEquals("Recepție — 2/2", second.title());
+        assertEquals("Reception — 1/2", first.title());
+        assertEquals("Reception — 2/2", second.title());
         assertNull(first.buttonAt(DeskLayout.PREV_SLOT));
         assertNotNull(first.buttonAt(DeskLayout.NEXT_SLOT));
         assertNotNull(second.buttonAt(DeskLayout.PREV_SLOT));
@@ -95,7 +95,7 @@ class NpcDeskMenuLayoutTest {
     @Test
     void sixteenItemsFitTwoFullPages() {
         var all = items(16);
-        var second = DeskLayout.grid("Recepție", header(), all, 1, false);
+        var second = DeskLayout.grid("Reception", header(), all, 1, false);
         for (int i = 0; i < 8; i++) {
             assertNotNull(second.buttonAt(i), "second page slot " + i);
             assertEquals("action-" + (8 + i), second.buttonAt(i).actionId());
@@ -107,10 +107,10 @@ class NpcDeskMenuLayoutTest {
     @Test
     void pageIndexClampsIntoRange() {
         var all = items(9);
-        var under = DeskLayout.grid("Recepție", header(), all, -3, false);
-        var over = DeskLayout.grid("Recepție", header(), all, 99, false);
-        assertEquals("Recepție — 1/2", under.title());
-        assertEquals("Recepție — 2/2", over.title());
+        var under = DeskLayout.grid("Reception", header(), all, -3, false);
+        var over = DeskLayout.grid("Reception", header(), all, 99, false);
+        assertEquals("Reception — 1/2", under.title());
+        assertEquals("Reception — 2/2", over.title());
         assertEquals("action-8", over.buttonAt(0).actionId());
     }
 
@@ -123,36 +123,36 @@ class NpcDeskMenuLayoutTest {
                 .buttonAt(DeskLayout.BACK_SLOT);
         assertNotNull(withTrail);
         assertEquals(DeskPageSource.BACK, withTrail.actionId());
-        assertEquals("« Înapoi", withTrail.icon().name());
+        assertEquals("« Back", withTrail.icon().name());
     }
 
     @Test
     void pagedHeaderCarriesThePageCounter() {
         var all = items(9);
-        var info = DeskLayout.grid("Recepție", header(), all, 1, false)
+        var info = DeskLayout.grid("Reception", header(), all, 1, false)
                 .buttonAt(DeskLayout.INFO_SLOT).icon();
-        assertTrue(info.lore().contains("Pagina 2 din 2."));
-        var single = DeskLayout.grid("Recepție", header(), items(2), 0, false)
+        assertTrue(info.lore().contains("Page 2 of 2."));
+        var single = DeskLayout.grid("Reception", header(), items(2), 0, false)
                 .buttonAt(DeskLayout.INFO_SLOT).icon();
-        assertTrue(single.lore().stream().noneMatch(line -> line.startsWith("Pagina")));
+        assertTrue(single.lore().stream().noneMatch(line -> line.startsWith("Page")));
     }
 
     @Test
     void confirmPageIsATwoItemGateWithSubjectDetail() {
-        var subject = new DeskIcon("minecraft:gold_ingot", "Plătește amenda F-1",
+        var subject = new DeskIcon("minecraft:gold_ingot", "Pay fine F-1",
                 List.of("Amenda este achitată imediat."));
         var page = DeskLayout.confirm("Confirmă", subject, true);
         assertEquals(subject, page.buttonAt(DeskLayout.DETAIL_SLOT).icon());
         assertEquals(DeskPageSource.YES, page.buttonAt(DeskLayout.YES_SLOT).actionId());
         assertEquals(DeskPageSource.NO, page.buttonAt(DeskLayout.NO_SLOT).actionId());
-        assertEquals("DA", page.buttonAt(DeskLayout.YES_SLOT).icon().name());
-        assertEquals("NU", page.buttonAt(DeskLayout.NO_SLOT).icon().name());
+        assertEquals("YES", page.buttonAt(DeskLayout.YES_SLOT).icon().name());
+        assertEquals("NO", page.buttonAt(DeskLayout.NO_SLOT).icon().name());
         assertNotNull(page.buttonAt(DeskLayout.BACK_SLOT));
     }
 
     @Test
     void infoPageCarriesTheBodyItemAndBack() {
-        var body = new DeskIcon("minecraft:writable_book", "Ce este Straja?",
+        var body = new DeskIcon("minecraft:writable_book", "What is Straja?",
                 List.of("Straja protejează Castelul."));
         var page = DeskLayout.info("FAQ", body, true);
         assertEquals(body, page.buttonAt(DeskLayout.DETAIL_SLOT).icon());

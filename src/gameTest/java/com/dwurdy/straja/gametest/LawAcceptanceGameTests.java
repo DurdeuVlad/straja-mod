@@ -607,7 +607,7 @@ public final class LawAcceptanceGameTests {
                 helper.assertTrue(denyEntry.outcome == CrossingOutcome.DENY,
                         "wanted suspect at a deny gate must be repelled — got "
                                 + denyEntry.outcome);
-                helper.assertTrue("vânat reperat la poartă".equals(denyEntry.detail),
+                helper.assertTrue("wanted person spotted at the gate".equals(denyEntry.detail),
                         "the sighting must be logged as a wanted repel — got "
                                 + denyEntry.detail);
                 helper.assertTrue(runtime.wanted().isWanted(hunted2.getUUID()),

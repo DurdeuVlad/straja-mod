@@ -1,5 +1,6 @@
 package com.dwurdy.straja.adapter.in.form;
 
+import com.dwurdy.straja.adapter.in.PlayerLanguage;
 import com.dwurdy.straja.domain.model.FormField;
 
 import com.dwurdy.straja.adapter.out.minecraft.MinecraftPlayerGateway;
@@ -65,12 +66,13 @@ public final class FormSubmissionRouter {
 
     public static void openQuiz(ServerPlayer player,
                                 com.dwurdy.straja.application.port.in.GuardRecruitmentUseCase.QuizPrompt prompt) {
-        String text = prompt.progress().isEmpty() ? prompt.question()
-                : prompt.progress() + "\n\n" + prompt.question();
+        String question = PlayerLanguage.build(player, () -> Tr.data(prompt.question()));
+        String text = prompt.progress().isEmpty() ? question
+                : prompt.progress() + "\n\n" + question;
         FormSessionBridge.open(player, new FormSessionUseCase.Request(
                 FormSessionUseCase.Action.QUIZ_ANSWER, prompt.questionId(), prompt.title(), text,
                 java.util.List.of(new FormSessionUseCase.Field(FormField.ANSWER,
-                        prompt.question().contains(" a) ") ? Tr.t("Răspuns (scrie litera)") : Tr.t("Răspuns"),
+                        prompt.question().contains(" a) ") ? Tr.t("Answer (type the letter)") : Tr.t("Answer"),
                         prompt.maxLength(), false))));
     }
 
@@ -226,12 +228,12 @@ public final class FormSubmissionRouter {
                         v2Promotions.approve(gateway.uuid().toString(),
                                 application.applicationId, application.version);
                         player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                                Tr.t("Cererea %s a fost aprobată.", application.applicationId)));
+                                Tr.t("Request %s was approved.", application.applicationId)));
                     } else {
                         v2Promotions.reject(gateway.uuid().toString(),
                                 application.applicationId, note);
                         player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                                Tr.t("Cererea %s a fost respinsă.", application.applicationId)));
+                                Tr.t("Request %s was rejected.", application.applicationId)));
                     }
                 } catch (IllegalStateException denied) {
                     player.sendSystemMessage(refusal("straja.petition.denied", "straja.remedy.retry"));
@@ -289,12 +291,12 @@ public final class FormSubmissionRouter {
                         v2JoinRequests.approve(gateway.uuid().toString(),
                                 request.requestId, request.version);
                         player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                                Tr.t("Cererea %s a fost aprobată.", request.requestId)));
+                                Tr.t("Request %s was approved.", request.requestId)));
                     } else {
                         v2JoinRequests.reject(gateway.uuid().toString(),
                                 request.requestId, request.version, note);
                         player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                                Tr.t("Cererea %s a fost respinsă.", request.requestId)));
+                                Tr.t("Request %s was rejected.", request.requestId)));
                     }
                 } catch (IllegalStateException denied) {
                     player.sendSystemMessage(refusal("straja.petition.denied", "straja.remedy.retry"));
@@ -383,7 +385,7 @@ public final class FormSubmissionRouter {
                     gateway.refuse("straja.form.subject_history", "straja.remedy.retry");
                 } else {
                     for (var event : history) {
-                        gateway.tell(Tr.t("%s %s delta=%s scor=%s→%s — %s", event.id(), event.source(),
+                        gateway.tell(Tr.t("%s %s delta=%s score=%s→%s: %s", event.id(), event.source(),
                                 event.delta(), event.scoreBefore(), event.scoreAfter(), event.reason()));
                     }
                 }
@@ -485,7 +487,7 @@ public final class FormSubmissionRouter {
     }
 
     private static boolean truthy(String raw) {
-        return switch (raw == null ? "" : raw.trim().toLowerCase()) {
+        return switch (raw == null ? "" : raw.trim().toLowerCase(java.util.Locale.ROOT)) {
             case "da", "yes", "true", "1", "y" -> true;
             default -> false;
         };

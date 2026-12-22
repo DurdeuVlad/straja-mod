@@ -58,8 +58,8 @@ class CommissionerBootstrapServiceTest {
     void statusReportsUnconfiguredUntilPinned() {
         TestPlayer admin = op();
         bootstrap.status(admin);
-        assertTrue(admin.told("nesetat"), "unpinned state is reported honestly");
-        assertTrue(admin.told("Mediu:"), "environment + gate flags shown");
+        assertTrue(admin.told("not set"), "unpinned state is reported honestly");
+        assertTrue(admin.told("Environment:"), "environment + gate flags shown");
     }
 
     @Test
@@ -84,7 +84,7 @@ class CommissionerBootstrapServiceTest {
         TestPlayer admin = op();
         bootstrap.select(admin, null);
         assertTrue(pinner.calls.isEmpty(), "no target means no write");
-        assertTrue(admin.told("trebuie să fie online"));
+        assertTrue(admin.told("must be online"));
     }
 
     @Test
@@ -97,7 +97,7 @@ class CommissionerBootstrapServiceTest {
         assertEquals(List.of(uuid + "|nominee"), pinner.calls, "uuid+name written to config");
         assertEquals(uuid, ctx.policies().commissionerUuid, "live policies updated without restart");
         assertEquals("nominee", ctx.policies().commissionerName);
-        assertTrue(admin.told("Comisar setat: nominee"));
+        assertTrue(admin.told("Commissioner set: nominee"));
         assertTrue(admin.told("persistent"));
 
         var entry = audit.tail(1).get(0);
@@ -131,7 +131,7 @@ class CommissionerBootstrapServiceTest {
 
         assertEquals(target.uuid().toString(), ctx.policies().commissionerUuid,
                 "live pin still applies so the world stays usable this session");
-        assertTrue(admin.told("ATENȚIE"), "operator is told the write failed");
+        assertTrue(admin.told("WARNING"), "operator is told the write failed");
         assertEquals(AuditResults.PERSIST_FAILED, audit.tail(1).get(0).result);
     }
 
@@ -141,7 +141,7 @@ class CommissionerBootstrapServiceTest {
         TestPlayer admin = op();
         TestPlayer target = server.add("nominee");
         assertDoesNotThrow(() -> bootstrap.select(admin, target));
-        assertTrue(admin.told("ATENȚIE"), "config exception degrades to a reported failure");
+        assertTrue(admin.told("WARNING"), "config exception degrades to a reported failure");
         assertEquals(AuditResults.PERSIST_FAILED, audit.tail(1).get(0).result);
     }
 
@@ -152,9 +152,9 @@ class CommissionerBootstrapServiceTest {
         bootstrap.select(admin, target);
         persisted.set(target.uuid().toString()); // simulate the config file landing
         bootstrap.status(admin);
-        assertTrue(admin.told("Comisar: nominee"), "readback shows the pinned name");
+        assertTrue(admin.told("Commissioner: nominee"), "readback shows the pinned name");
         assertTrue(admin.told(target.uuid().toString()), "readback shows the pinned uuid");
-        assertTrue(admin.told("uuid salvat"), "durable pin reported");
+        assertTrue(admin.told("uuid saved"), "durable pin reported");
     }
 
     @Test
@@ -162,7 +162,7 @@ class CommissionerBootstrapServiceTest {
         TestPlayer admin = op();
         bootstrap.select(admin, server.add("nominee"));
         bootstrap.status(admin);
-        assertTrue(admin.told("volatil"), "unpersisted pin is not reported as durable");
+        assertTrue(admin.told("lost on restart"), "unpersisted pin is not reported as durable");
     }
 
     @Test

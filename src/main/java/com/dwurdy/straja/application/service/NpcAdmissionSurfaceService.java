@@ -32,7 +32,7 @@ public final class NpcAdmissionSurfaceService {
 
     private static NpcSurfaceSnapshot receptionist(
             NpcSurfaceSnapshot published, GuardState state) {
-        boolean canApply = state.rank < Rank.STAGIAR.level()
+        boolean canApply = state.rank < Rank.TRAINEE.level()
                 && !state.quizPassed
                 && !state.invited
                 && !state.fired
@@ -65,7 +65,7 @@ public final class NpcAdmissionSurfaceService {
                 && (state.invited || "APPLIED".equals(state.applicationState));
         List<NpcSurfaceAction> actions = published.actions().stream()
                 .map(action -> switch (action.actionId().value()) {
-                    case "recruit" -> stateful(action, eligible && state.rank < Rank.STAGIAR.level(),
+                    case "recruit" -> stateful(action, eligible && state.rank < Rank.TRAINEE.level(),
                             eligible ? "" : "Submit an application at reception first.");
                     case "quiz-answer" -> quizAction(action, prompt);
                     case "training-progress", "training-manual" -> stateful(action, eligible,
@@ -143,7 +143,7 @@ public final class NpcAdmissionSurfaceService {
     }
 
     private static NpcSurfaceSnapshot.QuestState admissionQuestState(GuardState state) {
-        if (state.quizPassed || state.rank >= Rank.STAGIAR.level()) {
+        if (state.quizPassed || state.rank >= Rank.TRAINEE.level()) {
             return NpcSurfaceSnapshot.QuestState.COMPLETED;
         }
         if (state.invited || "APPLIED".equals(state.applicationState)) {
@@ -155,7 +155,7 @@ public final class NpcAdmissionSurfaceService {
     private static String applicationStatus(GuardState state) {
         if (state.fired) return "Fired — speak with the commissioner.";
         if (state.suspended) return "Suspended — the admission desk is unavailable.";
-        if (state.quizPassed || state.rank >= Rank.STAGIAR.level()) return "Authorized — report to the instructor.";
+        if (state.quizPassed || state.rank >= Rank.TRAINEE.level()) return "Authorized — report to the instructor.";
         if (state.invited) return "Invited — report to the instructor for the exam.";
         if ("APPLIED".equals(state.applicationState)) return "Application recorded — report to the instructor.";
         return "No application recorded.";
@@ -164,7 +164,7 @@ public final class NpcAdmissionSurfaceService {
     private static String applicationDisabledReason(GuardState state) {
         if (state.invited) return "An invitation already exists; report to the instructor.";
         if ("APPLIED".equals(state.applicationState)) return "Your application is already recorded.";
-        if (state.quizPassed || state.rank >= Rank.STAGIAR.level()) return "You are already admitted.";
+        if (state.quizPassed || state.rank >= Rank.TRAINEE.level()) return "You are already admitted.";
         if (state.fired) return "Fired players must speak with the commissioner.";
         if (state.suspended) return "Suspended players cannot submit an application.";
         if (state.resigned || state.resignationPending) return "Your resignation status prevents a new application.";

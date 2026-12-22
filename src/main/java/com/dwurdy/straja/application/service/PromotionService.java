@@ -176,10 +176,10 @@ public final class PromotionService implements com.dwurdy.straja.application.por
         }
         if (decided == null) return;
         if (decided.status == PromotionStatus.APPROVED) {
-            player.tell(Tr.t("%sCererea %s a fost aprobată — noul tău grad: %s.", Text.STRAJA_PREFIX,
+            player.tell(Tr.t("%sRequest %s was approved; your new grade: %s.", Text.STRAJA_PREFIX,
                     decided.applicationId, display(decided.targetGrade)));
         } else {
-            player.tell(Tr.t("%sCererea %s a fost respinsă%s", Text.STRAJA_PREFIX, decided.applicationId,
+            player.tell(Tr.t("%sRequest %s was rejected%s", Text.STRAJA_PREFIX, decided.applicationId,
                     (decided.decisionReason.isBlank() ? "." : ": " + decided.decisionReason)));
         }
         decided.outcomeDelivered = true;

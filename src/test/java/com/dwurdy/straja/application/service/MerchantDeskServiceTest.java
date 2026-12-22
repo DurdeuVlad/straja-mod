@@ -52,7 +52,7 @@ class MerchantDeskServiceTest {
         var store = ctx.merchantDesks().read();
         var desk = new MerchantDeskRecord();
         desk.id = "qm";
-        desk.npcName = "Intendent";
+        desk.npcName = "Quartermaster";
         desk.dimension = DIM;
         desk.deskPos = new StoragePoint(DIM, (int) x, (int) y, (int) z);
         desk.sellTable.put(COAL, 2);
@@ -150,7 +150,7 @@ class MerchantDeskServiceTest {
         assertEquals(before, currency.balance);           // nothing paid
         assertEquals(0, currency.depositCalls);
         assertTrue(ctx.merchantDesks().read().trades().isEmpty());
-        assertTrue(seller.told("pline")); // "Cuferele biroului sunt pline"
+        assertTrue(seller.told("full")); // "Cuferele biroului sunt pline"
     }
 
     @Test
@@ -260,7 +260,7 @@ class MerchantDeskServiceTest {
 
     @Test
     void createDeskRegistersAndDuplicateIsRefused() {
-        assertTrue(desks.createDesk(boss, "shop1", "Intendent"));
+        assertTrue(desks.createDesk(boss, "shop1", "Quartermaster"));
         assertNotNull(ctx.merchantDesks().read().desk("shop1"));
         assertFalse(desks.createDesk(boss, "shop1", "Other"));
     }
@@ -318,7 +318,7 @@ class MerchantDeskServiceTest {
         site.roleCarryBans.put("miner", List.of(COAL, IRON));
         sites.put(site);
         ctx.lawCheckpoints().write(sites);
-        assertTrue(desks.createDesk(boss, "qm", "Intendent"));
+        assertTrue(desks.createDesk(boss, "qm", "Quartermaster"));
 
         assertTrue(desks.setupQuartermaster(boss, "mine1", "qm", 4));
 
@@ -355,13 +355,13 @@ class MerchantDeskServiceTest {
         seller.messages.clear();
         desks.showLedger(seller, "qm", null);
         assertTrue(ctx.merchantDesks().read().trades().size() == 2);
-        assertTrue(seller.told("Comisar") || seller.told("gardian"));
+        assertTrue(seller.told("Commissioner") || seller.told("gardian"));
     }
 
     @Test
     void npcNameAndUuidFormsAreAccepted() {
-        assertTrue(desks.createDesk(boss, "named", "Intendent"));
-        assertEquals("Intendent", ctx.merchantDesks().read().desk("named").npcName);
+        assertTrue(desks.createDesk(boss, "named", "Quartermaster"));
+        assertEquals("Quartermaster", ctx.merchantDesks().read().desk("named").npcName);
         String uuid = java.util.UUID.randomUUID().toString();
         assertTrue(desks.createDesk(boss, "uuidDesk", uuid));
         assertEquals(uuid, ctx.merchantDesks().read().desk("uuidDesk").npcUuid);

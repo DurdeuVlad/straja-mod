@@ -552,7 +552,7 @@ public final class NpcPresentationRuntime {
         var expertise = com.dwurdy.straja.application.service.ForgeryDetectionService
                 .expertiseOf(registration == null ? "" : registration.expertise());
         String npcName = registration == null || registration.displayName() == null
-                || registration.displayName().isBlank() ? Tr.t("Inspectorul") : registration.displayName();
+                || registration.displayName().isBlank() ? Tr.t("The Inspector") : registration.displayName();
         runtime.forgeryDetection().npcInspect(gw, expertise, npcName,
                 runtime.seizure(), runtime.bolos());
         return true;

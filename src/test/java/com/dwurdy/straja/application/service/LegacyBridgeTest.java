@@ -67,7 +67,7 @@ class LegacyBridgeTest {
         checkpoints = new CheckpointService(ctx, audit, prison, storage, bolos, personnel, custody);
         ((TestWorld) ctx.world()).room(DIM, -1, 59, -1, 6, 66, 6, -1, 61, 2);
         var jailer = server.add("dwurdy");
-        assertTrue(prison.createCell(jailer, "celula_1", DIM, 0, 60, 0, 5, 65, 5));
+        assertTrue(prison.createCell(jailer, "cell_1", DIM, 0, 60, 0, 5, 65, 5));
         player = server.add("civ");
         player.x = 5; player.y = 60; player.z = -5;
     }
@@ -168,7 +168,7 @@ class LegacyBridgeTest {
     @Test
     void stageVerbFailsWhenNoSiteIsNearby() {
         assertFalse(checkpoints.legacyStage(player, "inspect", DIM, 5, 60, 5));
-        assertTrue(player.told("Niciun punct de control în apropiere"));
+        assertTrue(player.told("No checkpoint site nearby"));
         assertNull(lastEntry());
     }
 
@@ -257,18 +257,18 @@ class LegacyBridgeTest {
         var reg = ctx.prisonerRegister().read();
         var rec = new PrisonerRegisterRecord(player.uuid.toString(), player.name, "furt");
         rec.status = PrisonerStatus.IN_CELL;
-        rec.assignedCellId = "celula_1";
+        rec.assignedCellId = "cell_1";
         rec.arrestCount = 2;
         reg.put(rec);
-        var other = server.add("altul");
-        var rec2 = new PrisonerRegisterRecord(other.uuid.toString(), other.name, "datorie");
+        var other = server.add("another");
+        var rec2 = new PrisonerRegisterRecord(other.uuid.toString(), other.name, "debt");
         rec2.status = PrisonerStatus.FUGITIVE;
         reg.put(rec2);
         ctx.prisonerRegister().write(reg);
 
         var all = prison.registerLines(null);
         assertEquals(2, all.size());
-        assertTrue(all.stream().anyMatch(l -> l.contains("civ") && l.contains("celula_1")));
+        assertTrue(all.stream().anyMatch(l -> l.contains("civ") && l.contains("cell_1")));
 
         var filtered = prison.registerLines("CIV");
         assertEquals(1, filtered.size());
@@ -276,7 +276,7 @@ class LegacyBridgeTest {
 
         var byUuid = prison.registerLines(other.uuid.toString());
         assertEquals(1, byUuid.size());
-        assertTrue(byUuid.get(0).contains("altul"));
+        assertTrue(byUuid.get(0).contains("another"));
         assertTrue(prison.registerLines("nimeni").isEmpty());
     }
 
@@ -332,7 +332,7 @@ class LegacyBridgeTest {
         var console = server.add("consola");
         console.op = true; // command block — no ISSUE_FINES capability, no ledger item
         assertTrue(prison.releaseById(console, player.name));
-        assertTrue(fines.issueSystem(console, player, 120, "custodie", "amendă la eliberare"));
+        assertTrue(fines.issueSystem(console, player, 120, "custody", "release fine"));
 
         var store = ctx.fines().read();
         var fine = store.fines.stream()
@@ -341,8 +341,8 @@ class LegacyBridgeTest {
         assertNotNull(fine);
         assertEquals("ISSUED", fine.status); // payable at the Receptionist
         assertEquals(120, fine.amount);
-        assertTrue(player.told("Ai primit amenda " + fine.id));
-        assertTrue(console.told("a fost emisă către " + player.name));
+        assertTrue(player.told("You received fine " + fine.id));
+        assertTrue(console.told("was issued to " + player.name));
     }
 
     @Test
@@ -351,10 +351,10 @@ class LegacyBridgeTest {
         console.op = true;
         player.failVerifiedCalls = 1; // inventory full — the paper doesn't fit
 
-        assertTrue(fines.issueSystem(console, player, 40, "custodie", "amendă la eliberare"));
+        assertTrue(fines.issueSystem(console, player, 40, "custody", "release fine"));
 
         var fine = ctx.fines().read().fines.get(0);
         assertEquals("ISSUED", fine.status); // the debt stands; DELIVERY_FAILED is officer-only
-        assertTrue(console.told("a rămas în registru"));
+        assertTrue(console.told("stayed in the register"));
     }
 }

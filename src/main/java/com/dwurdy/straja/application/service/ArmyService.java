@@ -89,7 +89,7 @@ public final class ArmyService {
         if (unit == null) {
             unit = new ArmyUnit();
             unit.unitId = ids.newId("UNI");
-            unit.name = Tr.t("Garda %s", (person.homeStationId == null || person.homeStationId.isBlank()
+            unit.name = Tr.t("Guard %s", (person.homeStationId == null || person.homeStationId.isBlank()
                     ? "hq" : person.homeStationId));
             unit.stationId = person.homeStationId == null || person.homeStationId.isBlank()
                     ? "hq" : person.homeStationId;
@@ -332,7 +332,7 @@ public final class ArmyService {
         }
         if (turnout == 0) {
             op.status = ArmyOperation.Status.FAILED;
-            op.resultNote = Tr.t("Nicio prezentare — operație eșuată");
+            op.resultNote = Tr.t("Nobody reported: operation failed");
             if (unit != null) {
                 unit.readiness = clamp(unit.readiness - READINESS_FAIL_DROP);
                 unit.operationsFailed++;
@@ -341,7 +341,7 @@ public final class ArmyService {
         } else {
             op.status = ArmyOperation.Status.COMPLETED;
             op.awardedBlocks = op.kind.rewardBlocks;
-            op.resultNote = Tr.t("%s/%s prezenți", turnout, Math.max(turnout, signed));
+            op.resultNote = Tr.t("%s/%s present", turnout, Math.max(turnout, signed));
             if (unit != null) {
                 int gain = Math.min(READINESS_MAX_GAIN,
                         READINESS_BASE_GAIN + turnout * READINESS_PER_PARTICIPANT);

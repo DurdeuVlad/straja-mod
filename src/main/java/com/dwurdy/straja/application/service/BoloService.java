@@ -57,7 +57,7 @@ public final class BoloService {
                 "BOLO: " + record.subjectName, record.reason,
                 subjectDimension(record.subjectUuid),
                 pos != null ? pos[0] : 0, pos != null ? pos[1] : 0, pos != null ? pos[2] : 0,
-                pos != null ? Tr.t("ultima poziție cunoscută") : "",
+                pos != null ? Tr.t("last known position") : "",
                 record.subjectUuid, record.subjectName,
                 record.issuerUuid, severity, "ENLISTED");
     }
@@ -79,7 +79,7 @@ public final class BoloService {
                                            String reason, String notes,
                                            BoloAuthority authority, String incidentId) {
         if (issuer == null || subject == null || !ctx.policies().bolosEnabled) {
-            if (issuer != null) issuer.refuse("straja.bolo.disabled", "straja.remedy.ask_comisar");
+            if (issuer != null) issuer.refuse("straja.bolo.disabled", "straja.remedy.ask_commissioner");
             return null;
         }
         var issuerState = players.state(issuer);
@@ -98,7 +98,7 @@ public final class BoloService {
         BoloAuthority requested = authority == null ? BoloAuthority.INFORMATION_ONLY : authority;
         if (requested == BoloAuthority.ARREST_AUTHORIZED
                 && !hasAuthoritativeTask(subject, null)) {
-            issuer.tell(Tr.t("Un BOLO nu poate crea singur autoritate de arest."));
+            issuer.tell(Tr.t("A BOLO alone cannot create authority to arrest."));
             audit.record(AuditActions.BOLO_CREATE, issuer.name(), uuid(issuer), subject.name(),
                     uuid(subject), AuditResults.REFUSED, "missing_authoritative_task");
             return null;
@@ -130,7 +130,7 @@ public final class BoloService {
         }
         data.records.add(record);
         ctx.bolos().write(data);
-        issuer.tell(Tr.t("BOLO %s a fost emis pentru %s. INFORMARE — NU ESTE MANDAT DE AREST.", record.id,
+        issuer.tell(Tr.t("BOLO %s was issued for %s. INFORMATION ONLY: NOT AN ARREST WARRANT.", record.id,
                 subject.name()));
         audit.record(AuditActions.BOLO_CREATE, issuer.name(), uuid(issuer), record.id,
                 record.subjectUuid, AuditResults.SUCCESS, record.authority.name());
@@ -151,7 +151,7 @@ public final class BoloService {
                 || (actorState != null
                     && actorState.rank >= ctx.policies().boloCancellationMinimumRank));
         if (!issuer && !superior) {
-            if (actor != null) actor.refuse("straja.bolo.cancel_auth", "straja.remedy.ask_comisar");
+            if (actor != null) actor.refuse("straja.bolo.cancel_auth", "straja.remedy.ask_commissioner");
             return false;
         }
         record.status = BoloStatus.CANCELLED;
@@ -160,7 +160,7 @@ public final class BoloService {
                 record.subjectUuid, AuditResults.SUCCESS, "");
         if (dispatch != null)
             dispatch.closeForSource(DispatchService.SOURCE_BOLO, record.id, "cancelled");
-        actor.tell(Tr.t("BOLO %s a fost anulat.", record.id));
+        actor.tell(Tr.t("BOLO %s was canceled.", record.id));
         return true;
     }
 
@@ -266,6 +266,14 @@ public final class BoloService {
         return record;
     }
 
+    /** True when a warrant's reason, in whatever language it was written, already says forgery. */
+    private static boolean namesForgery(String reason) {
+        if (reason == null) return false;
+        String text = reason.toLowerCase(java.util.Locale.ROOT);
+        return text.contains("forge") || text.contains("fals")
+                || reason.contains(Tr.t("%s; forgery found", ""));
+    }
+
     /**
      * #248 — system-side forgery marker. A gate scanner or inspector just
      * caught the subject carrying a forged/unregistered artifact: the marker
@@ -285,9 +293,9 @@ public final class BoloService {
                     && subjectUuid.equals(record.subjectUuid)) {
                 // Already hunted — the marker stays, but the forgery still
                 // lands on the warrant so the record reflects why (#248).
-                if (record.reason == null || !record.reason.contains("fals")) {
+                if (!namesForgery(record.reason)) {
                     record.reason = clean(
-                            Tr.t("%s; falsificare depistată", (record.reason == null ? "" : record.reason)),
+                            Tr.t("%s; forgery found", (record.reason == null ? "" : record.reason)),
                             ctx.policies().boloMaxReasonLength);
                     ctx.bolos().write(data);
                 }

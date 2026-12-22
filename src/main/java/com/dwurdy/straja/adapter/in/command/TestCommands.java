@@ -139,7 +139,7 @@ final class TestCommands {
                                     state.invited = true;
                                     state.quizPassed = state.rank >= 1;
                                     runtime.players().save(player.uuid(), state);
-                                    send(ctx, "rank=" + state.rank + " pentru " + player.name());
+                                    send(ctx, "rank=" + state.rank + " for " + player.name());
                                     return 1;
                                 }))));
 
@@ -307,7 +307,7 @@ final class TestCommands {
                                     GuardState state = runtime.players().state(player.uuid());
                                     state.serviceBlocks = IntegerArgumentType.getInteger(ctx, "blocks");
                                     runtime.players().save(player.uuid(), state);
-                                    send(ctx, "serviceBlocks=" + state.serviceBlocks + " pentru " + player.name());
+                                    send(ctx, "serviceBlocks=" + state.serviceBlocks + " for " + player.name());
                                     return 1;
                                 }))));
         test.then(Commands.literal("training-progress")
@@ -1688,7 +1688,7 @@ final class TestCommands {
         runtime.guardDuty().startDuty(guard);
 
         var incident = runtime.incidents().createCitizenReport(
-                citizen, "intrusion", "Un intrus a intrat în zona de serviciu.");
+                citizen, "intrusion", "An intruder entered the staff area.");
         boolean incidentOk = incident != null
                 && runtime.expansionRoleplay().acceptIncident(guard, incident.id)
                 && runtime.expansionRoleplay().joinIncident(support, incident.id);
@@ -1700,7 +1700,7 @@ final class TestCommands {
         if (!hasCallsign) failures.add("callsign");
         ok &= hasCallsign;
 
-        var bolo = runtime.bolos().create(guard, subject, "Solicitat pentru declarații",
+        var bolo = runtime.bolos().create(guard, subject, "Wanted for a statement",
                 "", BoloAuthority.INFORMATION_ONLY, incident == null ? "" : incident.id);
         boolean boloOk = bolo != null && !runtime.bolos().hasArrestAuthority(bolo);
         if (!boloOk) failures.add("bolo");
@@ -1734,7 +1734,7 @@ final class TestCommands {
         boolean confiscationOk = caseFile != null && search != null && !search.slots().isEmpty()
                 && runtime.expansionRoleplay().confiscate(guard, search.token(),
                         search.slots().get(0).slot(), search.slots().get(0).item().count(),
-                        "Probă de test", incident == null ? "" : incident.id);
+                        "Test evidence", incident == null ? "" : incident.id);
         if (!confiscationOk) failures.add("search-confiscation");
         ok &= confiscationOk;
         var evidence = search == null ? null
@@ -1757,7 +1757,7 @@ final class TestCommands {
         if (!depositOk) failures.add("deposit");
         ok &= depositOk;
         boolean handoffOk = runtime.expansionRoleplay().finalizeArrest(jailer, subject.name(),
-                sentence.id, "Predare la Temnicer.");
+                sentence.id, "Handed over to the Jailer.");
         if (!handoffOk) failures.add("handoff");
         ok &= handoffOk;
         var refusal = runtime.reputation().recordFineRefusal(subject, "RP-FLOW-REFUSAL-" + suffix);
@@ -1769,7 +1769,7 @@ final class TestCommands {
         ok &= reputationOk;
         if (incident != null) {
             boolean resolutionOk = runtime.expansionRoleplay().resolveIncident(guard, incident.id,
-                    "ARRESTED", "Predare pentru verificare.");
+                    "ARRESTED", "Handed over for a check.");
             if (!resolutionOk) failures.add("resolution");
             ok &= resolutionOk;
         }

@@ -321,9 +321,9 @@ public final class PrisonJobService {
         var bg = findOnline(buyer);
         if (bg != null) {
             bg.tellAction("straja.trade.offer",
-                    List.of(new PlayerGateway.ActionLink(Tr.t("Acceptă"), "trade-accept",
+                    List.of(new PlayerGateway.ActionLink(Tr.t("Accept"), "trade-accept",
                                     Math.max(1, ctx.policies().tradeOfferMs)),
-                            new PlayerGateway.ActionLink(Tr.t("Refuză"), "trade-decline",
+                            new PlayerGateway.ActionLink(Tr.t("Refuse"), "trade-decline",
                                     Math.max(1, ctx.policies().tradeOfferMs))),
                     seller.name(), held.count() + "×" + held.id(), price);
         }

@@ -62,7 +62,7 @@ class DebtContributionTest {
         st.duty = true;
         players.save(guard.uuid(), st);
         var ist = players.state(inspector.uuid());
-        ist.rank = Rank.CAPITAN.level();
+        ist.rank = Rank.CAPTAIN.level();
         players.save(inspector.uuid(), ist);
     }
 
@@ -174,7 +174,7 @@ class DebtContributionTest {
         assertTrue(debt.payContribution(payer, civ.name(), 0, "CONTRIBUTION", null).isEmpty());
         assertTrue(debt.payContribution(payer, civ.name(), -10, "CONTRIBUTION", null).isEmpty());
         assertEquals(100, currency.balance, "a refused amount withdraws nothing");
-        assertTrue(payer.told("pozitivă"), "the refusal names the amount rule");
+        assertTrue(payer.told("must be positive"), "the refusal names the amount rule");
         assertTrue(ctx.fines().read().find("F1").contributions.isEmpty());
     }
 
@@ -182,7 +182,7 @@ class DebtContributionTest {
     void debtlessTargetIsRefused() {
         currency.balance = 100;
         assertTrue(debt.payContribution(payer, civ.name(), 10, "CONTRIBUTION", null).isEmpty());
-        assertTrue(payer.told("datorii"), "the refusal names the missing debt");
+        assertTrue(payer.told("no outstanding debt"), "the refusal names the missing debt");
     }
 
     @Test
@@ -191,7 +191,7 @@ class DebtContributionTest {
         currency.balance = 10;
         assertTrue(debt.payContribution(payer, civ.name(), 20, "CONTRIBUTION", null).isEmpty());
         assertEquals(10, currency.balance, "a failed withdraw moves no coins");
-        assertTrue(payer.told("nu a putut fi efectuată"), "the withdraw failure is surfaced");
+        assertTrue(payer.told("could not be completed"), "the withdraw failure is surfaced");
         assertTrue(ctx.fines().read().find("F1").contributions.isEmpty());
     }
 
@@ -205,12 +205,12 @@ class DebtContributionTest {
         debt.payContribution(payer, civ.name(), 30, "CONTRIBUTION", null);
         assertEquals(1, civ.books.size(), "the debtor is handed one credit book");
         var book = civ.books.get(0);
-        assertTrue(book.contains("Înștiințare de plată"));
+        assertTrue(book.contains("Payment notice"));
         assertTrue(book.contains(payer.name()), "the book names the payer");
         assertTrue(book.contains("30"), "the book names the paid amount");
         assertTrue(book.contains("F1") && book.contains("F2"),
                 "the book lists the per-fine applications");
-        assertTrue(book.contains("achitată"), "a covered fine is marked");
+        assertTrue(book.contains(" (paid)"), "a covered fine is marked");
         assertTrue(book.contains("10"), "the new remaining balance is named");
         assertTrue(ctx.prisonerRegister().read().pendingNotices().isEmpty(),
                 "an online debtor's book is not queued");
@@ -225,10 +225,10 @@ class DebtContributionTest {
         var queued = ctx.prisonerRegister().read().pendingNotices().get(civUuid());
         assertNotNull(queued, "an offline debtor's notice is queued");
         assertEquals(1, queued.size());
-        assertEquals("Înștiințare de plată", queued.get(0).title);
+        assertEquals("Payment notice", queued.get(0).title);
         civ.online = true;
         prison.recoverOnLogin(civ);
-        assertTrue(civ.books.stream().anyMatch(b -> b.contains("Înștiințare de plată")),
+        assertTrue(civ.books.stream().anyMatch(b -> b.contains("Payment notice")),
                 "the queued book lands at login");
         assertTrue(ctx.prisonerRegister().read().pendingNotices().isEmpty(),
                 "the queue is drained after delivery");
@@ -244,22 +244,22 @@ class DebtContributionTest {
         data.find("F2").paidAmount = 20; // an earlier levy covered part of it
         ctx.fines().write(data);
         debt.showDebt(guard, civ.name());
-        assertTrue(guard.told("F1 — furt: 40 monede rămase"),
+        assertTrue(guard.told("F1: furt: 40 coins left"),
                 "the row shows id, law and remaining");
-        assertTrue(guard.told("F2 — bounty_capture: 40 monede rămase"),
+        assertTrue(guard.told("F2: bounty_capture: 40 coins left"),
                 "a partially paid row shows only the balance");
-        assertTrue(guard.told("Total de plată restant: 80"));
+        assertTrue(guard.told("Total still to pay: 80"));
     }
 
     @Test
     void ownDebtIsVisibleToCivilians() {
         addFine(civ, "F1", 40, 100, "ISSUED", "furt");
         debt.showDebt(civ, civ.name());
-        assertTrue(civ.told("Total de plată restant: 40"));
+        assertTrue(civ.told("Total still to pay: 40"));
         debt.showDebt(payer, civ.name());
-        assertFalse(payer.told("Total de plată restant"),
+        assertFalse(payer.told("Total still to pay"),
                 "a civilian cannot read another citizen's ledger");
-        assertTrue(payer.told("ofițerii"), "the refusal points at the officer gate");
+        assertTrue(payer.told("officers"), "the refusal points at the officer gate");
     }
 
     @Test
@@ -267,7 +267,7 @@ class DebtContributionTest {
         addFine(civ, "F1", 40, 100, "ISSUED", "furt");
         civ.online = false;
         debt.showDebt(guard, civ.name());
-        assertTrue(guard.told("Total de plată restant: 40"),
+        assertTrue(guard.told("Total still to pay: 40"),
                 "the offline debtor's name resolves through the fine store");
         debt.showDebt(guard, civUuid());
         assertEquals(civUuid(), debt.resolveDebtorUuid(civ.name()),
@@ -277,7 +277,7 @@ class DebtContributionTest {
     @Test
     void debtlessViewIsRefused() {
         debt.showDebt(guard, payer.name());
-        assertTrue(guard.told("datorii"));
+        assertTrue(guard.told("no outstanding debt"));
     }
 
     // ---------------------------------------------------------------- bail
@@ -311,7 +311,7 @@ class DebtContributionTest {
         currency.balance = 256;
         assertTrue(bounties.payBail(hunter, crook.name()),
                 "the omitted amount covers the full remainder");
-        assertTrue(hunter.told("Eliberarea se procesează"),
+        assertTrue(hunter.told("The release is being processed"),
                 "the bail receipt survives the pooled path");
         assertEquals(0, currency.balance);
         var released = ctx.prison().read().sentences.stream()
@@ -335,7 +335,7 @@ class DebtContributionTest {
         var bailFine = bountyFine();
         assertEquals("IN_SENTENCE", bailFine.status);
         assertEquals(156, bailFine.remaining(), "the partial bail lands on the fine");
-        assertFalse(hunter.told("Eliberarea se procesează"),
+        assertFalse(hunter.told("The release is being processed"),
                 "an uncovered bounty fine does not release");
         assertEquals("", ctx.prison().read().sentences.get(0).releaseReason);
     }

@@ -86,7 +86,7 @@ public class MinecraftWorldGateway implements WorldGateway {
             BlockPos pos = new BlockPos(x, y, z);
             var state = Blocks.OAK_WALL_SIGN.defaultBlockState();
             DirectionProperty prop = BlockStateProperties.HORIZONTAL_FACING;
-            var direction = switch (facing == null ? "north" : facing.toLowerCase()) {
+            var direction = switch (facing == null ? "north" : facing.toLowerCase(java.util.Locale.ROOT)) {
                 case "east" -> net.minecraft.core.Direction.EAST;
                 case "south" -> net.minecraft.core.Direction.SOUTH;
                 case "west" -> net.minecraft.core.Direction.WEST;

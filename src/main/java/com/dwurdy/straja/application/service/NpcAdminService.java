@@ -5,6 +5,7 @@ import com.dwurdy.straja.application.port.in.NpcRegistryUseCase;
 import com.dwurdy.straja.domain.model.NpcRegistry;
 import com.dwurdy.straja.domain.model.Result;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -29,6 +30,28 @@ public class NpcAdminService implements NpcRegistryUseCase {
     public static final Set<String> KNOWN_ROLES =
             Set.of(RECEPTIONIST, SECRETARY, JAILER, ARCHIVIST, TRAINER, RECRUITER,
                     ARMORER, INSPECTOR, COMMANDER, PATRULIER);
+    /** English names of the two role ids that worlds hold in Romanian. */
+    private static final Map<String, String> ROLE_NAMES =
+            Map.of(COMMANDER, "commander", PATRULIER, "patrol_guard");
+
+    /** What a person types to the saved role id; both names of a role work. */
+    public static String roleId(String typed) {
+        for (var entry : ROLE_NAMES.entrySet()) {
+            if (entry.getValue().equals(typed)) return entry.getKey();
+        }
+        return typed;
+    }
+
+    /** The name of a role as commands and tools show it. */
+    public static String roleName(String roleId) {
+        return ROLE_NAMES.getOrDefault(roleId, roleId);
+    }
+
+    /** Every role name a command accepts, in English. */
+    public static List<String> roleNames() {
+        return KNOWN_ROLES.stream().map(NpcAdminService::roleName).sorted().toList();
+    }
+
     /**
      * Deterministic order for the six physical officials in the current
      * headquarters layout. Recruiter remains accepted as a legacy alias for
@@ -44,7 +67,8 @@ public class NpcAdminService implements NpcRegistryUseCase {
         this.ctx = ctx;
     }
 
-    public Result register(String entityUuid, String role) {
+    public Result register(String entityUuid, String typedRole) {
+        String role = roleId(typedRole);
         if (!KNOWN_ROLES.contains(role)) return Result.fail("unknown_role");
         NpcRegistry registry = ctx.npcs().read();
         NpcRegistry.Record record = new NpcRegistry.Record();
@@ -56,7 +80,8 @@ public class NpcAdminService implements NpcRegistryUseCase {
         return Result.pass();
     }
 
-    public Result assignRole(String entityUuid, String role) {
+    public Result assignRole(String entityUuid, String typedRole) {
+        String role = roleId(typedRole);
         if (!KNOWN_ROLES.contains(role)) return Result.fail("unknown_role");
         NpcRegistry registry = ctx.npcs().read();
         NpcRegistry.Record record = registry.npcs.get(entityUuid);

@@ -161,7 +161,7 @@ class ProtocolServiceTest {
         assertNotNull(entry);
         assertEquals(0, entry.chapter);
         assertEquals(1, tester.books.size());
-        assertTrue(tester.books.get(0).startsWith("Dosar de testare"));
+        assertTrue(tester.books.get(0).contains("TEST RECORD"));
         // re-start while running re-issues the dossier instead of duplicating
         protocol.start(tester);
         assertTrue(tester.messages.contains("straja.protocol.already_running"));
@@ -237,7 +237,7 @@ class ProtocolServiceTest {
         var bounty = new BountyRecord();
         bounty.id = "BNT-0001";
         bounty.targetUuid = actorUuid;
-        bounty.targetName = "Suspectul";
+        bounty.targetName = "Suspect";
         bounty.status = BountyStatus.ACTIVE;
         bounties.records.add(bounty);
         ctx.bounties().write(bounties);

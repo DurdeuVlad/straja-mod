@@ -281,8 +281,7 @@ public final class StrajaEvents {
         runtime.checkpoints().clearPlayer(gateway.uuid());
         String setupHint = runtime.playerQueries().setupHintFor(gateway, runtime.setupProbes());
         if (setupHint != null) {
-            gateway.tell(Tr.t("%sConfigurarea este incompletă. %s Rulează /straja setup pentru "
-                    + "checklist-ul complet.", Text.STRAJA_PREFIX, setupHint));
+            gateway.tell(Tr.t("%sSetup is incomplete. %s Run /straja setup for the full checklist.", Text.STRAJA_PREFIX, setupHint));
         }
     }
 
@@ -772,8 +771,8 @@ public final class StrajaEvents {
                 if (runtime.adminTools().cellClick(gateway, dimension,
                         pos.getX(), pos.getY(), pos.getZ())) {
                     NpcRoles.sendToolPrompt(player,
-                            Tr.t("%sCelula este delimitată.", Text.STRAJA_PREFIX),
-                            Tr.t("Confirmă înregistrarea celulei"), "tool-cell-confirm");
+                            Tr.t("%sThe cell is marked out.", Text.STRAJA_PREFIX),
+                            Tr.t("Confirm the cell"), "tool-cell-confirm");
                 }
             }
             case PATROL_WAND -> runtime.adminTools().patrolClick(gateway, dimension,
@@ -851,8 +850,7 @@ public final class StrajaEvents {
                 // Carbon paper, the archive stamp and official envelopes are
                 // consumables/tools: they never act on item metadata. The
                 // archivist's projected actions appear while carrying them.
-                player.tell(Tr.t("Folosește acest obiect la Arhivistă — acțiunile apar în funcție de ce "
-                        + "porți la tine."));
+                player.tell(Tr.t("Use this item at the Archivist; the actions depend on what you carry."));
                 return true;
             }
             case FINE_BOOK -> {
@@ -879,7 +877,7 @@ public final class StrajaEvents {
                 return false;
             }
             case EVIDENCE_BAG, CONFISCATION_RECEIPT -> {
-                player.tell(Tr.t("Obiect de referință. Autoritatea este în registrul serverului."));
+                player.tell(Tr.t("Reference item. The server registry holds the authority."));
                 return true;
             }
             case IDENTITY_CARD -> {
@@ -896,7 +894,7 @@ public final class StrajaEvents {
                 String documentId = PhysicalItemSurface.validRecordId(item.data("DocumentId"));
                 var document = documentId == null ? null : runtime.v2Documents().inspect(documentId);
                 if (document == null) player.refuse("straja.item.doc_ref", "straja.remedy.archivist");
-                else player.tell(Tr.t("Document oficial %s | %s | %s", document.documentId, document.type,
+                else player.tell(Tr.t("Official document %s | %s | %s", document.documentId, document.type,
                         document.status));
                 return true;
             }
@@ -909,7 +907,7 @@ public final class StrajaEvents {
                         && !runtime.playerQueries().isCommissioner(player))) {
                     player.refuse("straja.item.tool_ref", "straja.remedy.retry");
                 } else {
-                    player.tell(Tr.t("Instrument %s | %s | cantitate %s/%s", instrument.instrumentId,
+                    player.tell(Tr.t("Instrument %s | %s | quantity %s/%s", instrument.instrumentId,
                             instrument.instrumentType, instrument.remainingQuantity,
                             instrument.initialQuantity));
                 }
@@ -977,7 +975,7 @@ public final class StrajaEvents {
         String dimension = player.level().dimension().location().toString();
         if (runtime.prisonRoleplay().insideCell(dimension, pos.getX(), pos.getY(), pos.getZ())) {
             event.setCanceled(true);
-            gateway.refuse("straja.cell.protected", "straja.remedy.ask_comisar");
+            gateway.refuse("straja.cell.protected", "straja.remedy.ask_commissioner");
             return;
         }
         if (runtime.roomRoleplay().protectBlock(gateway, dimension, pos.getX(), pos.getY(), pos.getZ())) {
@@ -986,7 +984,7 @@ public final class StrajaEvents {
         }
         if (runtime.roomRoleplay().roomAtSign(dimension, pos.getX(), pos.getY(), pos.getZ()) != null) {
             event.setCanceled(true);
-            gateway.tell(Tr.t("Semnul camerei este gestionat automat de Straja."));
+            gateway.tell(Tr.t("Straja manages this room sign automatically."));
             return;
         }
         String brokenId = net.minecraft.core.registries.BuiltInRegistries.BLOCK

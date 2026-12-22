@@ -4,7 +4,7 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 
 /**
- * One scheduled unit operation — instrucție, patrulare or exercițiu. Members
+ * One scheduled unit operation — training, patrol or exercise. Members
  * sign up while it is SCHEDULED (or walk up and report while ACTIVE); the
  * server clock starts and completes it — no admin babysitting. Completion
  * awards every reported participant service blocks and moves the unit's
@@ -13,16 +13,19 @@ import java.util.Set;
 public class ArmyOperation {
     public enum Kind {
         /** Drill — the default formation exercise. */
-        INSTRUCTIE(2, Tr.n("Instrucție")),
+        TRAINING("INSTRUCTIE", 2, Tr.n("Training")),
         /** Patrol sweep — a longer field operation. */
-        PATRULA(3, Tr.n("Patrulare")),
+        PATROL("PATRULA", 3, Tr.n("Patrol")),
         /** Full exercise — the biggest reward and readiness swing. */
-        EXERCITIU(4, Tr.n("Exercițiu"));
+        EXERCISE("EXERCITIU", 4, Tr.n("Exercise"));
 
+        /** The name in saved worlds; it predates the English constants. */
+        public final String savedName;
         public final int rewardBlocks;
         private final String label;
 
-        Kind(int rewardBlocks, String label) {
+        Kind(String savedName, int rewardBlocks, String label) {
+            this.savedName = savedName;
             this.rewardBlocks = rewardBlocks;
             this.label = label;
         }
@@ -33,7 +36,8 @@ public class ArmyOperation {
 
         public static Kind byName(String value) {
             for (Kind kind : values()) {
-                if (kind.name().equalsIgnoreCase(value == null ? "" : value.trim())) return kind;
+                String wanted = value == null ? "" : value.trim();
+                if (kind.name().equalsIgnoreCase(wanted) || kind.savedName.equalsIgnoreCase(wanted)) return kind;
             }
             return null;
         }
@@ -43,7 +47,7 @@ public class ArmyOperation {
 
     public String operationId = "";
     public String unitId = "";
-    public Kind kind = Kind.INSTRUCTIE;
+    public Kind kind = Kind.TRAINING;
     public Status status = Status.SCHEDULED;
     /** Wall-clock window (millis): starts at {@code scheduledStart}, musters
      *  until {@code scheduledEnd}. */

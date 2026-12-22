@@ -1,41 +1,56 @@
 package com.dwurdy.straja.domain.model;
 
 import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Supplier;
 
 /**
- * Server-side text in the server's language, gettext style: the Romanian
- * source text is the message id and a catalog maps it to the active language.
- * A message without a catalog entry shows its source text, so a missing
- * translation is visible but never breaks a flow.
+ * Text the server writes, gettext style: the English source text is the
+ * message id and a catalog maps it to another language. A message without a
+ * catalog entry shows its English text, so a missing translation never breaks
+ * a flow.
  *
- * <p>Messages sent with a translation key ({@code tellKey}, {@code refuse})
- * follow each client's language instead and do not pass through here.
+ * <p>Chat, books and records use the server's language. A screen that only one
+ * player sees is built inside {@link #in}, which picks that player's language.
+ * Messages sent with a translation key ({@code tellKey}, {@code refuse})
+ * follow each client's language and do not pass through here.
  */
 public final class Tr {
     /** The language the message ids are written in. */
-    public static final String SOURCE_LANGUAGE = "ro_ro";
+    public static final String SOURCE_LANGUAGE = "en_us";
 
-    private record Active(String language, Map<String, String> fromSource,
-                          Map<String, String> toSource) {}
+    private record Active(String language, Map<String, Map<String, String>> catalogs,
+                          Map<String, String> toSource) {
+        Map<String, String> catalog(String wanted) {
+            return catalogs.getOrDefault(wanted, Map.of());
+        }
+    }
 
-    private static final Active SOURCE = new Active(SOURCE_LANGUAGE, Map.of(), Map.of());
+    private static final Active SOURCE = new Active(SOURCE_LANGUAGE,
+            Map.of(SOURCE_LANGUAGE, Map.of()), Map.of());
 
     private static volatile Active active = SOURCE;
+    /** The language of the one player whose screen this thread is building. */
+    private static final ThreadLocal<String> viewer = new ThreadLocal<>();
 
     private Tr() {}
 
     /**
-     * Activates a language. {@code catalog} maps source text to that language
-     * and is empty for the source language. {@code english} is the English
-     * catalog, kept to translate English config defaults back to the source
+     * Activates the server's language. {@code catalogs} holds every available
+     * language, each as source text to translated text. {@code toSource} maps
+     * translated text back to its source text, for values saved in another
      * language (see {@link #data}).
      */
-    public static void use(String language, Map<String, String> catalog,
-                           Map<String, String> english) {
-        Map<String, String> reversed = new HashMap<>();
-        english.forEach((source, text) -> reversed.putIfAbsent(text, source));
-        active = new Active(language, Map.copyOf(catalog), Map.copyOf(reversed));
+    public static void use(String language, Map<String, Map<String, String>> catalogs,
+                           Map<String, String> toSource) {
+        Map<String, Map<String, String>> all = new HashMap<>();
+        all.put(SOURCE_LANGUAGE, Map.of());
+        catalogs.forEach((code, catalog) -> all.put(code, Map.copyOf(catalog)));
+        active = new Active(language, Map.copyOf(all), Map.copyOf(toSource));
     }
 
     /** Back to the source language, as in a runtime without a catalog. */
@@ -43,8 +58,36 @@ public final class Tr {
         active = SOURCE;
     }
 
+    /** The language {@link #t} writes in right now. */
     public static String language() {
-        return active.language();
+        String own = viewer.get();
+        return own == null ? active.language() : own;
+    }
+
+    /**
+     * Runs {@code build} in a player's own language. A regional variant falls
+     * back to the available one, such as es_mx to es_es; a language Straja
+     * does not have leaves the server's language in place.
+     */
+    public static <T> T in(String language, Supplier<T> build) {
+        String before = viewer.get();
+        viewer.set(match(language));
+        try {
+            return build.get();
+        } finally {
+            if (before == null) viewer.remove();
+            else viewer.set(before);
+        }
+    }
+
+    /** The available language closest to {@code wanted}, or null. */
+    public static String match(String wanted) {
+        if (wanted == null) return null;
+        String code = wanted.toLowerCase(Locale.ROOT);
+        var available = active.catalogs().keySet();
+        if (available.contains(code)) return code;
+        String family = code.split("_", 2)[0] + "_";
+        return available.stream().filter(other -> other.startsWith(family)).sorted().findFirst().orElse(null);
     }
 
     /**
@@ -62,19 +105,28 @@ public final class Tr {
      */
     public static String t(String source, Object... args) {
         if (source == null) return null;
-        String text = active.fromSource().getOrDefault(source, source);
+        String text = active.catalog(language()).getOrDefault(source, source);
         return args == null || args.length == 0 ? text : fill(text, args);
     }
 
     /**
-     * Translates text that came from the config: English and Romanian
-     * defaults both show in the active language, custom text stays as is.
+     * Translates text that came from the config or a saved world: shipped text
+     * in any available language shows in the active one, custom text stays as
+     * is.
      */
-    public static String data(String configured) {
-        if (configured == null) return null;
-        Active now = active;
-        String source = now.toSource().getOrDefault(configured, configured);
-        return now.fromSource().getOrDefault(source, source);
+    public static String data(String stored) {
+        if (stored == null) return null;
+        return t(active.toSource().getOrDefault(stored, stored));
+    }
+
+    /** {@code stored} and its wording in every available language. */
+    public static Set<String> wordings(String stored) {
+        String source = active.toSource().getOrDefault(stored, stored);
+        Set<String> all = new LinkedHashSet<>(List.of(stored, source));
+        active.catalogs().values().forEach(catalog -> {
+            if (catalog.containsKey(source)) all.add(catalog.get(source));
+        });
+        return all;
     }
 
     private static String fill(String text, Object[] args) {

@@ -74,7 +74,7 @@ class TransferServiceTest {
         admin = server.add("dwurdy");
         ((TestWorld) ctx.world()).room("minecraft:overworld", -1, 59, -1, 6, 66, 6,
                 -1, 61, 2);
-        assertTrue(prison.createCell(admin, "celula_1",
+        assertTrue(prison.createCell(admin, "cell_1",
                 "minecraft:overworld", 0, 60, 0, 5, 65, 5));
 
         // A camp 250 blocks east — a real ride.
@@ -305,7 +305,7 @@ class TransferServiceTest {
         assertFalse(transfers.cancel(civ, t.id));
         TestPlayer lt = server.add("lt");
         var s = players.state(lt);
-        s.rank = Rank.LOCOTENENT.level();
+        s.rank = Rank.LIEUTENANT.level();
         players.save(lt.uuid(), s);
         assertTrue(transfers.cancel(lt, t.id));
         assertEquals("CANCELLED", ctx.transfers().read().find(t.id).status);

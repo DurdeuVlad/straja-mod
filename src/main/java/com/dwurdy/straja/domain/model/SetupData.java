@@ -58,7 +58,7 @@ public class SetupData {
 
     /** Canonical setup location used when spawning one of the four physical NPCs. */
     public static String npcLocationKey(String role) {
-        return switch (role == null ? "" : role.trim().toLowerCase()) {
+        return switch (role == null ? "" : role.trim().toLowerCase(java.util.Locale.ROOT)) {
             case "receptionist" -> "receptionist";
             case "trainer", "recruiter", "instructor", "recrutor" -> "trainer";
             case "secretary", "secretara" -> "secretary";

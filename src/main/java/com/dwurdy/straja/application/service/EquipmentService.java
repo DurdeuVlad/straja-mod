@@ -41,7 +41,7 @@ public class EquipmentService {
         }
         state.kitClaimedRank = state.rank;
         ctx.players().write(player.uuid(), state);
-        player.tell(Tr.t("Echipamentul pentru %s a fost acordat.", ctx.policies().rankName(state.rank)));
+        player.tell(Tr.t("The equipment for %s was granted.", ctx.policies().rankName(state.rank)));
         return true;
     }
 }

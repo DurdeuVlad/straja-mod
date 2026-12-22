@@ -120,8 +120,8 @@ public final class DispatchService {
         if (players.isCommissioner(p.name(), p.uuid())) return true;
         return switch (band) {
             case "ALL" -> true;
-            case "OFFICER" -> rank >= Rank.LOCOTENENT.level();
-            default -> rank <= Math.max(Rank.STAGIAR.level(), ctx.policies().dispatchEnlistedMaxRank);
+            case "OFFICER" -> rank >= Rank.LIEUTENANT.level();
+            default -> rank <= Math.max(Rank.TRAINEE.level(), ctx.policies().dispatchEnlistedMaxRank);
         };
     }
 
@@ -148,10 +148,10 @@ public final class DispatchService {
             boolean already = call.offeredTo.contains(key);
             if (!already) call.offeredTo.add(key);
             if (!already || escalated) {
-                p.tell(Tr.t("[%s] Apel %s: %s — %s%s%s. Răspunde: /straja dispatch accept %s", call.severity,
+                p.tell(Tr.t("[%s] Call %s: %s; %s%s%s. Respond: /straja dispatch accept %s", call.severity,
                         call.id, call.title, where,
-                        (call.subjectName.isBlank() ? "" : Tr.t(" — subiect: %s", call.subjectName)),
-                        (escalated && already ? Tr.t(" (escaladat — încă fără răspuns)") : ""), call.id));
+                        (call.subjectName.isBlank() ? "" : Tr.t(", subject: %s", call.subjectName)),
+                        (escalated && already ? Tr.t(" (escalated: still no response)") : ""), call.id));
             }
         }
         ctx.dispatch().write(storeWith(call));
@@ -211,7 +211,7 @@ public final class DispatchService {
                     AuditResults.SUCCESS, "unanswered");
             for (PlayerGateway p : ctx.server().onlinePlayers()) {
                 if (p != null && players.isCommissioner(p.name(), p.uuid()))
-                    p.tell(Tr.t("Apelul %s a expirat fără răspuns: %s", call.id, call.title));
+                    p.tell(Tr.t("Call %s expired without a response: %s", call.id, call.title));
             }
         }
         int retention = Math.max(10, ctx.policies().dispatchRetentionLimit);
@@ -293,8 +293,8 @@ public final class DispatchService {
         String where = call.placeLabel.isBlank()
                 ? String.format(java.util.Locale.ROOT, "x:%.0f y:%.0f z:%.0f", call.x, call.y, call.z)
                 : call.placeLabel;
-        player.tell(Tr.t("Ai preluat apelul %s. Zonă: %s%s", call.id, where,
-                (call.subjectName.isBlank() ? "" : Tr.t(" — subiect: %s", call.subjectName))));
+        player.tell(Tr.t("You took call %s. Area: %s%s", call.id, where,
+                (call.subjectName.isBlank() ? "" : Tr.t(", subject: %s", call.subjectName))));
         if (SOURCE_INCIDENT.equals(call.sourceType) && incidents != null) {
             incidents.accept(player, call.sourceId); // claim the source too
         }
@@ -320,7 +320,7 @@ public final class DispatchService {
         ctx.dispatch().write(data);
         audit.record(AuditActions.INCIDENT_LEAVE, player.name(), key, call.id, "",
                 AuditResults.SUCCESS, "declined");
-        player.tell(Tr.t("Ai refuzat apelul %s.", call.id));
+        player.tell(Tr.t("You refused call %s.", call.id));
         return true;
     }
 

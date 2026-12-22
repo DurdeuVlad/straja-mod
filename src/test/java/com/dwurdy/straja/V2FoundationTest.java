@@ -49,10 +49,10 @@ class V2FoundationTest {
     @Test
     void specialistIsAProfessionalCareerAndNotAThirdMilitaryRank() {
         assertEquals(6, com.dwurdy.straja.domain.model.Rank.values().length);
-        assertTrue(CareerGrade.PROFESSIONAL_MESTER.isProfessional());
-        assertFalse(CareerGrade.PROFESSIONAL_ZILIER.fullTimeRequired());
-        assertFalse(CareerGrade.PROFESSIONAL_MESTER.fullTimeRequired());
-        assertTrue(CareerGrade.OFFICER_LOCOTENENT.fullTimeRequired());
+        assertTrue(CareerGrade.PROFESSIONAL_MASTER.isProfessional());
+        assertFalse(CareerGrade.PROFESSIONAL_DAY_LABORER.fullTimeRequired());
+        assertFalse(CareerGrade.PROFESSIONAL_MASTER.fullTimeRequired());
+        assertTrue(CareerGrade.OFFICER_LIEUTENANT.fullTimeRequired());
     }
 
     @Test
@@ -85,36 +85,36 @@ class V2FoundationTest {
     void promotionNeedsPersistentApplicationEvidenceAndIndependentCommissioner() {
         var people = new SavedStores.Personnel(access);
         var personnel = new PersonnelService(people, clock, ids);
-        PersonnelRecord candidate = personnel.authorize("commissioner", "candidate", CareerGrade.MILITARY_STAGIAR,
+        PersonnelRecord candidate = personnel.authorize("commissioner", "candidate", CareerGrade.MILITARY_TRAINEE,
                 EmploymentMode.PART_TIME, "TEST", "hq", "auth:candidate");
-        personnel.authorize("commissioner", "commissioner", CareerGrade.OFFICER_CAPITAN,
+        personnel.authorize("commissioner", "commissioner", CareerGrade.OFFICER_CAPTAIN,
                 EmploymentMode.FULL_TIME, "TEST", "hq", "auth:commissioner");
         personnel.appoint("system", "commissioner", AppointmentType.COMMISSIONER, "hq", "", null);
         var auth = new AuthorizationService(people, clock);
         var promotions = new PromotionService(new SavedStores.Promotions(access), people, auth, clock, ids);
-        var application = promotions.submit(candidate.playerUuid, CareerGrade.MILITARY_STRAJER);
-        assertEquals(CareerGrade.MILITARY_STAGIAR, personnel.find("candidate").careerGrade);
+        var application = promotions.submit(candidate.playerUuid, CareerGrade.MILITARY_GUARD);
+        assertEquals(CareerGrade.MILITARY_TRAINEE, personnel.find("candidate").careerGrade);
         promotions.recordServerTrainingEvidence(application.applicationId, "instructor", "EXAM", true, 100d, "fingerprint");
         promotions.markReady(application.applicationId);
         promotions.approve("commissioner", application.applicationId, 2);
         assertEquals(PromotionStatus.APPROVED, new SavedStores.Promotions(access).read().applications.get(application.applicationId).status);
-        assertEquals(CareerGrade.MILITARY_STRAJER, personnel.find("candidate").careerGrade);
+        assertEquals(CareerGrade.MILITARY_GUARD, personnel.find("candidate").careerGrade);
     }
 
     @Test
     void personnelAuthorizationUsesTheCentralAppointmentGateWhenConfigured() {
         var people = new SavedStores.Personnel(access);
         var personnel = new PersonnelService(people, clock, ids);
-        personnel.authorize("bootstrap", "commissioner", CareerGrade.OFFICER_CAPITAN,
+        personnel.authorize("bootstrap", "commissioner", CareerGrade.OFFICER_CAPTAIN,
                 EmploymentMode.FULL_TIME, "TEST", "hq", "auth:commissioner");
         personnel.appoint("bootstrap", "commissioner", AppointmentType.COMMISSIONER, "hq", "", null);
         var policy = new AuthorizationService(people, clock);
         personnel.useAuthorization(policy);
         assertThrows(IllegalStateException.class, () -> personnel.authorize(
-                "unregistered", "candidate", CareerGrade.MILITARY_STAGIAR,
+                "unregistered", "candidate", CareerGrade.MILITARY_TRAINEE,
                 EmploymentMode.PART_TIME, "COMMISSIONER_DIRECT", "hq", "auth:candidate"));
         assertDoesNotThrow(() -> personnel.authorize(
-                "commissioner", "candidate", CareerGrade.MILITARY_STAGIAR,
+                "commissioner", "candidate", CareerGrade.MILITARY_TRAINEE,
                 EmploymentMode.PART_TIME, "COMMISSIONER_DIRECT", "hq", "auth:candidate"));
     }
 
@@ -163,7 +163,7 @@ class V2FoundationTest {
 
         var people = new SavedStores.Personnel(access);
         var personnel = new PersonnelService(people, clock, ids);
-        personnel.authorize("bootstrap", "commissioner", CareerGrade.OFFICER_CAPITAN,
+        personnel.authorize("bootstrap", "commissioner", CareerGrade.OFFICER_CAPTAIN,
                 EmploymentMode.FULL_TIME, "COMMISSIONER_BOOTSTRAP", "hq", "bootstrap:commissioner");
         var authorization = new AuthorizationService(people, clock);
         personnel.useAuthorization(authorization);
@@ -216,9 +216,9 @@ class V2FoundationTest {
     void specialistAuthorityExistsOnlyInsideActiveMobilizationScope() {
         var people = new SavedStores.Personnel(access);
         var personnel = new PersonnelService(people, clock, ids);
-        personnel.authorize("system", "sergeant", CareerGrade.OFFICER_LOCOTENENT, EmploymentMode.FULL_TIME,
+        personnel.authorize("system", "sergeant", CareerGrade.OFFICER_LIEUTENANT, EmploymentMode.FULL_TIME,
                 "TEST", "hq", "auth:sergeant");
-        personnel.authorize("system", "specialist", CareerGrade.PROFESSIONAL_MESTER, EmploymentMode.PART_TIME,
+        personnel.authorize("system", "specialist", CareerGrade.PROFESSIONAL_MASTER, EmploymentMode.PART_TIME,
                 "TEST", "hq", "auth:specialist");
         var mobilizationRepository = new SavedStores.Mobilizations(access);
         var authorization = new AuthorizationService(people, null, mobilizationRepository, clock);
@@ -241,9 +241,9 @@ class V2FoundationTest {
     void typedMissionLifecycleCreatesOneSettlementEntitlement() {
         var people = new SavedStores.Personnel(access);
         var personnel = new PersonnelService(people, clock, ids);
-        personnel.authorize("system", "inspector", CareerGrade.OFFICER_CAPITAN, EmploymentMode.FULL_TIME,
+        personnel.authorize("system", "inspector", CareerGrade.OFFICER_CAPTAIN, EmploymentMode.FULL_TIME,
                 "TEST", "hq", "auth:inspector");
-        personnel.authorize("system", "worker", CareerGrade.MILITARY_STRAJER, EmploymentMode.PART_TIME,
+        personnel.authorize("system", "worker", CareerGrade.MILITARY_GUARD, EmploymentMode.PART_TIME,
                 "TEST", "hq", "auth:worker");
         var auth = new AuthorizationService(people, clock);
         var settlements = new SettlementService(new SavedStores.Settlements(access), clock, ids, null);
@@ -283,11 +283,11 @@ class V2FoundationTest {
     void reassignedOfferFollowsTheNewActorAndRejectsTheOldBeneficiary() {
         var people = new SavedStores.Personnel(access);
         var personnel = new PersonnelService(people, clock, ids);
-        personnel.authorize("system", "inspector", CareerGrade.OFFICER_CAPITAN, EmploymentMode.FULL_TIME,
+        personnel.authorize("system", "inspector", CareerGrade.OFFICER_CAPTAIN, EmploymentMode.FULL_TIME,
                 "TEST", "hq", "auth:inspector");
-        personnel.authorize("system", "worker-a", CareerGrade.PROFESSIONAL_ZILIER, EmploymentMode.PART_TIME,
+        personnel.authorize("system", "worker-a", CareerGrade.PROFESSIONAL_DAY_LABORER, EmploymentMode.PART_TIME,
                 "TEST", "hq", "auth:wa");
-        personnel.authorize("system", "worker-b", CareerGrade.PROFESSIONAL_ZILIER, EmploymentMode.PART_TIME,
+        personnel.authorize("system", "worker-b", CareerGrade.PROFESSIONAL_DAY_LABORER, EmploymentMode.PART_TIME,
                 "TEST", "hq", "auth:wb");
         var missions = new MissionV2Service(new SavedStores.Missions(access),
                 new AuthorizationService(people, clock), null, clock, ids);
@@ -321,7 +321,7 @@ class V2FoundationTest {
         UUID owner = UUID.randomUUID();
         var view = forms.open(owner, new FormSessionUseCase.Request(
                 FormSessionUseCase.Action.COMPLAINT_SUBMIT, "", "Plângere", "Completează",
-                java.util.List.of(new FormSessionUseCase.Field("accused", "Acuzat", 40, false)))).orElseThrow();
+                java.util.List.of(new FormSessionUseCase.Field("accused", "Accused", 40, false)))).orElseThrow();
         forms.submit(owner, view.sessionId(), Map.of("accused", "offline-player")).orElseThrow();
         assertEquals(1, documents.formRequests().size());
         assertEquals("SUBMITTED", documents.formRequests().get(0).status);
@@ -362,7 +362,7 @@ class V2FoundationTest {
     void configuredCommissionerNormalizesAStaleLegacyRecordBeforeAppointment() {
         var people = new SavedStores.Personnel(access);
         var personnel = new PersonnelService(people, clock, ids);
-        personnel.authorize("bootstrap", "commissioner", CareerGrade.MILITARY_STAGIAR,
+        personnel.authorize("bootstrap", "commissioner", CareerGrade.MILITARY_TRAINEE,
                 EmploymentMode.PART_TIME, "LEGACY_PROJECTION", "hq", "legacy:commissioner");
 
         var normalized = personnel.ensureCommissioner("commissioner");
@@ -378,13 +378,13 @@ class V2FoundationTest {
     void callerSelectedProjectionSourceCannotBypassPersonnelAuthority() {
         var people = new SavedStores.Personnel(access);
         var personnel = new PersonnelService(people, clock, ids);
-        personnel.authorize("bootstrap", "commissioner", CareerGrade.OFFICER_CAPITAN,
+        personnel.authorize("bootstrap", "commissioner", CareerGrade.OFFICER_CAPTAIN,
                 EmploymentMode.FULL_TIME, "BOOTSTRAP", "hq", "bootstrap:commissioner");
         personnel.appointInternal("commissioner", AppointmentType.COMMISSIONER, "hq", "", null);
         personnel.useAuthorization(new AuthorizationService(people, clock));
 
         assertThrows(IllegalStateException.class, () -> personnel.authorize(
-                "unregistered", "candidate", CareerGrade.MILITARY_STAGIAR,
+                "unregistered", "candidate", CareerGrade.MILITARY_TRAINEE,
                 EmploymentMode.PART_TIME, "LEGACY_PROJECTION", "hq", "forged-source"));
     }
 
@@ -392,14 +392,14 @@ class V2FoundationTest {
     void promotionApprovalIntentReconcilesThePersonnelProjectionAfterRestart() {
         var people = new SavedStores.Personnel(access);
         var personnel = new PersonnelService(people, clock, ids);
-        personnel.authorize("commissioner", "candidate", CareerGrade.MILITARY_STAGIAR,
+        personnel.authorize("commissioner", "candidate", CareerGrade.MILITARY_TRAINEE,
                 EmploymentMode.PART_TIME, "TEST", "hq", "auth:candidate");
-        personnel.authorize("commissioner", "commissioner", CareerGrade.OFFICER_CAPITAN,
+        personnel.authorize("commissioner", "commissioner", CareerGrade.OFFICER_CAPTAIN,
                 EmploymentMode.FULL_TIME, "TEST", "hq", "auth:commissioner");
         personnel.appointInternal("commissioner", AppointmentType.COMMISSIONER, "hq", "", null);
         var promotions = new PromotionService(new SavedStores.Promotions(access), people,
                 new AuthorizationService(people, clock), clock, ids);
-        var application = promotions.submit("candidate", CareerGrade.MILITARY_STRAJER);
+        var application = promotions.submit("candidate", CareerGrade.MILITARY_GUARD);
         promotions.recordServerTrainingEvidence(application.applicationId, "server", "EXAM", true,
                 100d, "assessment:1");
         promotions.markReady(application.applicationId);
@@ -411,9 +411,9 @@ class V2FoundationTest {
         interrupted.version++;
         new SavedStores.Promotions(access).write(stored);
 
-        assertEquals(CareerGrade.MILITARY_STAGIAR, personnel.find("candidate").careerGrade);
+        assertEquals(CareerGrade.MILITARY_TRAINEE, personnel.find("candidate").careerGrade);
         assertEquals(1, promotions.reconcileApprovals());
-        assertEquals(CareerGrade.MILITARY_STRAJER, personnel.find("candidate").careerGrade);
+        assertEquals(CareerGrade.MILITARY_GUARD, personnel.find("candidate").careerGrade);
         assertEquals("COMPLETE", promotions.find(application.applicationId).personnelSyncState);
     }
 
@@ -456,7 +456,7 @@ class V2FoundationTest {
     void trustedEvidenceRejectsCallerAssertedResultAndPersistsAggregateIntent() {
         var people = new SavedStores.Personnel(access);
         var personnel = new PersonnelService(people, clock, ids);
-        var candidate = personnel.authorize("commissioner", "candidate", CareerGrade.MILITARY_STAGIAR,
+        var candidate = personnel.authorize("commissioner", "candidate", CareerGrade.MILITARY_TRAINEE,
                 EmploymentMode.PART_TIME, "TEST", "hq", "auth:candidate");
         var outbox = new OutboxService(new SavedStores.Outbox(access), clock, ids);
         assertFalse(candidate.outboundIntents.isEmpty());
@@ -472,7 +472,7 @@ class V2FoundationTest {
         var people = new SavedStores.Personnel(access);
         var personnel = new PersonnelService(people, clock, ids);
         var record = personnel.enrollProfessional("recruit", "miner");
-        assertEquals(CareerGrade.PROFESSIONAL_ZILIER, record.careerGrade);
+        assertEquals(CareerGrade.PROFESSIONAL_DAY_LABORER, record.careerGrade);
         assertEquals(com.dwurdy.straja.domain.model.CareerTrack.PROFESSIONAL, record.careerTrack);
         assertEquals(EmploymentMode.PART_TIME, record.employmentMode);
         assertEquals(com.dwurdy.straja.domain.model.PersonnelStatus.AUTHORIZED_ACTIVE,
@@ -489,11 +489,11 @@ class V2FoundationTest {
     void tradesEnrollmentRefusesSwornSuspendedAndTerminatedRecords() {
         var people = new SavedStores.Personnel(access);
         var personnel = new PersonnelService(people, clock, ids);
-        personnel.authorize("commissioner", "guard", CareerGrade.MILITARY_STAGIAR,
+        personnel.authorize("commissioner", "guard", CareerGrade.MILITARY_TRAINEE,
                 EmploymentMode.PART_TIME, "TEST", "hq", "auth:guard");
         assertThrows(IllegalStateException.class,
                 () -> personnel.enrollProfessional("guard", "MINER"));
-        personnel.authorize("commissioner", "worker", CareerGrade.PROFESSIONAL_ZILIER,
+        personnel.authorize("commissioner", "worker", CareerGrade.PROFESSIONAL_DAY_LABORER,
                 EmploymentMode.PART_TIME, "TEST", "hq", "auth:worker");
         personnel.suspend("commissioner", "worker", "TEST");
         assertThrows(IllegalStateException.class,
@@ -509,17 +509,17 @@ class V2FoundationTest {
     @Test
     void rankNamesResolvePerTrackForDisplay() {
         var policies = new com.dwurdy.straja.domain.model.StrajaPolicies();
-        assertEquals("Străjer", policies.rankName(CareerGrade.MILITARY_STRAJER));
-        assertEquals("Sergent", policies.rankName(CareerGrade.MILITARY_SERGEANT));
-        assertEquals("Locotenent", policies.rankName(CareerGrade.OFFICER_LOCOTENENT));
-        assertEquals("Căpitan", policies.rankName(CareerGrade.OFFICER_CAPITAN));
-        assertEquals("Maior", policies.rankName(CareerGrade.OFFICER_MAIOR));
+        assertEquals("Guard", policies.rankName(CareerGrade.MILITARY_GUARD));
+        assertEquals("Sergeant", policies.rankName(CareerGrade.MILITARY_SERGEANT));
+        assertEquals("Lieutenant", policies.rankName(CareerGrade.OFFICER_LIEUTENANT));
+        assertEquals("Captain", policies.rankName(CareerGrade.OFFICER_CAPTAIN));
+        assertEquals("Major", policies.rankName(CareerGrade.OFFICER_MAJOR));
         assertEquals("Colonel", policies.rankName(CareerGrade.OFFICER_COLONEL));
-        assertEquals("Zilier", policies.rankName(CareerGrade.PROFESSIONAL_ZILIER));
-        assertEquals("Meseriaș", policies.rankName(CareerGrade.PROFESSIONAL_MESERIAS));
-        assertEquals("Maistru", policies.rankName(CareerGrade.PROFESSIONAL_MESTER));
-        policies.meseriasRankNames.put(1, "Zirist");
-        assertEquals("Zirist", policies.rankName(CareerGrade.PROFESSIONAL_ZILIER));
+        assertEquals("Day Laborer", policies.rankName(CareerGrade.PROFESSIONAL_DAY_LABORER));
+        assertEquals("Tradesman", policies.rankName(CareerGrade.PROFESSIONAL_TRADESMAN));
+        assertEquals("Master", policies.rankName(CareerGrade.PROFESSIONAL_MASTER));
+        policies.tradeRankNames.put(1, "Zirist");
+        assertEquals("Zirist", policies.rankName(CareerGrade.PROFESSIONAL_DAY_LABORER));
     }
     @Test
     void tradesPromotionChainRequiresCommissionerApprovalAndUpgradesToFullTime() {
@@ -528,7 +528,7 @@ class V2FoundationTest {
         var promotions = new PromotionService(new SavedStores.Promotions(access), people,
                 new AuthorizationService(people, clock), clock, ids);
         // A commissioner record must exist for the APPROVE_PROMOTION gate.
-        personnel.authorize("bootstrap", "commissioner", CareerGrade.OFFICER_CAPITAN,
+        personnel.authorize("bootstrap", "commissioner", CareerGrade.OFFICER_CAPTAIN,
                 EmploymentMode.FULL_TIME, "TEST", "hq", "auth:commissioner");
         personnel.appoint("bootstrap", "commissioner", AppointmentType.COMMISSIONER, "hq", "", null);
         var ziler = personnel.enrollProfessional("worker", "MINER");
@@ -539,35 +539,35 @@ class V2FoundationTest {
                 () -> promotions.approve("commissioner", "missing", 0));
 
         // Player leaves a request; commissioner records review evidence, marks ready, approves.
-        var application = promotions.submit("worker", CareerGrade.PROFESSIONAL_MESERIAS);
+        var application = promotions.submit("worker", CareerGrade.PROFESSIONAL_TRADESMAN);
         promotions.recordCommissionerEvidence(application.applicationId, "commissioner",
                 "REVIEW", "PASS", null, "review:" + application.applicationId);
         promotions.markReady(application.applicationId);
-        promotions.approveOpen("commissioner", "worker", CareerGrade.PROFESSIONAL_MESERIAS);
+        promotions.approveOpen("commissioner", "worker", CareerGrade.PROFESSIONAL_TRADESMAN);
 
         var record = personnel.find("worker");
-        assertEquals(CareerGrade.PROFESSIONAL_MESERIAS, record.careerGrade);
+        assertEquals(CareerGrade.PROFESSIONAL_TRADESMAN, record.careerGrade);
         // Meseriaș stays part-time; only officer petitions confer full-time.
         assertEquals(EmploymentMode.PART_TIME, record.employmentMode);
 
         // Middle rung cleared, the tradesman climbs to Maistru — the top
         // part-time rung — still without leaving part-time employment.
-        var middle = promotions.submit("worker", CareerGrade.PROFESSIONAL_MESTER);
+        var middle = promotions.submit("worker", CareerGrade.PROFESSIONAL_MASTER);
         promotions.recordCommissionerEvidence(middle.applicationId, "commissioner",
                 "REVIEW", "PASS", null, "review:" + middle.applicationId);
         promotions.markReady(middle.applicationId);
-        promotions.approveOpen("commissioner", "worker", CareerGrade.PROFESSIONAL_MESTER);
-        assertEquals(CareerGrade.PROFESSIONAL_MESTER, personnel.find("worker").careerGrade);
+        promotions.approveOpen("commissioner", "worker", CareerGrade.PROFESSIONAL_MASTER);
+        assertEquals(CareerGrade.PROFESSIONAL_MASTER, personnel.find("worker").careerGrade);
         assertEquals(EmploymentMode.PART_TIME, personnel.find("worker").employmentMode);
 
         // Final step: Maistru petitions into the officer corps — approval
         // upgrades the member to full-time employment.
-        var top = promotions.submit("worker", CareerGrade.OFFICER_LOCOTENENT);
+        var top = promotions.submit("worker", CareerGrade.OFFICER_LIEUTENANT);
         promotions.recordCommissionerEvidence(top.applicationId, "commissioner",
                 "REVIEW", "PASS", null, "review:" + top.applicationId);
         promotions.markReady(top.applicationId);
-        promotions.approveOpen("commissioner", "worker", CareerGrade.OFFICER_LOCOTENENT);
-        assertEquals(CareerGrade.OFFICER_LOCOTENENT, personnel.find("worker").careerGrade);
+        promotions.approveOpen("commissioner", "worker", CareerGrade.OFFICER_LIEUTENANT);
+        assertEquals(CareerGrade.OFFICER_LIEUTENANT, personnel.find("worker").careerGrade);
         assertEquals(EmploymentMode.FULL_TIME, personnel.find("worker").employmentMode);
 
         // Officer ladder can't skip a rung — Locotenent can't jump to Colonel.

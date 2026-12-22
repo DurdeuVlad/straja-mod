@@ -30,7 +30,7 @@ class ManhuntServiceTest {
     private ManhuntService manhunts;
 
     private com.dwurdy.straja.domain.model.Cell cell() {
-        return ctx.prison().read().cell("celula_1");
+        return ctx.prison().read().cell("cell_1");
     }
 
     @BeforeEach
@@ -58,7 +58,7 @@ class ManhuntServiceTest {
         server.add("dwurdy");
         ((TestWorld) ctx.world()).room("minecraft:overworld", -1, 59, -1, 6, 66, 6,
                 -1, 61, 2);
-        assertTrue(prison.createCell(server.onlinePlayers().get(0), "celula_1",
+        assertTrue(prison.createCell(server.onlinePlayers().get(0), "cell_1",
                 "minecraft:overworld", 0, 60, 0, 5, 65, 5));
     }
 
@@ -106,7 +106,7 @@ class ManhuntServiceTest {
         b.x = c.doorX + 1; b.y = c.doorY; b.z = c.doorZ;
         clickDoor(b);
         assertNull(ctx.manhunts().read().hunts.stream().findFirst().orElse(null));
-        assertTrue(b.told("străjer") || b.told("guard"));
+        assertTrue(b.told("guard") || b.told("guard"));
     }
 
     @Test
@@ -117,7 +117,7 @@ class ManhuntServiceTest {
                 "a STANDARD lock shrugs the crowbar off");
         // flip the tier — the crowbar channel now starts
         var data = ctx.prison().read();
-        var c = data.cell("celula_1");
+        var c = data.cell("cell_1");
         c.lockTier = "WEAK";
         ctx.prison().write(data);
         b.x = c.doorX + 1; b.y = c.doorY; b.z = c.doorZ;
@@ -182,10 +182,10 @@ class ManhuntServiceTest {
         hunter.dimension = "minecraft:overworld";
         var r = new ManhuntRecord.Runner();
         r.uuid = runner.uuid().toString(); r.name = "runner";
-        manhunts.begin(List.of(r), "minecraft:overworld", 0, 64, 0, "celula 1", "cell:c1");
+        manhunts.begin(List.of(r), "minecraft:overworld", 0, 64, 0, "cell 1", "cell:c1");
         clock.advance(ctx.policies().manhuntHintSeconds * 1_000L + 50);
         manhunts.tick();
-        assertTrue(hunter.told("Vânătoare") || hunter.told("semnalat"),
+        assertTrue(hunter.told("Manhunt") || hunter.told("was reported nearby"),
                 "the hunter got a position hint");
     }
 
@@ -226,7 +226,7 @@ class ManhuntServiceTest {
         assertFalse(manhunts.callOff(civ, "MH-1", "bored"));
         TestPlayer officer = server.add("lt");
         var s = players.state(officer);
-        s.rank = Rank.LOCOTENENT.level();
+        s.rank = Rank.LIEUTENANT.level();
         players.save(officer.uuid(), s);
         assertTrue(manhunts.callOff(officer, "MH-1", "comisar a grațiat"));
         assertEquals("CALLED_OFF", ctx.manhunts().read().find("MH-1").status);

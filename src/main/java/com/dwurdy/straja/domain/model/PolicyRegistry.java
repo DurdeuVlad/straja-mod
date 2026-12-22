@@ -28,6 +28,16 @@ public final class PolicyRegistry {
 
     private static final Map<String, Key> KEYS = new LinkedHashMap<>();
 
+    /** Keys renamed in 1.2.0. Saved overrides and scripts may still hold them. */
+    private static final Map<String, String> FORMER_KEYS = Map.of(
+            "rank.meseriasNames", "rank.tradeRankNames",
+            "rank.comisarTitle", "rank.commissionerTitle");
+
+    /** The current name of a policy key; other keys come back unchanged. */
+    public static String current(String path) {
+        return path == null ? null : FORMER_KEYS.getOrDefault(path, path);
+    }
+
     private static void k(String path, String field, Kind kind) {
         KEYS.put(path, new Key(path, field, kind));
     }
@@ -274,7 +284,7 @@ public final class PolicyRegistry {
         k("merit.suspensionRequisitionCost", "suspensionRequisitionCost", Kind.INT);
         // rank display names (§2: Stagiar/Străjer/Sergent/Inspector)
         k("rank.names", "rankNames", Kind.INT_STR_MAP);
-        k("rank.meseriasNames", "meseriasRankNames", Kind.INT_STR_MAP);
+        k("rank.tradeRankNames", "tradeRankNames", Kind.INT_STR_MAP);
         // §11 activity reports
         k("reports.intervalDays", "reportIntervalDays", Kind.INT);
         k("reports.blockDutyWhenOverdue", "reportBlockDutyWhenOverdue", Kind.BOOL);
@@ -287,7 +297,7 @@ public final class PolicyRegistry {
         k("rank.prefix.chat", "rankPrefixChat", Kind.BOOL);
         k("rank.prefix.tab", "rankPrefixTab", Kind.BOOL);
         k("rank.prefix.nameplate", "rankPrefixNameplate", Kind.BOOL);
-        k("rank.comisarTitle", "comisarTitle", Kind.STRING);
+        k("rank.commissionerTitle", "commissionerPrefix", Kind.STRING);
         // duty / faction
         k("duty.freeDutyMinRank", "freeDutyMinRank", Kind.INT);
         k("duty.nativeFactionMaxLength", "nativeFactionMaxLength", Kind.INT);
@@ -386,6 +396,7 @@ public final class PolicyRegistry {
 
     /** Applies {@code raw} to {@code policies}; strict — malformed input fails. */
     public static Result apply(StrajaPolicies policies, String path, String raw) {
+        path = current(path);
         Key key = KEYS.get(path);
         if (key == null) return Result.fail("unknown_key");
         if (raw == null || raw.isBlank()) return Result.fail("empty_value");
@@ -411,8 +422,8 @@ public final class PolicyRegistry {
             if (current instanceof Map<?, ?> map && parsed instanceof Map<?, ?> next) {
                 @SuppressWarnings("unchecked") Map<Object, Object> m = (Map<Object, Object>) map;
                 m.clear(); m.putAll(next);
-            } else if (current instanceof List<?> list && parsed instanceof List<?> next) {
-                @SuppressWarnings("unchecked") List<Object> l = (List<Object>) list;
+            } else if (current instanceof java.util.Collection<?> list && parsed instanceof List<?> next) {
+                @SuppressWarnings("unchecked") var l = (java.util.Collection<Object>) list;
                 l.clear(); l.addAll(next);
             } else {
                 field.set(policies, parsed);
@@ -425,7 +436,7 @@ public final class PolicyRegistry {
 
     /** Formats the live value for display/persistence (empty string on error). */
     public static String read(StrajaPolicies policies, String path) {
-        Key key = KEYS.get(path);
+        Key key = KEYS.get(current(path));
         if (key == null) return "";
         try {
             return format(key.kind(), StrajaPolicies.class.getField(key.field()).get(policies));
@@ -523,7 +534,7 @@ public final class PolicyRegistry {
             case INT, DOUBLE, BOOL, STRING, DAMAGE_BEHAVIOR, RECOVERY_BEHAVIOR -> {
                 return String.valueOf(value);
             }
-            case INT_LIST, STRING_LIST -> { return ((List<?>) value).stream()
+            case INT_LIST, STRING_LIST -> { return ((java.util.Collection<?>) value).stream()
                     .map(String::valueOf).collect(java.util.stream.Collectors.joining(";")); }
             case INT_MAP -> { return String.join(";", StrajaPolicies.formatIntMap(castMap(value))); }
             case INT_STR_MAP -> { return String.join(";", StrajaPolicies.formatIntStringMap(castMap(value))); }

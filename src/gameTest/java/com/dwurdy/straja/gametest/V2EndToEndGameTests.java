@@ -72,9 +72,9 @@ public final class V2EndToEndGameTests {
         var runtime = runtime(helper);
         String actor = commissioner(runtime);
         String recruit = id("civil-recruit");
-        var record = authorize(runtime, actor, recruit, CareerGrade.MILITARY_STAGIAR,
+        var record = authorize(runtime, actor, recruit, CareerGrade.MILITARY_TRAINEE,
                 EmploymentMode.PART_TIME, operation("civil-recruit"));
-        helper.assertTrue(record.active() && record.careerGrade == CareerGrade.MILITARY_STAGIAR,
+        helper.assertTrue(record.active() && record.careerGrade == CareerGrade.MILITARY_TRAINEE,
                 "civil recruitment must create an active Stagiar personnel record");
         helper.assertTrue(runtime.v2Documents().documents().stream().anyMatch(document ->
                         recruit.equals(document.subject) && document.type == DocumentType.APPOINTMENT_ORDER),
@@ -88,14 +88,14 @@ public final class V2EndToEndGameTests {
         String actor = commissioner(runtime);
         String specialist = id("specialist-recruit");
         var record = authorize(runtime, actor, specialist,
-                CareerGrade.PROFESSIONAL_ZILIER, EmploymentMode.PART_TIME,
+                CareerGrade.PROFESSIONAL_DAY_LABORER, EmploymentMode.PART_TIME,
                 operation("specialist-recruit"));
-        if (record.careerGrade == CareerGrade.PROFESSIONAL_ZILIER) {
+        if (record.careerGrade == CareerGrade.PROFESSIONAL_DAY_LABORER) {
             runtime.v2Personnel().assignProfession(actor, specialist, "MINING");
             // The announced trades ladder has three rungs: Zilier climbs
             // through Meseriaș before reaching Maistru.
             for (CareerGrade step : new CareerGrade[]{
-                    CareerGrade.PROFESSIONAL_MESERIAS, CareerGrade.PROFESSIONAL_MESTER}) {
+                    CareerGrade.PROFESSIONAL_TRADESMAN, CareerGrade.PROFESSIONAL_MASTER}) {
                 var application = runtime.v2Promotions().submit(specialist, step);
                 runtime.v2Promotions().recordCommissionerEvidence(application.applicationId, actor,
                         "EXAM", "PASS", 100d, "e2e:specialist-exam-" + step.name());
@@ -104,7 +104,7 @@ public final class V2EndToEndGameTests {
             }
         }
         helper.assertTrue(runtime.v2Personnel().find(specialist).careerGrade
-                        == CareerGrade.PROFESSIONAL_MESTER,
+                        == CareerGrade.PROFESSIONAL_MASTER,
                 "specialist recruitment must finish at the professional Maistru grade");
         helper.succeed();
     }
@@ -115,9 +115,9 @@ public final class V2EndToEndGameTests {
         String actor = commissioner(runtime);
         String sergeant = id("mobilization-sergeant");
         String specialist = id("mobilization-specialist");
-        authorize(runtime, actor, sergeant, CareerGrade.OFFICER_LOCOTENENT,
+        authorize(runtime, actor, sergeant, CareerGrade.OFFICER_LIEUTENANT,
                 EmploymentMode.FULL_TIME, operation("mobilization-sergeant"));
-        authorize(runtime, actor, specialist, CareerGrade.PROFESSIONAL_MESTER,
+        authorize(runtime, actor, specialist, CareerGrade.PROFESSIONAL_MASTER,
                 EmploymentMode.FULL_TIME, operation("mobilization-specialist"));
         var order = runtime.v2Mobilizations().authorize(sergeant, specialist, "hq", "district",
                 60_000, "E2E-MISSION", "", "E2E");
@@ -139,15 +139,15 @@ public final class V2EndToEndGameTests {
         var runtime = runtime(helper);
         String actor = commissioner(runtime);
         String candidate = id("promotion-candidate");
-        authorize(runtime, actor, candidate, CareerGrade.MILITARY_STAGIAR,
+        authorize(runtime, actor, candidate, CareerGrade.MILITARY_TRAINEE,
                 EmploymentMode.PART_TIME, operation("promotion-candidate"));
-        var application = runtime.v2Promotions().submit(candidate, CareerGrade.MILITARY_STRAJER);
+        var application = runtime.v2Promotions().submit(candidate, CareerGrade.MILITARY_GUARD);
         runtime.v2Promotions().recordCommissionerEvidence(application.applicationId, actor, "EXAM",
                 "PASS", 100d, "e2e:promotion-exam");
         var ready = runtime.v2Promotions().markReady(application.applicationId);
         runtime.v2Promotions().approve(actor, application.applicationId, ready.version);
         helper.assertTrue(runtime.v2Personnel().find(candidate).careerGrade
-                        == CareerGrade.MILITARY_STRAJER,
+                        == CareerGrade.MILITARY_GUARD,
                 "commissioner approval must apply the approved promotion exactly once");
         helper.succeed();
     }
@@ -204,7 +204,7 @@ public final class V2EndToEndGameTests {
         var runtime = runtime(helper);
         String actor = commissioner(runtime);
         String worker = id("campaign-worker");
-        authorize(runtime, actor, worker, CareerGrade.MILITARY_STRAJER,
+        authorize(runtime, actor, worker, CareerGrade.MILITARY_GUARD,
                 EmploymentMode.PART_TIME, "e2e:campaign-worker");
         long now = runtime.nowMillis();
         var campaign = runtime.v2Campaigns().create(actor, "E2E", "hq", "", now,

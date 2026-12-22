@@ -171,7 +171,7 @@ public class MinecraftPlayerGateway implements PlayerGateway {
             book.set(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT,
                     new net.minecraft.world.item.component.WrittenBookContent(
                             net.minecraft.server.network.Filterable.passThrough(
-                                    title == null ? Tr.t("Proces-verbal") : title),
+                                    title == null ? Tr.t("Official record") : title),
                             author == null ? "Straja" : author, 0, written, true));
             if (!p.getInventory().add(book)) {
                 p.drop(book, false);

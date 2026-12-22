@@ -105,7 +105,7 @@ public final class ForgeCrafting {
         });
         ItemLore lore = stack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY);
         List<Component> lines = new ArrayList<>(lore.lines());
-        lines.add(Component.literal(Tr.t("Marca: %s", outcome.marking())));
+        lines.add(Component.literal(Tr.t("Mark: %s", outcome.marking())));
         stack.set(DataComponents.LORE, new ItemLore(lines));
     }
 

@@ -54,20 +54,20 @@ public final class DeskLayout {
             DeskButton item = content.get(i);
             placed.add(new DeskButton(i - start, item.icon(), item.actionId()));
         }
-        if (hasBack) placed.add(backButton(Tr.t("Revii la pagina anterioară.")));
+        if (hasBack) placed.add(backButton(Tr.t("Go back to the previous page.")));
         if (current > 0) {
             placed.add(new DeskButton(PREV_SLOT,
                     new DeskIcon("minecraft:spectral_arrow",
-                            Tr.t("« Pagina %s/%s", current, pages),
-                            List.of(Tr.t("Pagina anterioară."))),
+                            Tr.t("« Page %s/%s", current, pages),
+                            List.of(Tr.t("Previous page."))),
                     DeskPageSource.PREV));
         }
         placed.add(new DeskButton(INFO_SLOT, withPage(header, current, pages), DeskPageSource.INFO));
         if (current < pages - 1) {
             placed.add(new DeskButton(NEXT_SLOT,
                     new DeskIcon("minecraft:spectral_arrow",
-                            Tr.t("Pagina %s/%s »", (current + 2), pages),
-                            List.of(Tr.t("Pagina următoare."))),
+                            Tr.t("Page %s/%s »", (current + 2), pages),
+                            List.of(Tr.t("Next page."))),
                     DeskPageSource.NEXT));
         }
         String pageTitle = pages > 1 ? title + " — " + (current + 1) + "/" + pages : title;
@@ -75,22 +75,22 @@ public final class DeskLayout {
     }
 
     /**
-     * Two-item DA/NU confirm page for a mutating action: the subject item
-     * carries the consequence lore; NU and «Înapoi» both return to the page
+     * Two-item YES/NO confirm page for a mutating action: the subject item
+     * carries the consequence lore; NO and «Back» both return to the page
      * the click came from.
      */
     public static DeskPage confirm(String title, DeskIcon subject, boolean hasBack) {
         var buttons = new ArrayList<DeskButton>();
         buttons.add(new DeskButton(DETAIL_SLOT, subject, DeskPageSource.INFO));
         buttons.add(new DeskButton(YES_SLOT,
-                new DeskIcon("minecraft:lime_dye", "DA",
-                        List.of(Tr.t("Execută acțiunea."))),
+                new DeskIcon("minecraft:lime_dye", Tr.t("YES"),
+                        List.of(Tr.t("Runs the action."))),
                 DeskPageSource.YES));
         buttons.add(new DeskButton(NO_SLOT,
-                new DeskIcon("minecraft:red_dye", "NU",
-                        List.of(Tr.t("Revii fără să execuți."))),
+                new DeskIcon("minecraft:red_dye", Tr.t("NO"),
+                        List.of(Tr.t("Go back without running it."))),
                 DeskPageSource.NO));
-        if (hasBack) buttons.add(backButton(Tr.t("Revii la pagina anterioară.")));
+        if (hasBack) buttons.add(backButton(Tr.t("Go back to the previous page.")));
         return new DeskPage(title, ROWS, buttons);
     }
 
@@ -98,20 +98,20 @@ public final class DeskLayout {
     public static DeskPage info(String title, DeskIcon body, boolean hasBack) {
         var buttons = new ArrayList<DeskButton>();
         buttons.add(new DeskButton(DETAIL_SLOT, body, DeskPageSource.INFO));
-        if (hasBack) buttons.add(backButton(Tr.t("Revii la întrebări.")));
+        if (hasBack) buttons.add(backButton(Tr.t("Go back to the questions.")));
         return new DeskPage(title, ROWS, buttons);
     }
 
     private static DeskButton backButton(String lore) {
         return new DeskButton(BACK_SLOT,
-                new DeskIcon("minecraft:arrow", Tr.t("« Înapoi"), List.of(lore)),
+                new DeskIcon("minecraft:arrow", Tr.t("« Back"), List.of(lore)),
                 DeskPageSource.BACK);
     }
 
     private static DeskIcon withPage(DeskIcon header, int page, int pages) {
         if (header == null || pages <= 1) return header;
         var lore = new ArrayList<>(header.lore());
-        lore.add(Tr.t("Pagina %s din %s.", (page + 1), pages));
+        lore.add(Tr.t("Page %s of %s.", (page + 1), pages));
         return new DeskIcon(header.itemId(), header.name(), lore);
     }
 

@@ -45,7 +45,7 @@ public class EmergencyService implements EmergencyUseCase {
         state.urgencyIssuedBy = actor.name();
         ctx.emergency().write(state);
         broadcast(urgencyText(state));
-        actor.tell(Tr.t("%sUrgență emisă (%s min): %s", Text.STRAJA_PREFIX,
+        actor.tell(Tr.t("%sAlert issued (%s min): %s", Text.STRAJA_PREFIX,
                 ctx.policies().emergencyUrgencyTtlMinutes, state.urgencyMessage));
         audit.record(AuditActions.EMERGENCY_ALERT, actor.name(), actor.uuid().toString(),
                 actor.name(), actor.uuid().toString(), AuditResults.SUCCESS, state.urgencyMessage);
@@ -56,12 +56,12 @@ public class EmergencyService implements EmergencyUseCase {
         if (!authorized(actor)) return;
         EmergencyState state = ctx.emergency().read();
         if (!state.urgencyLive(now(), ctx.policies().emergencyUrgencyTtlMinutes)) {
-            actor.refuse("straja.emergency.none", "straja.remedy.ask_comisar");
+            actor.refuse("straja.emergency.none", "straja.remedy.ask_commissioner");
             return;
         }
         state.clearUrgency();
         ctx.emergency().write(state);
-        broadcast(Tr.t("%sUrgența a fost ridicată.", Text.STRAJA_PREFIX));
+        broadcast(Tr.t("%sThe alert was lifted.", Text.STRAJA_PREFIX));
         audit.record(AuditActions.EMERGENCY_CLEAR, actor.name(), actor.uuid().toString(),
                 actor.name(), actor.uuid().toString(), AuditResults.SUCCESS, "");
     }
@@ -88,10 +88,10 @@ public class EmergencyService implements EmergencyUseCase {
         state.startedAt = now();
         state.startedBy = actor.name();
         ctx.emergency().write(state);
-        broadcast(Tr.t("%sSTARE DE URGENȚĂ activată de %s%s. Plată de pericol ×%s; patrulele noi cer %s "
-                + "runde complete.", Text.STRAJA_PREFIX, actor.name(),
+        broadcast(Tr.t("%sSTATE OF EMERGENCY activated by %s%s. Hazard pay ×%s; new patrols require %s full "
+                + "rounds.", Text.STRAJA_PREFIX, actor.name(),
                 (state.reason != null ? " — " + state.reason : ""), state.payMultiplier, state.requiredRounds));
-        actor.tell(Tr.t("%sStare de urgență activă: ×%s plată, %s runde/patrulă.", Text.STRAJA_PREFIX,
+        actor.tell(Tr.t("%sState of emergency active: ×%s pay, %s rounds per patrol.", Text.STRAJA_PREFIX,
                 state.payMultiplier, state.requiredRounds));
         audit.record(AuditActions.EMERGENCY_START, actor.name(), actor.uuid().toString(),
                 actor.name(), actor.uuid().toString(), AuditResults.SUCCESS,
@@ -104,14 +104,14 @@ public class EmergencyService implements EmergencyUseCase {
         if (!authorized(actor)) return;
         EmergencyState state = ctx.emergency().read();
         if (!state.active) {
-            actor.refuse("straja.emergency.inactive", "straja.remedy.ask_comisar");
+            actor.refuse("straja.emergency.inactive", "straja.remedy.ask_commissioner");
             return;
         }
         state.clearEmergency();
         ctx.emergency().write(state);
-        broadcast(Tr.t("%sStarea de urgență a fost încheiată. Plata revine la tariful normal.",
+        broadcast(Tr.t("%sThe state of emergency has ended. Pay returns to the normal rate.",
                 Text.STRAJA_PREFIX));
-        actor.tell(Tr.t("%sStare de urgență încheiată. Soldurile acumulate rămân neschimbate.",
+        actor.tell(Tr.t("%sState of emergency ended. Accrued balances are unchanged.",
                 Text.STRAJA_PREFIX));
         audit.record(AuditActions.EMERGENCY_END, actor.name(), actor.uuid().toString(),
                 actor.name(), actor.uuid().toString(), AuditResults.SUCCESS, "");
@@ -123,17 +123,17 @@ public class EmergencyService implements EmergencyUseCase {
         long now = now();
         if (state.urgencyLive(now, ctx.policies().emergencyUrgencyTtlMinutes)) {
             long left = state.urgencyIssuedAt + ctx.policies().emergencyUrgencyTtlMinutes * 60_000L - now;
-            actor.tell(Tr.t("%sUrgență activă (%s min rămase): %s", Text.STRAJA_PREFIX,
+            actor.tell(Tr.t("%sActive alert (%s min left): %s", Text.STRAJA_PREFIX,
                     Math.max(1, left / 60_000L), state.urgencyMessage));
         } else {
-            actor.tell(Tr.t("%sNicio urgență activă.", Text.STRAJA_PREFIX));
+            actor.tell(Tr.t("%sNo active alert.", Text.STRAJA_PREFIX));
         }
         if (state.active) {
-            actor.tell(Tr.t("%sStare de urgență ACTIVĂ — plată ×%s, %s runde/patrulă%s.", Text.STRAJA_PREFIX,
+            actor.tell(Tr.t("%sState of emergency ACTIVE; pay ×%s, %s rounds per patrol%s.", Text.STRAJA_PREFIX,
                     state.payMultiplier, state.requiredRounds,
-                    (state.reason != null ? Tr.t(", motiv: %s", state.reason) : "")));
+                    (state.reason != null ? Tr.t(", reason: %s", state.reason) : "")));
         } else {
-            actor.tell(Tr.t("%sStarea de urgență nu este activă.", Text.STRAJA_PREFIX));
+            actor.tell(Tr.t("%sThe state of emergency is not active.", Text.STRAJA_PREFIX));
         }
     }
 
@@ -152,14 +152,14 @@ public class EmergencyService implements EmergencyUseCase {
 
     private boolean authorized(PlayerGateway actor) {
         if (players.isCommissioner(actor) || actor.isOp()) return true;
-        actor.refuse("straja.emergency.comisar_only", "straja.remedy.ask_comisar");
+        actor.refuse("straja.emergency.commissioner_only", "straja.remedy.ask_commissioner");
         return false;
     }
 
     private boolean isMember(PlayerGateway player) {
         GuardState state = players.state(player);
         return players.isCommissioner(player)
-                || (state.rank >= Rank.STAGIAR.level() && !state.fired && !state.resigned);
+                || (state.rank >= Rank.TRAINEE.level() && !state.fired && !state.resigned);
     }
 
     private void broadcast(String message) {
@@ -170,7 +170,7 @@ public class EmergencyService implements EmergencyUseCase {
 
     private String urgencyText(EmergencyState state) {
         var hq = ctx.setup().read().location(SetupData.HQ);
-        return Tr.t("%sURGENȚĂ: %s%s", Text.STRAJA_PREFIX, state.urgencyMessage,
-                (hq != null ? Tr.t(" Prezentați-vă de urgență la sediul Străjii.") : ""));
+        return Tr.t("%sALERT: %s%s", Text.STRAJA_PREFIX, state.urgencyMessage,
+                (hq != null ? Tr.t(" Report urgently to Straja headquarters.") : ""));
     }
 }

@@ -84,7 +84,7 @@ class LaborCampServiceTest {
     private LaborCampRecord registerCamp() {
         var existing = ctx.laborCamps().read().camp("mine");
         if (existing != null) return existing;
-        assertTrue(camps.register(boss, "mine", "Cariera", "0,50,0", "100,80,100"));
+        assertTrue(camps.register(boss, "mine", "The career", "0,50,0", "100,80,100"));
         return ctx.laborCamps().read().camp("mine");
     }
 
@@ -131,10 +131,10 @@ class LaborCampServiceTest {
 
     @Test
     void registerPersistsAndValidates() {
-        assertTrue(camps.register(boss, "mine", "Cariera", "0,50,0", "100,80,100"));
+        assertTrue(camps.register(boss, "mine", "The career", "0,50,0", "100,80,100"));
         var camp = ctx.laborCamps().read().camp("mine");
         assertNotNull(camp);
-        assertEquals("Cariera", camp.name);
+        assertEquals("The career", camp.name);
         assertEquals(0, camp.boundary.minX());
         assertEquals(100, camp.boundary.maxX());
         // Reversed corners normalize.
@@ -231,7 +231,7 @@ class LaborCampServiceTest {
     @Test
     void transferMovesCellPrisonerToCamp() {
         ((TestWorld) ctx.world()).room(DIM, -1, 59, -1, 6, 66, 6, -1, 61, 2);
-        prison.createCell(boss, "celula_1", DIM, 0, 60, 0, 5, 65, 5);
+        prison.createCell(boss, "cell_1", DIM, 0, 60, 0, 5, 65, 5);
         prison.arrest(inmate, null, 1, boss, null);
         assertEquals(PrisonerStatus.IN_CELL, reg().status);
         assertFalse(ctx.prison().read().assignments.isEmpty());
@@ -438,7 +438,7 @@ class LaborCampServiceTest {
     @Test
     void transferRestoresSurvivalForLabor() {
         ((TestWorld) ctx.world()).room(DIM, -1, 59, -1, 6, 66, 6, -1, 61, 2);
-        prison.createCell(boss, "celula_1", DIM, 0, 60, 0, 5, 65, 5);
+        prison.createCell(boss, "cell_1", DIM, 0, 60, 0, 5, 65, 5);
         prison.arrest(inmate, null, 1, boss, null);
         assertEquals("adventure", inmate.gameModeName());
         campWithSpawns();

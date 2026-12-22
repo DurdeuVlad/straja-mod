@@ -98,7 +98,7 @@ public class RoomService implements RoomRoleplayUseCase {
 
     public void markerSelect(PlayerGateway player, String dimension, int x, int y, int z) {
         if (!players.isCommissioner(player)) {
-            player.refuse("straja.room.seal_comisar", "straja.remedy.ask_comisar");
+            player.refuse("straja.room.seal_commissioner", "straja.remedy.ask_commissioner");
             return;
         }
         RoomStore data = ctx.rooms().read();
@@ -110,13 +110,12 @@ public class RoomService implements RoomRoleplayUseCase {
         selection.selectedAt = now();
         data.selections.put(player.uuid().toString(), selection);
         ctx.rooms().write(data);
-        player.tell(Tr.t("Bloc selectat pentru cameră la %s, %s, %s. Confirmă înregistrarea camerei la "
-                + "Comisaru'.", x, y, z));
+        player.tell(Tr.t("Room block selected at %s, %s, %s. Confirm the room with the Commissioner.", x, y, z));
     }
 
     public Room discover(PlayerGateway player, String requestedId) {
         if (!players.isCommissioner(player)) {
-            player.refuse("straja.room.create_comisar", "straja.remedy.ask_comisar");
+            player.refuse("straja.room.create_commissioner", "straja.remedy.ask_commissioner");
             return null;
         }
         RoomStore data = ctx.rooms().read();
@@ -169,7 +168,7 @@ public class RoomService implements RoomRoleplayUseCase {
             }
             return null;
         }
-        String id = requestedId == null || requestedId.isBlank() ? nextId(data) : requestedId.toLowerCase();
+        String id = requestedId == null || requestedId.isBlank() ? nextId(data) : requestedId.toLowerCase(java.util.Locale.ROOT);
         if (!id.matches("[a-z0-9_-]{1,32}")) {
             player.refuse("straja.room.id_invalid", "straja.remedy.fix_retry");
             return null;
@@ -192,8 +191,7 @@ public class RoomService implements RoomRoleplayUseCase {
         refreshSign(room, data);
         trimAndSave(data);
         audit.record(AuditActions.ROOM_CREATE, player.name(), player.uuid().toString(), id, null, AuditResults.SUCCESS, "bounds " + (room.maxX - room.minX + 1) + "x" + (room.maxY - room.minY + 1) + "x" + (room.maxZ - room.minZ + 1));
-        player.tell(Tr.t("Camera %s a fost descoperită și înregistrată. Semnul se actualizează automat "
-                + "după atribuiri.", id));
+        player.tell(Tr.t("Room %s was discovered and registered. Its sign updates automatically after assignments.", id));
         processWaitlist();
         return room;
     }
@@ -327,8 +325,8 @@ public class RoomService implements RoomRoleplayUseCase {
         room.signDimension = room.dimension;
         room.signX = x; room.signY = y; room.signZ = z; room.signFacing = facing;
         boolean placed = world.setRoomSign(room.dimension, x, y, z, facing,
-                Tr.t("Camera #%s", order),
-                owner != null ? Tr.t("OCUPATĂ") : Tr.t("NEOCUPATĂ"),
+                Tr.t("Room #%s", order),
+                owner != null ? Tr.t("OCCUPIED") : Tr.t("VACANT"),
                 owner != null ? owner.player : "—");
         room.signStatus = placed ? "UPDATED" : "FAILED";
     }
@@ -360,10 +358,10 @@ public class RoomService implements RoomRoleplayUseCase {
     private void sendLetter(PlayerGateway target, String subject, String body) {
         var result = ctx.delivery().sendLetter(null, target.name(), subject, body);
         switch (result.mode()) {
-            case DELIVERED, PENDING_MAILBOX -> target.tell(Tr.t("Ai primit o scrisoare: %s.",
+            case DELIVERED, PENDING_MAILBOX -> target.tell(Tr.t("You received a letter: %s.",
                     subject));
             case FAILED -> target.refuse("straja.room.letter_fail", "straja.remedy.retry", subject);
-            case CHAT_FALLBACK -> target.tell(Tr.t("Scrisoare Straja (%s): %s", subject, body));
+            case CHAT_FALLBACK -> target.tell(Tr.t("Straja letter (%s): %s", subject, body));
             default -> { }
         }
     }
@@ -403,18 +401,18 @@ public class RoomService implements RoomRoleplayUseCase {
                 changed = true;
             }
             if (changed) ctx.rooms().write(data);
-            if (notify) sendLetter(player, Tr.t("Lista de așteptare pentru camere"),
-                    Tr.t("Nu există camere libere. Ești pe poziția %s. Vei primi automat o cameră și o "
-                            + "scrisoare când se eliberează.", position));
+            if (notify) sendLetter(player, Tr.t("Room waitlist"),
+                    Tr.t("There are no free rooms. You are number %s in line. You will get a room and a "
+                            + "letter automatically when one is freed.", position));
             return "WAITING:" + position;
         }
         assign(data, player, room);
         data.waitlist.removeIf(e -> player.uuid().toString().equals(e.playerUuid));
         refreshSign(room, data);
         trimAndSave(data);
-        sendLetter(player, Tr.t("Cameră atribuită: %s", room.id),
-                Tr.t("Camera ta din cazarma Străjii este %s. Atribuirea este în ordinea camerelor și "
-                        + "rămâne protejată cât timp ești în Strajă.", room.id));
+        sendLetter(player, Tr.t("Room assigned: %s", room.id),
+                Tr.t("Your room in the Straja barracks is %s. Rooms are assigned in order and yours stays "
+                        + "protected while you are in Straja.", room.id));
         return "ASSIGNED:" + room.id;
     }
 
@@ -440,9 +438,9 @@ public class RoomService implements RoomRoleplayUseCase {
             data.waitlist.remove(entry);
             changed = true;
             refreshSign(room, data);
-            sendLetter(target, Tr.t("Cameră atribuită: %s", room.id),
-                    Tr.t("Camera ta din cazarma Străjii este %s. Camera a fost atribuită automat după "
-                            + "eliberarea unui loc.", room.id));
+            sendLetter(target, Tr.t("Room assigned: %s", room.id),
+                    Tr.t("Your room in the Straja barracks is %s. It was assigned automatically after a place "
+                            + "was freed.", room.id));
         }
         if (changed) ctx.rooms().write(data);
     }
@@ -472,14 +470,14 @@ public class RoomService implements RoomRoleplayUseCase {
     public void status(PlayerGateway player) {
         RoomStore data = ctx.rooms().read();
         Room mine = assignedRoom(player);
-        if (mine != null) player.tell(Tr.t("Camera ta: %s.", mine.id));
+        if (mine != null) player.tell(Tr.t("Your room: %s.", mine.id));
         int position = -1;
         for (int i = 0; i < data.waitlist.size(); i++) {
             if (player.uuid().toString().equals(data.waitlist.get(i).playerUuid)) position = i + 1;
         }
-        if (position > 0) player.tell(Tr.t("Ești pe poziția %s în lista de așteptare.", position));
-        if (mine == null && position < 0) player.refuse("straja.room.none_assigned", "straja.remedy.ask_comisar");
-        player.tell(Tr.t("Camere libere: %s/%s. Așteptare: %s.",
+        if (position > 0) player.tell(Tr.t("You are number %s on the waitlist.", position));
+        if (mine == null && position < 0) player.refuse("straja.room.none_assigned", "straja.remedy.ask_commissioner");
+        player.tell(Tr.t("Free rooms: %s/%s. Waiting: %s.",
                 data.rooms.stream().filter(r -> data.assignments.get(r.id) == null).count(),
                 data.rooms.size(), data.waitlist.size()));
     }
@@ -488,9 +486,9 @@ public class RoomService implements RoomRoleplayUseCase {
         RoomStore data = ctx.rooms().read();
         for (Room room : ordered(data.rooms)) {
             var owner = data.assignments.get(room.id);
-            player.tell(room.id + " " + (owner != null ? Tr.t("OCUPATĂ %s", owner.player) : Tr.t("NEOCUPATĂ")));
+            player.tell(room.id + " " + (owner != null ? Tr.t("OCCUPIED %s", owner.player) : Tr.t("VACANT")));
         }
-        if (data.rooms.isEmpty()) player.refuse("straja.room.none_configured", "straja.remedy.ask_comisar");
+        if (data.rooms.isEmpty()) player.refuse("straja.room.none_configured", "straja.remedy.ask_commissioner");
     }
 
     private void trimAndSave(RoomStore data) {
@@ -506,7 +504,7 @@ public class RoomService implements RoomRoleplayUseCase {
                     || (!room.contains(x, y, z) && !room.isSign(dimension, x, y, z))) continue;
             var owner = ownerOf(room);
             if (owner == null || isOwner(player, owner) || players.isCommissioner(player)) continue;
-            player.tell(Tr.t("Camera %s este atribuită lui %s.", room.id, owner.player));
+            player.tell(Tr.t("Room %s is assigned to %s.", room.id, owner.player));
             return true;
         }
         return false;

@@ -82,7 +82,7 @@ public final class ArrestRecordService {
         }
         ArrestRecord record = finalizeForSentence(sentence, notes);
         if (record == null) return false;
-        actor.tell(Tr.t("Dosarul de arest %s a fost completat automat.", record.id));
+        actor.tell(Tr.t("Arrest record %s was completed automatically.", record.id));
         return true;
     }
 
@@ -244,7 +244,7 @@ public final class ArrestRecordService {
                 return clean(task.warrantReason);
             }
         }
-        return Tr.t("Detenție înregistrată prin procedura Străjii.");
+        return Tr.t("Detention recorded through the Straja procedure.");
     }
 
     private static ArrestRecord findBySentence(List<ArrestRecord> records, String sentenceId) {

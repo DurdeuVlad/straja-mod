@@ -16,6 +16,7 @@ public final class StrajaServerConfig {
     private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
 
     public static final ModConfigSpec.ConfigValue<String> LANGUAGE;
+    public static final ModConfigSpec.BooleanValue PLAYER_LANGUAGE;
     public static final ModConfigSpec.ConfigValue<String> COMMISSIONER_NAME;
     public static final ModConfigSpec.ConfigValue<String> COMMISSIONER_UUID;
     public static final ModConfigSpec.ConfigValue<String> COMMISSIONER_TITLE;
@@ -223,11 +224,11 @@ public final class StrajaServerConfig {
     public static final ModConfigSpec.IntValue ABSENCE_MAX_NOTICE_DAYS;
     public static final ModConfigSpec.IntValue MOBILIZATION_PAY;
     public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> RANK_NAMES;
-    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> RANK_MESERIAS_NAMES;
+    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> TRADE_RANK_NAMES;
     public static final ModConfigSpec.BooleanValue RANK_PREFIX_CHAT;
     public static final ModConfigSpec.BooleanValue RANK_PREFIX_TAB;
     public static final ModConfigSpec.BooleanValue RANK_PREFIX_NAMEPLATE;
-    public static final ModConfigSpec.ConfigValue<String> COMISAR_TITLE;
+    public static final ModConfigSpec.ConfigValue<String> COMMISSIONER_PREFIX;
     public static final ModConfigSpec.IntValue REPORT_INTERVAL_DAYS;
     public static final ModConfigSpec.BooleanValue REPORT_BLOCK_DUTY_WHEN_OVERDUE;
     public static final ModConfigSpec.BooleanValue REPORT_AUTO_FILE_OVERDUE;
@@ -436,19 +437,23 @@ public final class StrajaServerConfig {
     public static final ModConfigSpec SPEC;
 
     static {
-        // The file ships with English names and questions; toPolicies() shows
-        // the shipped ones in the configured language and keeps custom ones.
+        // The file ships in English; toPolicies() shows the shipped names and
+        // questions in the configured language and keeps custom ones.
         var defaults = new StrajaPolicies();
-        defaults.mapTexts(text -> StrajaLanguage.english().getOrDefault(text, text));
 
         B.push("general");
         LANGUAGE = B.comment(
-                        "Language of the text the server writes: menus, books, reports, chat.",
+                        "Language of the text everyone shares: chat, books, letters, records.",
                         "en_us and ro_ro ship with the mod. For another language, or to reword",
                         "messages, add config/straja/lang/<language>.json: it maps the English",
-                        "text of a message to your text. Applies after a server restart.",
-                        "Item names and short notices follow each player's own game language.")
+                        "text of a message to your text. Applies after a server restart.")
                 .define("language", StrajaLanguage.ENGLISH, StrajaLanguage::isLanguageCode);
+        PLAYER_LANGUAGE = B.comment(
+                        "Show desks, forms and status answers in the language of each player's",
+                        "game when Straja has it, and in the language above when it does not.",
+                        "false: everyone sees the language above. Item names and short notices",
+                        "always follow the player's game.")
+                .define("playerLanguage", true);
         B.pop();
 
         B.push("identity");
@@ -504,9 +509,9 @@ public final class StrajaServerConfig {
         B.pop();
 
         B.push("identityCards");
-        IDENTITY_CARDS_ENABLED = B.comment("Enable physical buletin issuance and validation.")
+        IDENTITY_CARDS_ENABLED = B.comment("Enable the issuing and checking of physical ID cards.")
                 .define("enabled", defaults.identityCardsEnabled);
-        IDENTITY_CARD_VALIDITY_DAYS = B.comment("Real-time validity period for a newly issued buletin.")
+        IDENTITY_CARD_VALIDITY_DAYS = B.comment("Real-time validity period for a new ID card.")
                 .defineInRange("validityDays", defaults.identityCardValidityDays, 1, 3650);
         B.pop();
 
@@ -718,7 +723,7 @@ public final class StrajaServerConfig {
                         "yourself in is always cheaper than being dragged in.")
                 .defineInRange("discountPercent", defaults.surrenderDiscountPercent, 0, 90);
         SURRENDER_OFFER_SECONDS = B.comment(
-                        "Cooldown between [Predă-te] chat offers to wanted players.")
+                        "Cooldown between [Surrender] chat offers to wanted players.")
                 .defineInRange("offerSeconds", defaults.surrenderOfferSeconds, 60, 86400);
         B.pop();
 
@@ -867,7 +872,7 @@ public final class StrajaServerConfig {
 
         B.push("bounty");
         BOUNTY_ENABLED = B.comment(
-                        "State-issued player bounties: officer (Locotenent+) posts a",
+                        "State-issued player bounties: officer (Lieutenant and up) posts a",
                         "wanted player; any player may capture them with the criminal",
                         "restraint tools (rope, head sack) and deliver them to a",
                         "checkpoint for a full arrest and a state-paid reward.")
@@ -945,7 +950,7 @@ public final class StrajaServerConfig {
                 .define("enabled", false);
         PROTOCOL_ACTOR_NAME = B.comment(
                         "Display name of the fake suspect the protocol spawns.")
-                .define("actorName", "Suspectul");
+                .define("actorName", defaults.protocolActorName);
         B.pop();
 
         B.push("inspection");
@@ -1000,8 +1005,8 @@ public final class StrajaServerConfig {
         B.push("salary");
         SALARY_PER_HOUR = B.comment(
                         "Hourly wage in Bronze coins, per legacy rank level (§10):",
-                        "Stagiar 64 (1 Brass), Străjer 128 (2), Locotenent 512 (8),",
-                        "Căpitan 1024 (16), Colonel 2048 (32) by default — the",
+                        "Trainee 64 (1 Brass), Guard 128 (2), Lieutenant 512 (8),",
+                        "Captain 1024 (16), Colonel 2048 (32) by default — the",
                         "announced rates at 64 Bronze = 1 Brass.",
                         "Accrues continuously in granularitySeconds chunks.",
                         "Entries: \"rank=coinsPerHour\".")
@@ -1017,9 +1022,9 @@ public final class StrajaServerConfig {
                         "Entries: \"CAREER_GRADE=coinsPerHour\".")
                 .defineListAllowEmpty(List.of("perGrade"),
                         StrajaPolicies.formatStringIntMap(defaults.salaryPerGrade),
-                        () -> "MILITARY_STAGIAR=64", StrajaServerConfig::isStringIntEntry);
+                        () -> "MILITARY_TRAINEE=64", StrajaServerConfig::isStringIntEntry);
         SALARY_COMMISSIONER_PER_HOUR = B.comment(
-                        "Comisar hourly wage in Bronze (default 2560 = 40 Brass,",
+                        "Commissioner hourly wage in Bronze (default 2560 = 40 Brass,",
                         "above the announced Colonel rate).")
                 .defineInRange("commissionerPerHour", 2560, 0, 100000);
         SALARY_GRANULARITY_SECONDS = B.comment(
@@ -1056,19 +1061,19 @@ public final class StrajaServerConfig {
 
         B.push("ranks");
         RANK_NAMES = B.comment(
-                        "Display names per rank level (1=Stagiar ... 5=Colonel).",
-                        "Entries: \"rank=nume\". The Comisar title is a separate",
+                        "Display names per rank level (1=Trainee ... 5=Colonel).",
+                        "Entries: \"rank=name\". The Commissioner title is a separate",
                         "personnel flag, not a ladder step.")
                 .defineListAllowEmpty(List.of("names"),
                         StrajaPolicies.formatIntStringMap(defaults.rankNames),
-                        () -> "1=Stagiar", StrajaServerConfig::isIntStringMapEntry);
-        RANK_MESERIAS_NAMES = B.comment(
-                        "Display names per trades (Meseriași) path level",
-                        "(1=Zilier freelance day-hand, 2=Meseriaș contracted",
-                        "tradesman). Entries: \"nivel=nume\".")
+                        () -> "1=Trainee", StrajaServerConfig::isIntStringMapEntry);
+        TRADE_RANK_NAMES = B.comment(
+                        "Display names per trades path level",
+                        "(1=Day Laborer, a freelance day hand, 2=Tradesman, a contracted",
+                        "one, 3=Master). Entries: \"level=name\".")
                 .defineListAllowEmpty(List.of("meseriasNames"),
-                        StrajaPolicies.formatIntStringMap(defaults.meseriasRankNames),
-                        () -> "1=Zilier", StrajaServerConfig::isIntStringMapEntry);
+                        StrajaPolicies.formatIntStringMap(defaults.tradeRankNames),
+                        () -> "1=Day Laborer", StrajaServerConfig::isIntStringMapEntry);
         RANK_PREFIX_CHAT = B.comment(
                         "Show the [Rank] prefix on chat messages.")
                 .define("prefixChat", defaults.rankPrefixChat);
@@ -1079,9 +1084,9 @@ public final class StrajaServerConfig {
                         "Show the [Rank] prefix on the above-head nameplate.",
                         "Overrides team styling on the plate while enabled.")
                 .define("prefixNameplate", defaults.rankPrefixNameplate);
-        COMISAR_TITLE = B.comment(
+        COMMISSIONER_PREFIX = B.comment(
                         "Display title for the commissioner prefix.")
-                .define("comisarTitle", defaults.comisarTitle);
+                .define("comisarTitle", defaults.commissionerPrefix);
         B.pop();
 
         B.push("reports");
@@ -1100,7 +1105,7 @@ public final class StrajaServerConfig {
 
         B.push("audiences");
         AUDIENCE_NOTIFY_COOLDOWN = B.comment(
-                        "Minimum seconds between Comisar notifications for new",
+                        "Minimum seconds between Commissioner notifications for new",
                         "audience requests (§12) — notifications are coalesced.")
                 .defineInRange("notifyCooldownSeconds", defaults.audienceNotifyCooldownSeconds, 0, 3600);
         B.pop();
@@ -1167,7 +1172,7 @@ public final class StrajaServerConfig {
                 .defineInRange("maxPushTargets", defaults.dispatchMaxPushTargets, 1, 64);
         DISPATCH_ENLISTED_MAX_RANK = B.comment(
                         "ENLISTED-band calls push to members at or below this",
-                        "rank level (1=Stagiar, 2=Străjer).")
+                        "rank level (1=Trainee, 2=Guard).")
                 .defineInRange("enlistedMaxRank", defaults.dispatchEnlistedMaxRank, 1,
                         com.dwurdy.straja.domain.model.Rank.COLONEL.level());
         DISPATCH_RETENTION_LIMIT = B.comment(
@@ -1186,14 +1191,14 @@ public final class StrajaServerConfig {
                         "the emergency mode is active.")
                 .defineInRange("payMultiplier", defaults.emergencyPayMultiplier, 1.0, 100.0);
         EMERGENCY_MAX_PAY_MULTIPLIER = B.comment(
-                        "Upper clamp for the hazard-pay multiplier a Comisar may set.")
+                        "Upper clamp for the hazard-pay multiplier a Commissioner may set.")
                 .defineInRange("maxPayMultiplier", defaults.emergencyMaxPayMultiplier, 1.0, 100.0);
         EMERGENCY_PATROL_ROUNDS = B.comment(
                         "Default full route laps required per patrol shift started",
                         "while the emergency mode is active.")
                 .defineInRange("patrolRounds", defaults.emergencyPatrolRounds, 1, 100);
         EMERGENCY_MAX_PATROL_ROUNDS = B.comment(
-                        "Upper clamp for required patrol rounds a Comisar may set.")
+                        "Upper clamp for required patrol rounds a Commissioner may set.")
                 .defineInRange("maxPatrolRounds", defaults.emergencyMaxPatrolRounds, 1, 100);
         B.pop();
 
@@ -1885,12 +1890,12 @@ public final class StrajaServerConfig {
         p.mobilizationPay = MOBILIZATION_PAY.get();
         p.rankNames = mapOrDefault(StrajaPolicies.parseIntStringMap(RANK_NAMES.get()),
                 defaults().rankNames);
-        p.meseriasRankNames = mapOrDefault(StrajaPolicies.parseIntStringMap(RANK_MESERIAS_NAMES.get()),
-                defaults().meseriasRankNames);
+        p.tradeRankNames = mapOrDefault(StrajaPolicies.parseIntStringMap(TRADE_RANK_NAMES.get()),
+                defaults().tradeRankNames);
         p.rankPrefixChat = RANK_PREFIX_CHAT.get();
         p.rankPrefixTab = RANK_PREFIX_TAB.get();
         p.rankPrefixNameplate = RANK_PREFIX_NAMEPLATE.get();
-        p.comisarTitle = COMISAR_TITLE.get();
+        p.commissionerPrefix = COMMISSIONER_PREFIX.get();
         p.reportIntervalDays = REPORT_INTERVAL_DAYS.get();
         p.reportBlockDutyWhenOverdue = REPORT_BLOCK_DUTY_WHEN_OVERDUE.get();
         p.reportsAutoFileOverdue = REPORT_AUTO_FILE_OVERDUE.get();
@@ -1919,9 +1924,10 @@ public final class StrajaServerConfig {
         p.emergencyMaxPatrolRounds = EMERGENCY_MAX_PATROL_ROUNDS.get();
         p.quizPassThreshold = QUIZ_PASS_THRESHOLD.get();
         p.quiz = listOrDefault(StrajaPolicies.modernQuiz(StrajaPolicies.parseQuiz(QUIZ_QUESTIONS.get()),
-                defaults().quiz), defaults().quiz);
+                defaults().quiz, StrajaLanguage::wordings), defaults().quiz);
         p.trainingQuiz = listOrDefault(StrajaPolicies.modernQuiz(
-                StrajaPolicies.parseQuiz(TRAINING_QUIZ_QUESTIONS.get()), defaults().trainingQuiz),
+                StrajaPolicies.parseQuiz(TRAINING_QUIZ_QUESTIONS.get()), defaults().trainingQuiz,
+                StrajaLanguage::wordings),
                 defaults().trainingQuiz);
         p.jailerName = JAILER_NAME.get();
         p.jailerGuardImmunity = JAILER_GUARD_IMMUNITY.get();

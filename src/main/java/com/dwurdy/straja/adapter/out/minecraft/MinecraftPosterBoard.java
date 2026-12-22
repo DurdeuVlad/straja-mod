@@ -54,7 +54,7 @@ public final class MinecraftPosterBoard implements PosterBoardGateway {
         }
         clear(level, spotId, x, y, z);
         spawn(level, headTag(level, targetUuid, targetName), x, y, z, spotId);
-        spawn(level, textTag(level, Component.literal(Tr.t("§c§lCĂUTAT\n§f%s\n§eRecompensă: %s B", targetName,
+        spawn(level, textTag(level, Component.literal(Tr.t("§c§lWANTED\n§f%s\n§eBounty: %s B", targetName,
                 reward))),
                 x, y - TEXT_OFFSET, z, spotId);
     }
@@ -66,7 +66,7 @@ public final class MinecraftPosterBoard implements PosterBoardGateway {
         if (level == null) return;
         clear(level, spotId, x, y, z);
         spawn(level, headTag(level, null, null), x, y, z, spotId);
-        spawn(level, textTag(level, Component.literal(Tr.t("§7Nimic de căutat"))),
+        spawn(level, textTag(level, Component.literal(Tr.t("§7Nobody wanted"))),
                 x, y - TEXT_OFFSET, z, spotId);
     }
 

@@ -64,7 +64,7 @@ class NpcSecretaryDeskSurfaceTest {
         assertFalse(actionIds.stream().anyMatch(id -> id.startsWith("delegation-window:")),
                 "timeout windows only render under a timeout policy");
         var ledger = emitted.get(0);
-        assertTrue(ledger.label().contains("0 în așteptare"));
+        assertTrue(ledger.label().contains("0 pending"));
     }
 
     @Test
@@ -96,11 +96,11 @@ class NpcSecretaryDeskSurfaceTest {
                                                 "SO-JOIN_PETITION-2", "Vlad", "FIERAR", false))),
                         new DelegationUseCase.PolicyView(DelegableAction.AUDIENCE_REQUEST,
                                 DelegationMode.TIMEOUT, 48L * 3_600_000L, List.of())),
-                List.of(new DelegationUseCase.OrderOption("JOIN_PETITION", "ANY", "orice cerere"),
+                List.of(new DelegationUseCase.OrderOption("JOIN_PETITION", "ANY", "any request"),
                         new DelegationUseCase.OrderOption("JOIN_PETITION", "FIERAR",
-                                "meseria fierar"),
+                                "trade fierar"),
                         new DelegationUseCase.OrderOption("PROMOTION_PETITION", "CAPORAL",
-                                "gradul Caporal"))));
+                                "grade Caporal"))));
         var actionIds = ids(emitted);
         assertTrue(actionIds.contains("delegation-order-join_petition:ANY"));
         assertTrue(actionIds.contains("delegation-order-join_petition:FIERAR"));
@@ -147,7 +147,7 @@ class NpcSecretaryDeskSurfaceTest {
         assertTrue(dossier.label().contains("Vlad"),
                 "the member picker names members, never bare uuids");
         assertTrue(emitted.get(1).label().contains("Vlad"),
-                "confirm-gated mutations carry the member name into the DA/NU page");
+                "confirm-gated mutations carry the member name into the YES/NO page");
         assertTrue(emitted.get(2).label().contains("Ana"));
     }
 

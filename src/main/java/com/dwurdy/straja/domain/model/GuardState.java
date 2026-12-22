@@ -96,7 +96,7 @@ public class GuardState {
         if (resigned) return Lifecycle.RESIGNED_COOLDOWN;
         if (suspended) return Lifecycle.SUSPENDED;
         if (resignationPending) return Lifecycle.RESIGNATION_NOTICE;
-        if (rank >= Rank.STAGIAR.level()) return duty ? Lifecycle.ACTIVE_ON_DUTY : Lifecycle.ACTIVE_OFF_DUTY;
+        if (rank >= Rank.TRAINEE.level()) return duty ? Lifecycle.ACTIVE_ON_DUTY : Lifecycle.ACTIVE_OFF_DUTY;
         if (invited) return Lifecycle.INVITED;
         return Lifecycle.CIVIL;
     }

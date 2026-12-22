@@ -31,22 +31,22 @@ public final class LetterService {
     public record Template(String key, String legacyKey, String title, String purpose, String body) {}
 
     private static final List<Template> TEMPLATES = List.of(
-            new Template("summons", "comisariat", Tr.n("Citație Straja"), Tr.n("convocare la comisariat"),
-                    Tr.n("Prin prezenta ești convocat să te prezinți la Comisariatul Straja cât mai curând "
-                            + "posibil.\n\nAdu-ți actele și răspunde la întrebări.")),
-            new Template("project", "proiect", Tr.n("Înștiințare Straja"), Tr.n("avem un proiect pentru tine"),
-                    Tr.n("Comisariatul Straja are un proiect pentru tine.\n\nPrezintă-te la comisariat pentru "
-                            + "detalii și atribuire.")),
-            new Template("request", "cerere", Tr.n("Înștiințare Straja"),
-                    Tr.n("avem o solicitare pentru tine"),
-                    Tr.n("Comisariatul Straja are o solicitare pentru tine.\n\nPrezintă-te la comisariat.")),
-            new Template("questioning", "interogatoriu", Tr.n("Citație Straja"),
-                    Tr.n("prezintă-te pentru interogatoriu"),
-                    Tr.n("Ești somat să te prezinți la Comisariatul Straja pentru interogatoriu.\n\n"
-                            + "Neprezentarea se notează și poate atrage măsuri.")),
-            new Template("order", "prezentare", Tr.n("Citație Straja"), Tr.n("ordin de prezentare"),
-                    Tr.n("Ordinul comisarului: prezintă-te la Comisariatul Straja.\n\nFără întârziere. "
-                            + "Acesta este un ordin.")));
+            new Template("summons", "comisariat", Tr.n("Straja Summons"), Tr.n("summons to the commissariat"),
+                    Tr.n("You are hereby summoned to the Straja Commissariat as soon as possible.\n\nBring your "
+                            + "papers and be ready to answer questions.")),
+            new Template("project", "proiect", Tr.n("Straja Notice"), Tr.n("we have a project for you"),
+                    Tr.n("The Straja Commissariat has a project for you.\n\nCome to the commissariat for the "
+                            + "details and your assignment.")),
+            new Template("request", "cerere", Tr.n("Straja Notice"),
+                    Tr.n("we have a request for you"),
+                    Tr.n("The Straja Commissariat has a request for you.\n\nPlease come to the commissariat.")),
+            new Template("questioning", "interogatoriu", Tr.n("Straja Summons"),
+                    Tr.n("report for questioning"),
+                    Tr.n("You are ordered to appear at the Straja Commissariat for questioning.\n\nFailure to "
+                            + "appear is recorded and may lead to further action.")),
+            new Template("order", "prezentare", Tr.n("Straja Summons"), Tr.n("order to report"),
+                    Tr.n("By order of the Commissioner: report to the Straja Commissariat.\n\nWithout delay. "
+                            + "This is an order.")));
 
     private final LetterRepository repository;
     private final ServerGateway server;
@@ -79,9 +79,9 @@ public final class LetterService {
         }
         String title = Tr.t(template.title());
         Letter letter = newLetter(sender, recipient, title);
-        letter.pages.add(Tr.t("%s\n\nComisariatul Straja\nCătre: %s\nData: %s", title, recipient, stamp()));
+        letter.pages.add(Tr.t("%s\n\nStraja Commissariat\nTo: %s\nDate: %s", title, recipient, stamp()));
         letter.pages.add(Tr.t(template.body()));
-        letter.pages.add(Tr.t("Emis de: %s\nComisariatul Straja\n\nDocument oficial, a se păstra.",
+        letter.pages.add(Tr.t("Issued by: %s\nStraja Commissariat\n\nOfficial document. Please keep it.",
                 sender.name()));
         confirm(sender, letter, send(letter));
         return true;
@@ -96,7 +96,7 @@ public final class LetterService {
             sender.refuse("straja.letter.hand_empty", "straja.remedy.fix_retry");
             return false;
         }
-        Letter letter = newLetter(sender, recipient, Tr.t("un colet"));
+        Letter letter = newLetter(sender, recipient, Tr.t("a parcel"));
         letter.itemId = held.id();
         letter.itemCount = held.count();
         letter.itemSnbt = inventory.snbtAt(slot) == null ? "" : inventory.snbtAt(slot);
@@ -111,7 +111,7 @@ public final class LetterService {
     /** Sends free text on behalf of a Straja service. True when it was handed over at once. */
     public boolean sendText(PlayerGateway sender, String recipient, String title, String body) {
         Letter letter = newLetter(sender, recipient,
-                title == null || title.isBlank() ? Tr.t("Scrisoare Straja") : title);
+                title == null || title.isBlank() ? Tr.t("Straja Letter") : title);
         letter.pages.addAll(paginate(body == null ? "" : body));
         return send(letter);
     }
@@ -191,7 +191,7 @@ public final class LetterService {
         }
         viewer.tellKey("straja.letter.queue", waiting.size());
         for (Letter letter : waiting) {
-            viewer.tell(Tr.t("§e%s §f%s §7către §f%s §7de la %s", letter.id, letter.title,
+            viewer.tell(Tr.t("§e%s §f%s §7to §f%s §7from %s", letter.id, letter.title,
                     letter.recipient, letter.sender));
         }
     }

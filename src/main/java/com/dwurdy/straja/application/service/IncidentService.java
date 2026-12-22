@@ -75,7 +75,7 @@ public final class IncidentService {
 
     private boolean enabled(PlayerGateway actor) {
         if (ctx.policies().incidentsEnabled) return true;
-        if (actor != null) actor.refuse("straja.incident.disabled", "straja.remedy.ask_comisar");
+        if (actor != null) actor.refuse("straja.incident.disabled", "straja.remedy.ask_commissioner");
         return false;
     }
 
@@ -106,7 +106,7 @@ public final class IncidentService {
         if (incident == null) return null;
         data.lastCitizenReportAt.put(key, now());
         ctx.incidents().write(data);
-        citizen.tell(Tr.t("Incidentul %s a fost înregistrat. Straja a fost informată.", incident.id));
+        citizen.tell(Tr.t("Incident %s was registered. Straja was informed.", incident.id));
         return incident;
     }
 
@@ -139,12 +139,12 @@ public final class IncidentService {
             ctx.incidents().write(data);
             notifyUrgent(existing);
             audit.record(AuditActions.WHISTLE, guard.name(), key, existing.id, "", AuditResults.SUCCESS, "refreshed");
-            guard.tell(Tr.t("Cererea %s a fost reîmprospătată.", existing.id));
+            guard.tell(Tr.t("Request %s was refreshed.", existing.id));
             return existing;
         }
         Incident incident = create(data, guard, IncidentType.GUARD_ASSISTANCE,
-                IncidentPriority.URGENT, Tr.t("Ajutor Străjer"),
-                Tr.t("Solicitare urgentă de asistență."), null, "ALARM_WHISTLE");
+                IncidentPriority.URGENT, Tr.t("Guard backup"),
+                Tr.t("Urgent request for assistance."), null, "ALARM_WHISTLE");
         if (incident == null) return null;
         data.lastWhistleAt.put(key, now());
         ctx.incidents().write(data);
@@ -152,7 +152,7 @@ public final class IncidentService {
         ctx.world().playSoundAt(guard.dimension(), guard.x(), guard.y(), guard.z(),
                 ctx.policies().whistleSoundRadius, "minecraft:block.note_block.bell");
         audit.record(AuditActions.WHISTLE, guard.name(), key, incident.id, "", AuditResults.SUCCESS, "created");
-        guard.tell(Tr.t("Ai solicitat ajutor: %s.", incident.id));
+        guard.tell(Tr.t("You called for help: %s.", incident.id));
         return incident;
     }
 
@@ -184,8 +184,8 @@ public final class IncidentService {
                 .findFirst().orElse(null);
         if (existing != null) return existing;
         Incident incident = create(data, attacker, IncidentType.JAILER_ASSAULT,
-                IncidentPriority.URGENT, Tr.t("Atac asupra Temnicerului"),
-                Tr.t("Temnicerul a fost %s.", (outcome == null ? "atacat" : outcome.toLowerCase(Locale.ROOT))),
+                IncidentPriority.URGENT, Tr.t("Attack on the Jailer"),
+                Tr.t("The Jailer was %s.", (outcome == null ? "atacat" : outcome.toLowerCase(Locale.ROOT))),
                 attacker, "JAILER_ASSAULT");
         if (incident != null) {
             incident.provenance = key;
@@ -211,8 +211,8 @@ public final class IncidentService {
                 .findFirst().orElse(null);
         if (existing != null) return existing;
         Incident incident = create(data, killer, IncidentType.MANUAL,
-                IncidentPriority.URGENT, Tr.t("Ucidere — %s", victim.name()),
-                Tr.t("%s a ucis %s; Straja a deschis dosarul automat.", killer.name(), victim.name()),
+                IncidentPriority.URGENT, Tr.t("Killing: %s", victim.name()),
+                Tr.t("%s killed %s; Straja opened a case automatically.", killer.name(), victim.name()),
                 killer, "AUTOMARK");
         if (incident != null) {
             incident.provenance = provenance;
@@ -234,7 +234,7 @@ public final class IncidentService {
                 .findFirst().orElse(null);
         if (existing != null) return existing;
         Incident incident = create(data, guard, IncidentType.MANUAL,
-                IncidentPriority.IMPORTANT, Tr.t("Sesizare disciplinară"),
+                IncidentPriority.IMPORTANT, Tr.t("Disciplinary report"),
                 description, victim, "SYSTEM_DISCIPLINE");
         if (incident != null) {
             incident.provenance = provenance;
@@ -262,7 +262,7 @@ public final class IncidentService {
         incident.description = cleanDescription;
         incident.createdAt = now();
         incident.createdByUuid = uuid(creator);
-        incident.createdByName = creator == null ? Tr.t("Sistem") : creator.name();
+        incident.createdByName = creator == null ? Tr.t("System") : creator.name();
         incident.source = source == null ? "UNKNOWN" : source;
         incident.expiresAt = now() + ctx.policies().incidentDefaultExpirationSeconds * SECOND;
         if (creator != null) refreshLocation(incident, creator);
@@ -309,11 +309,11 @@ public final class IncidentService {
             double dz = player.z() - location.z;
             if (dx * dx + dy * dy + dz * dz <= 12 * 12) {
                 return switch (entry.getKey()) {
-                    case "secretary" -> Tr.t("Secretariat");
-                    case "receptionist" -> Tr.t("Recepție");
+                    case "secretary" -> Tr.t("Secretary's office");
+                    case "receptionist" -> Tr.t("Reception");
                     case "trainer" -> Tr.t("Instructor");
-                    case "armorer" -> Tr.t("Armerie");
-                    case "hq" -> Tr.t("Cartierul general");
+                    case "armorer" -> Tr.t("Armory");
+                    case "hq" -> Tr.t("Headquarters");
                     default -> entry.getKey();
                 };
             }
@@ -366,7 +366,7 @@ public final class IncidentService {
         // Self-created incidents (own whistle, own report) are cleanup, not
         // response work — accepting stays legal but earns no credit.
         if (!incident.createdByUuid.equals(uuid(guard))) grantResponseCredit(guard);
-        guard.tell(Tr.t("Ai preluat %s.", incident.id));
+        guard.tell(Tr.t("You took %s.", incident.id));
         return true;
     }
 
@@ -391,7 +391,7 @@ public final class IncidentService {
         ctx.incidents().write(data);
         audit.record(AuditActions.INCIDENT_JOIN, guard.name(), key, incident.id, "", AuditResults.SUCCESS, "");
         grantResponseCredit(guard);
-        guard.tell(Tr.t("Te-ai alăturat incidentului %s.", incident.id));
+        guard.tell(Tr.t("You joined incident %s.", incident.id));
         return true;
     }
 
@@ -452,7 +452,7 @@ public final class IncidentService {
         audit.record(AuditActions.INCIDENT_RESOLVE, guard.name(), key, incident.id, "", AuditResults.SUCCESS,
                 code.name());
         if (dispatch != null) dispatch.closeForSource(DispatchService.SOURCE_INCIDENT, incident.id, code.name());
-        guard.tell(Tr.t("Incidentul %s a fost încheiat.", incident.id));
+        guard.tell(Tr.t("Incident %s was closed.", incident.id));
         return true;
     }
 

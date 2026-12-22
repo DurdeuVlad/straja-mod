@@ -74,7 +74,7 @@ public final class DeskDynamicPages {
                 if (check.detail() != null && !check.detail().isBlank()) {
                     lore.add(check.detail());
                 }
-                lore.add(check.ok() ? Tr.t("Îndeplinit.") : Tr.t("Neîndeplinit încă."));
+                lore.add(check.ok() ? Tr.t("Met.") : Tr.t("Not met yet."));
                 items.add(button(new DeskIcon(
                         check.ok() ? "minecraft:lime_dye" : "minecraft:red_dye",
                         checkLabel(check.key()) + (check.ok() ? " ✓" : " ✗"),
@@ -85,33 +85,33 @@ public final class DeskDynamicPages {
             if (surface.prisoner() && surface.eligible()
                     && surface.pendingId().isEmpty() && surface.conditionalId().isEmpty()) {
                 items.add(button(DeskActionStyle.icon(
-                        Tr.t("Cere eliberarea condiționată"), "parole-file"), "parole-file"));
+                        Tr.t("Request parole"), "parole-file"), "parole-file"));
                 items.add(button(DeskActionStyle.icon(
-                        Tr.t("Contează sentința"), "parole-appeal"), "parole-appeal"));
+                        Tr.t("Contest the sentence"), "parole-appeal"), "parole-appeal"));
             }
             if (!surface.pendingId().isEmpty()) {
                 items.add(button(new DeskIcon("straja:seal_stamp",
-                        Tr.t("Dosar %s — %s", surface.pendingId(), surface.pendingKind()),
-                        List.of(Tr.t("Depus, în așteptarea ședinței."))), null));
+                        Tr.t("Case %s: %s", surface.pendingId(), surface.pendingKind()),
+                        List.of(Tr.t("Filed, waiting for the hearing."))), null));
             }
             if (!surface.pendingId().isEmpty()
                     && !"AGREED".equals(surface.advocateStatus())) {
                 items.add(button(DeskActionStyle.icon(
-                        Tr.t("Desemnează un avocat"), "parole-advocate"), "parole-advocate"));
+                        Tr.t("Name an advocate"), "parole-advocate"), "parole-advocate"));
             }
             if (!surface.conditionalId().isEmpty()) {
                 items.add(button(DeskActionStyle.icon(
-                        Tr.t("Plătește cauțiunea (%s credite)", surface.bailAmount()),
+                        Tr.t("Pay bail (%s credits)", surface.bailAmount()),
                         "parole-settle"), "parole-settle"));
             }
             if (surface.parolee()) {
                 items.add(button(DeskActionStyle.icon(
-                        Tr.t("Raportează-te (check-in)"), "parole-checkin"), "parole-checkin"));
+                        Tr.t("Report in (check-in)"), "parole-checkin"), "parole-checkin"));
             }
         }
-        return DeskLayout.grid(Tr.t("Eliberare condiționată — statut"),
-                new DeskIcon("straja:official_document", Tr.t("Statutul tău"),
-                        List.of(Tr.t("Condițiile contabilității pentru eliberare."))),
+        return DeskLayout.grid(Tr.t("Parole: status"),
+                new DeskIcon("straja:official_document", Tr.t("Your status"),
+                        List.of(Tr.t("What counts toward your release."))),
                 items, 0, true);
     }
 
@@ -124,9 +124,9 @@ public final class DeskDynamicPages {
                 var lore = new ArrayList<String>();
                 lore.add(h.kind + " · " + h.status);
                 if (h.reason != null && !h.reason.isBlank()) {
-                    lore.addAll(DeskLayout.wrapLore(Tr.t("Motiv: %s", h.reason), DeskLayout.LORE_WRAP));
+                    lore.addAll(DeskLayout.wrapLore(Tr.t("Reason: %s", h.reason), DeskLayout.LORE_WRAP));
                 }
-                if (h.objections > 0) lore.add(Tr.t("Obiecții: %s", h.objections));
+                if (h.objections > 0) lore.add(Tr.t("Objections: %s", h.objections));
                 items.add(button(new DeskIcon("straja:seal_stamp",
                         h.id + " · " + bounded(h.prisonerName, 24),
                         List.copyOf(lore)), "parole-review:" + h.id));
@@ -134,12 +134,12 @@ public final class DeskDynamicPages {
         }
         if (items.isEmpty()) {
             items.add(button(new DeskIcon("minecraft:paper",
-                    Tr.t("Niciun dosar în așteptare"),
-                    List.of(Tr.t("Dozarul e gol — liniște pe front."))), null));
+                    Tr.t("No case waiting"),
+                    List.of(Tr.t("The docket is empty: all quiet."))), null));
         }
-        return DeskLayout.grid(Tr.t("Dosare de eliberare"),
-                new DeskIcon("straja:order_book", Tr.t("Dozarul zilei"),
-                        List.of(Tr.t("Dosarele așteaptă ședința."), Tr.t("Deschide un dosar pentru detalii."))),
+        return DeskLayout.grid(Tr.t("Release cases"),
+                new DeskIcon("straja:order_book", Tr.t("Today's docket"),
+                        List.of(Tr.t("These cases are waiting for a hearing."), Tr.t("Open a case for details."))),
                 items, page, true);
     }
 
@@ -151,48 +151,48 @@ public final class DeskDynamicPages {
     static DeskPage paroleHearing(HearingRecord h, long nowMs) {
         var items = new ArrayList<DeskButton>();
         if (h == null) {
-            return DeskLayout.info(Tr.t("Dosar dispărut"),
-                    new DeskIcon("minecraft:barrier", Tr.t("Dosar închis"),
-                            List.of(Tr.t("Dosarul nu mai există"), Tr.t("sau a fost deja decis."))),
+            return DeskLayout.info(Tr.t("Case gone"),
+                    new DeskIcon("minecraft:barrier", Tr.t("Case closed"),
+                            List.of(Tr.t("The case no longer exists"), Tr.t("or was already decided."))),
                     true);
         }
         items.add(button(new DeskIcon("straja:seal_stamp",
                 h.id + " · " + h.kind + " · " + h.status,
-                List.of(Tr.t("Deținut: %s", bounded(h.prisonerName, 30)))), null));
+                List.of(Tr.t("Prisoner: %s", bounded(h.prisonerName, 30)))), null));
         if (h.reason != null && !h.reason.isBlank()) {
-            items.add(button(new DeskIcon("minecraft:paper", Tr.t("Motiv"),
+            items.add(button(new DeskIcon("minecraft:paper", Tr.t("Reason"),
                     DeskLayout.wrapLore(h.reason, DeskLayout.LORE_WRAP)), null));
         }
         if ("HEARING".equals(h.status)) {
             long left = Math.max(0, (h.objectionUntil - nowMs) / 60_000L);
             items.add(button(new DeskIcon("minecraft:clock",
-                    Tr.t("Fereastră obiecții: %s min", left),
-                    List.of(Tr.t("Obiecții primite: %s", h.objections),
-                            left > 0 ? Tr.t("Decizia se deblochează la capătul ferestrei.")
-                                    : Tr.t("Fereastra s-a închis — decizia e liberă."))), null));
+                    Tr.t("Objection window: %s min", left),
+                    List.of(Tr.t("Objections received: %s", h.objections),
+                            left > 0 ? Tr.t("The decision unlocks when the window ends.")
+                                    : Tr.t("The window has closed; you may decide."))), null));
         }
         if (h.advocateName != null && !h.advocateName.isBlank()) {
             items.add(button(new DeskIcon("straja:identity_card",
-                    Tr.t("Avocat: %s", bounded(h.advocateName, 24)),
-                    List.of(Tr.t("Statut: %s", h.advocateStatus))), null));
+                    Tr.t("Advocate: %s", bounded(h.advocateName, 24)),
+                    List.of(Tr.t("Status: %s", h.advocateStatus))), null));
         }
         if ("FILED".equals(h.status)) {
             items.add(button(DeskActionStyle.icon(
-                    Tr.t("Deschide ședința"), "parole-open:" + h.id), "parole-open:" + h.id));
+                    Tr.t("Open the hearing"), "parole-open:" + h.id), "parole-open:" + h.id));
         } else if ("HEARING".equals(h.status)) {
             items.add(button(DeskActionStyle.icon(
-                    Tr.t("Eliberează"), "parole-decide-paroled:" + h.id),
+                    Tr.t("Release"), "parole-decide-paroled:" + h.id),
                     "parole-decide-paroled:" + h.id));
             items.add(button(DeskActionStyle.icon(
-                    Tr.t("Eliberare cu cauțiune"), "parole-decide-conditional:" + h.id),
+                    Tr.t("Release on bail"), "parole-decide-conditional:" + h.id),
                     "parole-decide-conditional:" + h.id));
             items.add(button(DeskActionStyle.icon(
-                    Tr.t("Respinge"), "parole-decide-denied:" + h.id),
+                    Tr.t("Reject"), "parole-decide-denied:" + h.id),
                     "parole-decide-denied:" + h.id));
         }
-        return DeskLayout.grid(Tr.t("Dosar %s", h.id),
-                new DeskIcon("straja:seal_stamp", Tr.t("Ședința"),
-                        List.of(Tr.t("Faptele dosarului și decizia."))),
+        return DeskLayout.grid(Tr.t("Case %s", h.id),
+                new DeskIcon("straja:seal_stamp", Tr.t("The hearing"),
+                        List.of(Tr.t("The facts of the case and the decision."))),
                 items, 0, true);
     }
 
@@ -203,38 +203,37 @@ public final class DeskDynamicPages {
                              String commanderName, long nowMs) {
         var items = new ArrayList<DeskButton>();
         if (unit == null) {
-            return DeskLayout.info(Tr.t("Armata stației"),
-                    new DeskIcon("straja:baton", Tr.t("Nicio unitate"),
-                            List.of(Tr.t("Încă nu s-a organizat o unitate"), Tr.t("militară la această "
-                                    + "stație."))),
+            return DeskLayout.info(Tr.t("The station's army"),
+                    new DeskIcon("straja:baton", Tr.t("No unit"),
+                            List.of(Tr.t("No military unit has been"), Tr.t("formed at this station yet."))),
                     true);
         }
         items.add(button(new DeskIcon("straja:baton", unit.name,
-                List.of(Tr.t("Comandant: %s", bounded(commanderName, 24)),
-                        Tr.t("Membri: %s", unit.ensureMembers().size()),
-                        Tr.t("Pregătire: %s/100", unit.readiness))), null));
-        items.add(button(new DeskIcon("straja:order_book", Tr.t("Operații"),
-                List.of(Tr.t("Reușite: %s", unit.operationsCompleted),
-                        Tr.t("Ratate: %s", unit.operationsFailed))), null));
+                List.of(Tr.t("Commander: %s", bounded(commanderName, 24)),
+                        Tr.t("Members: %s", unit.ensureMembers().size()),
+                        Tr.t("Training: %s/100", unit.readiness))), null));
+        items.add(button(new DeskIcon("straja:order_book", Tr.t("Operations"),
+                List.of(Tr.t("Won: %s", unit.operationsCompleted),
+                        Tr.t("Lost: %s", unit.operationsFailed))), null));
         if (nextOp == null) {
-            items.add(button(new DeskIcon("minecraft:paper", Tr.t("Nicio operație programată"),
-                    List.of(Tr.t("Următoarea se planifică singură —"), Tr.t("revino în scurt timp."))), null));
+            items.add(button(new DeskIcon("minecraft:paper", Tr.t("No operation scheduled"),
+                    List.of(Tr.t("The next one schedules itself,"), Tr.t("come back soon."))), null));
         } else if (nextOp.status == ArmyOperation.Status.ACTIVE) {
             items.add(button(new DeskIcon("straja:alarm_whistle",
-                    Tr.t("În desfășurare: %s", nextOp.kind.label()),
-                    List.of(Tr.t("Prezenți: %s/%s", nextOp.ensureParticipants().size(),
+                    Tr.t("Under way: %s", nextOp.kind.label()),
+                    List.of(Tr.t("Present: %s/%s", nextOp.ensureParticipants().size(),
                             nextOp.ensureSignups().size()),
-                            Tr.t("Prezintă-te la comandant!"))), null));
+                            Tr.t("Report to the commander!"))), null));
         } else {
             long minutes = Math.max(0, (nextOp.scheduledStart - nowMs) / 60_000L);
             items.add(button(new DeskIcon("minecraft:clock",
-                    Tr.t("Programată: %s", nextOp.kind.label()),
-                    List.of(Tr.t("Start în %s min", minutes),
-                            Tr.t("Înscriși: %s", nextOp.ensureSignups().size()))), null));
+                    Tr.t("Scheduled: %s", nextOp.kind.label()),
+                    List.of(Tr.t("Starts in %s min", minutes),
+                            Tr.t("Signed up: %s", nextOp.ensureSignups().size()))), null));
         }
-        return DeskLayout.grid(Tr.t("Armata — %s", unit.name),
-                new DeskIcon("straja:baton", Tr.t("Statutul unității"),
-                        List.of(Tr.t("Unitatea stației și operația curentă."))),
+        return DeskLayout.grid(Tr.t("Army: %s", unit.name),
+                new DeskIcon("straja:baton", Tr.t("Unit status"),
+                        List.of(Tr.t("The station's unit and its current operation."))),
                 items, 0, true);
     }
 
@@ -249,20 +248,20 @@ public final class DeskDynamicPages {
                 if (op.resultNote != null && !op.resultNote.isBlank()) {
                     lore.addAll(DeskLayout.wrapLore(op.resultNote, DeskLayout.LORE_WRAP));
                 }
-                if (op.awardedBlocks > 0) lore.add(Tr.t("+%s blocuri", op.awardedBlocks));
+                if (op.awardedBlocks > 0) lore.add(Tr.t("+%s more", op.awardedBlocks));
                 items.add(button(new DeskIcon(
                         won ? "minecraft:lime_dye" : "minecraft:red_dye",
-                        op.kind.label() + " — " + (won ? Tr.t("reușită") : Tr.t("ratată")),
+                        op.kind.label() + " — " + (won ? Tr.t("success") : Tr.t("failed")),
                         List.copyOf(lore)), null));
             }
         }
         if (items.isEmpty()) {
-            items.add(button(new DeskIcon("minecraft:paper", Tr.t("Istoric gol"),
-                    List.of(Tr.t("Prima operație e în desfășurare"), Tr.t("sau în planificare."))), null));
+            items.add(button(new DeskIcon("minecraft:paper", Tr.t("No history"),
+                    List.of(Tr.t("The first operation is under way"), Tr.t("or being planned."))), null));
         }
-        return DeskLayout.grid(Tr.t("Armata — istoric"),
-                new DeskIcon("straja:order_book", Tr.t("Ultimele operații"),
-                        List.of(Tr.t("Registrul public al unității."))),
+        return DeskLayout.grid(Tr.t("Army: history"),
+                new DeskIcon("straja:order_book", Tr.t("Latest operations"),
+                        List.of(Tr.t("The unit's public record."))),
                 items, page, true);
     }
 
@@ -278,23 +277,23 @@ public final class DeskDynamicPages {
             for (String profession : professions) {
                 if (profession == null || profession.isBlank()) continue;
                 items.add(button(DeskActionStyle.icon(
-                        Tr.t("Meseria %s", profession.toLowerCase(java.util.Locale.ROOT)),
+                        Tr.t("Trade: %s", profession.toLowerCase(java.util.Locale.ROOT)),
                         "trades-enroll:" + profession), "trades-enroll:" + profession));
             }
         }
         if (pendingRequestId != null && !pendingRequestId.isBlank()) {
             items.add(button(new DeskIcon("minecraft:clock",
-                    Tr.t("Cerere în așteptare: %s", pendingRequestId),
-                    List.of(Tr.t("Comisarul o semnează la birou."))), null));
+                    Tr.t("Request pending: %s", pendingRequestId),
+                    List.of(Tr.t("The Commissioner signs it at the desk."))), null));
         }
         if (items.isEmpty()) {
             items.add(button(new DeskIcon("minecraft:paper",
-                    Tr.t("Nicio meserie activă"),
-                    List.of(Tr.t("Generatorii de meserii sunt opriți."))), null));
+                    Tr.t("No active trade"),
+                    List.of(Tr.t("The trade generators are switched off."))), null));
         }
-        return DeskLayout.grid(Tr.t("Meserii"),
-                new DeskIcon("minecraft:book", Tr.t("Gilda meseriilor"),
-                        List.of(Tr.t("Alege o meserie — formularul se deschide."))),
+        return DeskLayout.grid(Tr.t("Trades"),
+                new DeskIcon("minecraft:book", Tr.t("The trades guild"),
+                        List.of(Tr.t("Choose a trade: its form will open."))),
                 items, 0, true);
     }
 
@@ -309,47 +308,47 @@ public final class DeskDynamicPages {
                 if (call == null) continue;
                 boolean open = "OPEN".equals(call.status);
                 var lore = new ArrayList<String>();
-                lore.add(Tr.t("Severitate: %s", call.severity));
-                lore.add(open ? Tr.t("Deschis (%s)", call.band)
-                        : Tr.t("Preluat de %s", call.acceptedByName));
+                lore.add(Tr.t("Severity: %s", call.severity));
+                lore.add(open ? Tr.t("Open (%s)", call.band)
+                        : Tr.t("Taken by %s", call.acceptedByName));
                 if (call.subjectName != null && !call.subjectName.isBlank()) {
-                    lore.add(Tr.t("Subiect: %s", call.subjectName));
+                    lore.add(Tr.t("Subject: %s", call.subjectName));
                 }
                 if (call.placeLabel != null && !call.placeLabel.isBlank()) {
-                    lore.add(Tr.t("Loc: %s", call.placeLabel));
+                    lore.add(Tr.t("Place: %s", call.placeLabel));
                 }
                 items.add(button(new DeskIcon("straja:alarm_whistle",
                         call.id + " — " + bounded(call.title, 26),
                         List.copyOf(lore)), null));
                 if (open) {
-                    items.add(button(DeskActionStyle.icon(Tr.t("Preia %s", call.id),
+                    items.add(button(DeskActionStyle.icon(Tr.t("Take %s", call.id),
                             "dispatch-accept:" + call.id), "dispatch-accept:" + call.id));
-                    items.add(button(DeskActionStyle.icon(Tr.t("Refuză %s", call.id),
+                    items.add(button(DeskActionStyle.icon(Tr.t("Refuse %s", call.id),
                             "dispatch-decline:" + call.id), "dispatch-decline:" + call.id));
                 }
             }
         }
         if (items.isEmpty()) {
-            items.add(button(new DeskIcon("minecraft:paper", Tr.t("Tabloul e gol"),
-                    List.of(Tr.t("Liniște pe teren."))), null));
+            items.add(button(new DeskIcon("minecraft:paper", Tr.t("The board is empty"),
+                    List.of(Tr.t("All quiet out there."))), null));
         }
-        return DeskLayout.grid(Tr.t("Dispecerat"),
-                new DeskIcon("straja:alarm_whistle", Tr.t("Apeluri"),
-                        List.of(Tr.t("Apelurile deschise așteaptă o echipă."))),
+        return DeskLayout.grid(Tr.t("Dispatch"),
+                new DeskIcon("straja:alarm_whistle", Tr.t("Calls"),
+                        List.of(Tr.t("Open calls are waiting for a team."))),
                 items, 0, true);
     }
 
     /** A freshly published professional offer — one claim tile. */
     static DeskPage v2Offer(String missionId, String objective) {
         var items = new ArrayList<DeskButton>();
-        items.add(button(new DeskIcon("straja:mission_carnet", Tr.t("Ofertă %s", missionId),
+        items.add(button(new DeskIcon("straja:mission_carnet", Tr.t("Offer %s", missionId),
                 DeskLayout.wrapLore(objective == null ? "" : objective, DeskLayout.LORE_WRAP)),
                 null));
-        items.add(button(DeskActionStyle.icon(Tr.t("Acceptă"), "v2-mission-claim:" + missionId),
+        items.add(button(DeskActionStyle.icon(Tr.t("Accept"), "v2-mission-claim:" + missionId),
                 "v2-mission-claim:" + missionId));
-        return DeskLayout.grid(Tr.t("Ofertă profesională"),
-                new DeskIcon("straja:mission_carnet", Tr.t("Comanda zilei"),
-                        List.of(Tr.t("Publicată pentru tine — o poți revendica acum."))),
+        return DeskLayout.grid(Tr.t("Professional offer"),
+                new DeskIcon("straja:mission_carnet", Tr.t("Order of the day"),
+                        List.of(Tr.t("Published for you: you can claim it now."))),
                 items, 0, true);
     }
 
@@ -366,9 +365,9 @@ public final class DeskDynamicPages {
                 if (h == null) continue;
                 long left = Math.max(0, h.coolAt - nowMs) / 60_000L;
                 var lore = new ArrayList<String>();
-                lore.add(Tr.t("%s — ~%s min până la mandat", com.dwurdy.straja.application.service.ManhuntService.runnerCount(h), left));
+                lore.add(Tr.t("%s: ~%s min until the warrant", com.dwurdy.straja.application.service.ManhuntService.runnerCount(h), left));
                 if (h.originLabel != null && !h.originLabel.isBlank()) {
-                    lore.addAll(DeskLayout.wrapLore(Tr.t("Origine: %s", h.originLabel),
+                    lore.addAll(DeskLayout.wrapLore(Tr.t("Origin: %s", h.originLabel),
                             DeskLayout.LORE_WRAP));
                 }
                 var names = new StringBuilder();
@@ -378,24 +377,24 @@ public final class DeskDynamicPages {
                     names.append(r.name);
                     if (names.length() > 30) break;
                 }
-                if (names.length() > 0) lore.add(Tr.t("Ținte: %s", bounded(names.toString(), 34)));
+                if (names.length() > 0) lore.add(Tr.t("Targets: %s", bounded(names.toString(), 34)));
                 items.add(button(new DeskIcon("straja:alarm_whistle",
-                        Tr.t("%s — vânătoare activă", h.id),
+                        Tr.t("%s: active manhunt", h.id),
                         List.copyOf(lore)), null));
                 if (senior) {
                     items.add(button(DeskActionStyle.icon(
-                            Tr.t("Oprește vânătoarea %s", h.id),
+                            Tr.t("Stop manhunt %s", h.id),
                             "manhunt-calloff:" + h.id), "manhunt-calloff:" + h.id));
                 }
             }
         }
         if (items.isEmpty()) {
-            items.add(button(new DeskIcon("minecraft:paper", Tr.t("Nicio vânătoare"),
-                    List.of(Tr.t("Liniște — niciun dosar activ."))), null));
+            items.add(button(new DeskIcon("minecraft:paper", Tr.t("No manhunt"),
+                    List.of(Tr.t("All quiet: no active case."))), null));
         }
-        return DeskLayout.grid(Tr.t("Panou vânători"),
-                new DeskIcon("straja:alarm_whistle", Tr.t("Vânători active"),
-                        List.of(Tr.t("Urmăririle în desfășurare."), Tr.t("Un ofițer senior le poate opri."))),
+        return DeskLayout.grid(Tr.t("Manhunt board"),
+                new DeskIcon("straja:alarm_whistle", Tr.t("Active manhunts"),
+                        List.of(Tr.t("Pursuits in progress."), Tr.t("A senior officer can stop them."))),
                 items, 0, true);
     }
 
@@ -412,38 +411,38 @@ public final class DeskDynamicPages {
                 if (t == null) continue;
                 var lore = new ArrayList<String>();
                 lore.add(t.prisonerName + " → " + t.destLabel);
-                lore.add(Tr.t("Statut: %s — escorte %s", t.status, t.escorts.size()));
+                lore.add(Tr.t("Status: %s: escorts %s", t.status, t.escorts.size()));
                 if ("ORDERED".equals(t.status)) {
                     long left = Math.max(0, t.escortDeadlineAt - nowMs) / 60_000L;
-                    lore.add(Tr.t("Preluare în ~%s min sau se întoarce.", left));
+                    lore.add(Tr.t("Pickup within ~%s min or they go back.", left));
                 }
                 items.add(button(new DeskIcon("straja:cuffs",
-                        Tr.t("%s — transfer", t.id),
+                        Tr.t("%s: transfer", t.id),
                         List.copyOf(lore)), null));
                 if ("ORDERED".equals(t.status)) {
                     items.add(button(DeskActionStyle.icon(
-                            Tr.t("Alătură-te escortei %s", t.id),
+                            Tr.t("Join escort %s", t.id),
                             "transfer-join:" + t.id), "transfer-join:" + t.id));
                     if (viewerUuid != null && t.escort(viewerUuid) != null) {
                         items.add(button(DeskActionStyle.icon(
-                                Tr.t("Ia lanțul %s", t.id),
+                                Tr.t("Take chain %s", t.id),
                                 "transfer-pickup:" + t.id), "transfer-pickup:" + t.id));
                     }
                 }
                 if (senior) {
                     items.add(button(DeskActionStyle.icon(
-                            Tr.t("Anulează transferul %s", t.id),
+                            Tr.t("Cancel transfer %s", t.id),
                             "transfer-cancel:" + t.id), "transfer-cancel:" + t.id));
                 }
             }
         }
         if (items.isEmpty()) {
-            items.add(button(new DeskIcon("minecraft:paper", Tr.t("Niciun transfer"),
-                    List.of(Tr.t("Liniște — nicio cursă în desfășurare."))), null));
+            items.add(button(new DeskIcon("minecraft:paper", Tr.t("No transfer"),
+                    List.of(Tr.t("All quiet: no transfer under way."))), null));
         }
-        return DeskLayout.grid(Tr.t("Panou transferuri"),
-                new DeskIcon("straja:cuffs", Tr.t("Curse în desfășurare"),
-                        List.of(Tr.t("Deținuți mutați între unități."), Tr.t("Escortele îi preiau de aici."))),
+        return DeskLayout.grid(Tr.t("Transfer board"),
+                new DeskIcon("straja:cuffs", Tr.t("Transfers under way"),
+                        List.of(Tr.t("Prisoners moving between units."), Tr.t("Escorts pick them up here."))),
                 items, 0, true);
     }
 
@@ -458,30 +457,29 @@ public final class DeskDynamicPages {
                 if (r == null) continue;
                 long leftH = Math.max(1, (r.expiresAt - nowMs) / 3_600_000L);
                 var lore = new ArrayList<String>();
-                lore.add(Tr.t("%s unități — expiră în %sh", r.amount, leftH));
+                lore.add(Tr.t("%s coins: expires in %sh", r.amount, leftH));
                 if (r.reason != null && !r.reason.isBlank()) {
-                    lore.addAll(DeskLayout.wrapLore(Tr.t("Motiv: %s", r.reason),
+                    lore.addAll(DeskLayout.wrapLore(Tr.t("Reason: %s", r.reason),
                             DeskLayout.LORE_WRAP));
                 }
-                lore.add(Tr.t("Oferită de %s", r.postedBy));
+                lore.add(Tr.t("Offered by %s", r.postedBy));
                 items.add(button(new DeskIcon("straja:fine_notice",
                         r.id + " — " + bounded(r.targetName, 24),
                         List.copyOf(lore)), null));
                 if (senior) {
                     items.add(button(DeskActionStyle.icon(
-                            Tr.t("Retrage recompensa %s", r.id),
+                            Tr.t("Withdraw bounty %s", r.id),
                             "bounty-cancel:" + r.id), "bounty-cancel:" + r.id));
                 }
             }
         }
         if (items.isEmpty()) {
-            items.add(button(new DeskIcon("minecraft:paper", Tr.t("Nicio recompensă"),
-                    List.of(Tr.t("Tabloul e gol — nimeni căutat"), Tr.t("pe recompensă acum."))), null));
+            items.add(button(new DeskIcon("minecraft:paper", Tr.t("No bounty"),
+                    List.of(Tr.t("The board is empty: nobody has"), Tr.t("a bounty on them now."))), null));
         }
-        return DeskLayout.grid(Tr.t("Panou recompense"),
-                new DeskIcon("straja:fine_notice", Tr.t("Recompense active"),
-                        List.of(Tr.t("Capturile se plătesc la predare."), Tr.t("Orice jucător poate "
-                                + "captura."))),
+        return DeskLayout.grid(Tr.t("Bounty board"),
+                new DeskIcon("straja:fine_notice", Tr.t("Active bounties"),
+                        List.of(Tr.t("Captures are paid on hand-over."), Tr.t("Any player can make a capture."))),
                 items, 0, true);
     }
 
@@ -495,13 +493,13 @@ public final class DeskDynamicPages {
 
     static String checkLabel(String key) {
         return switch (key == null ? "" : key) {
-            case "custody" -> Tr.t("custodie");
-            case "standing" -> Tr.t("reputație");
-            case "served" -> Tr.t("timp ispășit");
-            case "debts" -> Tr.t("datorii");
-            case "clean" -> Tr.t("cazier curat");
-            case "cooldown" -> Tr.t("așteptare refuz");
-            default -> Tr.t("dosar liber");
+            case "custody" -> Tr.t("custody");
+            case "standing" -> Tr.t("reputation");
+            case "served" -> Tr.t("time served");
+            case "debts" -> Tr.t("debts");
+            case "clean" -> Tr.t("clean record");
+            case "cooldown" -> Tr.t("refusal waiting period");
+            default -> Tr.t("no open case");
         };
     }
 

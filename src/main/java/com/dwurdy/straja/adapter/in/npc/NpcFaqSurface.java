@@ -23,10 +23,10 @@ public final class NpcFaqSurface {
                           boolean fired, Map<String, String> stationMessages) {
         static Context from(GuardState state, boolean commissioner, String rankName) {
             return from(state, commissioner, rankName, Map.of(
-                    "{station}", Tr.t("sediul Străjii"), "{fallbackStation}", Tr.t("stația de rezervă"),
-                    "{receptionist}", Tr.t("Recepția"), "{secretariat}", Tr.t("Secretariatul"),
-                    "{armorer}", Tr.t("Armuriera"), "{trainer}", Tr.t("Instructorul"),
-                    "{commissionerOffice}", Tr.t("biroul Comisarului"), "{prison}", Tr.t("închisoarea")));
+                    "{station}", Tr.t("Straja headquarters"), "{fallbackStation}", Tr.t("the fallback station"),
+                    "{receptionist}", Tr.t("the reception desk"), "{secretariat}", Tr.t("the Secretary"),
+                    "{armorer}", Tr.t("the Armory"), "{trainer}", Tr.t("the Instructor"),
+                    "{commissionerOffice}", Tr.t("the Commissioner's office"), "{prison}", Tr.t("the prison")));
         }
 
         static Context from(GuardState state, boolean commissioner, String rankName,
@@ -55,31 +55,31 @@ public final class NpcFaqSurface {
         }
 
         boolean memberRecord() {
-            return rank >= Rank.STAGIAR.level() || invited || !"NONE".equals(applicationState)
+            return rank >= Rank.TRAINEE.level() || invited || !"NONE".equals(applicationState)
                     || suspended || resigned || fired;
         }
 
         boolean activeMember() {
-            return rank >= Rank.STAGIAR.level() && !suspended && !resigned && !fired;
+            return rank >= Rank.TRAINEE.level() && !suspended && !resigned && !fired;
         }
 
         String status() {
-            if (commissioner) return Tr.t("Comisar");
-            if (fired) return Tr.t("concediat");
-            if (resigned) return Tr.t("demisionat / în cooldown");
-            if (suspended) return Tr.t("suspendat");
-            if (duty) return Tr.t("%s, în serviciu", rankName);
-            if (rank >= Rank.STAGIAR.level()) return Tr.t("%s, în afara serviciului", rankName);
-            if (invited) return Tr.t("invitat la recrutare");
-            if ("APPLIED".equals(applicationState)) return Tr.t("candidat cu cerere depusă");
-            return Tr.t("Civil");
+            if (commissioner) return Tr.t("Commissioner");
+            if (fired) return Tr.t("dismissed");
+            if (resigned) return Tr.t("resigned / in cooldown");
+            if (suspended) return Tr.t("suspended");
+            if (duty) return Tr.t("%s, on duty", rankName);
+            if (rank >= Rank.TRAINEE.level()) return Tr.t("%s, off duty", rankName);
+            if (invited) return Tr.t("invited to recruitment");
+            if ("APPLIED".equals(applicationState)) return Tr.t("applicant");
+            return Tr.t("Civilian");
         }
     }
 
     public record Target(String kind, String topic, String question, NpcPlayerSurface.RoleRoute origin) {}
 
     static NpcPlayerSurface.ChatAction entry(NpcPlayerSurface.RoleRoute origin) {
-        return action(Tr.t("Am o întrebare"), "root_" + roleKey(origin));
+        return action(Tr.t("I have a question"), "root_" + roleKey(origin));
     }
 
     public static Optional<Target> parseTarget(String id) {
@@ -110,21 +110,21 @@ public final class NpcFaqSurface {
 
     public static NpcPlayerSurface.RoleSurface root(NpcPlayerSurface.RoleRoute origin, Context context) {
         List<NpcPlayerSurface.ChatAction> actions = new ArrayList<>();
-        addMenu(actions, Tr.t("Despre Strajă"), "about", origin);
-        addMenu(actions, Tr.t("Înscriere și examen"), "entry", origin);
-        addMenu(actions, Tr.t("Gradul și drepturile mele"), "rank", origin);
-        addMenu(actions, Tr.t("Reguli, plângeri și amenzi"), "rules", origin);
-        addMenu(actions, Tr.t("Unde găsesc fiecare serviciu?"), "locations", origin);
-        if (context.memberRecord()) addMenu(actions, Tr.t("Statutul meu"), "status", origin);
+        addMenu(actions, Tr.t("About Straja"), "about", origin);
+        addMenu(actions, Tr.t("Joining and the exam"), "entry", origin);
+        addMenu(actions, Tr.t("My rank and rights"), "rank", origin);
+        addMenu(actions, Tr.t("Rules, complaints and fines"), "rules", origin);
+        addMenu(actions, Tr.t("Where do I find each service?"), "locations", origin);
+        if (context.memberRecord()) addMenu(actions, Tr.t("My status"), "status", origin);
         if (context.activeMember()) {
-            addMenu(actions, Tr.t("Serviciu și patrule"), "duty", origin);
-            addMenu(actions, Tr.t("Misiuni, rapoarte și audiențe"), "missions", origin);
-            addMenu(actions, Tr.t("Monede și echipament"), "economy", origin);
+            addMenu(actions, Tr.t("Duty and patrols"), "duty", origin);
+            addMenu(actions, Tr.t("Missions, reports and audiences"), "missions", origin);
+            addMenu(actions, Tr.t("Coins and equipment"), "economy", origin);
         }
-        if (context.commissioner()) addMenu(actions, Tr.t("Întrebări pentru Comisar"), "admin", origin);
-        addMenu(actions, Tr.t("Ce pot face aici?"), "here", origin);
-        return new NpcPlayerSurface.RoleSurface(origin, Tr.t("Întrebări frecvente"),
-                Tr.t("Alege o întrebare. Răspunsurile respectă statutul și gradul tău: %s.", context.status()), List.copyOf(actions));
+        if (context.commissioner()) addMenu(actions, Tr.t("Questions for the Commissioner"), "admin", origin);
+        addMenu(actions, Tr.t("What can I do here?"), "here", origin);
+        return new NpcPlayerSurface.RoleSurface(origin, Tr.t("Frequently asked questions"),
+                Tr.t("Choose a question. The answers match your status and rank: %s.", context.status()), List.copyOf(actions));
     }
 
     public static NpcPlayerSurface.RoleSurface menu(NpcPlayerSurface.RoleRoute origin,
@@ -133,66 +133,66 @@ public final class NpcFaqSurface {
         List<NpcPlayerSurface.ChatAction> actions = new ArrayList<>();
         switch (topic == null ? "" : topic) {
             case "about" -> {
-                answer(actions, topic, "what", Tr.t("Ce este Straja?"), origin);
-                answer(actions, topic, "ranks", Tr.t("Ce grade există?"), origin);
-                answer(actions, topic, "faction", Tr.t("Pot rămâne în facțiunea mea?"), origin);
+                answer(actions, topic, "what", Tr.t("What is Straja?"), origin);
+                answer(actions, topic, "ranks", Tr.t("What ranks are there?"), origin);
+                answer(actions, topic, "faction", Tr.t("Can I stay in my faction?"), origin);
             }
             case "entry" -> {
-                answer(actions, topic, "join", Tr.t("Cum intru în Strajă?"), origin);
-                answer(actions, topic, "application", Tr.t("Ce se întâmplă cu cererea mea?"), origin);
-                answer(actions, topic, "exam", Tr.t("Cum funcționează examenul?"), origin);
-                answer(actions, topic, "cooldown", Tr.t("Ce se întâmplă dacă pic examenul?"), origin);
-                answer(actions, topic, "afterpass", Tr.t("Ce primesc după promovare?"), origin);
+                answer(actions, topic, "join", Tr.t("How do I join Straja?"), origin);
+                answer(actions, topic, "application", Tr.t("What happens to my application?"), origin);
+                answer(actions, topic, "exam", Tr.t("How does the exam work?"), origin);
+                answer(actions, topic, "cooldown", Tr.t("What happens if I fail the exam?"), origin);
+                answer(actions, topic, "afterpass", Tr.t("What do I get after passing?"), origin);
             }
             case "rank" -> {
-                answer(actions, topic, "current", Tr.t("Care este statutul și gradul meu?"), origin);
-                answer(actions, topic, "powers", Tr.t("Ce pot face la gradul meu?"), origin);
-                answer(actions, topic, "promotion", Tr.t("Cum promovez?"), origin);
+                answer(actions, topic, "current", Tr.t("What are my status and rank?"), origin);
+                answer(actions, topic, "powers", Tr.t("What can I do at my rank?"), origin);
+                answer(actions, topic, "promotion", Tr.t("How do I get promoted?"), origin);
             }
             case "duty" -> {
-                answer(actions, topic, "start", Tr.t("Cum încep serviciul?"), origin);
-                answer(actions, topic, "checkpoint", Tr.t("Cum funcționează checkpoint-urile?"), origin);
-                answer(actions, topic, "stop", Tr.t("Cum închei serviciul?"), origin);
-                answer(actions, topic, "report", Tr.t("De ce trebuie să depun raport?"), origin);
+                answer(actions, topic, "start", Tr.t("How do I start a shift?"), origin);
+                answer(actions, topic, "checkpoint", Tr.t("How do checkpoints work?"), origin);
+                answer(actions, topic, "stop", Tr.t("How do I end a shift?"), origin);
+                answer(actions, topic, "report", Tr.t("Why do I have to file a report?"), origin);
             }
             case "missions" -> {
-                answer(actions, topic, "missions", Tr.t("Cum funcționează misiunile?"), origin);
-                answer(actions, topic, "reports", Tr.t("Cum depun raportul de activitate?"), origin);
-                answer(actions, topic, "audience", Tr.t("Cum cer audiență la Comisar?"), origin);
+                answer(actions, topic, "missions", Tr.t("How do missions work?"), origin);
+                answer(actions, topic, "reports", Tr.t("How do I file an activity report?"), origin);
+                answer(actions, topic, "audience", Tr.t("How do I ask to see the Commissioner?"), origin);
             }
             case "economy" -> {
-                answer(actions, topic, "salary", Tr.t("Cum se calculează salariul?"), origin);
-                answer(actions, topic, "coins", Tr.t("Unde primesc monedele?"), origin);
-                answer(actions, topic, "equipment", Tr.t("Cum primesc și schimb echipamentul?"), origin);
-                answer(actions, topic, "armory", Tr.t("De ce nu pot cumpăra un obiect?"), origin);
+                answer(actions, topic, "salary", Tr.t("How is my salary calculated?"), origin);
+                answer(actions, topic, "coins", Tr.t("Where do I collect my coins?"), origin);
+                answer(actions, topic, "equipment", Tr.t("How do I get and swap equipment?"), origin);
+                answer(actions, topic, "armory", Tr.t("Why can't I buy an item?"), origin);
             }
             case "rules" -> {
-                answer(actions, topic, "complaint", Tr.t("Cum depun o plângere?"), origin);
-                answer(actions, topic, "fine", Tr.t("Cum plătesc sau contest o amendă?"), origin);
-                answer(actions, topic, "discipline", Tr.t("Ce se întâmplă dacă încalc regulile?"), origin);
+                answer(actions, topic, "complaint", Tr.t("How do I file a complaint?"), origin);
+                answer(actions, topic, "fine", Tr.t("How do I pay or contest a fine?"), origin);
+                answer(actions, topic, "discipline", Tr.t("What happens if I break the rules?"), origin);
             }
             case "locations" -> {
-                answer(actions, topic, "ground", Tr.t("Unde sunt Recepția și Instructorul?"), origin);
-                answer(actions, topic, "first", Tr.t("Unde este Secretariatul și biroul Comisarului?"), origin);
-                answer(actions, topic, "second", Tr.t("Unde sunt camerele și Armuriera?"), origin);
-                answer(actions, topic, "basement", Tr.t("Unde este închisoarea?"), origin);
+                answer(actions, topic, "ground", Tr.t("Where are Reception and the Instructor?"), origin);
+                answer(actions, topic, "first", Tr.t("Where are the Secretary and the Commissioner's office?"), origin);
+                answer(actions, topic, "second", Tr.t("Where are the rooms and the Armory?"), origin);
+                answer(actions, topic, "basement", Tr.t("Where is the prison?"), origin);
             }
             case "status" -> {
-                answer(actions, topic, "current", Tr.t("Ce statut am acum?"), origin);
-                answer(actions, topic, "blocked", Tr.t("De ce nu pot începe serviciul?"), origin);
-                answer(actions, topic, "return", Tr.t("Cum revin după demisie sau suspendare?"), origin);
+                answer(actions, topic, "current", Tr.t("What is my status now?"), origin);
+                answer(actions, topic, "blocked", Tr.t("Why can't I start a shift?"), origin);
+                answer(actions, topic, "return", Tr.t("How do I return after resigning or a suspension?"), origin);
             }
             case "admin" -> {
-                answer(actions, topic, "personnel", Tr.t("Ce poate face Comisarul?"), origin);
-                answer(actions, topic, "emergency", Tr.t("Cum funcționează starea de urgență?"), origin);
-                answer(actions, topic, "audit", Tr.t("Ce operațiuni sunt auditate?"), origin);
+                answer(actions, topic, "personnel", Tr.t("What can the Commissioner do?"), origin);
+                answer(actions, topic, "emergency", Tr.t("How does the state of emergency work?"), origin);
+                answer(actions, topic, "audit", Tr.t("Which operations are audited?"), origin);
             }
-            case "here" -> answer(actions, topic, "role", Tr.t("Ce face acest NPC?"), origin);
+            case "here" -> answer(actions, topic, "role", Tr.t("What does this NPC do?"), origin);
             default -> { return root(origin, context); }
         }
-        actions.add(action(Tr.t("Înapoi la întrebări"), "root_" + roleKey(origin)));
+        actions.add(action(Tr.t("Back to the questions"), "root_" + roleKey(origin)));
         return new NpcPlayerSurface.RoleSurface(origin, title(topic),
-                Tr.t("Alege întrebarea care te interesează."), List.copyOf(actions));
+                Tr.t("Choose the question you are interested in."), List.copyOf(actions));
     }
 
     static boolean topicAvailable(String topic, Context context) {
@@ -226,176 +226,166 @@ public final class NpcFaqSurface {
         String key = (topic == null ? "" : topic) + ":" + (question == null ? "" : question);
         return switch (key) {
             case "about:what" ->
-                    Tr.t("Straja este poliția și armata garnizoanei: protejează Castelul, face patrule, "
-                            + "răspunde la incidente, ține evidența oficială și conduce operațiile militare "
-                            + "ale unităților.");
+                    Tr.t("Straja is the garrison's police and army: it protects the Castle, patrols, answers "
+                            + "incidents, keeps the official records and runs the units' military operations.");
             case "about:ranks" ->
-                    Tr.t("Parcursul este Civil → Stagiar → Străjer → Locotenent → Căpitan → Colonel; "
-                            + "meseriașii urmează Zilier → Meseriaș → Maistru. Comisarul este o funcție de "
-                            + "autoritate, nu o treaptă obișnuită.");
+                    Tr.t("The path is Civilian → Trainee → Guard → Lieutenant → Captain → Colonel; "
+                            + "tradespeople go Day Laborer → Tradesman → Master. Commissioner is an office of "
+                            + "authority, not an ordinary rank.");
             case "about:faction" ->
-                    Tr.t("Da. Facțiunea nativă rămâne înregistrată, iar în timpul serviciului acționezi "
-                            + "temporar ca membru al Străjii.");
+                    Tr.t("Yes. Your native faction stays on record, and while on duty you act temporarily as "
+                            + "a member of Straja.");
             case "entry:join" -> entryAnswer(context);
             case "entry:application" -> applicationAnswer(context);
             case "entry:exam" ->
-                    Tr.t("Examenul are întrebări succesive. Instructorul este și Recrutorul: aici depui "
-                            + "răspunsurile, iar promovarea te autorizează ca Stagiar.");
+                    Tr.t("The exam asks its questions one after another. The Instructor is also the "
+                            + "Recruiter: you answer here, and passing makes you a Trainee.");
             case "entry:cooldown" ->
-                    Tr.t("Un răspuns greșit activează cooldown-ul configurat de server. După expirare poți "
-                            + "relua examenul de la întrebarea curentă.");
+                    Tr.t("A wrong answer starts the cooldown set by the server. When it ends, you can resume "
+                            + "the exam from the current question.");
             case "entry:afterpass" ->
-                    Tr.t("După promovare devii Stagiar, primești acces la instruire și poți începe traseul "
-                            + "de serviciu conform regulilor serverului.");
-            case "rank:current" -> Tr.t("Statutul tău curent este: %s.", context.status());
+                    Tr.t("Once you pass you become a Trainee, gain access to training and can start the duty "
+                            + "route under the server's rules.");
+            case "rank:current" -> Tr.t("Your current status is: %s.", context.status());
             case "rank:powers" -> rankAnswer(context);
             case "rank:promotion" ->
-                    Tr.t("Promovarea se face la Instructor după modulele cerute și punctele de serviciu. "
-                            + "Treptele superioare pot necesita decizia Comisarului.");
+                    Tr.t("The Instructor handles promotion after the required modules and service points. "
+                            + "Higher steps may need the Commissioner's decision.");
             case "duty:start" ->
-                    Tr.t("Serviciul începe la Secretariat. Dacă ai statut activ, apasă acțiunea de "
-                            + "pornire; altfel vei vedea motivul exact al refuzului.");
+                    Tr.t("Duty starts at the Secretary. If your status is active, press the start action; "
+                            + "otherwise you will see the exact reason for the refusal.");
             case "duty:checkpoint" ->
-                    Tr.t("Patrula urmează checkpoint-urile în ordine. Activează fiecare punct când ajungi "
-                            + "la el; traseul și timpul sunt validate de server.");
+                    Tr.t("The patrol follows the checkpoints in order. Activate each point when you reach it; "
+                            + "the server validates the route and the time.");
             case "duty:stop" ->
-                    Tr.t("Serviciul normal se încheie la Secretariat. Gradele eligibile pentru tură liberă "
-                            + "pot încheia serviciul de oriunde; patrula normală nu se oprește de la "
-                            + "distanță.");
+                    Tr.t("Normal duty ends at the Secretary. Ranks allowed free duty can end it anywhere; a "
+                            + "normal patrol cannot be stopped from a distance.");
             case "duty:report" ->
-                    Tr.t("Raportul de activitate păstrează evidența muncii, misiunilor, incidentelor și "
-                            + "notelor pentru Comisar.");
+                    Tr.t("The activity report keeps a record of work, missions, incidents and notes for the "
+                            + "Commissioner.");
             case "missions:missions" ->
-                    Tr.t("Secretariatul afișează misiunile disponibile. De acolo poți intra, accepta, "
-                            + "raporta, finaliza sau abandona o misiune, după statut.");
+                    Tr.t("The Secretary shows the available missions. From there you can join, accept, "
+                            + "report, complete or abandon a mission, depending on your status.");
             case "missions:reports" ->
-                    Tr.t("Raportul săptămânal se depune la Secretariat. Comisarul îl poate accepta, "
-                            + "returna pentru completări sau te poate chema la audiență.");
+                    Tr.t("The weekly report is filed at the Secretary. The Commissioner can accept it, return "
+                            + "it for more detail or call you to an audience.");
             case "missions:audience" ->
-                    Tr.t("Un membru poate cere o audiență la Comisar prin Secretariat. Cererea rămâne "
-                            + "deschisă până când este rezolvată sau respinsă.");
+                    Tr.t("A member can ask for an audience with the Commissioner through the Secretary. The "
+                            + "request stays open until it is resolved or dismissed.");
             case "economy:salary" ->
-                    Tr.t("Salariul se acumulează din timpul de serviciu validat. Valoarea este "
-                            + "configurabilă; implicit crește odată cu gradul.");
+                    Tr.t("Salary builds up from validated duty time. The amount is configurable; by default "
+                            + "it grows with rank.");
             case "economy:coins" ->
-                    Tr.t("Monedele și soldul salarial se verifică și se ridică la Secretariat, după ce "
-                            + "plata devine disponibilă.");
+                    Tr.t("Check your salary balance and collect your coins at the Secretary once the payment "
+                            + "is available.");
             case "economy:equipment" ->
                     context.stationMessage("faq.economy.equipment",
-                            Tr.t("Kitul de serviciu se ridică prin {secretariat}, iar schimbul se face la "
-                                    + "{armorer}, în stația {station}."));
+                            Tr.t("Collect the service kit from {secretariat} and change at {armorer}, in station "
+                                    + "{station}."));
             case "economy:armory" ->
-                    Tr.t("Armuriera afișează doar articolele permise gradului și soldului tău. Unele "
-                            + "folosesc monede, altele puncte de rechiziție.");
+                    Tr.t("The Armory only shows items your rank and balance allow. Some cost coins, others "
+                            + "requisition points.");
             case "rules:complaint" ->
-                    Tr.t("Plângerile se depun la Recepție și sunt prelucrate prin Secretariat, conform "
-                            + "drepturilor membrilor desemnați.");
+                    Tr.t("Complaints are filed at Reception and handled through the Secretary, under the "
+                            + "rights of the assigned members.");
             case "rules:fine" ->
-                    Tr.t("O amendă poate fi plătită sau contestată la Recepție. Refuzul plății urmează "
-                            + "procedura disciplinară configurată.");
+                    Tr.t("A fine can be paid or contested at Reception. Refusing to pay follows the "
+                            + "configured disciplinary procedure.");
             case "rules:discipline" ->
-                    Tr.t("Încălcările pot produce amendă, suspendare sau alte măsuri. Fiecare modificare "
-                            + "relevantă este înregistrată în audit.");
+                    Tr.t("Violations can lead to a fine, a suspension or other measures. Every relevant "
+                            + "change is recorded in the audit log.");
             case "locations:ground" ->
                     context.stationMessage("faq.locations.ground",
-                            Tr.t("{receptionist} și {trainer} sunt puncte distincte ale stației {station}; "
-                                    + "cere direcția curentă personalului local."));
+                            Tr.t("{receptionist} and {trainer} are separate points of station {station}; ask the "
+                                    + "local staff for directions."));
             case "locations:first" ->
                     context.stationMessage("faq.locations.first",
-                            Tr.t("{secretariat} și {commissionerOffice} sunt în stația {station}; locația "
-                                    + "exactă este cea configurată pentru această stație."));
+                            Tr.t("{secretariat} and {commissionerOffice} are in station {station}; the exact place is "
+                                    + "the one configured for that station."));
             case "locations:second" ->
                     context.stationMessage("faq.locations.second",
-                            Tr.t("Camerele străjerilor și {armorer} sunt în stația {station}; întreabă "
-                                    + "personalul local pentru traseul curent."));
+                            Tr.t("The guards' rooms and {armorer} are in station {station}; ask the local staff for "
+                                    + "the way."));
             case "locations:basement" ->
                     context.stationMessage("faq.locations.basement",
-                            Tr.t("{prison} este în stația {station}; accesul și operațiunile de custodie "
-                                    + "depind de statut și autorizație."));
-            case "status:current" -> Tr.t("Statutul tău este: %s.", context.status());
+                            Tr.t("{prison} is in station {station}; access and custody operations depend on status "
+                                    + "and authorization."));
+            case "status:current" -> Tr.t("Your status is: %s.", context.status());
             case "status:blocked" -> blockedAnswer(context);
             case "status:return" ->
-                    Tr.t("Revenirea după demisie, suspendare sau concediere nu este automată. Urmează "
-                            + "instrucțiunile afișate la Secretariat sau vorbește cu Comisarul.");
+                    Tr.t("Returning after a resignation, suspension or dismissal is not automatic. Follow the "
+                            + "instructions shown at the Secretary or talk to the Commissioner.");
             case "admin:personnel" ->
-                    Tr.t("Comisarul poate administra personalul, autoriza membri, aproba schimbări de grad "
-                            + "și aplica măsuri disciplinare.");
+                    Tr.t("The Commissioner can manage personnel, authorize members, approve rank changes and "
+                            + "apply disciplinary measures.");
             case "admin:emergency" ->
-                    Tr.t("Starea de urgență este activată de Comisar și modifică temporar operațiunile de "
-                            + "patrulare și recompensele.");
+                    Tr.t("The Commissioner activates the state of emergency, which temporarily changes patrol "
+                            + "operations and rewards.");
             case "admin:audit" ->
-                    Tr.t("Recrutarea, promovările, sancțiunile, plățile, misiunile și schimbările "
-                            + "administrative importante sunt auditate.");
+                    Tr.t("Recruitment, promotions, sanctions, payments, missions and important admin changes "
+                            + "are audited.");
             case "here:role" -> roleAnswer(origin, context);
-            default -> Tr.t("Întrebarea nu are încă un răspuns configurat.");
+            default -> Tr.t("This question has no answer configured yet.");
         };
     }
 
     private static String entryAnswer(Context context) {
-        if (context.activeMember()) return Tr.t("Ești deja membru activ: %s. Pentru progres mergi la "
-                + "Instructor.", context.rankName);
-        if (context.candidate()) return Tr.t("Cererea sau invitația ta este activă. Mergi la Instructor "
-                + "pentru examenul de admitere.");
+        if (context.activeMember()) return Tr.t("You are already an active member: %s. To progress, go to the Instructor.", context.rankName);
+        if (context.candidate()) return Tr.t("Your application or invitation is active. Go to the Instructor for the admission exam.");
         if (context.suspended || context.resigned || context.fired) {
-            return Tr.t("Statutul tău actual nu permite o nouă cerere. Verifică ramura «Statutul meu» și "
-                    + "discută cu Comisarul.");
+            return Tr.t("Your current status does not allow a new application. Check the \"My status\" topic "
+                    + "and talk to the Commissioner.");
         }
-        return Tr.t("Ca Civil, depui cererea la Recepție. După înregistrare mergi la Instructor, care este "
-                + "și Recrutorul.");
+        return Tr.t("As a Civilian, you apply at Reception. Once registered, go to the Instructor, who "
+                + "is also the Recruiter.");
     }
 
     private static String applicationAnswer(Context context) {
         if ("APPLIED".equals(context.applicationState)) {
-            return Tr.t("Cererea este înregistrată. Următorul pas este examenul la Instructor.");
+            return Tr.t("Your application is registered. The next step is the exam at the Instructor.");
         }
-        if (context.invited) return Tr.t("Ai o invitație activă și poți merge direct la Instructor pentru "
-                + "examen.");
-        if (context.activeMember()) return Tr.t("Cererea a fost depășită: ești deja %s.", context.rankName);
-        return Tr.t("Nu există o cerere activă. Depune-o la Recepție pentru a începe recrutarea.");
+        if (context.invited) return Tr.t("You have an active invitation and can go straight to the Instructor for the exam.");
+        if (context.activeMember()) return Tr.t("You are past the application stage: you are already %s.", context.rankName);
+        return Tr.t("There is no active application. File one at Reception to start recruitment.");
     }
 
     private static String rankAnswer(Context context) {
-        if (context.commissioner) return Tr.t("Ca Comisar ai autoritate administrativă și poți gestiona "
-                + "personalul și politicile serverului.");
+        if (context.commissioner) return Tr.t("As Commissioner you have administrative authority and can manage the server's "
+                + "personnel and policies.");
         return switch (Rank.of(context.rank)) {
-            case CIVIL -> Tr.t("Ca Civil poți citi regulile și depune cererea, dar nu poți începe serviciul.");
-            case STAGIAR -> Tr.t("Ca Stagiar urmezi instruirea și poți începe serviciul dacă îndeplinești "
-                    + "condițiile configurate.");
-            case GUARD -> Tr.t("Ca Străjer poți face patrule și operațiuni de teren în limitele "
-                    + "capacităților tale.");
-            case LOCOTENENT -> Tr.t("Ca Locotenent conduci operațiunile și supraveghiezi subalternii, după "
-                    + "regulile serverului.");
-            case CAPITAN -> Tr.t("Ca Căpitan ai atribuții superioare de administrare operațională și "
-                    + "revizuire.");
-            case COLONEL -> Tr.t("Ca Colonel ești vârful ierarhiei de teren sub Comisar.");
+            case CIVIL -> Tr.t("As a Civilian you can read the rules and apply, but you cannot start a shift.");
+            case TRAINEE -> Tr.t("As a Trainee you follow training and can start a shift if you meet the configured "
+                    + "conditions.");
+            case GUARD -> Tr.t("As a Guard you can run patrols and field operations within your abilities.");
+            case LIEUTENANT -> Tr.t("As a Lieutenant you lead operations and supervise subordinates under the server's rules.");
+            case CAPTAIN -> Tr.t("As a Captain you hold senior duties in operational administration and review.");
+            case COLONEL -> Tr.t("As a Colonel you are the top of the field hierarchy, just under the Commissioner.");
         };
     }
 
     private static String blockedAnswer(Context context) {
-        if (context.fired) return Tr.t("Nu poți începe serviciul deoarece ești concediat din Strajă.");
-        if (context.resigned) return Tr.t("Nu poți începe serviciul în perioada de cooldown după demisie.");
-        if (context.suspended) return Tr.t("Nu poți începe serviciul cât timp ești suspendat.");
-        if (!context.memberRecord()) return Tr.t("Nu ai încă statut de membru. Depune cererea la Recepție.");
-        return Tr.t("Serviciul poate fi blocat de lipsa unui checkpoint, raport restant sau altă condiție "
-                + "configurată.");
+        if (context.fired) return Tr.t("You cannot start a shift because you were dismissed from Straja.");
+        if (context.resigned) return Tr.t("You cannot start a shift during the cooldown after a resignation.");
+        if (context.suspended) return Tr.t("You cannot start a shift while suspended.");
+        if (!context.memberRecord()) return Tr.t("You are not a member yet. Apply at Reception.");
+        return Tr.t("A missing checkpoint, an overdue report or another configured condition can block "
+                + "your shift.");
     }
 
     private static String roleAnswer(NpcPlayerSurface.RoleRoute origin, Context context) {
         String role = switch (origin == null ? NpcPlayerSurface.RoleRoute.UNKNOWN : origin) {
-            case RECEPTIONIST -> Tr.t("Recepția înregistrează cereri și te îndrumă spre regulamente");
-            case TRAINER, RECRUITER -> Tr.t("Instructorul face recrutarea și instruirea — el este și "
-                    + "Recrutorul");
-            case SECRETARY -> Tr.t("Secretariatul gestionează serviciul, misiunile, rapoartele, audiențele "
-                    + "și copierea cărților ținute în mâna principală");
-            case ARMORER -> Tr.t("Armuriera gestionează echipamentul și rezervele autorizate");
-            case JAILER -> Tr.t("Custodia gestionează închisoarea și eliberările autorizate");
-            case ARCHIVIST -> Tr.t("Arhiva gestionează dosarele și documentele oficiale");
-            case INSPECTOR -> Tr.t("Inspectorul verifică marcile de serie ale documentelor și artefactelor");
-            case COMMANDER -> Tr.t("Comandamentul conduce unitatea militară: înscrieri, operații "
-                    + "planificate și muster");
-            case UNKNOWN -> Tr.t("Acest punct nu are încă un rol configurat");
+            case RECEPTIONIST -> Tr.t("Reception registers requests and points you to the rules");
+            case TRAINER, RECRUITER -> Tr.t("The Instructor handles recruitment and training; and is also the Recruiter");
+            case SECRETARY -> Tr.t("The Secretary handles duty, missions, reports, audiences and copying books held in "
+                    + "the main hand");
+            case ARMORER -> Tr.t("The Armory manages equipment and authorized reserves");
+            case JAILER -> Tr.t("Custody manages the prison and authorized releases");
+            case ARCHIVIST -> Tr.t("The Archive manages the official folders and documents");
+            case INSPECTOR -> Tr.t("The Inspector checks the serial marks of documents and artifacts");
+            case COMMANDER -> Tr.t("Command runs the military unit: sign-ups, planned operations and muster");
+            case UNKNOWN -> Tr.t("This point has no role configured yet");
         };
-        return Tr.t("%s. Statutul tău afișat este %s.", role, context.status());
+        return Tr.t("%s. Your displayed status is %s.", role, context.status());
     }
 
     private static void addMenu(List<NpcPlayerSurface.ChatAction> actions, String label,
@@ -415,18 +405,18 @@ public final class NpcFaqSurface {
 
     private static String title(String topic) {
         return switch (topic == null ? "" : topic) {
-            case "about" -> Tr.t("FAQ — Despre Strajă");
-            case "entry" -> Tr.t("FAQ — Înscriere și examen");
-            case "rank" -> Tr.t("FAQ — Grad și drepturi");
-            case "duty" -> Tr.t("FAQ — Serviciu și patrule");
-            case "missions" -> Tr.t("FAQ — Misiuni și rapoarte");
-            case "economy" -> Tr.t("FAQ — Monede și echipament");
-            case "rules" -> Tr.t("FAQ — Reguli și disciplină");
-            case "locations" -> Tr.t("FAQ — Locații");
-            case "status" -> Tr.t("FAQ — Statut personal");
-            case "admin" -> Tr.t("FAQ — Comisar");
-            case "here" -> Tr.t("FAQ — Acest NPC");
-            default -> Tr.t("Întrebări frecvente");
+            case "about" -> Tr.t("FAQ: About Straja");
+            case "entry" -> Tr.t("FAQ: Joining and the exam");
+            case "rank" -> Tr.t("FAQ: Rank and rights");
+            case "duty" -> Tr.t("FAQ: Duty and patrols");
+            case "missions" -> Tr.t("FAQ: Missions and reports");
+            case "economy" -> Tr.t("FAQ: Coins and equipment");
+            case "rules" -> Tr.t("FAQ: Rules and discipline");
+            case "locations" -> Tr.t("FAQ: Locations");
+            case "status" -> Tr.t("FAQ: Personal status");
+            case "admin" -> Tr.t("FAQ: Commissioner");
+            case "here" -> Tr.t("FAQ: This NPC");
+            default -> Tr.t("Frequently asked questions");
         };
     }
 

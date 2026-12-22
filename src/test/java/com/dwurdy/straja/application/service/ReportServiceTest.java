@@ -200,8 +200,8 @@ class ReportServiceTest {
         assertNotNull(draft);
         assertTrue(draft.missions().contains("M9"), "mission must appear: " + draft.missions());
         assertTrue(draft.incidents().contains("I4"), "incident must appear: " + draft.incidents());
-        assertTrue(draft.activity().contains("Arestări efectuate: 1"), draft.activity());
-        assertTrue(draft.activity().contains("Amenzi emise: 1"), draft.activity());
+        assertTrue(draft.activity().contains("Arrests made: 1"), draft.activity());
+        assertTrue(draft.activity().contains("Fines issued: 1"), draft.activity());
         // Out-of-window events must NOT appear: an older completed mission.
         var older = new com.dwurdy.straja.domain.model.Mission();
         older.id = "M_OLD";
@@ -221,7 +221,7 @@ class ReportServiceTest {
     void draftEmptyWindowIsHonest() {
         var draft = reports.draft(member);
         assertNotNull(draft);
-        assertTrue(draft.activity().contains("Nu există activitate"),
+        assertTrue(draft.activity().contains("No activity was recorded"),
                 "empty window must admit it: " + draft.activity());
     }
 

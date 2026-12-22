@@ -104,7 +104,13 @@ final class CommandPermissions {
             Map.entry("predare", 0),
             Map.entry("surrender", 0),
             Map.entry("denunt", 0),
+            Map.entry("denounce", 0),
             Map.entry("npc-action", 0));
+
+    /** Romanian command names from the first releases: they keep working beside the English ones. */
+    static final Map<String, String> ROMANIAN_NAMES = Map.of(
+            "regulament", "rules", "recrute", "recruit", "demisie", "resign",
+            "verificare", "frisk", "predare", "surrender", "denunt", "denounce");
 
     private CommandPermissions() {}
 

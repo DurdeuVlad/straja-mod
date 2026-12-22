@@ -58,15 +58,15 @@ class ArmoryServiceTest {
 
     @Test
     void offersAreFilteredByRankAndEligibility() {
-        TestPlayer stagiar = guardAtRank(Rank.STAGIAR.level());
+        TestPlayer stagiar = guardAtRank(Rank.TRAINEE.level());
         var offers = armory.offers(stagiar);
-        assertTrue(offers.stream().allMatch(o -> o.minRank() <= Rank.STAGIAR.level()),
+        assertTrue(offers.stream().allMatch(o -> o.minRank() <= Rank.TRAINEE.level()),
                 "a Stagiar sees only rank-1 offers");
         assertTrue(offers.stream().anyMatch(o -> o.reserve() && o.key().equals("sword")));
         assertTrue(offers.stream().noneMatch(o -> o.key().equals("armor_diamond")),
                 "rank-4 stock is hidden from a Stagiar");
 
-        TestPlayer inspector = guardAtRank(Rank.CAPITAN.level());
+        TestPlayer inspector = guardAtRank(Rank.CAPTAIN.level());
         assertTrue(armory.offers(inspector).stream().anyMatch(o -> o.key().equals("armor_diamond")));
 
         TestPlayer civil = server.add("civil");
@@ -89,7 +89,7 @@ class ArmoryServiceTest {
         assertTrue(armory.buy(guard, "baton"));
         assertEquals(1, countItem(guard, "straja:baton"));
         assertEquals(300, currency.balance, "the listed price was withdrawn");
-        assertTrue(guard.told("Ai cumpărat"));
+        assertTrue(guard.told("You bought"));
     }
 
     @Test
@@ -105,7 +105,7 @@ class ArmoryServiceTest {
 
     @Test
     void buyRefusesLowRankUnknownKeyAndEmptyPurse() {
-        TestPlayer stagiar = guardAtRank(Rank.STAGIAR.level());
+        TestPlayer stagiar = guardAtRank(Rank.TRAINEE.level());
         var currency = (TestCurrency) ctx.currency();
         currency.balance = 10_000;
 
@@ -126,14 +126,14 @@ class ArmoryServiceTest {
         assertFalse(armory.buy(guard, "baton"));
         assertEquals(500, currency.balance, "a failed delivery refunds the withdrawal");
         assertEquals(0, countItem(guard, "straja:baton"));
-        assertTrue(guard.told("monedele au fost returnate"));
+        assertTrue(guard.told("the coins were returned"));
     }
 
     // ---------------------------------------------------------------- requisition reserves
 
     @Test
     void reserveSpendsRequisitionPointsNotServiceBlocks() {
-        TestPlayer stagiar = guardAtRank(Rank.STAGIAR.level());
+        TestPlayer stagiar = guardAtRank(Rank.TRAINEE.level());
         var state = players.state(stagiar.uuid());
         state.requisitionPoints = 5;
         state.serviceBlocks = 42;
@@ -150,7 +150,7 @@ class ArmoryServiceTest {
 
     @Test
     void reserveRefusesInsufficientPointsAndLowRank() {
-        TestPlayer stagiar = guardAtRank(Rank.STAGIAR.level());
+        TestPlayer stagiar = guardAtRank(Rank.TRAINEE.level());
         var state = players.state(stagiar.uuid());
         state.requisitionPoints = 2; // sword costs 3
         players.save(stagiar.uuid(), state);
@@ -163,7 +163,7 @@ class ArmoryServiceTest {
 
     @Test
     void reserveRestoresPointsWhenDeliveryFails() {
-        TestPlayer stagiar = guardAtRank(Rank.STAGIAR.level());
+        TestPlayer stagiar = guardAtRank(Rank.TRAINEE.level());
         var state = players.state(stagiar.uuid());
         state.requisitionPoints = 5;
         players.save(stagiar.uuid(), state);
@@ -176,7 +176,7 @@ class ArmoryServiceTest {
 
     @Test
     void reserveChecksCapacityBeforeSpending() {
-        TestPlayer stagiar = guardAtRank(Rank.STAGIAR.level());
+        TestPlayer stagiar = guardAtRank(Rank.TRAINEE.level());
         var state = players.state(stagiar.uuid());
         state.requisitionPoints = 5;
         players.save(stagiar.uuid(), state);

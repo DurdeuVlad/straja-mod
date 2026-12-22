@@ -86,7 +86,7 @@ class SurrenderServiceTest {
 
     private void cell() {
         ((TestWorld) ctx.world()).room(DIM, -1, 59, -1, 6, 66, 6, -1, 61, 2);
-        prison.createCell(boss, "celula_1", DIM, 0, 60, 0, 5, 65, 5);
+        prison.createCell(boss, "cell_1", DIM, 0, 60, 0, 5, 65, 5);
     }
 
     private FineTask taskFor(Fine fine, TestPlayer subject) {
@@ -120,7 +120,7 @@ class SurrenderServiceTest {
     @Test
     void cleanPlayerCannotSurrender() {
         assertFalse(surrenders.surrender(bystander));
-        assertTrue(bystander.lastMessage().contains("căutat"));
+        assertTrue(bystander.lastMessage().contains("Straja is not looking for you"));
     }
 
     @Test
@@ -128,7 +128,7 @@ class SurrenderServiceTest {
         boloOn(suspect, null);
         assertTrue(custody.applyCuffsSystem(suspect, "test").ok());
         assertFalse(surrenders.surrender(suspect));
-        assertTrue(suspect.lastMessage().contains("custodie"));
+        assertTrue(suspect.lastMessage().contains("custody"));
     }
 
     @Test
@@ -136,7 +136,7 @@ class SurrenderServiceTest {
         ctx.policies().surrenderEnabled = false;
         boloOn(suspect, null);
         assertFalse(surrenders.surrender(suspect));
-        assertTrue(suspect.lastMessage().contains("dezactivată"));
+        assertTrue(suspect.lastMessage().contains("disabled"));
     }
 
     // ------------------------------------------------------------- debt path
@@ -151,7 +151,7 @@ class SurrenderServiceTest {
         assertEquals("PAID", ctx.fines().read().find(fine.id).status);
         assertEquals(BoloStatus.RESOLVED, ctx.bolos().read().records.get(0).status);
         assertFalse(wanted.isWanted(suspect.uuid()));
-        assertTrue(suspect.messages.stream().anyMatch(m -> m.contains("achitate")));
+        assertTrue(suspect.messages.stream().anyMatch(m -> m.contains("were paid and your record")));
     }
 
     @Test
@@ -163,7 +163,7 @@ class SurrenderServiceTest {
         assertEquals(40, currency.balance);
         assertEquals("ISSUED", ctx.fines().read().find(fine.id).status);
         assertTrue(wanted.isWanted(suspect.uuid()));
-        assertTrue(suspect.lastMessage().contains("suficiente monede"));
+        assertTrue(suspect.lastMessage().contains("cannot afford"));
     }
 
     @Test

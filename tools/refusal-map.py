@@ -21,7 +21,7 @@ MAP = {
         ("straja.cmd.action_expired", R + "retry",
          "The NPC action expired or is not valid."),
     "Doar Comisaru' poate citi inbox-ul.":
-        ("straja.cmd.inbox_comisar", R + "ask_comisar",
+        ("straja.cmd.inbox_commissioner", R + "ask_commissioner",
          "Only the Commissioner can read the inbox."),
 
     # ── adapter/in/event/StrajaEvents.java ──────────────────────────────
@@ -38,7 +38,7 @@ MAP = {
         ("straja.item.tool_ref", R + "retry",
          "The tool has no valid reference or is not yours."),
     "Celula este protejată. Doar adminii o pot modifica sau deschide.":
-        ("straja.cell.protected", R + "ask_comisar",
+        ("straja.cell.protected", R + "ask_commissioner",
          "The cell is protected. Only admins can modify or open it."),
 
     # ── adapter/in/form/FormSubmissionRouter.java ───────────────────────
@@ -63,13 +63,13 @@ MAP = {
         ("straja.npc.v2_unprojected", R + "reception",
          "Your V2 record is not projected yet."),
     "Nu există o cerere de promovare V2 deschisă pentru tine.":
-        ("straja.npc.no_promotion", R + "ask_comisar",
+        ("straja.npc.no_promotion", R + "ask_commissioner",
          "There is no open V2 promotion request for you."),
     "Nu ai încă o profesie V2 în fișa de personal. Cere o numire profesională la Comisar.":
-        ("straja.npc.no_profession", R + "ask_comisar",
+        ("straja.npc.no_profession", R + "ask_commissioner",
          "You have no V2 profession on your personnel record yet."),
     "Profesia %s nu are încă un generator activ.":
-        ("straja.npc.profession_inactive", R + "ask_comisar",
+        ("straja.npc.profession_inactive", R + "ask_commissioner",
          "The %s profession has no active generator yet."),
     "Nu există momentan o ofertă profesională: %s":
         ("straja.npc.no_offer", R + "wait",
@@ -132,7 +132,7 @@ MAP = {
         ("straja.npc.audience_members_only", R + "reception",
          "[Straja] Only Straja members can request an audience with the Commissioner."),
     "[Straja] Doar Comisarul poate folosi interfața administrativă.":
-        ("straja.npc.admin_comisar_only", R + "ask_comisar",
+        ("straja.npc.admin_commissioner_only", R + "ask_commissioner",
          "[Straja] Only the Commissioner can use the administrative interface."),
 
     # ── application/service/AdminService.java ───────────────────────────
@@ -211,13 +211,13 @@ MAP = {
         ("straja.archive.submit_draft", R + "fix_retry",
          "Only a draft in an open dossier can be submitted."),
     "Doar un ofițer (Căpitan+) sau Comisaru' poate semna acte.":
-        ("straja.archive.sign_rank", R + "ask_comisar",
+        ("straja.archive.sign_rank", R + "ask_commissioner",
          "Only an officer (Captain+) or the Commissioner can sign acts."),
     "Foaia nu este pregătită pentru semnătură sau nu ai acces.":
         ("straja.archive.sign_not_ready", R + "archivist",
          "The sheet is not ready for signature or you have no access."),
     "Doar un ofițer (Căpitan+), Comisaru' sau Arhivista pot revoca un act.":
-        ("straja.archive.revoke_rank", R + "ask_comisar",
+        ("straja.archive.revoke_rank", R + "ask_commissioner",
          "Only an officer (Captain+), the Commissioner, or the Archivist can revoke an act."),
     "Foaia nu există.":
         ("straja.archive.sheet_gone", R + "retry",
@@ -285,7 +285,7 @@ MAP = {
         ("straja.armory.item_rank", R + "faq",
          "The Armorer does not have this item for your rank."),
     "Moneda externă nu este configurată; armurierul nu poate încasa.":
-        ("straja.armory.no_currency", R + "ask_comisar",
+        ("straja.armory.no_currency", R + "ask_commissioner",
          "The external currency is not configured; the Armorer cannot collect payment."),
     "Armurierul nu are această rezervă pentru rangul tău.":
         ("straja.armory.stock_rank", R + "faq",
@@ -313,13 +313,13 @@ MAP = {
         ("straja.audience.none_mine", R + "faq",
          "You have no audience request."),
     "Doar Comisaru' vede cererile de audiență.":
-        ("straja.audience.list_comisar", R + "ask_comisar",
+        ("straja.audience.list_commissioner", R + "ask_commissioner",
          "Only the Commissioner sees the audience requests."),
     "Nu există cereri de audiență în așteptare.":
         ("straja.audience.none_pending", R + "wait",
          "There are no pending audience requests."),
     "Doar Comisaru' decide cererile de audiență.":
-        ("straja.audience.decide_comisar", R + "ask_comisar",
+        ("straja.audience.decide_commissioner", R + "ask_commissioner",
          "Only the Commissioner decides audience requests."),
     "Cererea %s nu așteaptă o decizie.":
         ("straja.audience.not_pending", R + "retry",
@@ -366,7 +366,7 @@ MAP = {
         ("straja.complaint.no_report", R + "instructor",
          "The case has no final report yet."),
     "Doar un ofițer sau Comisaru' poate verifica și plăti dosare.":
-        ("straja.complaint.verify_rank", R + "ask_comisar",
+        ("straja.complaint.verify_rank", R + "ask_commissioner",
          "Only an officer or the Commissioner can verify and pay cases."),
     "Dosarul nu este pregătit pentru verificare.":
         ("straja.complaint.not_ready", R + "retry",
@@ -434,7 +434,7 @@ MAP = {
         ("straja.custody.cuff_state_invalid", R + "retry",
          "The canonical cuffs state is not valid."),
     "Doar Comisaru' poate folosi eliberarea de urgență.":
-        ("straja.custody.emergency_comisar", R + "ask_comisar",
+        ("straja.custody.emergency_commissioner", R + "ask_commissioner",
          "Only the Commissioner can use the emergency release."),
     "Eliberarea a fost refuzată: starea de custodie nu este validă.":
         ("straja.custody.release_state", R + "retry",
@@ -553,13 +553,13 @@ MAP = {
 
     # ── application/service/EmergencyService.java ───────────────────────
     "Nu există o urgență activă.":
-        ("straja.emergency.none", R + "ask_comisar",
+        ("straja.emergency.none", R + "ask_commissioner",
          "There is no active emergency."),
     "Starea de urgență nu este activă.":
-        ("straja.emergency.inactive", R + "ask_comisar",
+        ("straja.emergency.inactive", R + "ask_commissioner",
          "The emergency state is not active."),
     "Doar Comisarul sau un operator poate gestiona starea de urgență.":
-        ("straja.emergency.comisar_only", R + "ask_comisar",
+        ("straja.emergency.commissioner_only", R + "ask_commissioner",
          "Only the Commissioner or an operator can manage the emergency state."),
 
     # ── application/service/EquipmentService.java ───────────────────────
@@ -614,10 +614,10 @@ MAP = {
         ("straja.evidence.no_transfer", R + "archivist",
          "The evidence can no longer be transferred."),
     "Proba nu mai poate fi distrusă.":
-        ("straja.evidence.no_destroy", R + "ask_comisar",
+        ("straja.evidence.no_destroy", R + "ask_commissioner",
          "The evidence can no longer be destroyed."),
     "Doar Comisaru' poate aproba distrugerea unei probe.":
-        ("straja.evidence.destroy_rank", R + "ask_comisar",
+        ("straja.evidence.destroy_rank", R + "ask_commissioner",
          "Only the Commissioner can approve destroying evidence."),
 
     # ── application/service/FineService.java ────────────────────────────
@@ -640,7 +640,7 @@ MAP = {
         ("straja.fine.wrong_target", R + "fix_retry",
          "This is not the target written on the form."),
     "Amenda este refuzată de matricea de autoritate.":
-        ("straja.fine.auth_matrix", R + "ask_comisar",
+        ("straja.fine.auth_matrix", R + "ask_commissioner",
          "The fine is refused by the authority matrix."),
     "Înștiințarea existentă încă nu poate fi predată.":
         ("straja.fine.notice_pending", R + "wait",
@@ -649,7 +649,7 @@ MAP = {
         ("straja.fine.duplicate", R + "fix_retry",
          "Fine %s already exists; no duplicate was created."),
     "Înștiințarea nu a putut fi predată; amenda a fost blocată pentru verificare.":
-        ("straja.fine.notice_fail", R + "ask_comisar",
+        ("straja.fine.notice_fail", R + "ask_commissioner",
          "The notice could not be delivered; the fine was blocked for review."),
     "Amenda nu există sau este deja închisă.":
         ("straja.fine.missing", R + "reception",
@@ -661,7 +661,7 @@ MAP = {
         ("straja.fine.exact_coins", R + "reception",
          "You do not have the exact coin combination for this fine."),
     "Doar Comisaru' poate recupera o plată aflată în verificare.":
-        ("straja.fine.recover_comisar", R + "ask_comisar",
+        ("straja.fine.recover_commissioner", R + "ask_commissioner",
          "Only the Commissioner can recover a payment under review."),
     "Nu există o plată de amendă în verificare pentru acest ID.":
         ("straja.fine.no_pending_payment", R + "retry",
@@ -673,7 +673,7 @@ MAP = {
         ("straja.fine.appeal_owner", R + "reception",
          "Only the fined citizen can file the appeal."),
     "Doar un ofițer sau Comisaru' poate decide contestații.":
-        ("straja.fine.appeal_judge", R + "ask_comisar",
+        ("straja.fine.appeal_judge", R + "ask_commissioner",
          "Only an officer or the Commissioner can decide appeals."),
     "Contestația nu există sau nu mai este în așteptare.":
         ("straja.fine.appeal_gone", R + "retry",
@@ -712,7 +712,7 @@ MAP = {
         ("straja.fine.target_away", R + "retry",
          "The target must be brought to the receptionist."),
     "Amenda asociată lipsește.":
-        ("straja.fine.linked_missing", R + "ask_comisar",
+        ("straja.fine.linked_missing", R + "ask_commissioner",
          "The associated fine is missing."),
     "Amenda nu mai este eligibilă pentru recuperare.":
         ("straja.fine.not_recoverable", R + "retry",
@@ -730,7 +730,7 @@ MAP = {
         ("straja.fine.arrest_far", R + "retry",
          "You must be next to the target for the arrest."),
     "Arestarea nu a putut fi înregistrată.":
-        ("straja.fine.arrest_fail", R + "ask_comisar",
+        ("straja.fine.arrest_fail", R + "ask_commissioner",
          "The arrest could not be recorded."),
     "Nu există o solicitare de plată activă pentru acest ID.":
         ("straja.fine.no_payment_request", R + "reception",
@@ -757,7 +757,7 @@ MAP = {
         ("straja.fine.arrest_ineligible", R + "retry",
          "The fine is no longer eligible for arrest."),
     "Ținta are deja o sentință activă. Nu se pot suprapune sentințele.":
-        ("straja.fine.sentence_overlap", R + "ask_comisar",
+        ("straja.fine.sentence_overlap", R + "ask_commissioner",
          "The target already has an active sentence. Sentences cannot overlap."),
     "Trebuie să fii lângă țintă pentru a executa arestarea.":
         ("straja.fine.execute_far", R + "retry",
@@ -775,7 +775,7 @@ MAP = {
         ("straja.fine.reward_owner", R + "fix_retry",
          "Only the străjer assigned to the case can claim the reward."),
     "Doar un ofițer activ (Căpitan+) sau Comisaru' poate emite mandat de audiere.":
-        ("straja.fine.warrant_issue_rank", R + "ask_comisar",
+        ("straja.fine.warrant_issue_rank", R + "ask_commissioner",
          "Only an active officer (Captain+) or the Commissioner can issue a hearing warrant."),
     "Ținta mandatului trebuie să fie online.":
         ("straja.fine.warrant_offline", R + "wait",
@@ -784,16 +784,16 @@ MAP = {
         ("straja.fine.warrant_self", R + "fix_retry",
          "The Commissioner cannot be the target of their own warrant."),
     "Doar Comisaru' poate anula amenzi.":
-        ("straja.fine.cancel_comisar", R + "ask_comisar",
+        ("straja.fine.cancel_commissioner", R + "ask_commissioner",
          "Only the Commissioner can cancel fines."),
     "Amenda nu există.":
         ("straja.fine.gone", R + "retry",
          "The fine does not exist."),
     "Doar un ofițer sau Comisaru' poate vedea contestațiile.":
-        ("straja.fine.appeals_view_rank", R + "ask_comisar",
+        ("straja.fine.appeals_view_rank", R + "ask_commissioner",
          "Only an officer or the Commissioner can view appeals."),
     "Testul de timeout pentru contestații este disponibil doar Comisarului în debug local.":
-        ("straja.fine.timeout_debug", R + "ask_comisar",
+        ("straja.fine.timeout_debug", R + "ask_commissioner",
          "The appeal-timeout test is only available to the Commissioner in local debug."),
     "Amenda nu are o contestație în așteptare.":
         ("straja.fine.no_appeal_pending", R + "retry",
@@ -801,10 +801,10 @@ MAP = {
 
     # ── application/service/GuardService.java ───────────────────────────
     "Demisia ta este pe rol sau în cooldown — cererea nu se depune la Recepție. Vorbește cu Comisaru'.":
-        ("straja.duty.resignation_cooldown", R + "ask_comisar",
+        ("straja.duty.resignation_cooldown", R + "ask_commissioner",
          "Your resignation is pending or in cooldown — the request is not filed at Reception."),
     "Doar Comisaru' poate edita facțiunea nativă a altui jucător.":
-        ("straja.duty.faction_comisar", R + "ask_comisar",
+        ("straja.duty.faction_commissioner", R + "ask_commissioner",
          "Only the Commissioner can edit another player's native faction."),
     "Nu ai încă module de instruire disponibile pentru rangul tău. Consultă Manualul de la Instructor.":
         ("straja.duty.no_modules", R + "instructor",
@@ -816,13 +816,13 @@ MAP = {
         ("straja.duty.promotion_points", R + "duty",
          "Promotion to %s: %s points required (you are missing %s)."),
     "Nu ești într-o stare care permite avansarea.":
-        ("straja.duty.promotion_state", R + "ask_comisar",
+        ("straja.duty.promotion_state", R + "ask_commissioner",
          "You are not in a state that allows promotion."),
     "Mai sunt necesare %s puncte de serviciu.":
         ("straja.duty.points_short", R + "duty",
          "%s more service points are needed."),
     "Cererea de avansare nu a putut fi înregistrată: %s":
-        ("straja.duty.promotion_fail", R + "ask_comisar",
+        ("straja.duty.promotion_fail", R + "ask_commissioner",
          "The promotion request could not be recorded: %s"),
     "Manualul de instruire nu este disponibil în starea ta curentă.":
         ("straja.duty.manual_state", R + "instructor",
@@ -834,10 +834,10 @@ MAP = {
         ("straja.duty.target_no_promotion", R + "instructor",
          "The target has no promotion available."),
     "Promovarea V2 a fost refuzată: %s":
-        ("straja.duty.v2_promotion_refused", R + "ask_comisar",
+        ("straja.duty.v2_promotion_refused", R + "ask_commissioner",
          "The V2 promotion was refused: %s"),
     "Ținta nu poate fi promovată prin această comandă.":
-        ("straja.duty.target_no_command", R + "ask_comisar",
+        ("straja.duty.target_no_command", R + "ask_commissioner",
          "The target cannot be promoted through this command."),
     "Mai sunt necesare %s blocuri de serviciu.":
         ("straja.duty.blocks_short", R + "duty",
@@ -846,19 +846,19 @@ MAP = {
         ("straja.duty.rank_invalid", R + "fix_retry",
          "Invalid rank. Use a rank between Trainee and Colonel."),
     "Autorizarea V2 a fost refuzată; starea V1 nu a fost modificată.":
-        ("straja.duty.v2_auth_refused", R + "ask_comisar",
+        ("straja.duty.v2_auth_refused", R + "ask_commissioner",
          "V2 authorization was refused; the V1 state was not changed."),
     "Ținta nu este într-o stare care poate fi reintegrată.":
-        ("straja.duty.rejoin_state", R + "ask_comisar",
+        ("straja.duty.rejoin_state", R + "ask_commissioner",
          "The target is not in a state that can be reintegrated."),
     "Autorizația centrală nu permite patrulă în stația curentă.":
-        ("straja.duty.patrol_blocked", R + "ask_comisar",
+        ("straja.duty.patrol_blocked", R + "ask_commissioner",
          "Central authorization does not allow patrols at the current station."),
     "Doar un străjer activ poate începe serviciul.":
         ("straja.duty.start_rank", R + "reception",
          "Only an active guard can start a shift."),
     "Checkpoint-urile nu sunt configurate. Comisaru' trebuie să marcheze cel puțin %s puncte de patrulare.":
-        ("straja.duty.no_checkpoints", R + "ask_comisar",
+        ("straja.duty.no_checkpoints", R + "ask_commissioner",
          "Checkpoints are not configured. The Commissioner must mark at least %s patrol points."),
     "Doar un străjer activ poate activa checkpoint-uri.":
         ("straja.duty.checkpoint_rank", R + "duty",
@@ -879,10 +879,10 @@ MAP = {
         ("straja.duty.target_not_guard", R + "fix_retry",
          "The target is not an operational guard."),
     "Nu ai autoritate pentru reluarea Special Duty.":
-        ("straja.duty.sd_resume_auth", R + "ask_comisar",
+        ("straja.duty.sd_resume_auth", R + "ask_commissioner",
          "You lack authority to resume Special Duty."),
     "Nu ai autoritate pentru închiderea Special Duty.":
-        ("straja.duty.sd_close_auth", R + "ask_comisar",
+        ("straja.duty.sd_close_auth", R + "ask_commissioner",
          "You lack authority to close Special Duty."),
     "Nu există o demisie în așteptare.":
         ("straja.duty.no_resignation", R + "secretary",
@@ -894,31 +894,31 @@ MAP = {
         ("straja.duty.no_salary", R + "duty",
          "You have no salary available."),
     "Moneda externă nu este configurată. Comisaru' trebuie să confirme ID-urile înainte de plata salariilor. Soldul a fost păstrat.":
-        ("straja.duty.no_currency", R + "ask_comisar",
+        ("straja.duty.no_currency", R + "ask_commissioner",
          "The external currency is not configured. The Commissioner must confirm the IDs before salary payout. Your balance was kept."),
     "Plata anterioară nu a putut fi confirmată; blocată pentru verificarea Comisarului.":
-        ("straja.duty.payment_unconfirmed", R + "ask_comisar",
+        ("straja.duty.payment_unconfirmed", R + "ask_commissioner",
          "The previous payment could not be confirmed; blocked pending the Commissioner's review."),
     "Hrana nu încape în inventar. Eliberează un slot și încearcă din nou.":
         ("straja.duty.food_full", R + "retry",
          "The food does not fit your inventory. Free a slot and try again."),
     "Doar Comisaru' poate modifica soldul de rechiziție.":
-        ("straja.duty.requisition_comisar", R + "ask_comisar",
+        ("straja.duty.requisition_commissioner", R + "ask_commissioner",
          "Only the Commissioner can change the requisition balance."),
     "Cantitatea trebuie să fie un număr pozitiv.":
         ("straja.duty.amount_invalid", R + "fix_retry",
          "The amount must be a positive number."),
     "Doar Comisaru' poate configura checkpoint-urile.":
-        ("straja.duty.checkpoints_comisar", R + "ask_comisar",
+        ("straja.duty.checkpoints_commissioner", R + "ask_commissioner",
          "Only the Commissioner can configure checkpoints."),
     "Nu există sloturi de checkpoint. Adaugă-le cu /straja checkpoint add.":
-        ("straja.duty.no_checkpoint_slots", R + "ask_comisar",
+        ("straja.duty.no_checkpoint_slots", R + "ask_commissioner",
          "There are no checkpoint slots."),
     "Doar un ofițer sau Comisaru' pot stabili timpul misiunii.":
-        ("straja.duty.mission_time_rank", R + "ask_comisar",
+        ("straja.duty.mission_time_rank", R + "ask_commissioner",
          "Only an officer or the Commissioner can set mission time."),
     "Doar Comisaru' poate configura locațiile administrative.":
-        ("straja.duty.locations_comisar", R + "ask_comisar",
+        ("straja.duty.locations_commissioner", R + "ask_commissioner",
          "Only the Commissioner can configure administrative locations."),
     "Dosarul tău nu permite momentan admiterea în Strajă. Rezolvă sancțiunile și reabilitează-te înainte de a reaplica.":
         ("straja.duty.record_blocked", R + "reception",
@@ -932,7 +932,7 @@ MAP = {
         ("straja.idcard.no_access", R + "jailer",
          "The ID does not exist or you have no right to check it."),
     "Doar Comisaru' sau un operator poate revoca buletine.":
-        ("straja.idcard.revoke_comisar", R + "ask_comisar",
+        ("straja.idcard.revoke_commissioner", R + "ask_commissioner",
          "Only the Commissioner or an operator can revoke IDs."),
     "ID-ul sau motivul revocării nu este valid.":
         ("straja.idcard.revoke_invalid", R + "fix_retry",
@@ -944,13 +944,13 @@ MAP = {
         ("straja.idcard.holder_invalid", R + "fix_retry",
          "The holder has no usable identity."),
     "Doar Comisaru' sau un operator poate emite buletine direct.":
-        ("straja.idcard.issue_comisar", R + "ask_comisar",
+        ("straja.idcard.issue_commissioner", R + "ask_commissioner",
          "Only the Commissioner or an operator can issue IDs directly."),
     "Titularul trebuie să fie conectat.":
         ("straja.idcard.holder_offline", R + "wait",
          "The holder must be connected."),
     "Doar Comisaru' sau un operator poate crea buletine contrafăcute.":
-        ("straja.idcard.forge_comisar", R + "ask_comisar",
+        ("straja.idcard.forge_commissioner", R + "ask_commissioner",
          "Only the Commissioner or an operator can create forged IDs."),
 
     # ── application/service/IncidentService.java ────────────────────────
@@ -993,7 +993,7 @@ MAP = {
         ("straja.mission.min_rank_too_high", R + "fix_retry",
          "The minimum rank must be below the issuer's rank."),
     "Carnetul de Misiuni este disponibil doar ofițerilor și Comisarului.":
-        ("straja.mission.book_rank", R + "ask_comisar",
+        ("straja.mission.book_rank", R + "ask_commissioner",
          "The Mission Ledger is only available to officers and the Commissioner."),
     "Nu ai un ordin în lucru.":
         ("straja.mission.no_order", R + "retry",
@@ -1008,16 +1008,16 @@ MAP = {
         ("straja.mission.no_draft", R + "retry",
          "There is no order in progress."),
     "Doar un ofițer sau Comisaru' pot folosi Carnetul de Misiuni.":
-        ("straja.mission.book_use_rank", R + "ask_comisar",
+        ("straja.mission.book_use_rank", R + "ask_commissioner",
          "Only an officer or the Commissioner can use the Mission Ledger."),
     "Doar un ofițer sau Comisaru' pot consulta șabloanele de misiune.":
-        ("straja.mission.templates_rank", R + "ask_comisar",
+        ("straja.mission.templates_rank", R + "ask_commissioner",
          "Only an officer or the Commissioner can view mission templates."),
     "Nu există șabloane de misiune active.":
-        ("straja.mission.no_templates", R + "ask_comisar",
+        ("straja.mission.no_templates", R + "ask_commissioner",
          "There are no active mission templates."),
     "Șablonul nu există sau este dezactivat.":
-        ("straja.mission.template_gone", R + "ask_comisar",
+        ("straja.mission.template_gone", R + "ask_commissioner",
          "The template does not exist or is disabled."),
     "Ajustarea bugetului se aplică doar ordinelor create dintr-un șablon.":
         ("straja.mission.budget_template_only", R + "fix_retry",
@@ -1032,10 +1032,10 @@ MAP = {
         ("straja.mission.reward_over_limit", R + "fix_retry",
          "The reward exceeds the calculated limit (%s B). Give a reason for the excess."),
     "Doar Comisaru' administrează șabloanele de misiune.":
-        ("straja.mission.templates_comisar", R + "ask_comisar",
+        ("straja.mission.templates_commissioner", R + "ask_commissioner",
          "Only the Commissioner administers mission templates."),
     "Nu există șabloane de misiune.":
-        ("straja.mission.templates_empty", R + "ask_comisar",
+        ("straja.mission.templates_empty", R + "ask_commissioner",
          "There are no mission templates."),
     "Șablonul %s nu există.":
         ("straja.mission.template_missing", R + "fix_retry",
@@ -1068,13 +1068,13 @@ MAP = {
         ("straja.mission.objective_length", R + "fix_retry",
          "The objective must be 1-%s characters."),
     "Doar un ofițer sau Comisaru' pot declara misiuni plătite.":
-        ("straja.mission.declare_rank", R + "ask_comisar",
+        ("straja.mission.declare_rank", R + "ask_commissioner",
          "Only an officer or the Commissioner can declare paid missions."),
     "Destinatarul nu atinge rangul minim al misiunii (%s).":
         ("straja.mission.recipient_below_min", R + "fix_retry",
          "The recipient does not meet the mission's minimum rank (%s)."),
     "Misiunea #%s nu a putut fi livrată. Anunță Comisaru'.":
-        ("straja.mission.delivery_fail", R + "ask_comisar",
+        ("straja.mission.delivery_fail", R + "ask_commissioner",
          "Mission #%s could not be delivered."),
     "Nu ai un ordin complet. Scrie misiunea, semneaz-o și împacheteaz-o mai întâi.":
         ("straja.mission.no_complete_order", R + "retry",
@@ -1086,16 +1086,16 @@ MAP = {
         ("straja.mission.handoff_self", R + "fix_retry",
          "The handover must go to an online subordinate, not the issuer."),
     "Ordinul #%s a fost predat fizic, dar pachetul Envelope nu a putut fi trimis. Anunță Comisaru' pentru retrimiterea pachetului.":
-        ("straja.mission.envelope_fail", R + "ask_comisar",
+        ("straja.mission.envelope_fail", R + "ask_commissioner",
          "Order #%s was physically handed over, but the Envelope packet could not be sent."),
     "Pachetul nu a putut fi predat; ordinul a rămas în carnet și misiunea este păstrată ca FAILED.":
-        ("straja.mission.packet_fail", R + "ask_comisar",
+        ("straja.mission.packet_fail", R + "ask_commissioner",
          "The packet could not be delivered; the order stayed in the ledger and the mission is kept as FAILED."),
     "Misiunea nu are un pachet Envelope în așteptare.":
         ("straja.mission.no_pending_packet", R + "retry",
          "The mission has no pending Envelope packet."),
     "Doar emitentul sau Comisaru' poate retrimite pachetul.":
-        ("straja.mission.resend_auth", R + "ask_comisar",
+        ("straja.mission.resend_auth", R + "ask_commissioner",
          "Only the issuer or the Commissioner can resend the packet."),
     "Pachetul Envelope încă nu poate fi trimis pentru misiunea #%s.":
         ("straja.mission.packet_blocked", R + "wait",
@@ -1116,7 +1116,7 @@ MAP = {
         ("straja.mission.participant_rank", R + "instructor",
          "The participant must be at least rank %s."),
     "Doar Comisaru' poate recupera o plată.":
-        ("straja.mission.recover_comisar", R + "ask_comisar",
+        ("straja.mission.recover_commissioner", R + "ask_commissioner",
          "Only the Commissioner can recover a payment."),
     "Misiunea nu există sau nu este închisă.":
         ("straja.mission.not_closed", R + "retry",
@@ -1161,7 +1161,7 @@ MAP = {
         ("straja.mission.fail_closed", R + "retry",
          "The mission can no longer be failed: %s."),
     "Nu ai autoritate pentru această misiune.":
-        ("straja.mission.no_auth", R + "ask_comisar",
+        ("straja.mission.no_auth", R + "ask_commissioner",
          "You lack authority for this mission."),
     "Misiunea trebuie să aibă raportul primit înainte de închidere.":
         ("straja.mission.needs_report", R + "fix_retry",
@@ -1170,7 +1170,7 @@ MAP = {
         ("straja.mission.reward_gone", R + "retry",
          "The reward does not exist or is not yours."),
     "Recompensa misiunii este invalidă; anunță Comisaru'.":
-        ("straja.mission.reward_invalid_state", R + "ask_comisar",
+        ("straja.mission.reward_invalid_state", R + "ask_commissioner",
          "The mission reward is invalid."),
     "Misiunea nu are recompensă monetară.":
         ("straja.mission.no_reward", R + "fix_retry",
@@ -1182,12 +1182,12 @@ MAP = {
         ("straja.mission.no_share", R + "retry",
          "There is no reward share for this participant."),
     "Plata cotei tale este în verificare; Comisaru' trebuie să verifice tranzacția pentru misiunea #%s.":
-        ("straja.mission.share_pending", R + "ask_comisar",
+        ("straja.mission.share_pending", R + "ask_commissioner",
          "Your share's payment is under review; the Commissioner must verify the transaction for mission #%s."),
 
     # ── application/service/PrisonService.java ──────────────────────────
     "Doar Comisaru' poate configura celule.":
-        ("straja.prison.cells_comisar", R + "ask_comisar",
+        ("straja.prison.cells_commissioner", R + "ask_commissioner",
          "Only the Commissioner can configure cells."),
     "ID de celulă invalid.":
         ("straja.prison.cell_invalid", R + "fix_retry",
@@ -1196,7 +1196,7 @@ MAP = {
         ("straja.prison.cell_occupied", R + "wait",
          "The cell is occupied and cannot be recreated until release."),
     "Nu există celule configurate.":
-        ("straja.prison.no_cells", R + "ask_comisar",
+        ("straja.prison.no_cells", R + "ask_commissioner",
          "There are no configured cells."),
     "Arestarea a fost înregistrată, dar predarea la închisoare trebuie repetată.":
         ("straja.prison.handover_retry", R + "jailer",
@@ -1219,7 +1219,7 @@ MAP = {
         ("straja.report.content_required", R + "fix_retry",
          "The report must describe the activity of the reported period."),
     "Raportul %s te așteaptă la Comisar; nu poți depune altul acum.":
-        ("straja.report.pending", R + "ask_comisar",
+        ("straja.report.pending", R + "ask_commissioner",
          "Report %s is waiting for you at the Commissioner; you cannot file another now."),
     "Doar membrii Străjii au rapoarte de activitate.":
         ("straja.report.list_members", R + "reception",
@@ -1228,7 +1228,7 @@ MAP = {
         ("straja.report.none_mine", R + "secretary",
          "You have not filed any activity report yet."),
     "Doar Comisaru' verifică rapoartele de activitate.":
-        ("straja.report.verify_comisar", R + "ask_comisar",
+        ("straja.report.verify_commissioner", R + "ask_commissioner",
          "Only the Commissioner reviews activity reports."),
     "Nu există rapoarte în așteptare.":
         ("straja.report.none_pending", R + "wait",
@@ -1239,15 +1239,15 @@ MAP = {
 
     # ── application/service/ReputationService.java ──────────────────────
     "Comanda trebuie să fie Comisar și să aibă motiv.":
-        ("straja.reputation.comisar_reason", R + "ask_comisar",
+        ("straja.reputation.commissioner_reason", R + "ask_commissioner",
          "The command must come from the Commissioner and carry a reason."),
     "Doar Comisaru' poate inversa un eveniment de reputație.":
-        ("straja.reputation.reverse_comisar", R + "ask_comisar",
+        ("straja.reputation.reverse_commissioner", R + "ask_commissioner",
          "Only the Commissioner can reverse a reputation event."),
 
     # ── application/service/RoomService.java ────────────────────────────
     "Doar Comisaru' poate crea camere.":
-        ("straja.room.create_comisar", R + "ask_comisar",
+        ("straja.room.create_commissioner", R + "ask_commissioner",
          "Only the Commissioner can create rooms."),
     "ID invalid. Folosește doar litere mici, cifre, _ sau - (maximum 32).":
         ("straja.room.id_invalid", R + "fix_retry",
@@ -1256,13 +1256,13 @@ MAP = {
         ("straja.room.letter_fail", R + "retry",
          "The letter „%s” could not be put in your inventory. Free a slot and notify the Commissioner."),
     "Nu ai o cameră atribuită.":
-        ("straja.room.none_assigned", R + "ask_comisar",
+        ("straja.room.none_assigned", R + "ask_commissioner",
          "You have no assigned room."),
     "Sigiliul de inspecție poate fi folosit doar de Comisaru'.":
-        ("straja.room.seal_comisar", R + "ask_comisar",
+        ("straja.room.seal_commissioner", R + "ask_commissioner",
          "The inspection seal can only be used by the Commissioner."),
     "Nu există camere configurate.":
-        ("straja.room.none_configured", R + "ask_comisar",
+        ("straja.room.none_configured", R + "ask_commissioner",
          "There are no configured rooms."),
 
     # ── application/service/BoloService.java ────────────────────────────
@@ -1270,7 +1270,7 @@ MAP = {
         ("straja.bolo.inactive", R + "retry",
          "The BOLO is no longer active."),
     "Nu ai autoritatea de a anula acest BOLO.":
-        ("straja.bolo.cancel_auth", R + "ask_comisar",
+        ("straja.bolo.cancel_auth", R + "ask_commissioner",
          "You lack the authority to cancel this BOLO."),
 
     # ── application/service/RpExpansionService.java ─────────────────────
@@ -1285,7 +1285,7 @@ MAP = {
 
     # ── GuardService complex ternary (handled manually) ─────────────────
     "Avansarea la %s este decizia Comisarului.":
-        ("straja.duty.promotion_comisar", R + "ask_comisar",
+        ("straja.duty.promotion_commissioner", R + "ask_commissioner",
          "Promotion to %s is the Commissioner's decision."),
 
     # ── GuardService coreError / helpers (handled manually) ─────────────
@@ -1296,7 +1296,7 @@ MAP = {
         ("straja.duty.err.already_on_duty", R + "status",
          "You are already on duty."),
     "Ești suspendat și nu poți începe serviciul.":
-        ("straja.duty.err.suspended", R + "ask_comisar",
+        ("straja.duty.err.suspended", R + "ask_commissioner",
          "You are suspended and cannot start a shift."),
     "Demisia este deja în așteptare; nu poți începe un serviciu nou.":
         ("straja.duty.err.resignation_pending", R + "wait",
@@ -1305,10 +1305,10 @@ MAP = {
         ("straja.duty.err.resigned", R + "wait",
          "You resigned and are in rejoin cooldown."),
     "Ai fost îndepărtat din Strajă și nu poți începe serviciul.":
-        ("straja.duty.err.fired", R + "ask_comisar",
+        ("straja.duty.err.fired", R + "ask_commissioner",
          "You were removed from the Straja and cannot start a shift."),
     "Traseul trebuie să conțină cel puțin %s checkpoint-uri distincte.":
-        ("straja.duty.err.route_invalid", R + "ask_comisar",
+        ("straja.duty.err.route_invalid", R + "ask_commissioner",
          "The route must contain at least %s distinct checkpoints."),
     "Nu ești într-o patrulă normală activă.":
         ("straja.duty.err.not_normal_duty", R + "retry",
@@ -1356,15 +1356,15 @@ MAP = {
         ("straja.custody.policy_self", R + "fix_retry",
          "Choose another online player."),
     "Un străjer nu poate încătușa alt membru al Străjii fără override de ofițer sau Comisaru'.":
-        ("straja.custody.policy_guard", R + "ask_comisar",
+        ("straja.custody.policy_guard", R + "ask_commissioner",
          "A guard cannot cuff another Straja member without an officer or Commissioner override."),
 
     # ── remaining denials in swept files ────────────────────────────────
     "Doar Comisarul poate folosi interfața administrativă.":
-        ("straja.admin.interface_comisar", R + "ask_comisar",
+        ("straja.admin.interface_commissioner", R + "ask_commissioner",
          "Only the Commissioner can use the administrative interface."),
     "Doar Comisaru' poate autoriza Arhivista.":
-        ("straja.archive.authorize_comisar", R + "ask_comisar",
+        ("straja.archive.authorize_commissioner", R + "ask_commissioner",
          "Only the Commissioner can authorize the Archivist."),
     "Ținta trebuie să fie online.":
         ("straja.common.target_offline", R + "wait",
@@ -1373,13 +1373,13 @@ MAP = {
         ("straja.bolo.issue_rank", R + "duty",
          "You lack the rank or duty needed to issue a BOLO."),
     "Doar Comisaru' poate invita recruți.":
-        ("straja.duty.invite_comisar", R + "ask_comisar",
+        ("straja.duty.invite_commissioner", R + "ask_commissioner",
          "Only the Commissioner can invite recruits."),
     "Invitația se poate acorda doar unui Civil eligibil, fără statut activ sau suspendat.":
         ("straja.duty.invite_eligible", R + "fix_retry",
          "The invite can only go to an eligible Civilian with no active or suspended status."),
     "Doar Comisaru' poate acorda sau retrage funcții.":
-        ("straja.duty.function_comisar", R + "ask_comisar",
+        ("straja.duty.function_commissioner", R + "ask_commissioner",
          "Only the Commissioner can grant or revoke functions."),
     "Funcția trebuie să aibă între 1 și %s caractere.":
         ("straja.duty.function_length", R + "fix_retry",
@@ -1433,10 +1433,10 @@ MAP = {
         ("straja.duty.food_duty", R + "duty",
          "Duty meals are only issued during an active shift."),
     "Manualul este pentru recruții invitați și străjeri. Vorbește cu Comisaru'.":
-        ("straja.duty.manual_ranks", R + "ask_comisar",
+        ("straja.duty.manual_ranks", R + "ask_commissioner",
          "The manual is for invited recruits and guards. Talk to the Commissioner."),
     "Special Duty poate fi autorizat de Comisaru' sau de un ofițer pentru alt străjer.":
-        ("straja.duty.special_auth", R + "ask_comisar",
+        ("straja.duty.special_auth", R + "ask_commissioner",
          "Special Duty may be authorized by the Commissioner or an officer for another guard."),
     "Locație necunoscută: reports, mailbox, office, receptionist, secretary, trainer, armorer, prison-release, infirmary sau hq.":
         ("straja.admin.location_unknown", R + "fix_retry",
@@ -1447,7 +1447,7 @@ MAP = {
 
     # ComplaintService
     "Registrul de plângeri este dezactivat.":
-        ("straja.complaint.disabled", R + "ask_comisar",
+        ("straja.complaint.disabled", R + "ask_commissioner",
          "The complaints registry is disabled."),
     "Depune la recepționistă un formular complet: acuzat și categorie (maximum %s caractere) și descriere (maximum %s caractere).":
         ("straja.complaint.form_incomplete", R + "fix_retry",
@@ -1509,7 +1509,7 @@ MAP = {
         ("straja.evidence.owner_full", R + "wait",
          "The owner's inventory is full; the evidence stays in the Archive."),
     "Transferul cere un arhivist/Comisar și un custode autorizat.":
-        ("straja.evidence.transfer_auth", R + "ask_comisar",
+        ("straja.evidence.transfer_auth", R + "ask_commissioner",
          "Transfers require an archivist/Commissioner and an authorized custodian."),
 
     # AudienceService
@@ -1535,7 +1535,7 @@ MAP = {
 
     # MissionService
     "Crearea rapidă de misiuni este dezactivată de configurația serverului.":
-        ("straja.mission.quick_off", R + "ask_comisar",
+        ("straja.mission.quick_off", R + "ask_commissioner",
          "Quick mission creation is disabled by the server configuration."),
     "Recompensa se poate ridica numai după completarea misiunii.":
         ("straja.mission.reward_early", R + "wait",
@@ -1549,30 +1549,30 @@ MAP = {
 
     # PrisonService
     "Numărul maxim de celule a fost atins.":
-        ("straja.prison.max_cells", R + "ask_comisar",
+        ("straja.prison.max_cells", R + "ask_commissioner",
          "The maximum number of cells has been reached."),
     "Sistemul de detenție este dezactivat.":
-        ("straja.prison.disabled", R + "ask_comisar",
+        ("straja.prison.disabled", R + "ask_commissioner",
          "The detention system is disabled."),
 
     # IdentityCardService / IncidentService / BoloService / FineService
     "Sistemul de buletine este dezactivat.":
-        ("straja.idcard.disabled", R + "ask_comisar",
+        ("straja.idcard.disabled", R + "ask_commissioner",
          "The identity-card system is disabled."),
     "Sistemul de incidente este dezactivat.":
-        ("straja.incident.disabled", R + "ask_comisar",
+        ("straja.incident.disabled", R + "ask_commissioner",
          "The incident system is disabled."),
     "Incidentul are deja numărul maxim de sprijinitori.":
         ("straja.incident.max_supporters", R + "wait",
          "The incident already has the maximum number of supporters."),
     "Sistemul BOLO este dezactivat.":
-        ("straja.bolo.disabled", R + "ask_comisar",
+        ("straja.bolo.disabled", R + "ask_commissioner",
          "The BOLO system is disabled."),
     "Sistemul de amenzi este dezactivat.":
-        ("straja.fine.disabled", R + "ask_comisar",
+        ("straja.fine.disabled", R + "ask_commissioner",
          "The fines system is disabled."),
     "Contestațiile sunt dezactivate.":
-        ("straja.fine.appeals_off", R + "ask_comisar",
+        ("straja.fine.appeals_off", R + "ask_commissioner",
          "Appeals are disabled."),
     "Contestațiile tale sunt blocate temporar pentru depuneri repetate.":
         ("straja.fine.appeals_blocked_self", R + "wait",
@@ -1617,7 +1617,7 @@ MAP = {
 
     # AdminToolService
     "Instrumentele administrative pot fi folosite doar de Comisar sau operatori.":
-        ("straja.admintool.comisar_only", R + "ask_comisar",
+        ("straja.admintool.commissioner_only", R + "ask_commissioner",
          "Admin tools may only be used by the Commissioner or operators."),
     "Bagheta funcționează doar pe un NPC Straja înregistrat.":
         ("straja.admintool.wand_npc", R + "fix_retry",
@@ -1632,7 +1632,7 @@ MAP = {
         ("straja.admintool.npc_gone", R + "retry",
          "The NPC is no longer registered."),
     "Doar Comisaru' poate configura locațiile administrative.":
-        ("straja.admintool.locations_comisar", R + "ask_comisar",
+        ("straja.admintool.locations_commissioner", R + "ask_commissioner",
          "Only the Commissioner can configure admin locations."),
 
     # StrajaEvents / StrajaCommands
@@ -1668,16 +1668,16 @@ MAP = {
 
     # Admin command help / debug / npc command surfaces
     "Ajutorul Straja cere OP 3.":
-        ("straja.cmd.help_op", R + "ask_comisar",
+        ("straja.cmd.help_op", R + "ask_commissioner",
          "Straja help requires OP 3."),
     "Comanda cere OP %s.":
-        ("straja.cmd.command_op", R + "ask_comisar",
+        ("straja.cmd.command_op", R + "ask_commissioner",
          "This command requires OP %s."),
     "Revelarea răspunsurilor este dezactivată.":
-        ("straja.debug.reveal_off", R + "ask_comisar",
+        ("straja.debug.reveal_off", R + "ask_commissioner",
          "Answer revealing is disabled."),
     "Debug este dezactivat sau interzis în acest mediu.":
-        ("straja.debug.off", R + "ask_comisar",
+        ("straja.debug.off", R + "ask_commissioner",
          "Debug is disabled or forbidden in this environment."),
     "Rol necunoscut: %s":
         ("straja.npc.role_unknown", R + "fix_retry",
@@ -1778,19 +1778,19 @@ MAP = {
         ("straja.mission.field_unknown", R + "fix_retry",
          "Unknown field. Use: name|minrank|hours|risk|participants|deadline|objective|supersedesPatrol."),
     "Doar Comisaru' sau un operator poate vedea configurația.":
-        ("straja.policy.view_comisar", R + "ask_comisar",
+        ("straja.policy.view_commissioner", R + "ask_commissioner",
          "Only the Commissioner or an operator can view the configuration."),
     "Doar Comisaru' sau un operator poate modifica configurația.":
-        ("straja.policy.modify_comisar", R + "ask_comisar",
+        ("straja.policy.modify_commissioner", R + "ask_commissioner",
          "Only the Commissioner or an operator can modify the configuration."),
     "Cheie necunoscută: %s. Vezi /straja policy list.":
         ("straja.policy.key_unknown", R + "fix_retry",
          "Unknown key: %s. See /straja policy list."),
     "Comanda trebuie să fie Comisar și să aibă motiv.":
-        ("straja.reputation.comisar_reason", R + "ask_comisar",
+        ("straja.reputation.commissioner_reason", R + "ask_commissioner",
          "The caller must be the Commissioner and give a reason."),
     "Doar Comisaru' poate inversa un eveniment de reputație.":
-        ("straja.reputation.reverse_comisar", R + "ask_comisar",
+        ("straja.reputation.reverse_commissioner", R + "ask_commissioner",
          "Only the Commissioner can reverse a reputation event."),
     "Selecția camerei este într-o altă dimensiune decât cea curentă.":
         ("straja.room.other_dimension", R + "fix_retry",
@@ -1815,10 +1815,10 @@ MAP = {
         ("straja.room.already", R + "fix_retry",
          "You already have a room assigned."),
     "Nu ești eligibil pentru o cameră.":
-        ("straja.room.not_eligible", R + "ask_comisar",
+        ("straja.room.not_eligible", R + "ask_commissioner",
          "You are not eligible for a room."),
     "Nu există camere configurate.":
-        ("straja.room.none_configured", R + "ask_comisar",
+        ("straja.room.none_configured", R + "ask_commissioner",
          "There are no rooms configured."),
     "Nu aveai o cameră atribuită.":
         ("straja.room.no_room", R + "fix_retry",
@@ -1966,22 +1966,22 @@ MAP.update({
         "straja.remedy.wait", "Wrong answer. The module stays available after the cooldown."),
     "Ai deja Manualul de instruire în inventar.": ("straja.duty.manual_owned",
         "straja.remedy.fix_retry", "You already have the Training Manual in your inventory."),
-    "Promovările sunt decizia finală a Comisarului.": ("straja.duty.promote_comisar",
-        "straja.remedy.ask_comisar", "Promotions are the Commissioner's final call."),
-    "Retrogradările sunt decizia Comisarului.": ("straja.duty.demote_comisar",
-        "straja.remedy.ask_comisar", "Demotions are the Commissioner's call."),
+    "Promovările sunt decizia finală a Comisarului.": ("straja.duty.promote_commissioner",
+        "straja.remedy.ask_commissioner", "Promotions are the Commissioner's final call."),
+    "Retrogradările sunt decizia Comisarului.": ("straja.duty.demote_commissioner",
+        "straja.remedy.ask_commissioner", "Demotions are the Commissioner's call."),
     "Ținta este deja Civil.": ("straja.duty.target_civilian",
         "straja.remedy.fix_retry", "The target is already a Civilian."),
-    "Suspendările sunt decizia Comisarului.": ("straja.duty.suspend_comisar",
-        "straja.remedy.ask_comisar", "Suspensions are the Commissioner's call."),
-    "Autorizarea directă este decizia Comisarului.": ("straja.duty.authorize_comisar",
-        "straja.remedy.ask_comisar", "Direct authorization is the Commissioner's call."),
+    "Suspendările sunt decizia Comisarului.": ("straja.duty.suspend_commissioner",
+        "straja.remedy.ask_commissioner", "Suspensions are the Commissioner's call."),
+    "Autorizarea directă este decizia Comisarului.": ("straja.duty.authorize_commissioner",
+        "straja.remedy.ask_commissioner", "Direct authorization is the Commissioner's call."),
     "%s are deja o fișă Straja — folosește promovare/reintegrare.": ("straja.duty.has_record",
         "straja.remedy.fix_retry", "%s already has a Straja record — use promote/reinstate."),
-    "Reintegrarea este decizia Comisarului.": ("straja.duty.reinstate_comisar",
-        "straja.remedy.ask_comisar", "Reinstatement is the Commissioner's call."),
-    "Îndepărtarea din Strajă este decizia Comisarului.": ("straja.duty.fire_comisar",
-        "straja.remedy.ask_comisar", "Removal from Straja is the Commissioner's call."),
+    "Reintegrarea este decizia Comisarului.": ("straja.duty.reinstate_commissioner",
+        "straja.remedy.ask_commissioner", "Reinstatement is the Commissioner's call."),
+    "Îndepărtarea din Strajă este decizia Comisarului.": ("straja.duty.fire_commissioner",
+        "straja.remedy.ask_commissioner", "Removal from Straja is the Commissioner's call."),
     "Revenirea este disponibilă peste %s.": ("straja.duty.return_cooldown",
         "straja.remedy.wait", "Return is available in %s."),
     "Hrana de serviciu este disponibilă de la Stagiar.": ("straja.duty.food_rank",
@@ -2115,9 +2115,9 @@ MAP.update({
 MAP.update({
     # --- ArmoryService refund ternary ------------------------------------------
     "Articolul nu a putut fi predat; monedele au fost returnate.": ("straja.armory.delivery_failed_refunded",
-        "straja.remedy.ask_comisar", "The item could not be delivered; the coins were returned."),
+        "straja.remedy.ask_commissioner", "The item could not be delivered; the coins were returned."),
     "Articolul nu a putut fi predat și returnarea monedelor a eșuat — anunță Comisaru'.": ("straja.armory.delivery_failed",
-        "straja.remedy.ask_comisar", "The item could not be delivered and the coin refund failed — tell the Comisar."),
+        "straja.remedy.ask_commissioner", "The item could not be delivered and the coin refund failed — tell the Comisar."),
 })
 
 MAP.update({
@@ -2130,7 +2130,7 @@ MAP.update({
     "Comanda a eșuat: %s": ("straja.cmd.failed",
         "straja.remedy.retry", "Command failed: %s"),
     "debug-text este dezactivat de porțile explicite de securitate NPC și debug.": ("straja.npc.debug_gated",
-        "straja.remedy.ask_comisar", "debug-text is disabled by the explicit NPC and debug security gates."),
+        "straja.remedy.ask_commissioner", "debug-text is disabled by the explicit NPC and debug security gates."),
     "Migrația a necesitat rollback; verifică starea providerului înainte de reîncercare.": ("straja.npc.migration_rollback",
         "straja.remedy.retry", "Migration required rollback; inspect provider status before retrying."),
     "Rascumpărarea a fost refuzată: %s": ("straja.v2.redeem_failed",

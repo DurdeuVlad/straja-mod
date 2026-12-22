@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test;
 /**
  * Issue #204 convention: every player-facing refusal carries a reason key and a
  * concrete {@code straja.remedy.*} next step, every referenced key exists in
- * both shipped lang files (ro_ro canonical, en_us parity), placeholder counts
+ * every shipped lang file (en_us canonical), placeholder counts
  * match the call args, and no bare denial text reaches a player outside the
  * {@code refuse}/{@code refusal} helper.
  */
@@ -40,108 +40,36 @@ class RefusalConventionTest {
             + "openButtonGui|toolButton|refuse|refusal)\\s*\\(");
     private static final Pattern STRING_LIT = Pattern.compile("\"(?:[^\"\\\\]|\\\\.)*\"");
     private static final Pattern DENIAL_RE = Pattern.compile(
-            "(?i)(?:^|[\\s.\"])(?:nu |doar |numai |trebuie |insuficient|dezactivat|"
-            + "rezervat|interzis|necesită|necesita|cere |offline|necunoscut|"
-            + "deja|limita|epuizat|disponibil|blocat|invalid|eșuat|depășit|"
-            + "obligatoriu|decizia|expirat|niciun|nicio|prea mult|prea mic|"
-            + "alege |scrie |ține |folosește )"
-            + "|maximum \\d*\\s*caractere|numărul maxim|not running");
+"(?i)\\b(?:cannot|can't|can only|may only|only (?:the|a|an|active|officers|guards|works|captures)"
+            + "|must|do(?:es)? not|not enough|insufficient|cannot afford|disabled|forbidden"
+            + "|not allowed|requires?|unknown|already|limit|used up|unavailable"
+            + "|not available|offline|no longer|locked|blocked|invalid|failed|exceeds?|too many"
+            + "|too far|too small|too large|expired|not running)\\b");
 
     /** Post-event notifications and guidance that intentionally stay literal. */
     private static final List<String> NOTIFICATION_WHITELIST = List.of(
-            "nu poate crea singur autoritate de arest",
-            "NU ESTE MANDAT DE AREST",
-            "nu avea Cătușe disponibile",
-            "nu poate fi ucis de mecanica Străjii",
-            "Nu poți folosi inventarul sau obiectele",
-            "nu se consumă",
-            "poate fi tăiată doar de alt jucător",
-            "nu mai există; ai rămas fără echipă",
-            "nu emit",   // role-description text in the rank help block
-            "Nu ai fost trimis la pușcărie", // status after hearing
-            "Nu ai acte V2 emise",
-            "Nu ai obligații în registrul de echipament V2",
-            "Nu există campanii V2 active",
-            "nu este autoritate de arest",
-            "Detașarea retrage doar rolul",
-            "Mail offline",
-            "Dosarul nu are foi",
-            "au fost returnate",
-            "eliberat cât era offline",
-            "va fi livrată când revine",
-            "Ți s-a pus Sacul",
-            "nu mai sunt posibile",
-            "Nu te mișca",
-            "doar pentru citire",
-            "debitare estimată",
-            "preaviz pentru",
-            "Demisia este în așteptare",
-            "mărfuri interzise au fost confiscate", // camp-exit confiscation notice, follows the repel title
-            "Nu există lagăre de muncă",            // admin listing of an empty registry
-            "Niciun panou de căutați declarat",     // poster listing of an empty registry
-            "este deja repartizat în lagărul",      // idempotent-transfer notice
-            "livrat parțial",
-            "nu ai nimic ilegal", // checkpoint pass notice — no remedy applies
-            "Lasă marfa interzisă", // warn-stage guidance inside a WARN, not a refusal
-            "Sens interzis — această bandă", // wrong-way repel notice; the repel is the remedy
-            "Nicio trecere înregistrată", // ledger status line
-            "livrată parțial",
-            "nu au putut fi rezolvate",
-            "s-a putut salva",
-            "Instalarea NU este gata",
-            "suspendă temporar",
-            "h × risc",
-            "activat\"\"dezactivat",
-            "până la reconectare",
-            "Ai fost arestat pentru",
-            "această tură cere",
-            "alege colțul opus",   // storage pick instruction, not a denial
-            "vinde-le la Intendent", // carry-ban remedy accompanying a titled repel
-            "Nu există punctul de control", // admin config feedback, not a refusal
-            "Nu există birouri de negustor", // desk list status line
-            "Nicio tranzacție înregistrată", // desk ledger empty status
-            "Încă nu s-a organizat o unitate militară", // station army bulletin empty status
-            "intendentul taberei",           // quartermaster setup confirmation
-            "este deja supravegheat",
-            "alege din nou sau editează",
-            "Niciun hoț de depozit nu este marcat",
-            // post-event notices allowed by the widened vocabulary
-            "a expirat",          // expiry notices (transport/inconștiență/resuscitare/predare)
-            "refuz",              // notices that a refusal happened (post-event, both sides)
-            "Ești încătușat de",  // status notice naming the cuffer
-            "Ești transportat de",
-            "Cheia trebuie folosită de acel străjer",
-            "Checkpoint disponibil",
-            "devine disponibil",
-            "Reîncadrarea este disponibilă",
-            "a eșuat",            // mission/payment failure notices
-            "așteaptă decizia Comisarului",
-            " rezervat.",         // issue/ledger confirmation
-            "a fost emis pentru", // warrant/BOLO issued notice
-            "a fost înregistrată", // post-action confirmations
-            "Niciun NPC Straja",  // npc list empty status
-            "acțiunile apar în funcție", // held-item usage hint
-            "Arhivista",          // archivist availability status line
-            "Destinatari salvați",
-            "eliberat complet",   // release status ternaries
-            "Nicio urgență activă",
-            "a primit decizia",   // appeal outcome notice
-            "funcția",            // capability status ternary
-            "Răspuns corect",
-            "Demisie semnată",
-            "verificarea Comisarului", // salary payout REVIEW status
-            "Semnarea demisiei se face", // info-block guidance line
-            "Instruire disponibilă",     // training status block
-            "Acumularea salariului",     // AFK salary pause notice
-            "Nu ai buletine înregistrate",
-            "registrul de buletine este gol",
-            "Starea de urgență nu este activă", // read-only emergency status line
-            "iertată automat",     // appeal auto-waive in applicant's favor
-            "Demisie în așteptare", // resignation-pending status line
-            "Acceptă",             // incoming request prompts (Alege Acceptă / Refuză)
-            "rămâne disponibil",   // post-hand-in ledger notice
-            "fișierul nu s-a putut actualiza" // config-write caveat
-    );
+            // maintainer tools
+            "Granting ranks via the test surface is disabled", "Test commands disabled",
+            "Unknown virtual player", "straja.protocol.disabled",
+            // item and status descriptions
+            "is reusable and never used up", "its look does not change",
+            "is no longer tied up", "cannot be killed by Straja mechanics",
+            "cannot create authority to arrest", "no longer exists; you have no team now",
+            "does not have the function", "the selection is lost",
+            "this shift requires", "Fine review", "time limit",
+            "\"disabled\"", "disabled; enable it once adjusted", "%s blocks",
+            // guidance while something is under way
+            "Only another player can cut it", "The revival has started",
+            "The handcuffs are loosening", "Working on the lock",
+            // outcomes told after the fact, to one side or both
+            "you are back in custody", "Exam failed", "expired without a response",
+            "#%s failed", "marked as failed", "The mission failed", "#%s expired",
+            "The payment failed", "the attempt failed",
+            "Offline mail", "is already watched", "is already assigned to camp",
+            "Time already worked is paid", "Offline players get theirs", "for offline participants",
+            "Rescue and resuscitation are no longer possible", "was released while offline",
+            "Leave the banned goods behind",
+            "was not issued (player offline)", "will be delivered when they return");
 
     private record Call(Path file, int line, String method, List<String> args) {
     }
@@ -354,17 +282,17 @@ class RefusalConventionTest {
                 "refusal keys missing from a lang file:\n" + String.join("\n", missing));
     }
 
-    /** The ro_ro value's %s count must equal the args passed to refuse(). */
+    /** The en_us value's %s count must equal the args passed to refuse(). */
     @Test
     void refusalArgsMatchPlaceholders() throws IOException {
-        JsonObject ro = lang("ro_ro");
+        JsonObject en = lang("en_us");
         List<String> violations = new ArrayList<>();
         for (Call c : calls()) {
             if (!c.method().equals("refuse") && !c.method().equals("refusal")) continue;
             if (c.args().size() < 2) continue;
             String reason = literalOf(c.args().get(0));
-            if (reason == null || !ro.has(reason)) continue; // computed or unknown
-            long expected = ro.get(reason).getAsString().split("%s", -1).length - 1;
+            if (reason == null || !en.has(reason)) continue; // computed or unknown
+            long expected = en.get(reason).getAsString().split("%s", -1).length - 1;
             long actual = c.args().size() - 2;
             if (expected != actual) {
                 violations.add(c.file().getFileName() + ":" + c.line()
@@ -404,13 +332,13 @@ class RefusalConventionTest {
     @Test
     void noBareDenialText() throws IOException {
         List<String> violations = new ArrayList<>();
-        JsonObject ro = lang("ro_ro");
+        JsonObject en = lang("en_us");
         for (Call c : calls()) {
             if (!MESSAGE_METHODS.contains(c.method())) continue;
             String text;
             if (c.method().equals("tellKey") && !c.args().isEmpty()) {
                 String key = literalOf(c.args().get(0));
-                text = key != null && ro.has(key) ? ro.get(key).getAsString() : null;
+                text = key != null && en.has(key) ? en.get(key).getAsString() : null;
             } else {
                 String joined = String.join(" ", c.args());
                 if (joined.contains("refusal(") || joined.contains(".refuse(")) {
@@ -500,7 +428,7 @@ class RefusalConventionTest {
         guards.applyForStraja(player);
 
         String last = player.lastMessage();
-        assertTrue(last.contains("îndepărtat"), "refusal names the reason: " + last);
-        assertTrue(last.contains("Comisarul"), "refusal names the remedy: " + last);
+        assertTrue(last.contains("removed"), "refusal names the reason: " + last);
+        assertTrue(last.contains("Commissioner"), "refusal names the remedy: " + last);
     }
 }

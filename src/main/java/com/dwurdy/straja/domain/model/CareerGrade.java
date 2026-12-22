@@ -3,9 +3,9 @@ package com.dwurdy.straja.domain.model;
 /**
  * Career ladder: two part-time tracks feed a shared full-time officer
  * corps, matching the announced distribution — enlisted (auto-join by
- * quiz) STAGIAR → STRAJER → SERGEANT; trades (petition-join) ZILIER →
+ * quiz) TRAINEE → STRAJER → SERGEANT; trades (petition-join) ZILIER →
  * MESERIAS → MESTER ("Maistru"); officers (petition-promote, full-time)
- * LOCOTENENT → CAPITAN → MAIOR → COLONEL. All officer grades share the
+ * LIEUTENANT → CAPTAIN → MAIOR → COLONEL. All officer grades share the
  * same broad mechanical authority — specialties are RP flavor via
  * professions and rankName, not capability gates.
  *
@@ -13,30 +13,37 @@ package com.dwurdy.straja.domain.model;
  * pre-remodel names so old saves read forward instead of failing closed
  * into corrupt_backup. The third enlisted rung is named SERGEANT rather
  * than SERGENT specifically so the persisted name MILITARY_SERGENT keeps
- * resolving to the pre-remodel officer tier (LOCOTENENT).
+ * resolving to the pre-remodel officer tier (LIEUTENANT).
  */
 public enum CareerGrade {
-    MILITARY_STAGIAR(CareerTrack.MILITARY, false, Tr.n("Stagiar")),
-    MILITARY_STRAJER(CareerTrack.MILITARY, false, Tr.n("Străjer")),
-    MILITARY_SERGEANT(CareerTrack.MILITARY, false, Tr.n("Sergent")),
-    PROFESSIONAL_ZILIER(CareerTrack.PROFESSIONAL, false, Tr.n("Zilier")),
-    PROFESSIONAL_MESERIAS(CareerTrack.PROFESSIONAL, false, Tr.n("Meseriaș")),
-    PROFESSIONAL_MESTER(CareerTrack.PROFESSIONAL, false, Tr.n("Maistru")),
-    OFFICER_LOCOTENENT(CareerTrack.OFFICER, true, Tr.n("Locotenent")),
-    OFFICER_CAPITAN(CareerTrack.OFFICER, true, Tr.n("Căpitan")),
-    OFFICER_MAIOR(CareerTrack.OFFICER, true, Tr.n("Maior")),
-    OFFICER_COLONEL(CareerTrack.OFFICER, true, "Colonel");
+    MILITARY_TRAINEE("MILITARY_STAGIAR", CareerTrack.MILITARY, false, Tr.n("Trainee")),
+    MILITARY_GUARD("MILITARY_STRAJER", CareerTrack.MILITARY, false, Tr.n("Guard")),
+    MILITARY_SERGEANT("MILITARY_SERGEANT", CareerTrack.MILITARY, false, Tr.n("Sergeant")),
+    PROFESSIONAL_DAY_LABORER("PROFESSIONAL_ZILIER", CareerTrack.PROFESSIONAL, false, Tr.n("Day Laborer")),
+    PROFESSIONAL_TRADESMAN("PROFESSIONAL_MESERIAS", CareerTrack.PROFESSIONAL, false, Tr.n("Tradesman")),
+    PROFESSIONAL_MASTER("PROFESSIONAL_MESTER", CareerTrack.PROFESSIONAL, false, Tr.n("Master")),
+    OFFICER_LIEUTENANT("OFFICER_LOCOTENENT", CareerTrack.OFFICER, true, Tr.n("Lieutenant")),
+    OFFICER_CAPTAIN("OFFICER_CAPITAN", CareerTrack.OFFICER, true, Tr.n("Captain")),
+    OFFICER_MAJOR("OFFICER_MAIOR", CareerTrack.OFFICER, true, Tr.n("Major")),
+    OFFICER_COLONEL("OFFICER_COLONEL", CareerTrack.OFFICER, true, Tr.n("Colonel"));
 
+    private final String savedName;
     private final CareerTrack track;
     private final boolean fullTimeRequired;
     private final String displayName;
 
-    CareerGrade(CareerTrack track, boolean fullTimeRequired, String displayName) {
+    CareerGrade(String savedName, CareerTrack track, boolean fullTimeRequired, String displayName) {
+        this.savedName = savedName;
         this.track = track;
         this.fullTimeRequired = fullTimeRequired;
         this.displayName = displayName;
     }
 
+    /**
+     * The name in worlds and stores. It predates the English constants and
+     * stays, so a world opens in older and newer versions alike.
+     */
+    public String savedName() { return savedName; }
     public CareerTrack track() { return track; }
     public boolean fullTimeRequired() { return fullTimeRequired; }
     public boolean isProfessional() { return track == CareerTrack.PROFESSIONAL; }
@@ -53,10 +60,10 @@ public enum CareerGrade {
     public static CareerGrade fromLegacyRank(Rank rank) {
         if (rank == null) return null;
         return switch (rank) {
-            case STAGIAR -> MILITARY_STAGIAR;
-            case GUARD -> MILITARY_STRAJER;
-            case LOCOTENENT -> OFFICER_LOCOTENENT;
-            case CAPITAN -> OFFICER_CAPITAN;
+            case TRAINEE -> MILITARY_TRAINEE;
+            case GUARD -> MILITARY_GUARD;
+            case LIEUTENANT -> OFFICER_LIEUTENANT;
+            case CAPTAIN -> OFFICER_CAPTAIN;
             case COLONEL -> OFFICER_COLONEL;
             case CIVIL -> null;
         };
@@ -67,56 +74,56 @@ public enum CareerGrade {
      * ladder. Trades grades read as CIVIL — the V1 ladder has no trades
      * rung — and the added rungs project conservatively onto the nearest
      * lower rung the V1 ladder can express (SERGEANT → GUARD, MAIOR →
-     * CAPITAN); grade-aware surfaces distinguish what the projection cannot.
+     * CAPTAIN); grade-aware surfaces distinguish what the projection cannot.
      */
     public int legacyRankLevel() {
         return switch (this) {
-            case MILITARY_STAGIAR -> Rank.STAGIAR.level();
-            case MILITARY_STRAJER, MILITARY_SERGEANT -> Rank.GUARD.level();
-            case OFFICER_LOCOTENENT -> Rank.LOCOTENENT.level();
-            case OFFICER_CAPITAN, OFFICER_MAIOR -> Rank.CAPITAN.level();
+            case MILITARY_TRAINEE -> Rank.TRAINEE.level();
+            case MILITARY_GUARD, MILITARY_SERGEANT -> Rank.GUARD.level();
+            case OFFICER_LIEUTENANT -> Rank.LIEUTENANT.level();
+            case OFFICER_CAPTAIN, OFFICER_MAJOR -> Rank.CAPTAIN.level();
             case OFFICER_COLONEL -> Rank.COLONEL.level();
-            case PROFESSIONAL_ZILIER, PROFESSIONAL_MESERIAS,
-                    PROFESSIONAL_MESTER -> Rank.CIVIL.level();
+            case PROFESSIONAL_DAY_LABORER, PROFESSIONAL_TRADESMAN,
+                    PROFESSIONAL_MASTER -> Rank.CIVIL.level();
         };
     }
 
     /**
      * Next petitionable grade, or null at the top of the ladder. The two
-     * part-time tracks both feed OFFICER_LOCOTENENT; officers climb
+     * part-time tracks both feed OFFICER_LIEUTENANT; officers climb
      * LT → CPT → MAIOR → COL. Single source of truth for promotion
      * transitions.
      */
     public CareerGrade nextGrade() {
         return switch (this) {
-            case MILITARY_STAGIAR -> MILITARY_STRAJER;
-            case MILITARY_STRAJER -> MILITARY_SERGEANT;
-            case MILITARY_SERGEANT -> OFFICER_LOCOTENENT;
-            case PROFESSIONAL_ZILIER -> PROFESSIONAL_MESERIAS;
-            case PROFESSIONAL_MESERIAS -> PROFESSIONAL_MESTER;
-            case PROFESSIONAL_MESTER -> OFFICER_LOCOTENENT;
-            case OFFICER_LOCOTENENT -> OFFICER_CAPITAN;
-            case OFFICER_CAPITAN -> OFFICER_MAIOR;
-            case OFFICER_MAIOR -> OFFICER_COLONEL;
+            case MILITARY_TRAINEE -> MILITARY_GUARD;
+            case MILITARY_GUARD -> MILITARY_SERGEANT;
+            case MILITARY_SERGEANT -> OFFICER_LIEUTENANT;
+            case PROFESSIONAL_DAY_LABORER -> PROFESSIONAL_TRADESMAN;
+            case PROFESSIONAL_TRADESMAN -> PROFESSIONAL_MASTER;
+            case PROFESSIONAL_MASTER -> OFFICER_LIEUTENANT;
+            case OFFICER_LIEUTENANT -> OFFICER_CAPTAIN;
+            case OFFICER_CAPTAIN -> OFFICER_MAJOR;
+            case OFFICER_MAJOR -> OFFICER_COLONEL;
             case OFFICER_COLONEL -> null;
         };
     }
 
     /**
      * Previous grade on the same ladder, or null at an entry rung. Returns
-     * null for OFFICER_LOCOTENENT: its demotion target depends on the
+     * null for OFFICER_LIEUTENANT: its demotion target depends on the
      * member's entry-track origin and is resolved by PersonnelService.
      */
     public CareerGrade previousGrade() {
         return switch (this) {
-            case MILITARY_STRAJER -> MILITARY_STAGIAR;
-            case MILITARY_SERGEANT -> MILITARY_STRAJER;
-            case PROFESSIONAL_MESERIAS -> PROFESSIONAL_ZILIER;
-            case PROFESSIONAL_MESTER -> PROFESSIONAL_MESERIAS;
-            case OFFICER_CAPITAN -> OFFICER_LOCOTENENT;
-            case OFFICER_MAIOR -> OFFICER_CAPITAN;
-            case OFFICER_COLONEL -> OFFICER_MAIOR;
-            case MILITARY_STAGIAR, PROFESSIONAL_ZILIER, OFFICER_LOCOTENENT -> null;
+            case MILITARY_GUARD -> MILITARY_TRAINEE;
+            case MILITARY_SERGEANT -> MILITARY_GUARD;
+            case PROFESSIONAL_TRADESMAN -> PROFESSIONAL_DAY_LABORER;
+            case PROFESSIONAL_MASTER -> PROFESSIONAL_TRADESMAN;
+            case OFFICER_CAPTAIN -> OFFICER_LIEUTENANT;
+            case OFFICER_MAJOR -> OFFICER_CAPTAIN;
+            case OFFICER_COLONEL -> OFFICER_MAJOR;
+            case MILITARY_TRAINEE, PROFESSIONAL_DAY_LABORER, OFFICER_LIEUTENANT -> null;
         };
     }
 
@@ -129,12 +136,12 @@ public enum CareerGrade {
      */
     public int careerStep() {
         return switch (this) {
-            case MILITARY_STAGIAR, PROFESSIONAL_ZILIER -> 1;
-            case MILITARY_STRAJER, PROFESSIONAL_MESERIAS -> 2;
-            case MILITARY_SERGEANT, PROFESSIONAL_MESTER -> 3;
-            case OFFICER_LOCOTENENT -> 4;
-            case OFFICER_CAPITAN -> 5;
-            case OFFICER_MAIOR -> 6;
+            case MILITARY_TRAINEE, PROFESSIONAL_DAY_LABORER -> 1;
+            case MILITARY_GUARD, PROFESSIONAL_TRADESMAN -> 2;
+            case MILITARY_SERGEANT, PROFESSIONAL_MASTER -> 3;
+            case OFFICER_LIEUTENANT -> 4;
+            case OFFICER_CAPTAIN -> 5;
+            case OFFICER_MAJOR -> 6;
             case OFFICER_COLONEL -> 7;
         };
     }
@@ -154,15 +161,15 @@ public enum CareerGrade {
         CareerGrade parsed = of(normalized);
         if (parsed != null) return parsed;
         return switch (normalized) {
-            case "STAGIAR", "TRAINEE" -> MILITARY_STAGIAR;
-            case "STRAJER", "GUARD", "GENDARME", "JANDAR" -> MILITARY_STRAJER;
+            case "STAGIAR", "TRAINEE" -> MILITARY_TRAINEE;
+            case "STRAJER", "GUARD", "GENDARME", "JANDAR" -> MILITARY_GUARD;
             case "SERGENT", "SERGEANT" -> MILITARY_SERGEANT;
-            case "ZILIER", "ZILER", "DAYMAN", "DAY_LABORER", "LABORER" -> PROFESSIONAL_ZILIER;
-            case "MESERIAS", "TRADESMAN" -> PROFESSIONAL_MESERIAS;
-            case "MESTER", "MAISTRU", "MASTER" -> PROFESSIONAL_MESTER;
-            case "LOCOTENENT", "LIEUTENANT" -> OFFICER_LOCOTENENT;
-            case "CAPITAN", "CAPTAIN", "INSPECTOR" -> OFFICER_CAPITAN;
-            case "MAIOR", "MAJOR" -> OFFICER_MAIOR;
+            case "ZILIER", "ZILER", "DAYMAN", "DAY_LABORER", "LABORER" -> PROFESSIONAL_DAY_LABORER;
+            case "MESERIAS", "TRADESMAN" -> PROFESSIONAL_TRADESMAN;
+            case "MESTER", "MAISTRU", "MASTER" -> PROFESSIONAL_MASTER;
+            case "LOCOTENENT", "LIEUTENANT" -> OFFICER_LIEUTENANT;
+            case "CAPITAN", "CAPTAIN", "INSPECTOR" -> OFFICER_CAPTAIN;
+            case "MAIOR", "MAJOR" -> OFFICER_MAJOR;
             case "COLONEL" -> OFFICER_COLONEL;
             default -> null;
         };
@@ -174,11 +181,14 @@ public enum CareerGrade {
         try {
             return valueOf(name);
         } catch (IllegalArgumentException error) {
+            for (CareerGrade grade : values()) {
+                if (grade.savedName.equals(name)) return grade;
+            }
             return switch (name) {
-                case "MILITARY_SERGENT" -> OFFICER_LOCOTENENT;
-                case "PROFESSIONAL_STAGIAR_SPECIALIST" -> PROFESSIONAL_ZILIER;
-                case "PROFESSIONAL_SPECIALIST", "PROFESSIONAL_MAISTRU" -> PROFESSIONAL_MESTER;
-                case "INSPECTOR" -> OFFICER_CAPITAN;
+                case "MILITARY_SERGENT" -> OFFICER_LIEUTENANT;
+                case "PROFESSIONAL_STAGIAR_SPECIALIST" -> PROFESSIONAL_DAY_LABORER;
+                case "PROFESSIONAL_SPECIALIST", "PROFESSIONAL_MAISTRU" -> PROFESSIONAL_MASTER;
+                case "INSPECTOR" -> OFFICER_CAPTAIN;
                 default -> null;
             };
         }
@@ -192,10 +202,10 @@ public enum CareerGrade {
      */
     public java.util.Set<String> legacyRoleNames() {
         return switch (this) {
-            case PROFESSIONAL_ZILIER -> java.util.Set.of("PROFESSIONAL_STAGIAR_SPECIALIST");
-            case PROFESSIONAL_MESTER -> java.util.Set.of("PROFESSIONAL_SPECIALIST", "PROFESSIONAL_MAISTRU");
-            case OFFICER_LOCOTENENT -> java.util.Set.of("MILITARY_SERGENT");
-            case OFFICER_CAPITAN -> java.util.Set.of("INSPECTOR");
+            case PROFESSIONAL_DAY_LABORER -> java.util.Set.of("PROFESSIONAL_STAGIAR_SPECIALIST");
+            case PROFESSIONAL_MASTER -> java.util.Set.of("PROFESSIONAL_SPECIALIST", "PROFESSIONAL_MAISTRU");
+            case OFFICER_LIEUTENANT -> java.util.Set.of("MILITARY_SERGENT");
+            case OFFICER_CAPTAIN -> java.util.Set.of("INSPECTOR");
             default -> java.util.Set.of();
         };
     }

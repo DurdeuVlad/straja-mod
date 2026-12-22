@@ -323,14 +323,14 @@ class ForgeryDetectionServiceTest {
 
     @Test
     void officerLadderMirrorsTheNpcCeilings() {
-        policies.commissionerName = "comisar";
+        policies.commissionerName = "commissioner";
         var duty = server.add("dutyguard");
         var trained = server.add("trained");
-        var comisar = server.add("comisar");
+        var comisar = server.add("commissioner");
         var civilian = server.add("civilian");
-        enlist(duty, com.dwurdy.straja.domain.model.Rank.STAGIAR.level(), false);
-        enlist(trained, com.dwurdy.straja.domain.model.Rank.STAGIAR.level(), true);
-        enlist(comisar, com.dwurdy.straja.domain.model.Rank.CAPITAN.level(), true);
+        enlist(duty, com.dwurdy.straja.domain.model.Rank.TRAINEE.level(), false);
+        enlist(trained, com.dwurdy.straja.domain.model.Rank.TRAINEE.level(), true);
+        enlist(comisar, com.dwurdy.straja.domain.model.Rank.CAPTAIN.level(), true);
         assertEquals(ForgeryDetectionService.Expertise.JUNIOR,
                 detection.officerExpertise(duty));
         assertEquals(ForgeryDetectionService.Expertise.VETERAN,
@@ -345,9 +345,9 @@ class ForgeryDetectionServiceTest {
     void commissionerReadsAtExpertEvenOffDuty() {
         // Rank authority, not duty state: the Comisar inspects at EXPERT
         // whenever they run the check.
-        policies.commissionerName = "comisar";
-        var comisar = server.add("comisar");
-        enlist(comisar, com.dwurdy.straja.domain.model.Rank.CAPITAN.level(), true);
+        policies.commissionerName = "commissioner";
+        var comisar = server.add("commissioner");
+        enlist(comisar, com.dwurdy.straja.domain.model.Rank.CAPTAIN.level(), true);
         var state = ctx.players().read(comisar.uuid);
         state.duty = false;
         ctx.players().write(comisar.uuid, state);
@@ -357,9 +357,9 @@ class ForgeryDetectionServiceTest {
 
     @Test
     void inspectionRefusesWhenTheTravelerIsOutOfReach() {
-        policies.commissionerName = "comisar";
-        var comisar = server.add("comisar");
-        enlist(comisar, com.dwurdy.straja.domain.model.Rank.CAPITAN.level(), true);
+        policies.commissionerName = "commissioner";
+        var comisar = server.add("commissioner");
+        enlist(comisar, com.dwurdy.straja.domain.model.Rank.CAPTAIN.level(), true);
         comisar.x = 0; comisar.z = 0;
         traveler.x = 500; traveler.z = 500;
         var outcome = detection.officerInspect(comisar, traveler, seizure, bolos);
@@ -389,7 +389,7 @@ class ForgeryDetectionServiceTest {
         traveler.inventory.slots.set(1, new ItemView(CARD, 1, 64, marked("RC-9")));
 
         var outcome = detection.npcInspect(traveler,
-                ForgeryDetectionService.Expertise.EXPERT, "Inspectorul",
+                ForgeryDetectionService.Expertise.EXPERT, "The Inspector",
                 seizure, bolos);
 
         assertTrue(outcome.flagged());
@@ -411,11 +411,11 @@ class ForgeryDetectionServiceTest {
         deepScan.inventories.put(traveler.uuid(), List.of(
                 item("main:0", CARD, marked("RC-9"))));
         var outcome = detection.npcInspect(traveler,
-                ForgeryDetectionService.Expertise.EXPERT, "Inspectorul",
+                ForgeryDetectionService.Expertise.EXPERT, "The Inspector",
                 seizure, bolos);
         assertFalse(outcome.flagged());
         assertTrue(bolos.active().isEmpty());
-        assertTrue(traveler.told("în regulă"));
+        assertTrue(traveler.told("Everything is in order"));
     }
 
     @Test
@@ -426,7 +426,7 @@ class ForgeryDetectionServiceTest {
         // The flagged gun already left slot 0 — a different item sits there.
         traveler.inventory.slots.set(0, new ItemView("minecraft:bread", 4, 64, Map.of()));
         var outcome = detection.npcInspect(traveler,
-                ForgeryDetectionService.Expertise.EXPERT, "Inspectorul",
+                ForgeryDetectionService.Expertise.EXPERT, "The Inspector",
                 seizure, bolos);
         assertEquals(0, outcome.seized(), "the scan is stale — nothing moves");
         assertEquals("minecraft:bread", traveler.inventory.stackAt(0).id());
@@ -438,7 +438,7 @@ class ForgeryDetectionServiceTest {
         var out = detection.officerInspect(civilian, traveler, seizure, bolos);
         assertFalse(out.flagged());
         assertEquals("not_on_duty", out.narration());
-        assertTrue(civilian.told("ofițer aflat în serviciu"));
+        assertTrue(civilian.told("on-duty officer"));
     }
 
     @Test

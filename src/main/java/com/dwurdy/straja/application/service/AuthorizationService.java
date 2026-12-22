@@ -61,7 +61,7 @@ public final class AuthorizationService {
                         ? AuthorizationDecision.ReasonCode.DENIED_JURISDICTION
                         : AuthorizationDecision.ReasonCode.DENIED_STATION);
         }
-        String capability = context.capability == null ? "" : context.capability.toUpperCase();
+        String capability = context.capability == null ? "" : context.capability.toUpperCase(java.util.Locale.ROOT);
         if (!capabilityAllowed(actor, capability, context, now))
             return AuthorizationDecision.deny(AuthorizationDecision.ReasonCode.DENIED_GRADE);
         if ("AUTHORIZE_PERSONNEL".equals(capability) || "APPROVE_PROMOTION".equals(capability)) {
@@ -122,7 +122,7 @@ public final class AuthorizationService {
             case ROUTINE_PATROL -> !grade.isProfessional();
             case ISSUE_FINES -> !grade.isProfessional();
             case USE_CUFFS, USE_BATON, EXECUTE_ARRESTS, ASSIST_COMPLAINTS ->
-                    grade == CareerGrade.MILITARY_STRAJER
+                    grade == CareerGrade.MILITARY_GUARD
                             || grade == CareerGrade.MILITARY_SERGEANT || grade.isOfficer()
                             || scopedSpecialist(actor, context, now);
             case INVESTIGATE_COMPLAINTS, MOBILIZE_PLAYERS ->

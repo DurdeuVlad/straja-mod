@@ -180,7 +180,7 @@ public final class StorageService {
         String team = ctx.factions().teamOf(player);
         if (ctx.policies().storageHuntTeam.equals(team)) return true;
         var state = players.state(player);
-        return state != null && Rank.of(state.rank).atLeast(Rank.STAGIAR);
+        return state != null && Rank.of(state.rank).atLeast(Rank.TRAINEE);
     }
 
     private boolean jailed(PlayerGateway player) {

@@ -9,7 +9,7 @@ public class PersonnelRecord {
     public String serviceNumber = "";
     public PersonnelStatus membershipStatus = PersonnelStatus.CIVIL;
     public CareerTrack careerTrack = CareerTrack.MILITARY;
-    public CareerGrade careerGrade = CareerGrade.MILITARY_STAGIAR;
+    public CareerGrade careerGrade = CareerGrade.MILITARY_TRAINEE;
     public CareerTrack careerOrigin = CareerTrack.MILITARY;
     public EmploymentMode employmentMode = EmploymentMode.PART_TIME;
     public long authorizedAt;

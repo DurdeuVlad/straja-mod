@@ -237,7 +237,7 @@ public final class PersonnelService implements com.dwurdy.straja.application.por
             var type = grade.isProfessional()
                     ? com.dwurdy.straja.domain.model.DocumentType.RECRUITMENT_ORDER
                     : com.dwurdy.straja.domain.model.DocumentType.APPOINTMENT_ORDER;
-            documents.issueInternalSystem(subjectUuid, type, grade.name(), record.homeStationId, "",
+            documents.issueInternalSystem(subjectUuid, type, grade.savedName(), record.homeStationId, "",
                     "", "personnel:" + record.serviceNumber,
                     "personnel-authorization:" + subjectUuid + ":" + record.authorizationOperationKey
                             + ":v" + record.version);
@@ -316,7 +316,7 @@ public final class PersonnelService implements com.dwurdy.straja.application.por
 
     /**
      * Lowers the subject one rung on their career ladder. Demoting a
-     * LOCOTENENT returns them to their entry track's top enlisted rung
+     * LIEUTENANT returns them to their entry track's top enlisted rung
      * (kept via careerOrigin); demoting an entry-grade member removes them
      * from the corps entirely (TERMINATED — the V2 equivalent of
      * demoted-to-civilian).
@@ -327,9 +327,9 @@ public final class PersonnelService implements com.dwurdy.straja.application.por
         PersonnelRecord record = require(store, subjectUuid);
         if (!record.active()) throw new IllegalStateException("personnel is not active");
         if (record.careerGrade == null) throw new IllegalStateException("personnel has no grade");
-        CareerGrade previous = record.careerGrade == CareerGrade.OFFICER_LOCOTENENT
+        CareerGrade previous = record.careerGrade == CareerGrade.OFFICER_LIEUTENANT
                 ? (record.careerOrigin == CareerTrack.PROFESSIONAL
-                        ? CareerGrade.PROFESSIONAL_MESTER : CareerGrade.MILITARY_SERGEANT)
+                        ? CareerGrade.PROFESSIONAL_MASTER : CareerGrade.MILITARY_SERGEANT)
                 : record.careerGrade.previousGrade();
         if (previous == null) {
             record.membershipStatus = PersonnelStatus.TERMINATED;
@@ -563,7 +563,7 @@ public final class PersonnelService implements com.dwurdy.straja.application.por
             throw new IllegalStateException("TRADES_ENROLL_DENIED_" + existing.membershipStatus);
         }
         authorizeUnchecked(actorUuid == null || actorUuid.isBlank() ? subjectUuid : actorUuid, subjectUuid,
-                CareerGrade.PROFESSIONAL_ZILIER, EmploymentMode.PART_TIME,
+                CareerGrade.PROFESSIONAL_DAY_LABORER, EmploymentMode.PART_TIME,
                 source, "hq", idempotencyKey == null ? "trades-enroll:" + subjectUuid : idempotencyKey);
         // authorizeUnchecked wrote its own store snapshot; repositories may
         // round-trip through serialization, so re-read and mutate the persisted

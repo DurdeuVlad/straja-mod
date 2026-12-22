@@ -51,28 +51,28 @@ class FriskServiceTest {
     void requestRefusesWhenDisabled() {
         ctx.policies().friskEnabled = false;
         assertFalse(frisks.request(alice, bob));
-        assertTrue(alice.lastMessage().contains("dezactivată"));
+        assertTrue(alice.lastMessage().contains("disabled"));
         assertFalse(frisks.hasPending(bob, "F1"));
     }
 
     @Test
     void requestRefusesSelf() {
         assertFalse(frisks.request(alice, alice));
-        assertTrue(alice.lastMessage().contains("Nu te poți verifica pe tine însuți"));
+        assertTrue(alice.lastMessage().contains("You cannot search yourself"));
     }
 
     @Test
     void requestRefusesOutOfRange() {
         bob.x = 100;
         assertFalse(frisks.request(alice, bob));
-        assertTrue(alice.lastMessage().contains("prea departe"));
+        assertTrue(alice.lastMessage().contains("too far away"));
     }
 
     @Test
     void requestRefusesSecondOfferForSameTarget() {
         assertTrue(frisks.request(alice, bob));
         assertFalse(frisks.request(carol, bob));
-        assertTrue(carol.lastMessage().contains("în așteptare"));
+        assertTrue(carol.lastMessage().contains("pending"));
     }
 
     @Test
@@ -89,7 +89,7 @@ class FriskServiceTest {
     void acceptReleasesReadOnlySnapshotIntoLedger() {
         var staged = java.util.List.of(
                 new SnapshotItem("main:0", "minecraft:diamond_sword", 1, null, "Sabie"),
-                new SnapshotItem("main:1", "minecraft:bread", 12, null, "Pâine"));
+                new SnapshotItem("main:1", "minecraft:bread", 12, null, "Bread"));
         ((TestDeepScan) ctx.deepScan()).inventories.put(bob.uuid(),
                 new java.util.ArrayList<>(staged));
 
@@ -98,7 +98,7 @@ class FriskServiceTest {
 
         assertTrue(alice.messages.stream().anyMatch(m -> m.contains("straja.frisk.result_header")));
         assertTrue(alice.messages.stream().anyMatch(m -> m.contains("Sabie")));
-        assertTrue(alice.messages.stream().anyMatch(m -> m.contains("Pâine")));
+        assertTrue(alice.messages.stream().anyMatch(m -> m.contains("Bread")));
         assertTrue(bob.messages.stream().anyMatch(m -> m.contains("straja.frisk.checked")));
 
         var entries = ctx.inspectionLedger().read().entries();
@@ -107,7 +107,7 @@ class FriskServiceTest {
         assertEquals(FriskService.LEDGER_SITE, entry.checkpointId);
         assertEquals("bob", entry.playerName);
         assertEquals(2, entry.inventorySnapshot.size());
-        assertTrue(entry.detail.contains("verificare corporală"));
+        assertTrue(entry.detail.contains("body search"));
 
         // Read-only: the staged snapshot list is untouched by the check.
         assertEquals(staged, ((TestDeepScan) ctx.deepScan()).inventories.get(bob.uuid()));
@@ -120,7 +120,7 @@ class FriskServiceTest {
         assertTrue(frisks.request(alice, bob));
         bob.x = 100;
         assertFalse(frisks.accept(bob, "F1"));
-        assertTrue(bob.messages.stream().anyMatch(m -> m.contains("prea departe")));
+        assertTrue(bob.messages.stream().anyMatch(m -> m.contains("too far away")));
         assertTrue(ctx.inspectionLedger().read().entries().isEmpty());
     }
 
@@ -129,14 +129,14 @@ class FriskServiceTest {
         assertTrue(frisks.request(alice, bob));
         alice.online = false;
         assertFalse(frisks.accept(bob, "F1"));
-        assertTrue(bob.messages.stream().anyMatch(m -> m.contains("nu mai este aproape")));
+        assertTrue(bob.messages.stream().anyMatch(m -> m.contains("no longer nearby")));
         assertTrue(ctx.inspectionLedger().read().entries().isEmpty());
     }
 
     @Test
     void acceptRefusesUnknownId() {
         assertFalse(frisks.accept(bob, "F99"));
-        assertTrue(bob.lastMessage().contains("nicio cerere de verificare activă"));
+        assertTrue(bob.lastMessage().contains("no active search request"));
     }
 
     @Test
@@ -172,7 +172,7 @@ class FriskServiceTest {
         ctx.custody().write(store);
 
         assertFalse(frisks.request(alice, bob));
-        assertTrue(alice.lastMessage().contains("custodie"));
+        assertTrue(alice.lastMessage().contains("custody"));
     }
 
     @Test
@@ -189,7 +189,7 @@ class FriskServiceTest {
         ctx.custody().write(store);
 
         assertFalse(frisks.accept(bob, "F1"));
-        assertTrue(bob.messages.stream().anyMatch(m -> m.contains("custodie")));
+        assertTrue(bob.messages.stream().anyMatch(m -> m.contains("custody")));
         assertTrue(ctx.inspectionLedger().read().entries().isEmpty());
     }
 

@@ -53,7 +53,7 @@ class IdentityCardServiceTest {
 
         assertFalse(cards.request(citizen));
         assertEquals(1, ctx.identityCards().read().cards.size());
-        assertTrue(citizen.told("deja buletinul activ"));
+        assertTrue(citizen.told("already has active ID card"));
     }
 
     @Test
@@ -65,7 +65,7 @@ class IdentityCardServiceTest {
         assertTrue(cards.request(citizen));
         var store = ctx.identityCards().read();
         assertEquals(2, store.cards.size());
-        assertEquals("EXPIRAT", status(cards, citizen, "ID-1"));
+        assertEquals("EXPIRED", status(cards, citizen, "ID-1"));
         assertEquals("VALID", status(cards, citizen, "ID-2"));
         assertEquals(2, citizen.inventory().countOf("straja:identity_card"));
     }
@@ -96,7 +96,7 @@ class IdentityCardServiceTest {
         commissioner.messages.clear();
         cards.read(commissioner, card.id, citizen.uuid.toString(),
                 IdentityCardAuthenticity.FORGED.name());
-        assertTrue(commissioner.told("Observație:"));
+        assertTrue(commissioner.told("Observation:"));
         assertFalse(commissioner.told("falsificat"));
     }
 
@@ -109,7 +109,7 @@ class IdentityCardServiceTest {
         commissioner.messages.clear();
         cards.read(commissioner, card.id, commissioner.uuid.toString(),
                 IdentityCardAuthenticity.AUTHENTIC.name());
-        assertTrue(commissioner.told("Observație:"));
+        assertTrue(commissioner.told("Observation:"));
     }
 
     @Test
@@ -134,7 +134,7 @@ class IdentityCardServiceTest {
 
         assertNull(cards.view(outsider, card.id));
         cards.read(outsider, card.id);
-        assertTrue(outsider.told("nu ai dreptul"));
+        assertTrue(outsider.told("you have no right"));
 
         var state = players.state(commissioner.uuid);
         state.rank = Rank.CIVIL.level();
@@ -170,6 +170,6 @@ class IdentityCardServiceTest {
 
     private static String status(IdentityCardService service, TestPlayer owner, String id) {
         service.read(owner, id);
-        return owner.lastMessage().contains("EXPIRAT") ? "EXPIRAT" : "VALID";
+        return owner.lastMessage().contains("EXPIRED") ? "EXPIRED" : "VALID";
     }
 }

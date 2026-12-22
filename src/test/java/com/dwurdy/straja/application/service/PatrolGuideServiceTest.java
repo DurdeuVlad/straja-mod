@@ -29,10 +29,10 @@ class PatrolGuideServiceTest {
     void everyEditionPrintsTheDefectSliceAndAuthenticSpec() {
         var g = guide();
         var pages = g.pages(7);
-        assertTrue(pages.get(0).contains("ediția zilei 7"));
+        assertTrue(pages.get(0).contains("edition 7"));
         assertTrue(pages.get(1).contains("#RC-"),
                 "the authentic format line shows the configured prefix");
-        long defectPages = pages.stream().filter(p -> p.contains("Exemplu de fals")).count();
+        long defectPages = pages.stream().filter(p -> p.contains("Example of a forgery")).count();
         assertEquals(PatrolGuideService.DEFECTS_PER_EDITION, defectPages);
     }
 

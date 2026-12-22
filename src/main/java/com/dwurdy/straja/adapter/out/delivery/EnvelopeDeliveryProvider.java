@@ -19,6 +19,7 @@ import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.dwurdy.straja.domain.model.Text;
+import com.dwurdy.straja.domain.model.Tr;
 
 /**
  * Envelope mail adapter. All Envelope API calls are confined here; failures
@@ -70,7 +71,7 @@ public class EnvelopeDeliveryProvider implements DeliveryProvider {
             if (policies.envelopeFallbackToChat) {
                 PlayerGateway target = findOnline(recipientName);
                 if (target != null) {
-                    target.tell(Text.STRAJA_PREFIX + "[Mail offline] " + (body == null ? "" : body));
+                    target.tell(Text.STRAJA_PREFIX + Tr.t("[Offline mail]") + " " + (body == null ? "" : body));
                     return new Outcome(Mode.CHAT_FALLBACK, "delivered_via_chat");
                 }
             }

@@ -82,7 +82,7 @@ class CommandSurfaceTest {
         // a manifest level.
         assertEquals(0, StrajaCommands.CommandPolicy.permissionLevel("help"));
         String publicHelp = String.join("\n", StrajaCommands.CommandPolicy.helpLines(false));
-        assertTrue(publicHelp.contains("ajutor"), "public help must advertise the ajutor alias");
+        assertFalse(publicHelp.contains("ajutor"), "the help lists the English names; the Romanian ones still work");
         assertTrue(publicHelp.contains("help"), "public help must advertise /straja help");
     }
 

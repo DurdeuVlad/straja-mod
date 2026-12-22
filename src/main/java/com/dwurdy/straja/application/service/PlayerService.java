@@ -70,7 +70,7 @@ public class PlayerService implements com.dwurdy.straja.application.port.in.Play
     }
 
     public static String canon(String value) {
-        return value == null ? "" : value.trim().toLowerCase();
+        return value == null ? "" : value.trim().toLowerCase(java.util.Locale.ROOT);
     }
 
     /** UUID wins over name; debug override wins in local/test mode only. */
@@ -181,8 +181,8 @@ public class PlayerService implements com.dwurdy.straja.application.port.in.Play
             return PermissionLevel.PUBLIC;
         }
         Rank rank = Rank.of(state.rank);
-        if (rank.atLeast(Rank.LOCOTENENT)) return PermissionLevel.LIEUTENANT;
-        if (rank.atLeast(Rank.STAGIAR)) return PermissionLevel.GUARD;
+        if (rank.atLeast(Rank.LIEUTENANT)) return PermissionLevel.LIEUTENANT;
+        if (rank.atLeast(Rank.TRAINEE)) return PermissionLevel.GUARD;
         return PermissionLevel.PUBLIC;
     }
 
@@ -205,8 +205,8 @@ public class PlayerService implements com.dwurdy.straja.application.port.in.Play
         if (player == null) return null;
         GuardState state = state(player);
         if (state.fired || state.resigned) return null;
-        if (isCommissioner(player)) return "[" + ctx.policies().comisarTitle + "]";
-        if (state.rank < Rank.STAGIAR.level()) {
+        if (isCommissioner(player)) return "[" + ctx.policies().commissionerPrefix + "]";
+        if (state.rank < Rank.TRAINEE.level()) {
             PersonnelRecord record = v2Record(player.uuid());
             if (record != null && record.active() && record.careerGrade != null
                     && record.careerGrade.isProfessional()) {
@@ -257,13 +257,13 @@ public class PlayerService implements com.dwurdy.straja.application.port.in.Play
             context.beneficiaryUuid = context.subjectUuid;
             context.requiresIndependentApproval = true;
             var decision = v2Authorization.authorize(context);
-            return decision.allowed ? Result.pass() : Result.fail(decision.reasonCode.name().toLowerCase());
+            return decision.allowed ? Result.pass() : Result.fail(decision.reasonCode.name().toLowerCase(java.util.Locale.ROOT));
         }
         if (isCommissioner(actor)) return Result.pass();
         GuardState actorState = state(actor);
         Rank actorRank = Rank.of(actorState.rank);
         Rank targetRank = Rank.of(target.rank);
-        if (!actorRank.atLeast(Rank.LOCOTENENT)) return Result.fail("forbidden");
+        if (!actorRank.atLeast(Rank.LIEUTENANT)) return Result.fail("forbidden");
         if (canon(actor.name()).equals(canon(targetName))) return Result.fail("self_forbidden");
         if (targetRank.level() >= actorRank.level()) return Result.fail("peer_forbidden");
         return Result.pass();

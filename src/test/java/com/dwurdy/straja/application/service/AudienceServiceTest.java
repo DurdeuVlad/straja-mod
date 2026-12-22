@@ -47,7 +47,7 @@ class AudienceServiceTest {
         assertEquals(AudienceRequest.PENDING, r.status);
         assertEquals(member.uuid().toString(), r.requesterUuid);
         // Online Comisar was told (coalesced count).
-        assertTrue(comisar.messages.stream().anyMatch(t -> t.contains("cereri de audiență")));
+        assertTrue(comisar.messages.stream().anyMatch(t -> t.contains("audience requests")));
     }
 
     @Test
@@ -72,7 +72,7 @@ class AudienceServiceTest {
         var r = ctx.audiences().read().requests.get("A1");
         assertEquals(AudienceRequest.RESOLVED, r.status);
         // Requester is online → outcome delivered immediately.
-        assertTrue(member.messages.stream().anyMatch(t -> t.contains("rezolvată") && t.contains("ne vedem la 18")));
+        assertTrue(member.messages.stream().anyMatch(t -> t.contains("resolved") && t.contains("ne vedem la 18")));
         assertTrue(ctx.audiences().read().requests.get("A1").outcomeDelivered);
     }
 

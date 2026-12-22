@@ -80,7 +80,7 @@ public final class EvidenceService {
                 guard.dimension(), target.dimension(), now(), slots));
         audit.record(AuditActions.SEARCH_STARTED, guard.name(), uuid(guard),
                 target.name(), uuid(target), AuditResults.SUCCESS, "read_only_snapshot");
-        guard.tell(Tr.t("Percheziție deschisă pentru %s. Inventarul este doar pentru citire.", target.name()));
+        guard.tell(Tr.t("Search opened for %s. The inventory is read-only.", target.name()));
         return new RoleplayExpansionUseCase.SearchView(token, target.name(), List.copyOf(slots));
     }
 
@@ -171,13 +171,13 @@ public final class EvidenceService {
             data.pendingDeliveries.put(evidence.id, pending);
             ctx.evidence().write(data);
         }
-        String msg = Tr.t("Confiscat: %s x%s | probă %s | străjer %s", taken.id(), taken.count(), evidence.id,
+        String msg = Tr.t("Confiscated: %s x%s | evidence %s | guard %s", taken.id(), taken.count(), evidence.id,
                 guard.name());
         target.tell(msg);
         guard.tell(msg);
         if (!bagDelivered || !receiptDelivered) {
             guard.refuse("straja.evidence.doc_deferred", "straja.remedy.wait");
-            target.tell(Tr.t("Dovada fizică va fi reîncercată la reconectare."));
+            target.tell(Tr.t("The physical receipt will be retried when you reconnect."));
         }
         audit.record(AuditActions.ITEM_CONFISCATED, guard.name(), uuid(guard),
                 target.name(), uuid(target),
@@ -209,7 +209,7 @@ public final class EvidenceService {
             if (pending.bagDelivered && pending.receiptDelivered) {
                 data.pendingDeliveries.remove(pending.evidenceId);
                 changed = true;
-                player.tell(Tr.t("Documentele fizice pentru proba %s au fost livrate.", pending.evidenceId));
+                player.tell(Tr.t("The physical documents for evidence %s were delivered.", pending.evidenceId));
             }
         }
         if (changed) ctx.evidence().write(data);
@@ -233,7 +233,7 @@ public final class EvidenceService {
         ctx.evidence().write(data);
         audit.record(AuditActions.EVIDENCE_DEPOSIT, actor.name(), uuid(actor),
                 evidence.id, evidence.sourcePlayerUuid, AuditResults.SUCCESS, "");
-        actor.tell(Tr.t("Proba %s a fost depusă în Arhivă.", evidence.id));
+        actor.tell(Tr.t("Evidence %s was submitted to the Archive.", evidence.id));
         return true;
     }
 
@@ -280,7 +280,7 @@ public final class EvidenceService {
             return false;
         }
         if (!authorizedArchive(actor) || !authorizedCustodian(recipient)) {
-            if (actor != null) actor.refuse("straja.evidence.transfer_auth", "straja.remedy.ask_comisar");
+            if (actor != null) actor.refuse("straja.evidence.transfer_auth", "straja.remedy.ask_commissioner");
             return false;
         }
         EvidenceStatus next = players.isOnDutyGuard(recipient)
@@ -294,7 +294,7 @@ public final class EvidenceService {
         ctx.evidence().write(data);
         audit.record(AuditActions.EVIDENCE_TRANSFER, actor.name(), uuid(actor), evidence.id,
                 uuid(recipient), AuditResults.SUCCESS, safeReason);
-        actor.tell(Tr.t("Proba %s a fost transferată lui %s.", evidence.id, recipient.name()));
+        actor.tell(Tr.t("Evidence %s was transferred to %s.", evidence.id, recipient.name()));
         return true;
     }
 
@@ -303,11 +303,11 @@ public final class EvidenceService {
         EvidenceRecord evidence = data.records.get(evidenceId);
         if (evidence == null || evidence.status == EvidenceStatus.RETURNED
                 || evidence.status == EvidenceStatus.DESTROYED) {
-            if (actor != null) actor.refuse("straja.evidence.no_destroy", "straja.remedy.ask_comisar");
+            if (actor != null) actor.refuse("straja.evidence.no_destroy", "straja.remedy.ask_commissioner");
             return false;
         }
         if (actor == null || !players.isCommissioner(actor)) {
-            if (actor != null) actor.refuse("straja.evidence.destroy_rank", "straja.remedy.ask_comisar");
+            if (actor != null) actor.refuse("straja.evidence.destroy_rank", "straja.remedy.ask_commissioner");
             return false;
         }
         String safeReason = clean(reason, ctx.policies().evidenceMaxReasonLength);
@@ -320,7 +320,7 @@ public final class EvidenceService {
         ctx.evidence().write(data);
         audit.record(AuditActions.EVIDENCE_DESTROY, actor.name(), uuid(actor), evidence.id,
                 evidence.sourcePlayerUuid, AuditResults.SUCCESS, safeReason);
-        actor.tell(Tr.t("Proba %s a fost marcată ca distrusă.", evidence.id));
+        actor.tell(Tr.t("Evidence %s was marked as destroyed.", evidence.id));
         return true;
     }
 
@@ -417,13 +417,13 @@ public final class EvidenceService {
 
     private static ItemSpec evidenceBag(String evidenceId) {
         return ItemSpec.of("straja:evidence_bag", 1)
-                .named(Tr.t("Pungă de probe %s", evidenceId))
+                .named(Tr.t("Evidence bag %s", evidenceId))
                 .withData("EvidenceId", evidenceId);
     }
 
     private static ItemSpec confiscationReceipt(String evidenceId) {
         return ItemSpec.of("straja:confiscation_receipt", 1)
-                .named(Tr.t("Dovadă de confiscare %s", evidenceId))
+                .named(Tr.t("Confiscation receipt %s", evidenceId))
                 .withData("EvidenceId", evidenceId);
     }
 

@@ -125,7 +125,7 @@ public final class DeskSections {
         return List.copyOf(buttons);
     }
 
-    /** The drawer's root-page button: icon, Romanian name and what is inside. */
+    /** The drawer's root-page button: icon, name and what is inside. */
     public static DeskIcon button(String section, int count) {
         return new DeskIcon(itemFor(section), title(section),
                 List.of(description(section), countLine(count)));
@@ -136,26 +136,26 @@ public final class DeskSections {
         return button(section, count);
     }
 
-    /** Romanian drawer title, used for the button name and the page title. */
+    /** Drawer title, used for the button name and the page title. */
     public static String title(String section) {
         return switch (section == null ? "" : section) {
-            case DUTY -> Tr.t("Serviciu și tură");
-            case MISSIONS -> Tr.t("Misiuni și ordine");
-            case RECORDS -> Tr.t("Registre și dosare");
-            case BOARD -> Tr.t("Panou operațional");
-            case COMISAR -> Tr.t("Comisar");
-            default -> Tr.t("Secretariat");
+            case DUTY -> Tr.t("Duty and shifts");
+            case MISSIONS -> Tr.t("Missions and orders");
+            case RECORDS -> Tr.t("Registers and cases");
+            case BOARD -> Tr.t("Operations board");
+            case COMISAR -> Tr.t("Commissioner");
+            default -> Tr.t("Secretary's office");
         };
     }
 
     private static String description(String section) {
         return switch (section == null ? "" : section) {
-            case DUTY -> Tr.t("Tura, checkpoint-urile, salariul, hrana, kitul și demisia.");
-            case MISSIONS -> Tr.t("Ordine de misiune, înscrieri, rapoarte și recompense.");
-            case RECORDS -> Tr.t("Plângeri, amenzi, rapoarte, audiențe, petiții și cereri de muncă.");
-            case BOARD -> Tr.t("Incidente, dispecerat și BOLO-uri.");
-            case COMISAR -> Tr.t("Personal, politici, delegări și urgență — doar cu autoritate.");
-            default -> Tr.t("Acțiuni generale.");
+            case DUTY -> Tr.t("Shifts, checkpoints, salary, food, kit and resignation.");
+            case MISSIONS -> Tr.t("Mission orders, sign-ups, reports and rewards.");
+            case RECORDS -> Tr.t("Complaints, fines, reports, audiences, petitions and job requests.");
+            case BOARD -> Tr.t("Incidents, dispatch and BOLOs.");
+            case COMISAR -> Tr.t("Personnel, policies, delegation and emergency; with authority only.");
+            default -> Tr.t("General actions.");
         };
     }
 
@@ -171,7 +171,7 @@ public final class DeskSections {
     }
 
     private static String countLine(int count) {
-        return count == 1 ? Tr.t("1 acțiune.") : Tr.t("%s acțiuni.", count);
+        return count == 1 ? Tr.t("1 action.") : Tr.t("%s actions.", count);
     }
 
     /**
@@ -201,12 +201,12 @@ public final class DeskSections {
         }
         if (onDuty) {
             return checkpoint == null || checkpoint.isBlank()
-                    ? Tr.t("În tură.")
-                    : Tr.t("În tură — checkpoint «%s» te așteaptă.", checkpoint);
+                    ? Tr.t("On duty.")
+                    : Tr.t("On duty: checkpoint \"%s\" is waiting for you.", checkpoint);
         }
-        if (resigning) return Tr.t("Demisie în curs — confirmă sau anulează la timp.");
-        if (canStart) return Tr.t("Liber — poți începe tura aici.");
-        if (resigned) return Tr.t("Demisionat — te poți reîntoarce în Strajă.");
+        if (resigning) return Tr.t("Resignation in progress: confirm or cancel in time.");
+        if (canStart) return Tr.t("Off duty: you can start your shift here.");
+        if (resigned) return Tr.t("Resigned: you can return to Straja.");
         return "";
     }
 }

@@ -132,8 +132,8 @@ public interface FormSessionUseCase {
     /** The standard "Decizie + Motiv pentru solicitant" petition-review form. */
     static Request decisionReview(Action action, String recordRef, String recordId) {
         return new Request(action, recordRef,
-                Tr.t("Decide cererea %s", recordId),
-                Tr.t("Decizie: aproba sau respinge (motiv opțional, trimis solicitantului)."),
+                Tr.t("Decide request %s", recordId),
+                Tr.t("Decision: approve or reject (reason optional, sent to the applicant)."),
                 List.of(fieldOf(ReviewForm.DECISION, false),
                         fieldOf(ReviewForm.NOTE, true)));
     }

@@ -49,7 +49,7 @@ class FormSessionServiceTest {
     }
 
     private static Request giveUp() {
-        return new Request(Action.GIVE_UP, "", "Renunță",
+        return new Request(Action.GIVE_UP, "", "Give up",
                 "Confirmi renunțarea?", List.of());
     }
 
@@ -176,10 +176,10 @@ class FormSessionServiceTest {
 
     @Test
     void quizAnswerBindsServerQuestionId() {
-        var view = forms.open(owner, request(Action.QUIZ_ANSWER, "comisar")).orElseThrow();
+        var view = forms.open(owner, request(Action.QUIZ_ANSWER, "commissioner")).orElseThrow();
         var submission = forms.submit(owner, view.sessionId(), Map.of("details", "x")).orElseThrow();
         assertEquals(Action.QUIZ_ANSWER, submission.action());
-        assertEquals("comisar", submission.recordId());
+        assertEquals("commissioner", submission.recordId());
     }
 
     @Test

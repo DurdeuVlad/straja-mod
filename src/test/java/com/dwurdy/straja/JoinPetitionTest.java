@@ -58,7 +58,7 @@ class JoinPetitionTest {
         assertEquals("commissioner", decided.reviewedBy);
         var record = personnel.find("newbie");
         assertNotNull(record);
-        assertEquals(CareerGrade.PROFESSIONAL_ZILIER, record.careerGrade);
+        assertEquals(CareerGrade.PROFESSIONAL_DAY_LABORER, record.careerGrade);
         assertEquals(EmploymentMode.PART_TIME, record.employmentMode);
         assertTrue(record.professions.contains("FIERAR"));
     }
@@ -68,10 +68,10 @@ class JoinPetitionTest {
         var request = joins.submit("newbie", "fierar", "");
 
         var decided = joins.reject("commissioner", request.requestId, request.version,
-                "revino săptămâna viitoare");
+                "come back next week");
 
         assertEquals(JoinRequestStatus.REJECTED, decided.status);
-        assertEquals("revino săptămâna viitoare", decided.decisionReason);
+        assertEquals("come back next week", decided.decisionReason);
         assertNull(personnel.find("newbie"));
     }
 
@@ -113,12 +113,12 @@ class JoinPetitionTest {
 
     @Test
     void swornMembersAndDisciplinedRecordsCannotPetition() {
-        personnel.authorize("commissioner", "sworn", CareerGrade.MILITARY_STRAJER,
+        personnel.authorize("commissioner", "sworn", CareerGrade.MILITARY_GUARD,
                 EmploymentMode.PART_TIME, "TEST", "hq", "auth:sworn");
         assertThrows(IllegalStateException.class,
                 () -> joins.submit("sworn", "fierar", "vreau meserie"));
 
-        personnel.authorize("commissioner", "bad", CareerGrade.PROFESSIONAL_ZILIER,
+        personnel.authorize("commissioner", "bad", CareerGrade.PROFESSIONAL_DAY_LABORER,
                 EmploymentMode.PART_TIME, "TEST", "hq", "auth:bad");
         personnel.suspend("commissioner", "bad", "abuz");
         assertThrows(IllegalStateException.class,
@@ -131,7 +131,7 @@ class JoinPetitionTest {
 
     @Test
     void resignedMemberMayPetitionToRejoin() {
-        personnel.authorize("commissioner", "quit", CareerGrade.PROFESSIONAL_ZILIER,
+        personnel.authorize("commissioner", "quit", CareerGrade.PROFESSIONAL_DAY_LABORER,
                 EmploymentMode.PART_TIME, "TEST", "hq", "auth:quit");
         personnel.resign("quit", "pauză");
 
@@ -139,7 +139,7 @@ class JoinPetitionTest {
         joins.approve("commissioner", request.requestId, request.version);
 
         var record = personnel.find("quit");
-        assertEquals(CareerGrade.PROFESSIONAL_ZILIER, record.careerGrade);
+        assertEquals(CareerGrade.PROFESSIONAL_DAY_LABORER, record.careerGrade);
         assertTrue(record.professions.contains("TAMPLAR"));
     }
 
@@ -154,7 +154,7 @@ class JoinPetitionTest {
     void approvalBetweenFilingAndSwornMembershipFails() {
         var request = joins.submit("newbie", "fierar", "");
         // The applicant joined the military track while the petition sat open.
-        personnel.authorize("commissioner", "newbie", CareerGrade.MILITARY_STAGIAR,
+        personnel.authorize("commissioner", "newbie", CareerGrade.MILITARY_TRAINEE,
                 EmploymentMode.PART_TIME, "TEST", "hq", "auth:newbie");
 
         assertThrows(IllegalStateException.class,
@@ -174,7 +174,7 @@ class JoinPetitionTest {
 
         joins.deliverOutcome(gateway);
         assertEquals(1, gateway.messages.size());
-        assertTrue(gateway.messages.get(0).contains("aprobată"));
+        assertTrue(gateway.messages.get(0).contains("approved"));
         joins.deliverOutcome(gateway);
         assertEquals(1, gateway.messages.size()); // delivered once
     }

@@ -307,9 +307,9 @@ public class CustodyService implements CustodyRoleplayUseCase {
         }
         var targetState = players.state(target.uuid());
         var issuerState = players.state(issuer.uuid());
-        if (targetState.rank >= Rank.STAGIAR.level()
+        if (targetState.rank >= Rank.TRAINEE.level()
                 && !players.isCommissioner(issuer)
-                && issuerState.rank < Rank.LOCOTENENT.level()) {
+                && issuerState.rank < Rank.LIEUTENANT.level()) {
             return new Policy(false, "guard_target_policy");
         }
         return new Policy(true, "");
@@ -318,7 +318,7 @@ public class CustodyService implements CustodyRoleplayUseCase {
     private void policyDeny(PlayerGateway issuer, Policy policy) {
         boolean self = "self_target".equals(policy.reason());
         issuer.refuse(self ? "straja.custody.policy_self" : "straja.custody.policy_guard",
-                self ? "straja.remedy.fix_retry" : "straja.remedy.ask_comisar");
+                self ? "straja.remedy.fix_retry" : "straja.remedy.ask_commissioner");
     }
 
     // ------------------------------------------------------------ requests
@@ -397,16 +397,16 @@ public class CustodyService implements CustodyRoleplayUseCase {
         ctx.custody().write(store);
         long linkTtl = Math.max(0, request.expiresAt - now());
         var links = List.of(
-                new PlayerGateway.ActionLink(Tr.t("Acceptă"), "custody-accept:" + request.id, linkTtl),
-                new PlayerGateway.ActionLink(Tr.t("Refuză"), "custody-refuse:" + request.id, linkTtl));
+                new PlayerGateway.ActionLink(Tr.t("Accept"), "custody-accept:" + request.id, linkTtl),
+                new PlayerGateway.ActionLink(Tr.t("Refuse"), "custody-refuse:" + request.id, linkTtl));
         if ("SURRENDER".equals(kind)) {
             target.tellAction("straja.custody.request_surrender", links,
                     issuer.name(), request.id);
-            issuer.tell(Tr.t("Cererea de predare a fost trimisă lui %s.", target.name()));
+            issuer.tell(Tr.t("The surrender request was sent to %s.", target.name()));
         } else {
             target.tellAction("straja.custody.request_cuffs", links,
                     issuer.name(), request.id);
-            issuer.tell(Tr.t("Cererea de încătușare a fost trimisă lui %s. Așteaptă acceptarea sau refuzul.",
+            issuer.tell(Tr.t("The cuff request was sent to %s. Wait for them to accept or refuse.",
                     target.name()));
         }
         audit.record(auditAction, issuer.name(), request.issuerUuid,
@@ -417,7 +417,7 @@ public class CustodyService implements CustodyRoleplayUseCase {
     }
 
     private CustodyStore.CuffRequest findRequest(CustodyStore store, PlayerGateway player, String requestedId) {
-        String id = requestedId == null ? "" : requestedId.trim().toUpperCase();
+        String id = requestedId == null ? "" : requestedId.trim().toUpperCase(java.util.Locale.ROOT);
         var request = store.cuffRequests.get(id);
         if (request == null || !matches(player, request.targetUuid, request.target)) return null;
         return request;
@@ -508,10 +508,9 @@ public class CustodyService implements CustodyRoleplayUseCase {
         ctx.custody().write(store);
         applyCuffSlowness(player);
         boolean keyDelivered = grantCuffKey(issuer, request);
-        player.tell(Tr.t("Ai acceptat. Ești încătușat și primești efect de încetinire. Străjerul a primit "
-                + "cheia."));
-        if (!keyDelivered) player.tell(Tr.t("Străjerul este offline; cheia va fi livrată când revine."));
-        if (issuer != null) issuer.tell(Tr.t("%s a acceptat încătușarea.", player.name()));
+        player.tell(Tr.t("You accepted. You are handcuffed and slowed down. The guard received the key."));
+        if (!keyDelivered) player.tell(Tr.t("The guard is offline; the key will be delivered when they return."));
+        if (issuer != null) issuer.tell(Tr.t("%s accepted the handcuffs.", player.name()));
         audit.record(AuditActions.CUFF_ACCEPT, request.issuer, request.issuerUuid,
                 player.name(), uuidOf(player), AuditResults.SUCCESS, "accepted requestId=" + request.id);
         return true;
@@ -550,16 +549,16 @@ public class CustodyService implements CustodyRoleplayUseCase {
         store.cuffRequests.remove(request.id);
         if (!"SURRENDER".equals(request.kind)) {
             ctx.custody().write(store);
-            notify(request.issuerUuid, request.issuer, Tr.t("%s a rezistat și a refuzat încătușarea.",
+            notify(request.issuerUuid, request.issuer, Tr.t("%s resisted and refused the handcuffs.",
                     Text.STRAJA_PREFIX + player.name()));
-            player.tell(Tr.t("Ai refuzat încătușarea."));
+            player.tell(Tr.t("You refused the handcuffs."));
             return true;
         }
         ctx.custody().write(store);
         var issuer = findStored(request.issuerUuid, request.issuer);
-        if (issuer != null) issuer.tell(Tr.t("%s a refuzat predarea și a rămas inconștient.", player.name()));
+        if (issuer != null) issuer.tell(Tr.t("%s refused to surrender and is still unconscious.", player.name()));
         startDowned(player, issuer != null ? issuer : player, "surrender_refused");
-        player.tell(Tr.t("Ai refuzat predarea. Ai leșinat și vei reveni după cooldown."));
+        player.tell(Tr.t("You refused to surrender. You passed out and will recover after the cooldown."));
         audit.record(AuditActions.SURRENDER_REFUSE, player.name(), uuidOf(player),
                 request.issuer, request.issuerUuid, AuditResults.SUCCESS,
                 "target_refused_and_unconscious requestId=" + request.id);
@@ -601,13 +600,11 @@ public class CustodyService implements CustodyRoleplayUseCase {
         boolean keyDelivered = grantCuffKey(issuer, null);
         boolean surrendered = "baton_surrender".equals(reason);
         target.tell(surrendered
-                ? Tr.t("Te-ai predat. Ești încătușat și primești efect de încetinire.")
-                : Tr.t("Bastonul te-a doborât. Ești încătușat și primești efect de încetinire."));
-        if (!keyDelivered) target.tell(Tr.t("Străjerul este fără spațiu; cheia va fi livrată când "
-                + "inventarul permite."));
-        issuer.tell(target.name() + (surrendered ? Tr.t(" s-a predat și a fost încătușat.") : Tr.t(" a fost încătușat "
-                + "automat."))
-                + (keyDelivered ? "" : Tr.t(" Cheia a fost pusă în așteptare până când inventarul permite.")));
+                ? Tr.t("You surrendered. You are handcuffed and slowed down.")
+                : Tr.t("The baton knocked you down. You are handcuffed and slowed down."));
+        if (!keyDelivered) target.tell(Tr.t("The guard has no space; the key will be delivered when their inventory allows."));
+        issuer.tell(target.name() + (surrendered ? Tr.t(" surrendered and was handcuffed.") : Tr.t(" was handcuffed automatically."))
+                + (keyDelivered ? "" : Tr.t(" The key is on hold until there is inventory space.")));
         audit.record(AuditActions.CUFF_APPLY, issuer.name(), uuidOf(issuer),
                 target.name(), uuidOf(target), AuditResults.SUCCESS, reason == null ? "direct" : reason);
         return new ApplyResult(true, "");
@@ -632,7 +629,7 @@ public class CustodyService implements CustodyRoleplayUseCase {
         store.cuffRequests.values().removeIf(r -> matches(target, r.targetUuid, r.target));
         ctx.custody().write(store);
         applyCuffSlowness(target);
-        target.tell(Tr.t("Forța instituției te-a încătușat."));
+        target.tell(Tr.t("The institution's force handcuffed you."));
         audit.record(AuditActions.CUFF_APPLY, "Straja", "", target.name(), uuidOf(target),
                 AuditResults.SUCCESS, appliedReason);
         return new ApplyResult(true, "");
@@ -723,8 +720,7 @@ public class CustodyService implements CustodyRoleplayUseCase {
     private boolean grantCuffKey(PlayerGateway holder, CustodyStore.CuffRequest request) {
         if (holder != null && holder.isOnline()) {
             if (holder.giveVerified(ItemSpec.of(CUFF_KEY, 1))) {
-                holder.tell(Tr.t("Ai primit o Cheie de Cătușe. Ține cheia și fă click dreapta pe persoana "
-                        + "încătușată pentru eliberare."));
+                holder.tell(Tr.t("You received a Cuff Key. Hold it and right-click the handcuffed person to free them."));
                 return true;
             }
         }
@@ -749,7 +745,7 @@ public class CustodyService implements CustodyRoleplayUseCase {
         if (remaining <= 0) store.pendingKeys.remove(key(player));
         else store.pendingKeys.put(key(player), remaining);
         ctx.custody().write(store);
-        player.tell(Tr.t("Ai primit %s Cheie/Chei de Cătușe rămase în așteptare.", delivered));
+        player.tell(Tr.t("You received %s Cuff Key(s) that were on hold.", delivered));
     }
 
     /** Delivers items withheld at cuff release; call on login and from tick. */
@@ -782,7 +778,7 @@ public class CustodyService implements CustodyRoleplayUseCase {
         }
         if (items.isEmpty()) store.pendingItems.remove(key(player));
         if (delivered > 0) {
-            player.tell(Tr.t("Ai recuperat %s obiect(e) reținut(e) în timpul încătușării.", delivered));
+            player.tell(Tr.t("You got back %s item(s) held while you were handcuffed.", delivered));
             return true;
         }
         return changed;
@@ -1102,7 +1098,7 @@ public class CustodyService implements CustodyRoleplayUseCase {
                 var target = findStored(state.playerUuid, state.playerName);
                 if (target != null) {
                     target.setHealth(1);
-                    target.tell(Tr.t("Resuscitarea a expirat. Ai rămas inconștient."));
+                    target.tell(Tr.t("The revival timed out. You are still unconscious."));
                 }
                 audit.record(AuditActions.RESUSCITATION_TIMEOUT, "system", "",
                         state.playerName, state.playerUuid, AuditResults.SUCCESS, "timeout");
@@ -1118,15 +1114,15 @@ public class CustodyService implements CustodyRoleplayUseCase {
         if (target == null) return;
         switch (type) {
             case DOWNED_DEATH -> target.tell(
-                    Tr.t("Timpul de inconștiență a expirat. Ai murit."));
+                    Tr.t("You were unconscious for too long. You died."));
             case TRANSPORT -> target.tell(
-                    Tr.t("Transportul a expirat. Ai fost lăsat jos și timerul tău continuă."));
+                    Tr.t("The carry timed out. You were put down and your timer continues."));
             case UNCONSCIOUS_CUSTODY -> target.tell(
-                    Tr.t("Ai recăpătat controlul. Restricția rămâne până când alt jucător te eliberează."));
+                    Tr.t("You are in control again. The restraint stays until another player frees you."));
             case JAIL_DELIVERY -> target.tell(
-                    Tr.t("Termenul de predare la închisoare a expirat. Arestarea a fost anulată."));
+                    Tr.t("The deadline to hand over at the prison passed. The arrest was canceled."));
             case JAIL_REVIVAL -> target.tell(
-                    Tr.t("Ai fost readus la conștiență în închisoare. Restricția rămâne activă."));
+                    Tr.t("You were brought back to consciousness in prison. The restraint is still active."));
             case RESUSCITATION_TIMEOUT -> { /* emitted by the resuscitation path above */ }
         }
     }
@@ -1341,9 +1337,9 @@ public class CustodyService implements CustodyRoleplayUseCase {
 
     private boolean isGenericKey(ItemView stack) {
         if (stack.isEmpty()) return false;
-        String id = stack.id().toLowerCase();
+        String id = stack.id().toLowerCase(java.util.Locale.ROOT);
         for (String token : ctx.policies().genericKeyTokens) {
-            if (id.contains(token.toLowerCase())) return true;
+            if (id.contains(token.toLowerCase(java.util.Locale.ROOT))) return true;
         }
         return false;
     }
@@ -1463,14 +1459,14 @@ public class CustodyService implements CustodyRoleplayUseCase {
         if (cutRope && !players.isOnDutyGuard(issuer)) {
             custodyEscapeHook.accept(issuer, target);
         }
-        target.tell(openedCuffs && cutRope ? Tr.t("Cătușele și frânghia au fost tăiate de %s.", issuer.name())
-                : cutRope ? Tr.t("Frânghia a fost tăiată de %s.", issuer.name())
-                : Tr.t("Cătușele au fost deschise de %s cu %s.", issuer.name(), kind.toLowerCase()));
-        issuer.tell(target.name() + (openedCuffs && cutRope ? Tr.t(" a fost eliberat complet.")
-                : cutRope ? Tr.t(" nu mai este legat.") : Tr.t(" nu mai este încătușat.")));
+        target.tell(openedCuffs && cutRope ? Tr.t("The handcuffs and the rope were cut by %s.", issuer.name())
+                : cutRope ? Tr.t("The rope was cut by %s.", issuer.name())
+                : Tr.t("The handcuffs were opened by %s with %s.", issuer.name(), kind.toLowerCase(java.util.Locale.ROOT)));
+        issuer.tell(target.name() + (openedCuffs && cutRope ? Tr.t(" was completely freed.")
+                : cutRope ? Tr.t(" is no longer tied up.") : Tr.t(" is no longer handcuffed.")));
         audit.record(AuditActions.RESTRAINT_RELEASE, issuer.name(), uuidOf(issuer),
                 target.name(), uuidOf(target), AuditResults.SUCCESS,
-                kind.toLowerCase() + " openedCuffs=" + openedCuffs + " cutRope=" + cutRope);
+                kind.toLowerCase(java.util.Locale.ROOT) + " openedCuffs=" + openedCuffs + " cutRope=" + cutRope);
         return true;
     }
 
@@ -1507,8 +1503,8 @@ public class CustodyService implements CustodyRoleplayUseCase {
         store.states.put(key(target), state);
         ctx.custody().write(store);
         String mode = state.restraintMode.name();
-        target.tell(Tr.t("Modul cătușelor este acum %s.", mode));
-        issuer.tell(Tr.t("%s — modul cătușelor: %s.", target.name(), mode));
+        target.tell(Tr.t("The handcuffs mode is now %s.", mode));
+        issuer.tell(Tr.t("%s: handcuffs mode: %s.", target.name(), mode));
         audit.record(AuditActions.RESTRAINT_MODE, issuer.name(), uuidOf(issuer),
                 target.name(), uuidOf(target), AuditResults.SUCCESS, mode);
         return true;
@@ -1516,7 +1512,7 @@ public class CustodyService implements CustodyRoleplayUseCase {
 
     public boolean emergencyRelease(PlayerGateway actor, PlayerGateway target) {
         if (!players.isCommissioner(actor)) {
-            actor.refuse("straja.custody.emergency_comisar", "straja.remedy.ask_comisar");
+            actor.refuse("straja.custody.emergency_commissioner", "straja.remedy.ask_commissioner");
             return false;
         }
         if (target == null) {
@@ -1538,13 +1534,13 @@ public class CustodyService implements CustodyRoleplayUseCase {
         restoreCuffedHand(store, target, record);
         store.bound.remove(targetKey);
         var sack = store.headSacks.remove(targetKey);
-        if (sack != null) target.tell(Tr.t("Sacul de Captiv a fost îndepărtat."));
+        if (sack != null) target.tell(Tr.t("The Head Sack was removed."));
         store.pendingKeys.remove(record.issuerUuid.isEmpty()
                 ? PlayerService.canon(record.issuer) : record.issuerUuid);
         ctx.custody().write(store);
         restraintReleasedHook.accept(actor, target);
-        target.tell(Tr.t("Cătușele au fost eliberate de Comisaru'."));
-        actor.tell(Tr.t("%s a fost eliberat de urgență.", target.name()));
+        target.tell(Tr.t("The Commissioner released the handcuffs."));
+        actor.tell(Tr.t("%s was released by emergency order.", target.name()));
         audit.record(AuditActions.CUFF_EMERGENCY_RELEASE, actor.name(), uuidOf(actor),
                 target.name(), uuidOf(target), AuditResults.SUCCESS, "commissioner_override");
         return true;
@@ -1627,7 +1623,7 @@ public class CustodyService implements CustodyRoleplayUseCase {
             player.refuse("straja.custody.cuffs_undelivered", "straja.remedy.retry");
             return false;
         }
-        player.tell(Tr.t("Ai primit Cătușe Straja. Itemul este reutilizabil și nu se consumă."));
+        player.tell(Tr.t("You received Straja Handcuffs. The item is reusable and never used up."));
         return true;
     }
 
@@ -1716,9 +1712,9 @@ public class CustodyService implements CustodyRoleplayUseCase {
         ctx.custody().write(store);
         target.applyEffect("minecraft:slowness",
                 Math.max(20, ctx.policies().ropeSlownessTicks), ctx.policies().ropeSlownessAmplifier);
-        target.tell(Tr.t("Ai fost legat cu Frânghia. Nu poți folosi inventarul sau obiectele. Doar alt "
-                + "jucător o poate tăia."));
-        issuer.tell(Tr.t("%s a fost legat. Frânghia poate fi tăiată doar de alt jucător cu Foarfeca.",
+        target.tell(Tr.t("You were tied up with Rope. You cannot use your inventory or items. Only another "
+                + "player can cut it."));
+        issuer.tell(Tr.t("%s was tied up. Only another player with Bolt Cutters can cut the rope.",
                 target.name()));
         audit.record(AuditActions.ROPE_APPLY, issuer.name(), uuidOf(issuer),
                 target.name(), uuidOf(target), AuditResults.SUCCESS, record.reason);
@@ -1779,9 +1775,8 @@ public class CustodyService implements CustodyRoleplayUseCase {
         ctx.custody().write(store);
         target.applyEffect("minecraft:blindness",
                 Math.max(20, ctx.policies().headSackBlindnessTicks), 0);
-        target.tell(Tr.t("Ți s-a pus Sacul de Captiv. Pentru îndepărtare, cere ajutorul temnicerului sau "
-                + "al Comisarului."));
-        issuer.tell(Tr.t("%s poartă acum Sacul de Captiv.", target.name()));
+        target.tell(Tr.t("A Head Sack was put on you. To get it off, ask the jailer or the Commissioner for help."));
+        issuer.tell(Tr.t("%s now wears the Head Sack.", target.name()));
         audit.record(AuditActions.HEAD_SACK_APPLY, issuer.name(), uuidOf(issuer),
                 target.name(), uuidOf(target), AuditResults.SUCCESS, "restrained_target");
         return true;
@@ -1813,7 +1808,7 @@ public class CustodyService implements CustodyRoleplayUseCase {
         }
         store.headSacks.remove(playerKey);
         ctx.custody().write(store);
-        player.tell(Tr.t("Ți-ai dat jos Sacul de Captiv."));
+        player.tell(Tr.t("You took off the Head Sack."));
         audit.record(AuditActions.HEAD_SACK_REMOVE, player.name(), uuidOf(player),
                 player.name(), uuidOf(player), AuditResults.SUCCESS, "self_remove issuer=" + record.issuer);
         return true;
@@ -1972,13 +1967,13 @@ public class CustodyService implements CustodyRoleplayUseCase {
         player.applyEffect("minecraft:slowness",
                 Math.max(20, ctx.policies().downedSlownessTicks), ctx.policies().downedSlownessAmplifier);
         if (canonical.condition == PlayerCondition.DOWNED) {
-            player.tell(Tr.t("Ai leșinat. Ai %s secunde să fii resuscitat, altfel mori.",
+            player.tell(Tr.t("You passed out. You will die in %s seconds unless someone resuscitates you.",
                     (cooldown / 1000)));
         } else {
-            player.tell(Tr.t("Ai leșinat. Te vei trezi peste %s secunde în același loc.",
+            player.tell(Tr.t("You passed out. You will wake up in %s seconds in the same place.",
                     Math.max(1, ctx.policies().unconsciousCustodyDurationSeconds)));
         }
-        if (source != null) source.tell(Tr.t("%s a leșinat și nu poate fi ucis de mecanica Străjii.",
+        if (source != null) source.tell(Tr.t("%s passed out and cannot be killed by Straja mechanics.",
                 player.name()));
         audit.record(AuditActions.DOWNED_START, record.source, record.sourceUuid,
                 player.name(), record.targetUuid, AuditResults.SUCCESS, record.reason);
@@ -2007,7 +2002,7 @@ public class CustodyService implements CustodyRoleplayUseCase {
         double ratio = Math.max(0.1, Math.min(1, ctx.policies().downedWakeHealthRatio));
         player.setHealth(Math.max(1, player.maxHealth() * ratio));
         player.closeMenu();
-        player.tell(Tr.t("Ți-ai revenit. Poți acționa din nou."));
+        player.tell(Tr.t("You recovered. You can act again."));
         store.downed.remove(playerKey);
         ctx.custody().write(store);
         audit.record(AuditActions.DOWNED_WAKE, player.name(), uuidOf(player),
@@ -2182,9 +2177,9 @@ public class CustodyService implements CustodyRoleplayUseCase {
         }
 
         ctx.custody().write(store);
-        target.tell(Tr.t("Ești transportat de %s. Timpul tău de inconștiență este pus pe pauză temporar.",
+        target.tell(Tr.t("You are being carried by %s. Your unconscious timer is paused for now.",
                 carrier.name()));
-        carrier.tell(Tr.t("Transporți pe %s.", target.name()));
+        carrier.tell(Tr.t("You are carrying %s.", target.name()));
         audit.record(AuditActions.CARRY_START, carrier.name(), uuidOf(carrier),
                 target.name(), uuidOf(target), AuditResults.SUCCESS,
                 "deadline=" + state.transportDeadlineAt);
@@ -2211,8 +2206,8 @@ public class CustodyService implements CustodyRoleplayUseCase {
                 reason == null ? "manual_drop" : reason);
         if (!changed) return false;
         ctx.custody().write(store);
-        target.tell(Tr.t("Ai fost lăsat jos și revii la starea ta de custodie."));
-        if (carrier != null) carrier.tell(Tr.t("Ai lăsat jos pe %s.", target.name()));
+        target.tell(Tr.t("You were put down and return to your custody state."));
+        if (carrier != null) carrier.tell(Tr.t("You put down %s.", target.name()));
         audit.record(AuditActions.CARRY_STOP, carrier == null ? "system" : carrier.name(),
                 carrier == null ? "" : uuidOf(carrier), target.name(), uuidOf(target),
                 AuditResults.SUCCESS, reason == null ? "manual_drop" : reason);
@@ -2266,8 +2261,8 @@ public class CustodyService implements CustodyRoleplayUseCase {
         ctx.custody().write(store);
         target.setHealth(1);
         target.closeMenu();
-        target.tell(Tr.t("Resuscitarea a început. Nu te mișca și așteaptă ajutorul."));
-        rescuer.tell(Tr.t("Resuscitezi pe %s. Rămâi aproape până la final.", target.name()));
+        target.tell(Tr.t("The revival has started. Do not move, help is on the way."));
+        rescuer.tell(Tr.t("You are reviving %s. Stay close until it finishes.", target.name()));
         audit.record(AuditActions.RESUSCITATION_START, rescuer.name(), uuidOf(rescuer),
                 target.name(), uuidOf(target), AuditResults.SUCCESS,
                 "deadline=" + state.resuscitationDeadlineAt);
@@ -2305,8 +2300,8 @@ public class CustodyService implements CustodyRoleplayUseCase {
             double ratio = Math.max(0.1, Math.min(1, ctx.policies().downedWakeHealthRatio));
             target.setHealth(Math.max(1, target.maxHealth() * ratio));
             target.closeMenu();
-            target.tell(Tr.t("Resuscitarea a reușit. Poți acționa din nou."));
-            rescuer.tell(Tr.t("%s și-a revenit.", target.name()));
+            target.tell(Tr.t("The revival worked. You can act again."));
+            rescuer.tell(Tr.t("%s has recovered.", target.name()));
             audit.record(AuditActions.RESUSCITATION_COMPLETE, rescuer.name(), uuidOf(rescuer),
                     target.name(), uuidOf(target), AuditResults.SUCCESS, "progress=" + progress);
         }
@@ -2353,10 +2348,10 @@ public class CustodyService implements CustodyRoleplayUseCase {
         if (!result.ok() && !result.idempotent()) return false;
         if (target != null && target.isOnline()) {
             target.setHealth(1);
-            target.tell(Tr.t("Resuscitarea a fost întreruptă. Ai rămas inconștient."));
+            target.tell(Tr.t("The revival was interrupted. You are still unconscious."));
         }
         if (rescuer != null && rescuer.isOnline()) {
-            rescuer.tell(Tr.t("Resuscitarea a fost întreruptă: %s.", reason));
+            rescuer.tell(Tr.t("The revival was interrupted: %s.", reason));
         }
         audit.record(AuditActions.RESUSCITATION_INTERRUPT,
                 rescuer == null ? "system" : rescuer.name(),
@@ -2433,8 +2428,8 @@ public class CustodyService implements CustodyRoleplayUseCase {
         if (!baton && !whip) {
             return new DamageDecision(DamageAction.NOT_BATON, "not_baton");
         }
-        String weapon = whip ? Tr.t("Biciul") : Tr.t("Bastonul");
-        String weaponLower = whip ? Tr.t("biciul") : Tr.t("bastonul");
+        String weapon = whip ? Tr.t("The whip") : Tr.t("The baton");
+        String weaponLower = whip ? Tr.t("the whip") : Tr.t("the baton");
         String auditAction = whip ? AuditActions.WHIP_KNOCKOUT : AuditActions.BATON_KNOCKOUT;
         if (!enforcementGuard(issuer)) {
             issuer.refuse("straja.custody.item_active_only", "straja.remedy.duty", weapon);
@@ -2469,7 +2464,7 @@ public class CustodyService implements CustodyRoleplayUseCase {
         startDowned(target, issuer, whip ? "whip_lethal_hit" : "baton_lethal_hit");
         if (!hasItem(issuer, CUFFS)) {
             issuer.refuse("straja.custody.ko_no_cuffs", "straja.remedy.jailer");
-            target.tell(Tr.t("%s te-a doborât, dar străjerul nu avea Cătușe disponibile.", weapon));
+            target.tell(Tr.t("%s knocked you down, but the guard had no Handcuffs available.", weapon));
             audit.record(auditAction, issuer.name(), uuidOf(issuer),
                     target.name(), uuidOf(target), AuditResults.SUCCESS, "no_cuffs_available");
             return new DamageDecision(DamageAction.CANCEL, "no_cuffs_available");
@@ -2593,7 +2588,7 @@ public class CustodyService implements CustodyRoleplayUseCase {
     public void downedStatus(PlayerGateway player) {
         var record = downedRecord(player);
         if (record == null) player.refuse("straja.custody.self_not_downed", "straja.remedy.fix_retry");
-        else player.tell(Tr.t("Ești inconștient până la %s, la locul leșinului.", record.wakesAt));
+        else player.tell(Tr.t("You are unconscious until %s, where you passed out.", record.wakesAt));
     }
 
     // ------------------------------------------------------------ tick
@@ -2764,7 +2759,7 @@ public class CustodyService implements CustodyRoleplayUseCase {
                 if (farAway) {
                     if (record.outOfRangeAt == null) {
                         record.outOfRangeAt = now();
-                        target.tell(Tr.t("Cătușele se slăbesc: ești prea departe de străjer."));
+                        target.tell(Tr.t("The handcuffs are loosening: you are too far from the guard."));
                         changed = true;
                     } else if (now() - record.outOfRangeAt
                             >= Math.max(1, ctx.policies().cuffBreakGraceSeconds) * 1000L) {
@@ -2778,8 +2773,8 @@ public class CustodyService implements CustodyRoleplayUseCase {
                             restoreCuffedHand(store, target, record);
                             store.cuffed.remove(entry.getKey());
                             restraintReleasedHook.accept(issuer, target);
-                            target.tell(Tr.t("Cătușele s-au rupt după ce ai ieșit din raza străjerului."));
-                            issuer.tell(Tr.t("%s a ieșit din raza cătușelor; acestea s-au rupt.",
+                            target.tell(Tr.t("The handcuffs broke after you left the guard's range."));
+                            issuer.tell(Tr.t("%s left the handcuffs' range; they broke.",
                                     target.name()));
                             audit.record(AuditActions.CUFF_EXPIRE, issuer.name(), record.issuerUuid,
                                     target.name(), record.targetUuid, AuditResults.SUCCESS,
@@ -2849,7 +2844,7 @@ public class CustodyService implements CustodyRoleplayUseCase {
                         // Hunter gone past the break grace: the rope slips and
                         // the captive is free to be re-hunted.
                         store.bound.remove(entry.getKey());
-                        target.tell(Tr.t("Vânătorul a dispărut — frânghia a cedat."));
+                        target.tell(Tr.t("The hunter is gone; the rope gave way."));
                         audit.record(AuditActions.BOUNTY_ESCORT, record.issuer, record.issuerUuid,
                                 target.name(), record.targetUuid, AuditResults.SUCCESS,
                                 "escort_lost_timeout");
@@ -2875,8 +2870,8 @@ public class CustodyService implements CustodyRoleplayUseCase {
                         } else if (now() - record.outOfRangeAt
                                 >= Math.max(1, ctx.policies().bountyBreakGraceSeconds) * 1000L) {
                             store.bound.remove(entry.getKey());
-                            target.tell(Tr.t("Frânghia s-a rupt — ai scăpat de vânător."));
-                            hunter.tell(Tr.t("%s ți-a scăpat: frânghia s-a rupt la distanță.", target.name()));
+                            target.tell(Tr.t("The rope snapped: you escaped the hunter."));
+                            hunter.tell(Tr.t("%s escaped you: the rope snapped at a distance.", target.name()));
                             audit.record(AuditActions.BOUNTY_ESCORT, record.issuer, record.issuerUuid,
                                     target.name(), record.targetUuid, AuditResults.SUCCESS,
                                     "rope_broken distance=" + (int) dist);
@@ -2971,7 +2966,7 @@ public class CustodyService implements CustodyRoleplayUseCase {
                 double ratio = Math.max(0.1, Math.min(1, ctx.policies().downedWakeHealthRatio));
                 target.setHealth(Math.max(1, target.maxHealth() * ratio));
                 target.closeMenu();
-                target.tell(Tr.t("Ți-ai revenit. Poți acționa din nou."));
+                target.tell(Tr.t("You recovered. You can act again."));
                 store.downed.remove(entry.getKey());
                 audit.record(AuditActions.DOWNED_WAKE, target.name(), uuidOf(target),
                         target.name(), uuidOf(target), AuditResults.SUCCESS, "cooldown_complete");

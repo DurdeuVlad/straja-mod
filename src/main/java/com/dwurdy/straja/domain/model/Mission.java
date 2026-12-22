@@ -43,7 +43,7 @@ public class Mission {
     public String issuerBudgetStatus = "NONE";
     public Long issuerBudgetReleasedAt;
     public long startAt;
-    public String startLabel = "acum";
+    public String startLabel = Tr.n("now");
     public long createdAt;
     public long dueAt;
     /** ISSUED | ACCEPTED | REPORTED | COMPLETED | DECLINED | FAILED | EXPIRED | DELIVERY_FAILED | CANCELLED_ROLE_CHANGE */

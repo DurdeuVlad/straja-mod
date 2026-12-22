@@ -18,7 +18,7 @@ public class StrajaPolicies {
     public String commissionerUuid = "";
     public boolean requireUuid;
     public boolean allowNameFallback = true;
-    public String commissionerTitle = "Comisaru'";
+    public String commissionerTitle = "Commissioner";
     public String environment = "local";
     /** Active NPC presentation provider: customnpcs, desk-menu, or debug-text. */
     public String npcProviderMode = "customnpcs";
@@ -241,7 +241,7 @@ public class StrajaPolicies {
 
     private static DamageBehavior parseDamage(String raw, DamageBehavior fallback) {
         try {
-            return DamageBehavior.valueOf(raw == null ? "" : raw.trim().toUpperCase());
+            return DamageBehavior.valueOf(raw == null ? "" : raw.trim().toUpperCase(java.util.Locale.ROOT));
         } catch (IllegalArgumentException ex) {
             return fallback;
         }
@@ -249,7 +249,7 @@ public class StrajaPolicies {
 
     private static RecoveryBehavior parseRecovery(String raw, RecoveryBehavior fallback) {
         try {
-            return RecoveryBehavior.valueOf(raw == null ? "" : raw.trim().toUpperCase());
+            return RecoveryBehavior.valueOf(raw == null ? "" : raw.trim().toUpperCase(java.util.Locale.ROOT));
         } catch (IllegalArgumentException ex) {
             return fallback;
         }
@@ -264,7 +264,7 @@ public class StrajaPolicies {
     public int arrestDeathMultiplier = 1;
 
     // jailer
-    public String jailerName = "Temnicerul Străjii";
+    public String jailerName = "Straja Jailer";
     public int jailerAssaultWoundedAmount = 250;
     public int jailerAssaultKilledAmount = 500;
     public int jailerAssaultSentenceDays = 1;
@@ -313,9 +313,9 @@ public class StrajaPolicies {
      *  (512/1024/1536/2048 Bronze). Missing entries fall back to the legacy
      *  level-keyed {@link #salaryPerHour} at the grade's projection. */
     public Map<String, Integer> salaryPerGrade = new LinkedHashMap<>(Map.of(
-            "MILITARY_STAGIAR", 64, "MILITARY_STRAJER", 128, "MILITARY_SERGEANT", 256,
-            "PROFESSIONAL_ZILIER", 64, "PROFESSIONAL_MESERIAS", 128, "PROFESSIONAL_MESTER", 256,
-            "OFFICER_LOCOTENENT", 512, "OFFICER_CAPITAN", 1024, "OFFICER_MAIOR", 1536,
+            "MILITARY_TRAINEE", 64, "MILITARY_GUARD", 128, "MILITARY_SERGEANT", 256,
+            "PROFESSIONAL_DAY_LABORER", 64, "PROFESSIONAL_TRADESMAN", 128, "PROFESSIONAL_MASTER", 256,
+            "OFFICER_LIEUTENANT", 512, "OFFICER_CAPTAIN", 1024, "OFFICER_MAJOR", 1536,
             "OFFICER_COLONEL", 2048));
 
     public int salaryCommissionerPerHour = 2560;
@@ -350,21 +350,21 @@ public class StrajaPolicies {
     // officer corps Locotenent → Căpitan → Colonel;
     // Comisar is a personnel flag, not a ladder step)
     public Map<Integer, String> rankNames = new LinkedHashMap<>(Map.of(
-            1, "Stagiar", 2, "Străjer", 3, "Locotenent", 4, "Căpitan", 5, "Colonel"));
+            1, "Trainee", 2, "Guard", 3, "Lieutenant", 4, "Captain", 5, "Colonel"));
 
     // trades (Meseriași) path display names — 1=Zilier (part-time day-hand),
     // 2=Meseriaș (journeyman), 3=Maistru (master tradesman; petitions into
     // the officer corps).
-    public Map<Integer, String> meseriasRankNames = new LinkedHashMap<>(Map.of(
-            1, "Zilier", 2, "Meseriaș", 3, "Maistru"));
+    public Map<Integer, String> tradeRankNames = new LinkedHashMap<>(Map.of(
+            1, "Day Laborer", 2, "Tradesman", 3, "Master"));
 
     /** Per-grade display overrides keyed by enum name — covers the rungs the
      *  level-keyed maps cannot express (Sergent and Maior project onto
      *  Străjer/Căpitan). Professional rungs keep their names in
-     *  {@link #meseriasRankNames}; seeded values are defaults, not overrides
+     *  {@link #tradeRankNames}; seeded values are defaults, not overrides
      *  that would shadow those config surfaces. */
     public Map<String, String> gradeNames = new LinkedHashMap<>(Map.of(
-            "MILITARY_SERGEANT", "Sergent", "OFFICER_MAIOR", "Maior"));
+            "MILITARY_SERGEANT", "Sergeant", "OFFICER_MAJOR", "Major"));
 
     // promotions — keyed by CareerGrade.careerStep (1–7).
     public Map<Integer, Integer> promotionServiceBlocks = new LinkedHashMap<>(Map.of(
@@ -496,10 +496,10 @@ public class StrajaPolicies {
      * {@code id|label|item:count+item:count|pay|standing|cooldownSeconds}.
      */
     public List<String> jobDefs = new ArrayList<>(List.of(
-            "kitchen|Bucătărie|minecraft:bread:4|6|1|600",
-            "laundry|Spălătorie|minecraft:white_wool:2|4|1|300",
-            "smithing|Fierărie|minecraft:iron_ingot:3|10|2|900",
-            "supply|Aprovizionare|minecraft:cobblestone:8|8|1|1200"));
+            "kitchen|Kitchen|minecraft:bread:4|6|1|600",
+            "laundry|Laundry|minecraft:white_wool:2|4|1|300",
+            "smithing|Smithy|minecraft:iron_ingot:3|10|2|900",
+            "supply|Supply|minecraft:cobblestone:8|8|1|1200"));
     /** A market trade offer expires unanswered after this many ms. */
     public int tradeOfferMs = 60_000;
     /** Standing hit recorded against a digger whose tunnel is found. */
@@ -555,7 +555,7 @@ public class StrajaPolicies {
     public boolean rankPrefixChat = true;
     public boolean rankPrefixTab = true;
     public boolean rankPrefixNameplate = false;
-    public String comisarTitle = "Comisar";
+    public String commissionerPrefix = "Commissioner";
 
     // §7: normal shifts start and end at the Secretary — the player's
     // scoreboard team is captured on duty start, the operational Straja team
@@ -579,39 +579,39 @@ public class StrajaPolicies {
     public int quizPassThreshold = 5;
     public List<QuizQuestion> quiz = new ArrayList<>(List.of(
             new QuizQuestion("comisar", 0,
-                    "Cine conduce Straja? a) secretara b) comisarul c) temnicerul",
-                    List.of("comisarul", "comisar", "b")),
+                    "Who leads the Straja? a) the secretary b) the commissioner c) the jailer",
+                    List.of("the commissioner", "commissioner", "b")),
             new QuizQuestion("tura", 0,
-                    "La cine începi serviciul? a) la armurier b) la temnicer c) la secretară",
-                    List.of("secretara", "secretară", "la secretara", "la secretară", "secretariat", "c")),
+                    "Who do you report to when you start your shift? a) the armorer b) the jailer c) the secretary",
+                    List.of("secretary", "at the secretary", "secretariat", "c")),
             new QuizQuestion("checkpoint", 0,
-                    "Unde îți petreci tura? a) la checkpoint-uri b) în celulă c) acasă",
-                    List.of("la checkpoint", "checkpoint", "a")),
+                    "Where do you spend your shift? a) at the checkpoints b) in a cell c) at home",
+                    List.of("at the checkpoint", "checkpoint", "a")),
             new QuizQuestion("uniforma", 0,
-                    "Ce porți în timpul turei? a) haine civile b) uniforma c) nimic anume",
-                    List.of("uniforma", "uniformă", "b")),
+                    "What do you wear during your shift? a) civilian clothes b) the uniform c) nothing special",
+                    List.of("uniform", "the uniform", "b")),
             new QuizQuestion("ordine", 0,
-                    "Asculți ordinele ofițerilor și ale comisarului? a) da b) numai dacă îmi convin c) nu",
-                    List.of("da", "a")),
+                    "Do you follow the orders of the officers and the commissioner? a) yes b) only when they suit me c) no",
+                    List.of("yes", "a")),
             new QuizQuestion("raport", 0,
-                    "Cui dai raportul la final de tură? a) nimănui b) deținuților c) comisarului",
-                    List.of("comisarului", "comisar", "c"))));
+                    "Who gets your report at the end of a shift? a) nobody b) the prisoners c) the commissioner",
+                    List.of("to the commissioner", "commissioner", "c"))));
     public List<QuizQuestion> trainingQuiz = new ArrayList<>(List.of(
             new QuizQuestion("junior_fines_standard", 1,
-                    "Cum alegi cuantumul unei amenzi? a) cât vreau b) după tariful standard c) cât are omul la el",
-                    List.of("tarif standard", "standard", "suma standard", "b")),
+                    "How do you set the amount of a fine? a) as much as I like b) by the standard rate c) whatever the person carries",
+                    List.of("standard rate", "standard", "standard amount", "b")),
             new QuizQuestion("junior_fines_reception", 1,
-                    "Unde se plătește amenda? a) în mâna străjerului b) la armurier c) la recepție",
-                    List.of("receptionista", "recepționistă", "receptie", "recepție", "c")),
+                    "Where is a fine paid? a) in the hand of the guard b) at the armorer c) at the reception",
+                    List.of("receptionist", "the receptionist", "reception", "c")),
             new QuizQuestion("guard_cuffs_consent", 2,
-                    "Ce precede încătușarea normală? a) acordul persoanei b) o lovitură c) o amendă",
-                    List.of("acordul", "consimțământul", "acceptarea", "a")),
+                    "What comes before normal cuffing? a) the consent of the person b) a blow c) a fine",
+                    List.of("consent", "the consent", "acceptance", "a")),
             new QuizQuestion("guard_arrest_process", 2,
-                    "Ce condiție trebuie înaintea arestării? a) o bănuială b) o misiune sau un mandat c) nimic",
-                    List.of("misiune", "mandat", "misiune sau mandat", "b")),
+                    "What do you need before an arrest? a) a suspicion b) a mission or a warrant c) nothing",
+                    List.of("mission", "warrant", "mission or warrant", "b")),
             new QuizQuestion("senior_orders_lower", 3,
-                    "Ce face un Locotenent într-o plângere? a) investighează b) o aruncă c) o vinde",
-                    List.of("investigheaza", "investighează", "investigatie", "investigație", "a"))));
+                    "What does a Lieutenant do with a complaint? a) investigates it b) throws it away c) sells it",
+                    List.of("investigate", "investigates", "investigation", "a"))));
 
     // trainer
     public String trainingManualItem = "straja:training_manual";
@@ -673,7 +673,7 @@ public class StrajaPolicies {
     // default: the run grants the tester officer rank and spawns a fake
     // suspect, so it is a tester-build surface only.
     public boolean protocolEnabled = false;
-    public String protocolActorName = "Suspectul";
+    public String protocolActorName = "Suspect";
 
     // inspection ledger retention (oldest trimmed; 0 = keep all).
     public int inspectionLedgerLimit = 2000; // prototype parity — entries embed full SNBT snapshots
@@ -838,7 +838,10 @@ public class StrajaPolicies {
      */
     public int salaryPerHour(CareerGrade grade) {
         if (grade == null) return 0;
-        return salaryPerGrade.getOrDefault(grade.name(), salaryPerHour(grade.legacyRankLevel()));
+        Integer own = salaryPerGrade.get(grade.name());
+        // Configs written up to 1.1.2 name the grades by their saved names.
+        if (own == null) own = salaryPerGrade.get(grade.savedName());
+        return own != null ? own : salaryPerHour(grade.legacyRankLevel());
     }
 
     /**
@@ -848,11 +851,11 @@ public class StrajaPolicies {
      */
     public void mapTexts(UnaryOperator<String> text) {
         commissionerTitle = text.apply(commissionerTitle);
-        comisarTitle = text.apply(comisarTitle);
+        commissionerPrefix = text.apply(commissionerPrefix);
         jailerName = text.apply(jailerName);
         protocolActorName = text.apply(protocolActorName);
         rankNames.replaceAll((level, name) -> text.apply(name));
-        meseriasRankNames.replaceAll((level, name) -> text.apply(name));
+        tradeRankNames.replaceAll((level, name) -> text.apply(name));
         gradeNames.replaceAll((grade, name) -> text.apply(name));
         jobDefs.replaceAll(job -> {
             String[] parts = job.split("\\|", 3);
@@ -877,31 +880,31 @@ public class StrajaPolicies {
     /** Configurable display name for a rank level; falls back to the enum name. */
     public String rankName(int rank) {
         String name = rankNames.get(rank);
-        return name != null && !name.isBlank() ? name : Rank.of(rank).displayName();
+        return name != null && !name.isBlank() ? Tr.data(name) : Rank.of(rank).displayName();
     }
 
     /**
      * Display name for a V2 career grade across all tracks: {@link
      * #gradeNames} wins first (rungs the level ladder cannot express), the
-     * trades (Meseriași) ladder uses {@link #meseriasRankNames} keyed by
+     * trades (Meseriași) ladder uses {@link #tradeRankNames} keyed by
      * career step, and grades with a faithful legacy projection use {@link
      * #rankNames}; anything else falls back to the enum display name.
      */
     public String rankName(CareerGrade grade) {
         if (grade == null) return "";
         String configured = gradeNames.get(grade.name());
-        if (configured != null && !configured.isBlank()) return configured;
+        if (configured != null && !configured.isBlank()) return Tr.data(configured);
         if (grade.isProfessional()) {
-            return meseriasRankName(grade.careerStep());
+            return tradeRankName(grade.careerStep());
         }
         return CareerGrade.fromLegacyRank(Rank.of(grade.legacyRankLevel())) == grade
                 ? rankName(grade.legacyRankLevel()) : grade.displayName();
     }
 
     /** Configurable display name for a trades-path level. */
-    public String meseriasRankName(int level) {
-        String name = meseriasRankNames.get(level);
-        return name != null && !name.isBlank() ? name : Tr.t("Meseriaș");
+    public String tradeRankName(int level) {
+        String name = tradeRankNames.get(level);
+        return name != null && !name.isBlank() ? Tr.data(name) : Tr.t("Tradesman");
     }
 
     private static Map<Integer, List<ItemSpec>> defaultKits() {
@@ -945,13 +948,22 @@ public class StrajaPolicies {
 
     public record QuizQuestion(String id, int minRank, String question, List<String> answers) {
         public boolean accepts(String answer) {
-            String normalized = answer == null ? "" : answer.trim().toLowerCase();
+            String normalized = plain(answer);
             // "b)" and "b." mean the same choice as "b"
             if (normalized.matches("\\w[).]")) normalized = normalized.substring(0, 1);
             for (String expected : answers) {
-                if (expected.toLowerCase().equals(normalized)) return true;
+                // the player may read the question in another language than the server's
+                for (String wording : Tr.wordings(expected)) {
+                    if (plain(wording).equals(normalized)) return true;
+                }
             }
             return false;
+        }
+
+        /** Lower case without accents: players often type without them. */
+        private static String plain(String text) {
+            return text == null ? "" : java.text.Normalizer.normalize(text.trim(), java.text.Normalizer.Form.NFD)
+                    .replaceAll("\\p{M}", "").toLowerCase(java.util.Locale.ROOT);
         }
     }
 
@@ -1100,12 +1112,14 @@ public class StrajaPolicies {
      * Config files written before 1.1.0 hold the shipped questions with the answer printed in
      * them. Those become the current question of the same id; questions of the owner stay.
      */
-    public static List<QuizQuestion> modernQuiz(List<QuizQuestion> configured, List<QuizQuestion> shipped) {
+    public static List<QuizQuestion> modernQuiz(List<QuizQuestion> configured, List<QuizQuestion> shipped,
+                                                java.util.function.Function<String, ? extends java.util.Collection<String>> wordings) {
         List<QuizQuestion> out = new ArrayList<>();
         for (var item : configured) {
-            int hint = item.question().indexOf(" (scrie: ");
+            int hint = Math.max(item.question().indexOf(" (write: "), item.question().indexOf(" (scrie: "));
             var current = hint < 0 ? null : shipped.stream().filter(q -> q.id().equals(item.id())
-                    && q.question().startsWith(item.question().substring(0, hint))).findFirst().orElse(null);
+                    && wordings.apply(q.question()).stream().anyMatch(wording ->
+                            wording.startsWith(item.question().substring(0, hint)))).findFirst().orElse(null);
             if (current == null) {
                 out.add(item);
                 continue;

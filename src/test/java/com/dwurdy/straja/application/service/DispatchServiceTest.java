@@ -60,11 +60,11 @@ class DispatchServiceTest {
 
     @Test
     void urgentCallPushesToOnDutyEnlistedNearestFirst() {
-        TestPlayer near = onDuty("near", Rank.STAGIAR);
+        TestPlayer near = onDuty("near", Rank.TRAINEE);
         near.x = 12; near.z = 12; near.dimension = "minecraft:overworld";
         TestPlayer far = onDuty("far", Rank.GUARD);
         far.x = 500; far.z = 500; far.dimension = "minecraft:overworld";
-        TestPlayer officer = onDuty("lt", Rank.LOCOTENENT);
+        TestPlayer officer = onDuty("lt", Rank.LIEUTENANT);
         officer.x = 11; officer.z = 11; officer.dimension = "minecraft:overworld";
         TestPlayer offDuty = server.add("civ");
 
@@ -132,9 +132,9 @@ class DispatchServiceTest {
 
     @Test
     void officerBandRefusesEnlistedUntilWidened() {
-        TestPlayer junior = onDuty("junior", Rank.STAGIAR);
+        TestPlayer junior = onDuty("junior", Rank.TRAINEE);
         junior.dimension = "minecraft:overworld";
-        var call = dispatch.raise(DispatchService.SOURCE_BOUNTY, "B-1", "Recompensă", "x",
+        var call = dispatch.raise(DispatchService.SOURCE_BOUNTY, "B-1", "Reward", "x",
                 "minecraft:overworld", 0, 64, 0, "", "u1", "Target", "poster-1",
                 "URGENT", "OFFICER");
         assertFalse(dispatch.accept(junior, call.id));
@@ -180,7 +180,7 @@ class DispatchServiceTest {
         var call = dispatch.board().stream()
                 .filter(c -> incident.id.equals(c.sourceId)).findFirst().orElseThrow();
         assertTrue(dispatch.accept(guard, call.id));
-        assertTrue(incidents.resolve(guard, incident.id, "RESOLVED_NO_ACTION", "verificat"));
+        assertTrue(incidents.resolve(guard, incident.id, "RESOLVED_NO_ACTION", "verified"));
         call = ctx.dispatch().read().calls.stream()
                 .filter(c -> incident.id.equals(c.sourceId)).findFirst().orElseThrow();
         assertEquals("CLOSED", call.status);

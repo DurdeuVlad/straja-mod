@@ -145,7 +145,7 @@ public class MissionService implements MissionRoleplayUseCase {
             return "self_or_offline";
         }
         GuardState targetState = players.state(target.uuid());
-        if (targetState.rank < Rank.STAGIAR.level() || targetState.resigned || targetState.fired
+        if (targetState.rank < Rank.TRAINEE.level() || targetState.resigned || targetState.fired
                 || targetState.suspended || targetState.resignationPending) return "inactive_target";
         if (!players.isCommissioner(issuer)) {
             GuardState issuerState = players.state(issuer.uuid());
@@ -169,7 +169,7 @@ public class MissionService implements MissionRoleplayUseCase {
     }
 
     private boolean scopeValid(PlayerGateway issuer, int minimumRank, int maxAssignees) {
-        if (minimumRank < Rank.STAGIAR.level() || minimumRank > Rank.COLONEL.level()) {
+        if (minimumRank < Rank.TRAINEE.level() || minimumRank > Rank.COLONEL.level()) {
             issuer.refuse("straja.mission.min_rank_invalid", "straja.remedy.fix_retry");
             return false;
         }
@@ -242,11 +242,11 @@ public class MissionService implements MissionRoleplayUseCase {
 
     public void giveCarnet(PlayerGateway player) {
         if (!missionAuthority(player)) {
-            player.refuse("straja.mission.book_rank", "straja.remedy.ask_comisar");
+            player.refuse("straja.mission.book_rank", "straja.remedy.ask_commissioner");
             return;
         }
-        player.give(ItemSpec.of(ORDER_BOOK, 1).named(Tr.t("Carnetul de Ordine")));
-        player.tell(Tr.t("Ai primit Carnetul de Ordine. Itemul este reutilizabil și nu se consumă."));
+        player.give(ItemSpec.of(ORDER_BOOK, 1).named(Tr.t("Order Book")));
+        player.tell(Tr.t("You received the Order Book. The item is reusable and never used up."));
     }
 
     private MissionDraft draft(PlayerGateway player, MissionStore store) {
@@ -259,21 +259,21 @@ public class MissionService implements MissionRoleplayUseCase {
             player.refuse("straja.mission.no_order", "straja.remedy.retry");
             return;
         }
-        player.tell(Tr.t("Ordin: %s min, reward %s monede, începe %s — %s | rang minim: %s | max "
-                + "participanți: %s | semnat: %s | împachetat: %s | copii: %s/%s | fond rămas: %s monede.",
-                draft.minutes, draft.reward, Tr.t(draft.startLabel), draft.objective,
+        player.tell(Tr.t("Order: %s min, reward %s coins, starts %s; %s | minimum rank: %s | max "
+                + "participants: %s | signed: %s | packed: %s | copies: %s/%s | fund left: %s coins.",
+                draft.minutes, draft.reward, Tr.data(draft.startLabel), draft.objective,
                 ctx.policies().rankName(draft.minimumRank), draft.maxAssignees,
-                (draft.signedBy.isEmpty() ? Tr.t("nu") : draft.signedBy), (draft.packagedAt != null ? Tr.t("da") : Tr.t("nu")),
+                (draft.signedBy.isEmpty() ? Tr.t("no") : draft.signedBy), (draft.packagedAt != null ? Tr.t("yes") : Tr.t("no")),
                 draft.issuedCount, draft.maxCopies, draft.remainingRewardPool));
     }
 
-    /** Parses "acum" or YYYY-MM-DDTHH:MM against the schedule window. */
+    /** Parses "now" or YYYY-MM-DDTHH:MM against the schedule window. */
     public record StartParse(boolean ok, long at, String label, String errorKey, Object[] errorArgs) {}
 
     public StartParse parseStart(String raw) {
         String value = raw == null ? "" : raw.trim();
         long referenceNow = now();
-        if ("acum".equalsIgnoreCase(value) || "now".equalsIgnoreCase(value)) return new StartParse(true, referenceNow, "acum", null, new Object[0]);
+        if ("now".equalsIgnoreCase(value) || "acum".equalsIgnoreCase(value)) return new StartParse(true, referenceNow, "now", null, new Object[0]);
         var match = java.util.regex.Pattern.compile("^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})$").matcher(value);
         if (!match.matches()) {
             return new StartParse(false, 0, "", "straja.mission.start_format", new Object[0]);
@@ -343,8 +343,8 @@ public class MissionService implements MissionRoleplayUseCase {
         draft.issuedCount = 0;
         store.drafts.put(playerKey(player), draft);
         ctx.missions().write(store);
-        player.tell(Tr.t("Ordin scris: %s B și %s puncte de serviciu per participant. Verifică detaliile "
-                + "la secretară, apoi semnează și sigilează-l în Carnetul de Ordine.", reward, xp));
+        player.tell(Tr.t("Order written: %s B and %s service points per participant. Check the details at the "
+                + "Secretary, then sign and seal it in the Order Book.", reward, xp));
     }
 
     /**
@@ -377,19 +377,18 @@ public class MissionService implements MissionRoleplayUseCase {
         draft.signedAt = null;
         draft.packagedAt = null;
         ctx.missions().write(store);
-        player.tell(Tr.t("Sfera ordinului: minim %s, maximum %s participanți%s. Semnează și sigilează din "
-                + "nou.", ctx.policies().rankName(minimumRank), maxAssignees,
-                (draft.openRecruitment ? Tr.t(", deschis tuturor celor eligibili") : Tr.t(", pe invitație"))));
+        player.tell(Tr.t("Order scope: minimum %s, at most %s participants%s. Sign and seal it again.", ctx.policies().rankName(minimumRank), maxAssignees,
+                (draft.openRecruitment ? Tr.t(", open to everyone eligible") : Tr.t(", by invitation"))));
     }
 
     private int rankValue(String name) {
         if (name == null) return -1;
         return switch (PlayerService.canon(name)) {
-            case "junior", "trainee", "stagiar", "civil" -> Rank.STAGIAR.level();
+            case "junior", "trainee", "stagiar", "civil" -> Rank.TRAINEE.level();
             case "guard", "strajer", "străjer" -> Rank.GUARD.level();
-            case "senior", "sergent" -> Rank.LOCOTENENT.level();
-            case "lieutenant", "locotenent" -> Rank.LOCOTENENT.level();
-            case "captain", "capitan", "căpitan" -> Rank.CAPITAN.level();
+            case "senior", "sergent" -> Rank.LIEUTENANT.level();
+            case "lieutenant", "locotenent" -> Rank.LIEUTENANT.level();
+            case "captain", "capitan", "căpitan" -> Rank.CAPTAIN.level();
             case "colonel" -> Rank.COLONEL.level();
             default -> {
                 try {
@@ -413,7 +412,7 @@ public class MissionService implements MissionRoleplayUseCase {
         draft.signedAt = now();
         draft.packagedAt = null;
         ctx.missions().write(store);
-        player.tell(Tr.t("Ordin semnat de %s. Sigilează-l în Carnetul de Ordine.", player.name()));
+        player.tell(Tr.t("Order signed by %s. Seal it in the Order Book.", player.name()));
     }
 
     public void draftPackage(PlayerGateway player) {
@@ -426,13 +425,13 @@ public class MissionService implements MissionRoleplayUseCase {
         }
         draft.packagedAt = now();
         ctx.missions().write(store);
-        player.tell(Tr.t("Ordin împachetat și gata de predare. Dă click dreapta pe subordonat cu carnetul "
-                + "de ordine."));
+        player.tell(Tr.t("The order is packed and ready to hand over. Right-click your subordinate with the "
+                + "order book."));
     }
 
     private boolean draftGate(PlayerGateway player) {
         if (!missionAuthority(player)) {
-            player.refuse("straja.mission.book_use_rank", "straja.remedy.ask_comisar");
+            player.refuse("straja.mission.book_use_rank", "straja.remedy.ask_commissioner");
             return false;
         }
         if (!hasCarnet(player)) {
@@ -448,12 +447,12 @@ public class MissionService implements MissionRoleplayUseCase {
         var store = ctx.missionTemplates().read();
         if (!store.seeded) {
             store.seeded = true;
-            seed(store, Tr.t("Patrulare suplimentară"), 2, 2.0, 1.0, 2, 120,
-                    Tr.t("Parcurge ruta de patrulare alocată și raportează incidențele."), true);
-            seed(store, Tr.t("Escortă oficială"), 2, 1.5, 1.5, 2, 90,
-                    Tr.t("Însoțește oficialul sau încărcătura pe traseul indicat până la destinație."), false);
-            seed(store, Tr.t("Pază de cartier"), 1, 2.0, 1.0, 1, 120,
-                    Tr.t("Menține prezența la punctul indicat și notează mișcările suspecte."), true);
+            seed(store, Tr.t("Extra patrol"), 2, 2.0, 1.0, 2, 120,
+                    Tr.t("Walk the assigned patrol route and report any incident."), true);
+            seed(store, Tr.t("Official escort"), 2, 1.5, 1.5, 2, 90,
+                    Tr.t("Escort the official or the cargo along the given route to the destination."), false);
+            seed(store, Tr.t("Quarter watch"), 1, 2.0, 1.0, 1, 120,
+                    Tr.t("Hold your presence at the given point and note suspicious movement."), true);
             ctx.missionTemplates().write(store);
         }
         return store;
@@ -490,22 +489,22 @@ public class MissionService implements MissionRoleplayUseCase {
     /** Issuer preview: enabled templates with live-calculated budgets. */
     public void templateList(PlayerGateway player) {
         if (!missionAuthority(player)) {
-            player.refuse("straja.mission.templates_rank", "straja.remedy.ask_comisar");
+            player.refuse("straja.mission.templates_rank", "straja.remedy.ask_commissioner");
             return;
         }
         var templates = templateStore().enabled();
         if (templates.isEmpty()) {
-            player.refuse("straja.mission.no_templates", "straja.remedy.ask_comisar");
+            player.refuse("straja.mission.no_templates", "straja.remedy.ask_commissioner");
             return;
         }
-        player.tell(Tr.t("Șabloane de misiune (recompense derivate din salariul orar curent):"));
+        player.tell(Tr.t("Mission templates (rewards follow the current hourly wage):"));
         for (var t : templates) {
             int per = calculatedReward(t);
-            player.tell(Tr.t("%s „%s” — %s %s B/h × %s h × risc %s = %s B/participant | max %s plătiți | "
-                    + "buget %s B | termen %s min%s", t.id, t.name, ctx.policies().rankName(t.minRank),
+            player.tell(Tr.t("%s “%s”: %s %s B/h × %s h × risk %s = %s B/participant | max %s paid | budget %s B "
+                    + "| time limit %s min%s", t.id, t.name, ctx.policies().rankName(t.minRank),
                     ctx.policies().salaryPerHour(t.minRank), num(t.estimatedHours), num(t.risk), per,
                     t.maxPaidParticipants, MissionBudget.teamBudget(per, t.maxPaidParticipants),
-                    t.deadlineMinutes, (t.supersedesPatrol ? Tr.t(" | înlocuiește patrula") : "")));
+                    t.deadlineMinutes, (t.supersedesPatrol ? Tr.t(" | replaces the patrol") : "")));
         }
     }
 
@@ -514,7 +513,7 @@ public class MissionService implements MissionRoleplayUseCase {
         if (!draftGate(player)) return;
         var t = templateStore().get(templateId);
         if (t == null || !t.enabled) {
-            player.refuse("straja.mission.template_gone", "straja.remedy.ask_comisar");
+            player.refuse("straja.mission.template_gone", "straja.remedy.ask_commissioner");
             return;
         }
         int reward = calculatedReward(t);
@@ -533,7 +532,7 @@ public class MissionService implements MissionRoleplayUseCase {
         draft.rewardCommitted = 0;
         draft.remainingRewardPool = draft.rewardPool;
         draft.startAt = now();
-        draft.startLabel = "acum";
+        draft.startLabel = Tr.n("now");
         draft.issuedCount = 0;
         draft.templateId = t.id;
         draft.estimatedHours = t.estimatedHours;
@@ -541,8 +540,8 @@ public class MissionService implements MissionRoleplayUseCase {
         draft.supersedesPatrol = t.supersedesPatrol;
         store.drafts.put(playerKey(player), draft);
         ctx.missions().write(store);
-        player.tell(Tr.t("Ordin din șablonul %s „%s”: %s B/participant (rang %s × %s h × risc %s), buget "
-                + "%s B. Ajustează bugetul la secretară dacă e nevoie, apoi semnează și sigilează.", t.id,
+        player.tell(Tr.t("Order from template %s “%s”: %s B/participant (rank %s × %s h × risk %s), budget %s "
+                + "B. Adjust the budget at the Secretary if needed, then sign and seal it.", t.id,
                 t.name, reward, ctx.policies().rankName(t.minRank), num(t.estimatedHours), num(t.risk),
                 draft.rewardPool));
     }
@@ -605,8 +604,7 @@ public class MissionService implements MissionRoleplayUseCase {
         draft.signedAt = null;
         draft.packagedAt = null;
         ctx.missions().write(store);
-        player.tell(Tr.t("Buget ajustat: %s B/participant (calculat %s B), fond %s B. Semnează și "
-                + "sigilează din nou.", reward, calculated, draft.rewardPool));
+        player.tell(Tr.t("Budget adjusted: %s B/participant (calculated %s B), fund %s B. Sign and seal it again.", reward, calculated, draft.rewardPool));
     }
 
     private static double parsePositive(String raw, double fallback) {
@@ -622,7 +620,7 @@ public class MissionService implements MissionRoleplayUseCase {
 
     private boolean templateAuthority(PlayerGateway player) {
         if (!players.isCommissioner(player)) {
-            player.refuse("straja.mission.templates_comisar", "straja.remedy.ask_comisar");
+            player.refuse("straja.mission.templates_commissioner", "straja.remedy.ask_commissioner");
             return false;
         }
         return true;
@@ -633,14 +631,14 @@ public class MissionService implements MissionRoleplayUseCase {
         var all = new ArrayList<>(templateStore().templates.values());
         all.sort((a, b) -> a.id.compareTo(b.id));
         if (all.isEmpty()) {
-            player.refuse("straja.mission.templates_empty", "straja.remedy.ask_comisar");
+            player.refuse("straja.mission.templates_empty", "straja.remedy.ask_commissioner");
             return;
         }
         for (var t : all) {
-            player.tell(Tr.t("%s „%s” — %s × %s h × risc %s | max %s | termen %s min | %s%s", t.id, t.name,
+            player.tell(Tr.t("%s “%s”: %s × %s h × risk %s | max %s | time limit %s min | %s%s", t.id, t.name,
                     ctx.policies().rankName(t.minRank), num(t.estimatedHours), num(t.risk),
-                    t.maxPaidParticipants, t.deadlineMinutes, (t.enabled ? Tr.t("activ") : Tr.t("dezactivat")),
-                    (t.supersedesPatrol ? Tr.t(" | înlocuiește patrula") : "")));
+                    t.maxPaidParticipants, t.deadlineMinutes, (t.enabled ? Tr.t("active") : Tr.t("disabled")),
+                    (t.supersedesPatrol ? Tr.t(" | replaces the patrol") : "")));
         }
     }
 
@@ -669,7 +667,7 @@ public class MissionService implements MissionRoleplayUseCase {
         ctx.missionTemplates().write(store);
         audit.record(AuditActions.MISSION_TEMPLATE_CREATE, player.name(),
                 player.uuid() == null ? "" : player.uuid().toString(), t.id, "", AuditResults.CREATED, t.name);
-        player.tell(Tr.t("Șablon %s „%s” creat — %s B/participant la salariul curent.", t.id, t.name,
+        player.tell(Tr.t("Template %s “%s” created; %s B/participant at the current wage.", t.id, t.name,
                 calculatedReward(t)));
     }
 
@@ -741,7 +739,7 @@ public class MissionService implements MissionRoleplayUseCase {
         audit.record(AuditActions.MISSION_TEMPLATE_SET, player.name(),
                 player.uuid() == null ? "" : player.uuid().toString(), t.id, "", AuditResults.UPDATED,
                 f + "=" + v);
-        player.tell(Tr.t("%s actualizat (%s). Recompensa curentă: %s B/participant.", t.id, f,
+        player.tell(Tr.t("%s updated (%s). Current reward: %s B/participant.", t.id, f,
                 calculatedReward(t)));
     }
 
@@ -755,7 +753,7 @@ public class MissionService implements MissionRoleplayUseCase {
         }
         var t = new MissionTemplate();
         t.id = "T" + store.nextId++;
-        t.name = Tr.t("%s (copie)", src.name);
+        t.name = Tr.t("%s (copy)", src.name);
         t.minRank = src.minRank;
         t.estimatedHours = src.estimatedHours;
         t.risk = src.risk;
@@ -770,7 +768,7 @@ public class MissionService implements MissionRoleplayUseCase {
         audit.record(AuditActions.MISSION_TEMPLATE_DUPLICATE, player.name(),
                 player.uuid() == null ? "" : player.uuid().toString(), t.id, "", AuditResults.DUPLICATED,
                 "from=" + src.id);
-        player.tell(Tr.t("Copiat în %s (dezactivat — activează-l după ajustări).", t.id));
+        player.tell(Tr.t("Copied to %s (disabled; enable it once adjusted).", t.id));
     }
 
     public void templateSetEnabled(PlayerGateway player, String id, boolean enabled) {
@@ -787,7 +785,7 @@ public class MissionService implements MissionRoleplayUseCase {
         audit.record(AuditActions.MISSION_TEMPLATE_ENABLE, player.name(),
                 player.uuid() == null ? "" : player.uuid().toString(), t.id, "",
                 enabled ? "ENABLED" : "DISABLED", t.name);
-        player.tell(t.id + " „" + t.name + "” " + (enabled ? Tr.t("activat") : Tr.t("dezactivat")) + ".");
+        player.tell(t.id + " „" + t.name + "” " + (enabled ? Tr.t("enabled") : Tr.t("disabled")) + ".");
     }
 
     private record Denied(String key, Object[] args) {}
@@ -821,11 +819,11 @@ public class MissionService implements MissionRoleplayUseCase {
                               String objective, int reward) {
         if (!ctx.policies().missionQuickCreateEnabled
                 || (ctx.policies().missionQuickCreateLocalOnly && !ctx.policies().isLocalEnvironment())) {
-            issuer.refuse("straja.mission.quick_off", "straja.remedy.ask_comisar");
+            issuer.refuse("straja.mission.quick_off", "straja.remedy.ask_commissioner");
             return;
         }
         if (!missionAuthority(issuer)) {
-            issuer.refuse("straja.mission.declare_rank", "straja.remedy.ask_comisar");
+            issuer.refuse("straja.mission.declare_rank", "straja.remedy.ask_commissioner");
             return;
         }
         if (target == null) {
@@ -887,7 +885,7 @@ public class MissionService implements MissionRoleplayUseCase {
         mission.issuerBudgetAmount = reward;
         mission.issuerBudgetStatus = reward > 0 ? "RESERVED" : "NONE";
         mission.startAt = createdAt;
-        mission.startLabel = "acum";
+        mission.startLabel = Tr.n("now");
         mission.createdAt = createdAt;
         mission.dueAt = createdAt + (long) minutes * MINUTE_MS;
         mission.status = "ISSUED";
@@ -906,22 +904,21 @@ public class MissionService implements MissionRoleplayUseCase {
         if (!delivery.succeeded()) {
             releaseIssuerBudget(store, mission);
             ctx.missions().write(store);
-            target.refuse("straja.mission.delivery_fail", "straja.remedy.ask_comisar", mission.id);
+            target.refuse("straja.mission.delivery_fail", "straja.remedy.ask_commissioner", mission.id);
         } else {
-            target.tell(Tr.t("Ai primit misiunea #%s de la %s. Deschide ordinul primit și alege Acceptă "
-                    + "sau Refuză.", mission.id, mission.issuer));
+            target.tell(Tr.t("You received mission #%s from %s. Open the order and choose Accept or Refuse.", mission.id, mission.issuer));
             if (delivery.mode() == DeliveryProvider.Mode.DELIVERED
                     || delivery.mode() == DeliveryProvider.Mode.PENDING_MAILBOX) {
-                target.tell(Tr.t("Scrisoarea misiunii a fost trimisă prin poștă."));
+                target.tell(Tr.t("The mission letter was sent by mail."));
             }
         }
-        issuer.tell(Tr.t("Misiune emisă: %s. Livrare: %s.", summary(mission), delivery.mode()));
+        issuer.tell(Tr.t("Mission issued: %s. Delivery: %s.", summary(mission), delivery.mode()));
     }
 
     /** Carnet flow: hand the signed+sealed draft to a subordinate. */
     public boolean give(PlayerGateway issuer, PlayerGateway target) {
         if (!missionAuthority(issuer)) {
-            issuer.refuse("straja.mission.declare_rank", "straja.remedy.ask_comisar");
+            issuer.refuse("straja.mission.declare_rank", "straja.remedy.ask_commissioner");
             return false;
         }
         if (!hasCarnet(issuer)) {
@@ -1027,7 +1024,7 @@ public class MissionService implements MissionRoleplayUseCase {
         var orderItem = new ItemSpec(ORDER_BOOK, 1, Map.of(
                 "StrajaMissionId", mission.id,
                 "StrajaMissionSignedBy", mission.signedBy), null)
-                .named(Tr.t("Ordin sigilat #%s", mission.id));
+                .named(Tr.t("Sealed order #%s", mission.id));
 
         // Preflight the hand-over, then deliver the physical order first: the
         // inventory is the only step we can verify locally, so it must happen
@@ -1056,9 +1053,8 @@ public class MissionService implements MissionRoleplayUseCase {
             audit.record(AuditActions.MISSION_GIVE, issuer.name(), mission.issuerUuid,
                     target.name(), mission.targetUuid, AuditResults.PARTIAL,
                     "order_delivered_package_pending missionId=" + mission.id);
-            target.tell(Tr.t("Ai primit un ordin sigilat de la %s. Deschide ordinul și alege Acceptă "
-                    + "pentru misiunea #%s.", mission.issuer, mission.id));
-            issuer.refuse("straja.mission.envelope_fail", "straja.remedy.ask_comisar", mission.id);
+            target.tell(Tr.t("You received a sealed order from %s. Open it and choose Accept for mission #%s.", mission.issuer, mission.id));
+            issuer.refuse("straja.mission.envelope_fail", "straja.remedy.ask_commissioner", mission.id);
             return true;
         }
         mission.delivery = "ENVELOPE_PACKAGE";
@@ -1066,10 +1062,9 @@ public class MissionService implements MissionRoleplayUseCase {
         ctx.missions().write(store);
         audit.record(AuditActions.MISSION_GIVE, issuer.name(), mission.issuerUuid,
                 target.name(), mission.targetUuid, AuditResults.SUCCESS, "envelope_package_delivered" + " missionId=" + mission.id);
-        target.tell(Tr.t("Ai primit un ordin sigilat de la %s, cu o copie prin poștă. Deschide-l și alege "
-                + "Acceptă pentru misiunea #%s.", mission.issuer, mission.id));
-        issuer.tell(Tr.t("Ordinul #%s a fost semnat, sigilat și predat lui %s. Carnetul rămâne disponibil "
-                + "pentru următoarea predare.", mission.id, mission.target));
+        target.tell(Tr.t("You received a sealed order from %s, with a copy by mail. Open it and choose Accept "
+                + "for mission #%s.", mission.issuer, mission.id));
+        issuer.tell(Tr.t("Order #%s was signed, sealed and handed to %s. The book is ready for the next hand-over.", mission.id, mission.target));
         return true;
     }
 
@@ -1088,7 +1083,7 @@ public class MissionService implements MissionRoleplayUseCase {
         ctx.missions().write(store);
         audit.record(AuditActions.MISSION_GIVE, issuer.name(), mission.issuerUuid,
                 target.name(), mission.targetUuid, AuditResults.FAILED, error + " missionId=" + mission.id);
-        issuer.refuse("straja.mission.packet_fail", "straja.remedy.ask_comisar");
+        issuer.refuse("straja.mission.packet_fail", "straja.remedy.ask_commissioner");
     }
 
     /**
@@ -1104,7 +1099,7 @@ public class MissionService implements MissionRoleplayUseCase {
             return false;
         }
         if (!issuerMatches(actor, mission) && !players.isCommissioner(actor)) {
-            actor.refuse("straja.mission.resend_auth", "straja.remedy.ask_comisar");
+            actor.refuse("straja.mission.resend_auth", "straja.remedy.ask_commissioner");
             return false;
         }
         var contents = List.of(new ItemSpec("envelope:letter", 1, Map.of(), null));
@@ -1122,8 +1117,8 @@ public class MissionService implements MissionRoleplayUseCase {
         ctx.missions().write(store);
         audit.record(AuditActions.MISSION_RESEND_PACKAGE, actor.name(), actor.uuid() == null ? "" : actor.uuid().toString(),
                 mission.target, mission.targetUuid, AuditResults.SUCCESS, "envelope_package_delivered missionId=" + mission.id);
-        notify(mission.target, Tr.t("Scrisoarea misiunii #%s a fost trimisă prin poștă.", mission.id));
-        actor.tell(Tr.t("Pachetul pentru misiunea #%s a fost trimis prin poștă.", mission.id));
+        notify(mission.target, Tr.t("The letter for mission #%s was sent by mail.", mission.id));
+        actor.tell(Tr.t("The package for mission #%s was sent by mail.", mission.id));
         return true;
     }
 
@@ -1134,17 +1129,17 @@ public class MissionService implements MissionRoleplayUseCase {
             }
             return new DeliveryProvider.Outcome(DeliveryProvider.Mode.CHAT_FALLBACK, "");
         }
-        String body = Tr.t("Misiune #%s\n\n%s\n\nTimp alocat: %s minute.\nEmisă de: %s.", mission.id,
+        String body = Tr.t("Mission #%s\n\n%s\n\nTime allotted: %s minutes.\nIssued by: %s.", mission.id,
                 mission.objective, mission.minutes, mission.issuer);
-        return ctx.delivery().sendLetter(issuer, mission.target, Tr.t("Ordin de misiune #%s", mission.id), body);
+        return ctx.delivery().sendLetter(issuer, mission.target, Tr.t("Mission order #%s", mission.id), body);
     }
 
     private String envelopeBody(Mission mission) {
-        String prefix = Tr.t("ORDIN DE MISIUNE #%s\n\nDestinatar: %s\nObiectiv: ", mission.id, mission.target);
-        String suffix = Tr.t("\nTimp estimativ: %s minute\nRecompensă: %s monede\nRang minim: "
-                + "%s\nParticipanți: maximum %s\nÎncepere: %s\nSemnat de: %s", mission.minutes,
+        String prefix = Tr.t("MISSION ORDER #%s\n\nRecipient: %s\nObjective: ", mission.id, mission.target);
+        String suffix = Tr.t("\nEstimated time: %s minutes\nReward: %s coins\nMinimum rank: %s\nParticipants: at most "
+                + "%s\nStart: %s\nSigned by: %s", mission.minutes,
                 mission.reward, ctx.policies().rankName(mission.minimumRank), mission.maxAssignees,
-                Tr.t(mission.startLabel), mission.signedBy);
+                Tr.data(mission.startLabel), mission.signedBy);
         int room = Math.max(0, ctx.policies().envelopeMaxBodyLength - prefix.length() - suffix.length());
         return prefix + mission.objective.substring(0, Math.min(mission.objective.length(), room)) + suffix;
     }
@@ -1284,12 +1279,12 @@ public class MissionService implements MissionRoleplayUseCase {
             return;
         }
         visible.stream().skip(Math.max(0, visible.size() - 20)).forEach(m ->
-                player.tell(summary(m) + (m.isOpen() ? Tr.t(" | termen: %s", pretty(m.dueAt)) : "")));
+                player.tell(summary(m) + (m.isOpen() ? Tr.t(" | time limit: %s", pretty(m.dueAt)) : "")));
     }
 
     public boolean invite(PlayerGateway issuer, String id, PlayerGateway target) {
         if (!missionAuthority(issuer)) {
-            issuer.refuse("straja.mission.declare_rank", "straja.remedy.ask_comisar");
+            issuer.refuse("straja.mission.declare_rank", "straja.remedy.ask_commissioner");
             return false;
         }
         var store = store();
@@ -1332,9 +1327,9 @@ public class MissionService implements MissionRoleplayUseCase {
         ctx.missions().write(store);
         audit.record(AuditActions.MISSION_INVITE, issuer.name(), issuer.uuid().toString(),
                 target.name(), mission.targetUuid, AuditResults.SUCCESS, "invited" + " missionId=" + mission.id);
-        target.tell(Tr.t("Ai fost invitat în misiunea #%s de %s. Prezintă-te la secretară și confirmă "
-                + "participarea la ordinul primit.", mission.id, mission.issuer));
-        issuer.tell(Tr.t("%s a fost invitat în misiunea #%s.", target.name(), mission.id));
+        target.tell(Tr.t("You were invited to mission #%s by %s. Go to the Secretary and confirm that you "
+                + "take part in the order.", mission.id, mission.issuer));
+        issuer.tell(Tr.t("%s was invited to mission #%s.", target.name(), mission.id));
         return true;
     }
 
@@ -1353,7 +1348,7 @@ public class MissionService implements MissionRoleplayUseCase {
     }
 
     public boolean join(PlayerGateway player, String id) {
-        if (!guardActive(player, Tr.t("intra într-o misiune"))) return false;
+        if (!guardActive(player, Tr.t("join a mission"))) return false;
         var store = store();
         var mission = store.find(id);
         if (mission == null || (!invitedMatches(player, mission) && !targetMatches(player, mission)
@@ -1401,15 +1396,15 @@ public class MissionService implements MissionRoleplayUseCase {
         ctx.missions().write(store);
         audit.record(AuditActions.MISSION_JOIN, player.name(), player.uuid().toString(),
                 mission.issuer, mission.issuerUuid, AuditResults.SUCCESS, "joined" + " missionId=" + mission.id);
-        player.tell(Tr.t("Ai intrat în misiunea #%s. Așteaptă acceptarea și lucrează împreună cu ceilalți "
-                + "participanți.", mission.id));
-        notify(mission.issuer, Tr.t("%s a intrat în misiunea #%s.", Text.STRAJA_PREFIX + player.name(),
+        player.tell(Tr.t("You joined mission #%s. Wait for acceptance and work together with the other "
+                + "participants.", mission.id));
+        notify(mission.issuer, Tr.t("%s joined mission #%s.", Text.STRAJA_PREFIX + player.name(),
                 mission.id));
         return true;
     }
 
     public void accept(PlayerGateway player, String id) {
-        if (!guardActive(player, Tr.t("accepta misiuni"))) return;
+        if (!guardActive(player, Tr.t("accept missions"))) return;
         var store = store();
         var mission = store.find(id);
         if (mission == null || !targetMatches(player, mission)) {
@@ -1421,7 +1416,7 @@ public class MissionService implements MissionRoleplayUseCase {
             return;
         }
         if (mission.startAt > now()) {
-            player.refuse("straja.mission.accept_from", "straja.remedy.fix_retry", Tr.t(mission.startLabel));
+            player.refuse("straja.mission.accept_from", "straja.remedy.fix_retry", Tr.data(mission.startLabel));
             return;
         }
         if (mission.dueAt <= now()) {
@@ -1434,13 +1429,13 @@ public class MissionService implements MissionRoleplayUseCase {
         ctx.missions().write(store);
         audit.record(AuditActions.MISSION_ACCEPT, player.name(), player.uuid().toString(),
                 player.name(), player.uuid().toString(), AuditResults.SUCCESS, "accepted" + " missionId=" + mission.id);
-        notify(mission.issuer, Tr.t("%sMisiunea #%s a fost acceptată de %s.", Text.STRAJA_PREFIX, mission.id,
+        notify(mission.issuer, Tr.t("%sMission #%s was accepted by %s.", Text.STRAJA_PREFIX, mission.id,
                 player.name()));
-        player.tell(Tr.t("Misiune acceptată: #%s.", mission.id));
+        player.tell(Tr.t("Mission accepted: #%s.", mission.id));
     }
 
     public boolean decline(PlayerGateway player, String id) {
-        if (!guardActive(player, Tr.t("refuza misiuni"))) return false;
+        if (!guardActive(player, Tr.t("decline missions"))) return false;
         var store = store();
         var mission = store.find(id);
         if (mission == null || !targetMatches(player, mission) && !invitedMatches(player, mission)) {
@@ -1466,24 +1461,24 @@ public class MissionService implements MissionRoleplayUseCase {
             ctx.missions().write(store);
             audit.record(AuditActions.MISSION_DECLINE, player.name(), player.uuid().toString(),
                     player.name(), player.uuid().toString(), AuditResults.SUCCESS, "left_team_mission" + " missionId=" + mission.id);
-            notify(mission.issuer, Tr.t("%s a refuzat participarea la misiunea #%s. Misiunea rămâne "
-                    + "deschisă pentru ceilalți participanți.", Text.STRAJA_PREFIX + player.name(),
+            notify(mission.issuer, Tr.t("%s declined to take part in mission #%s. The mission stays open for the other "
+                    + "participants.", Text.STRAJA_PREFIX + player.name(),
                     mission.id));
-            player.tell(Tr.t("Ai refuzat participarea la misiunea #%s.", mission.id));
+            player.tell(Tr.t("You declined to take part in mission #%s.", mission.id));
             return true;
         }
         mission.status = "DECLINED";
         ctx.missions().write(store);
         audit.record(AuditActions.MISSION_DECLINE, player.name(), player.uuid().toString(),
                 player.name(), player.uuid().toString(), AuditResults.SUCCESS, "declined" + " missionId=" + mission.id);
-        notify(mission.issuer, Tr.t("%sMisiunea #%s a fost refuzată de %s.", Text.STRAJA_PREFIX, mission.id,
+        notify(mission.issuer, Tr.t("%sMission #%s was declined by %s.", Text.STRAJA_PREFIX, mission.id,
                 player.name()));
-        player.tell(Tr.t("Misiunea #%s a fost refuzată.", mission.id));
+        player.tell(Tr.t("Mission #%s was declined.", mission.id));
         return true;
     }
 
     public boolean report(PlayerGateway player, String id, String report) {
-        if (!guardActive(player, Tr.t("raporta o misiune"))) return false;
+        if (!guardActive(player, Tr.t("report on a mission"))) return false;
         var store = store();
         var mission = store.find(id);
         if (mission == null || !targetMatches(player, mission)) {
@@ -1505,7 +1500,7 @@ public class MissionService implements MissionRoleplayUseCase {
                 finishBoardMission(player, store, mission);
                 return true;
             }
-            if (report == null || report.isBlank()) report = Tr.t("Obiectiv îndeplinit.");
+            if (report == null || report.isBlank()) report = Tr.t("Objective met.");
         }
         if (report == null || report.isBlank()) {
             player.refuse("straja.mission.write_report", "straja.remedy.fix_retry");
@@ -1517,14 +1512,14 @@ public class MissionService implements MissionRoleplayUseCase {
         ctx.missions().write(store);
         audit.record(AuditActions.MISSION_REPORT, player.name(), player.uuid().toString(),
                 player.name(), player.uuid().toString(), AuditResults.SUCCESS, "reported" + " missionId=" + mission.id);
-        notify(mission.issuer, Tr.t("%sRaport primit pentru misiunea #%s: %s", Text.STRAJA_PREFIX, mission.id,
+        notify(mission.issuer, Tr.t("%sReport received for mission #%s: %s", Text.STRAJA_PREFIX, mission.id,
                 mission.report));
-        player.tell(Tr.t("Raportul pentru misiunea #%s a fost trimis.", mission.id));
+        player.tell(Tr.t("The report for mission #%s was sent.", mission.id));
         return true;
     }
 
     public boolean fail(PlayerGateway player, String id, String reason) {
-        if (!guardActive(player, Tr.t("eșua o misiune"))) return false;
+        if (!guardActive(player, Tr.t("fail a mission"))) return false;
         var store = store();
         var mission = store.find(id);
         if (mission == null || !targetMatches(player, mission)) {
@@ -1539,14 +1534,14 @@ public class MissionService implements MissionRoleplayUseCase {
         mission.status = "FAILED";
         mission.failedAt = now();
         mission.failureReason = deadlinePassed ? "deadline"
-                : (reason == null || reason.isBlank() ? Tr.t("renunțare") : reason.substring(0, Math.min(reason.length(), 240)));
+                : (reason == null || reason.isBlank() ? Tr.t("gave up") : reason.substring(0, Math.min(reason.length(), 240)));
         releaseIssuerBudget(store, mission);
         ctx.missions().write(store);
         audit.record(AuditActions.MISSION_FAIL, player.name(), player.uuid().toString(),
                 player.name(), player.uuid().toString(), AuditResults.SUCCESS, mission.failureReason + " missionId=" + mission.id);
-        notify(mission.issuer, Tr.t("%sMisiunea #%s a eșuat pentru %s: %s.", Text.STRAJA_PREFIX, mission.id,
+        notify(mission.issuer, Tr.t("%sMission #%s failed for %s: %s.", Text.STRAJA_PREFIX, mission.id,
                 player.name(), mission.failureReason));
-        player.tell(Tr.t("Misiunea #%s a fost marcată ca eșuată. Recompensa nu se plătește.", mission.id));
+        player.tell(Tr.t("Mission #%s was marked as failed. The reward is not paid.", mission.id));
         return true;
     }
 
@@ -1555,7 +1550,7 @@ public class MissionService implements MissionRoleplayUseCase {
         var mission = store.find(id);
         if (mission == null || (!players.isCommissioner(player)
                 && (!missionAuthority(player) || !issuerMatches(player, mission)))) {
-            player.refuse("straja.mission.no_auth", "straja.remedy.ask_comisar");
+            player.refuse("straja.mission.no_auth", "straja.remedy.ask_commissioner");
             return false;
         }
         if (!"REPORTED".equals(mission.status)) {
@@ -1568,15 +1563,15 @@ public class MissionService implements MissionRoleplayUseCase {
             mission.failureReason = "deadline_before_completion";
             releaseIssuerBudget(store, mission);
             ctx.missions().write(store);
-            notify(mission.target, Tr.t("%sMisiunea #%s a eșuat: termen depășit înainte de închidere.",
+            notify(mission.target, Tr.t("%sMission #%s failed: the time limit passed before it was closed.",
                     Text.STRAJA_PREFIX, mission.id));
-            player.tell(Tr.t("Misiunea a eșuat: termenul a fost depășit înainte de închidere."));
+            player.tell(Tr.t("The mission failed: the time limit passed before it was closed."));
             return false;
         }
         int claimed = close(player, store, mission);
-        player.tell(Tr.t("Misiunea #%s a fost închisă.", mission.id));
+        player.tell(Tr.t("Mission #%s was closed.", mission.id));
         if (mission.reward > 0 && claimed < mission.assignees.size()) {
-            player.tell(Tr.t("Recompensa participanților offline rămâne în așteptare până la reconectare."));
+            player.tell(Tr.t("The reward for offline participants is on hold until they reconnect."));
         }
         return true;
     }
@@ -1597,7 +1592,7 @@ public class MissionService implements MissionRoleplayUseCase {
             if (participant != null && claimReward(participant, mission.id)) claimed++;
         }
         participantNames(mission).forEach(name ->
-                notify(name, Tr.t("%sMisiunea #%s a fost închisă de %s.", Text.STRAJA_PREFIX, mission.id,
+                notify(name, Tr.t("%sMission #%s was closed by %s.", Text.STRAJA_PREFIX, mission.id,
                         player.name())));
         return claimed;
     }
@@ -1718,10 +1713,10 @@ public class MissionService implements MissionRoleplayUseCase {
 
     /** The officer approved the reward by posting the order, so a met goal pays at once. */
     private void finishBoardMission(PlayerGateway player, MissionStore store, Mission mission) {
-        mission.report = Tr.t("Obiectiv îndeplinit.");
+        mission.report = Tr.t("Objective met.");
         mission.reportedAt = now();
         close(player, store, mission);
-        notify(mission.issuer, Tr.t("%s a terminat misiunea #%s de pe panou.",
+        notify(mission.issuer, Tr.t("%s finished board mission #%s.",
                 Text.STRAJA_PREFIX + player.name(), mission.id));
     }
 
@@ -1784,7 +1779,7 @@ public class MissionService implements MissionRoleplayUseCase {
     }
 
     boolean takePosting(PlayerGateway player, String id) {
-        if (!guardActive(player, Tr.t("intra într-o misiune"))) return false;
+        if (!guardActive(player, Tr.t("join a mission"))) return false;
         var store = store();
         var posting = findPosting(store, id);
         String problem = posting == null ? "straja.board.gone" : takeProblem(player, posting);
@@ -1882,7 +1877,7 @@ public class MissionService implements MissionRoleplayUseCase {
                 if (state == null) continue;
                 state.serviceBlocks += mission.xpReward;
                 players.save(uuid, state);
-                notify(entry.name, Tr.t("%s+%s puncte de serviciu pentru misiunea #%s.", Text.STRAJA_PREFIX,
+                notify(entry.name, Tr.t("%s+%s service points for mission #%s.", Text.STRAJA_PREFIX,
                         mission.xpReward, mission.id));
             } catch (RuntimeException e) {
                 // One failed credit never blocks the other participants; the
@@ -1941,7 +1936,7 @@ public class MissionService implements MissionRoleplayUseCase {
             return false;
         }
         if (!rewardValid(mission.reward)) {
-            player.refuse("straja.mission.reward_invalid_state", "straja.remedy.ask_comisar");
+            player.refuse("straja.mission.reward_invalid_state", "straja.remedy.ask_commissioner");
             return false;
         }
         var claims = claims(mission);
@@ -1981,7 +1976,7 @@ public class MissionService implements MissionRoleplayUseCase {
             return false;
         }
         if ("PAYMENT_REVIEW".equals(claim.status) || "PAYMENT_IN_PROGRESS".equals(claim.status)) {
-            player.refuse("straja.mission.share_pending", "straja.remedy.ask_comisar", mission.id);
+            player.refuse("straja.mission.share_pending", "straja.remedy.ask_commissioner", mission.id);
             return false;
         }
         claim.status = "PAYMENT_IN_PROGRESS";
@@ -1999,8 +1994,9 @@ public class MissionService implements MissionRoleplayUseCase {
             audit.record(AuditActions.MISSION_REWARD, player.name(), player.uuid().toString(),
                     recipient.name(), claim.uuid, AuditResults.FAILED, claim.status + " missionId=" + mission.id);
             player.tell(payout.delivered() > 0
-                    ? Tr.t("Cota ta a fost livrată parțial; plata este blocată pentru verificarea Comisarului.")
-                    : Tr.t("Cota ta nu a putut fi livrată; soldul rămâne în așteptare."));
+                    ? Tr.t("Your share was only partly delivered; the payment is on hold for the Commissioner's "
+                            + "review.")
+                    : Tr.t("Your share could not be delivered; the balance stays pending."));
             return false;
         }
         claim.status = "PAID";
@@ -2010,15 +2006,15 @@ public class MissionService implements MissionRoleplayUseCase {
         ctx.missions().write(store);
         audit.record(AuditActions.MISSION_REWARD, player.name(), player.uuid().toString(),
                 recipient.name(), claim.uuid, AuditResults.SUCCESS, "paid" + " missionId=" + mission.id);
-        recipient.tell(Tr.t("Ai primit cota ta din recompensa misiunii #%s: %s monede.", mission.id,
+        recipient.tell(Tr.t("You received your share of the reward for mission #%s: %s coins.", mission.id,
                 claim.amount));
-        if (recipient != player) player.tell(Tr.t("Recompensa a fost livrată lui %s.", recipient.name()));
+        if (recipient != player) player.tell(Tr.t("The reward was delivered to %s.", recipient.name()));
         return true;
     }
 
     public boolean recoverReward(PlayerGateway actor, String id) {
         if (!players.isCommissioner(actor)) {
-            actor.refuse("straja.mission.recover_comisar", "straja.remedy.ask_comisar");
+            actor.refuse("straja.mission.recover_commissioner", "straja.remedy.ask_commissioner");
             return false;
         }
         var store = store();
@@ -2137,8 +2133,8 @@ public class MissionService implements MissionRoleplayUseCase {
         releaseIssuerBudget(store, mission);
         audit.record(AuditActions.MISSION_EXPIRE, "", "", "", "", AuditResults.SUCCESS,
                 "deadline missionId=" + mission.id);
-        notify(mission.target, Tr.t("%sMisiunea #%s a expirat.", Text.STRAJA_PREFIX, mission.id));
-        notify(mission.issuer, Tr.t("%sMisiunea #%s a expirat pentru %s.", Text.STRAJA_PREFIX, mission.id,
+        notify(mission.target, Tr.t("%sMission #%s expired.", Text.STRAJA_PREFIX, mission.id));
+        notify(mission.issuer, Tr.t("%sMission #%s expired for %s.", Text.STRAJA_PREFIX, mission.id,
                 mission.target));
     }
 
@@ -2159,10 +2155,10 @@ public class MissionService implements MissionRoleplayUseCase {
             }
             releaseIssuerBudget(store, mission);
             changed = true;
-            String resultText = wasAccepted ? Tr.t("a eșuat: termen depășit") : Tr.t("a expirat");
-            notify(mission.target, Text.STRAJA_PREFIX + Tr.t("Misiunea #%s %s.", mission.id, resultText));
+            String resultText = wasAccepted ? Tr.t("failed: time limit passed") : Tr.t("expired");
+            notify(mission.target, Text.STRAJA_PREFIX + Tr.t("Mission #%s %s.", mission.id, resultText));
             notify(mission.issuer, Text.STRAJA_PREFIX
-                    + Tr.t("Misiunea #%s %s pentru %s.", mission.id, resultText, mission.target));
+                    + Tr.t("Mission #%s %s for %s.", mission.id, resultText, mission.target));
         }
         for (MissionPosting posting : List.copyOf(store.postings)) {
             if (posting.expiresAt > now()) continue;
@@ -2223,7 +2219,7 @@ public class MissionService implements MissionRoleplayUseCase {
     public int cancelOpenFor(PlayerGateway player, String reason) {
         var store = store();
         int changed = 0;
-        String cancellationReason = reason == null || reason.isBlank() ? Tr.t("schimbare de statut") : reason;
+        String cancellationReason = reason == null || reason.isBlank() ? Tr.t("change of status") : reason;
         for (Mission mission : store.missions) {
             if (!mission.isOpen()) continue;
             if (!targetMatches(player, mission) && !issuerMatches(player, mission)) continue;
@@ -2233,7 +2229,7 @@ public class MissionService implements MissionRoleplayUseCase {
             releaseIssuerBudget(store, mission);
             changed++;
             String other = targetMatches(player, mission) ? mission.issuer : mission.target;
-            notify(other, Tr.t("%sMisiunea #%s a fost anulată: %s.", Text.STRAJA_PREFIX, mission.id,
+            notify(other, Tr.t("%sMission #%s was canceled: %s.", Text.STRAJA_PREFIX, mission.id,
                     mission.cancellationReason));
         }
         if (changed > 0) {
@@ -2271,12 +2267,12 @@ public class MissionService implements MissionRoleplayUseCase {
         var participants = participantNames(mission);
         String participantLabel = participants.size() > 1 ? String.join(", ", participants)
                 : (mission.target.isEmpty() ? (participants.isEmpty() ? "—" : participants.get(0)) : mission.target);
-        String base = Tr.t("#%s [%s] pentru %s — %s min — reward %s +%s pct%s — minim %s — %s/%s "
-                + "participanți — începe %s — %s", mission.id, mission.status, participantLabel,
+        String base = Tr.t("#%s [%s] for %s | %s min | reward %s +%s pts%s | minimum %s | %s/%s participants | "
+                + "starts %s | %s", mission.id, mission.status, participantLabel,
                 mission.minutes, mission.reward, mission.xpReward,
-                (mission.openRecruitment ? Tr.t(" — deschis") : ""),
+                (mission.openRecruitment ? Tr.t(", open") : ""),
                 ctx.policies().rankName(mission.minimumRank), participants.size(), mission.maxAssignees,
-                Tr.t(mission.startLabel), mission.objective);
+                Tr.data(mission.startLabel), mission.objective);
         if (mission.goal != null) {
             List<String> progress = new ArrayList<>();
             for (var entry : mission.assignees) {
@@ -2284,10 +2280,10 @@ public class MissionService implements MissionRoleplayUseCase {
                         entry.uuid.isEmpty() ? PlayerService.canon(entry.name) : entry.uuid, 0)
                         + "/" + mission.goal.count());
             }
-            base += Tr.t(" — progres: %s", String.join(", ", progress));
+            base += Tr.t(", progress: %s", String.join(", ", progress));
         }
         if ("REPORTED".equals(mission.status) && mission.report != null && !mission.report.isEmpty()) {
-            base += Tr.t(" — raport: %s", mission.report.substring(0, Math.min(mission.report.length(), 160)));
+            base += Tr.t(", report: %s", mission.report.substring(0, Math.min(mission.report.length(), 160)));
         }
         return base;
     }

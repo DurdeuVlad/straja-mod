@@ -69,9 +69,9 @@ public record MissionObjective(Type type, String target, int count) {
 
     public String describe() {
         return switch (type) {
-            case FETCH_ITEM -> Tr.t("Adu %s × %s", count, label());
-            case KILL_MOB -> Tr.t("Ucide %s × %s", count, label());
-            case KILL_PLAYER -> Tr.t("Învinge jucătorul %s de %s ori", target, count);
+            case FETCH_ITEM -> Tr.t("Bring %s × %s", count, label());
+            case KILL_MOB -> Tr.t("Kill %s × %s", count, label());
+            case KILL_PLAYER -> Tr.t("Defeat the player %s %s time(s)", target, count);
         };
     }
 

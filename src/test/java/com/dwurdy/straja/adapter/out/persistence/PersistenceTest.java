@@ -57,9 +57,9 @@ class PersistenceTest {
         GuardState state = repo.read(id);
         assertEquals(3, state.rank);
         assertNotNull(state.specializations, "absent field re-inits to an empty set");
-        state.specializations.add("Recrutor"); // must not NPE on first write-back
+        state.specializations.add("Recruiter"); // must not NPE on first write-back
         repo.write(id, state);
-        assertTrue(repo.read(id).specializations.contains("Recrutor"));
+        assertTrue(repo.read(id).specializations.contains("Recruiter"));
         assertEquals("NONE", state.applicationState, "absent application state normalizes");
     }
 

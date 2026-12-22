@@ -1,6 +1,7 @@
 package com.dwurdy.straja.text;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.dwurdy.straja.config.StrajaLanguage;
@@ -10,6 +11,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
@@ -19,7 +21,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** Every message the server writes has English text, and the language setting picks it. */
+/** The server writes English unless a translation is asked for, and every shipped translation is complete. */
 class ServerTextTest {
     private static final Path SOURCES = Path.of("src/main/java/com/dwurdy/straja");
     private static final String LITERAL = "\"((?:[^\"\\\\]|\\\\.)*)\"";
@@ -28,13 +30,6 @@ class ServerTextTest {
     private static final Pattern ANY_LITERAL = Pattern.compile(LITERAL);
     private static final Pattern PLACEHOLDER = Pattern.compile("%s|%\\d\\$s|\\{\\w+}");
     private static final Pattern ROMANIAN = Pattern.compile("[ăâîșțĂÂÎȘȚşţ]");
-
-    /** Sources whose Romanian literals are not shown as they stand. */
-    private static final List<String> EXEMPT = List.of(
-            "DecisionWords.java",      // accepted input words
-            "StrajaPolicies.java",     // defaults, translated by mapTexts
-            "StrajaServerConfig.java", // comments that name the Romanian ranks
-            "TestCommands.java", "DebugCommands.java"); // maintainer tools
 
     @TempDir
     Path configDir;
@@ -46,7 +41,7 @@ class ServerTextTest {
 
     /** Without a name the player reads the raw key, such as item.straja.official_document. */
     @Test
-    void everyItemHasANameInBothLanguages() throws IOException {
+    void everyItemHasANameInEveryLanguage() throws IOException {
         Path assets = Path.of("src/main/resources/assets/straja");
         for (String language : List.of("en_us", "ro_ro")) {
             var names = com.google.gson.JsonParser.parseString(
@@ -61,89 +56,89 @@ class ServerTextTest {
         }
     }
 
+    /** A catalog file nobody lists is never loaded; a listed one without a file stops the server. */
     @Test
-    void everyMessageHasEnglishText() throws IOException {
-        var missing = new TreeSet<String>();
-        for (Path file : sources()) {
-            Matcher marked = MARKED.matcher(Files.readString(file));
-            while (marked.find()) {
-                String message = unquote(marked.group(1));
-                if (!StrajaLanguage.english().containsKey(message)) {
-                    missing.add(file.getFileName() + ": " + message);
-                }
+    void everyTranslationFileIsShipped() throws IOException {
+        for (String folder : List.of("data/straja/text", "assets/straja/lang", "data/straja/manual")) {
+            try (var files = Files.list(Path.of("src/main/resources").resolve(folder))) {
+                var languages = files.map(file -> file.getFileName().toString().replace(".json", ""))
+                        .filter(language -> !language.equals(StrajaLanguage.ENGLISH)).sorted().toList();
+                assertEquals(StrajaLanguage.TRANSLATIONS.stream().sorted().toList(), languages, folder);
             }
         }
-        assertTrue(missing.isEmpty(), () -> "No English text in data/straja/text/en_us.json for:\n"
-                + String.join("\n", missing));
     }
 
     @Test
-    void englishTextKeepsThePlaceholders() {
-        StrajaLanguage.english().forEach((message, english) ->
-                assertEquals(placeholders(message), placeholders(english), message));
+    void everyMessageIsTranslated() throws IOException {
+        var messages = messages();
+        for (String language : StrajaLanguage.TRANSLATIONS) {
+            var catalog = StrajaLanguage.shipped(language);
+            var missing = messages.stream().filter(message -> !catalog.containsKey(message)).toList();
+            assertTrue(missing.isEmpty(), () -> "No text in data/straja/text/" + language + ".json for:\n"
+                    + String.join("\n", missing));
+        }
+    }
+
+    /** Text that changed in the code leaves its old translation behind. */
+    @Test
+    void everyTranslationIsUsed() throws IOException {
+        var used = new HashSet<>(messages());
+        used.addAll(shippedPolicyTexts());
+        for (String language : StrajaLanguage.TRANSLATIONS) {
+            var unused = new TreeSet<>(StrajaLanguage.shipped(language).keySet());
+            unused.removeAll(used);
+            assertTrue(unused.isEmpty(), () -> "Not in the code, but in data/straja/text/" + language + ".json:\n"
+                    + String.join("\n", unused));
+        }
     }
 
     @Test
-    void englishTextHasNoRomanianLeft() {
-        StrajaLanguage.english().forEach((message, english) ->
-                assertTrue(!ROMANIAN.matcher(english).find(), english));
+    void translationsKeepThePlaceholders() {
+        for (String language : StrajaLanguage.TRANSLATIONS) {
+            StrajaLanguage.shipped(language).forEach((message, text) ->
+                    assertEquals(placeholders(message), placeholders(text), message));
+        }
     }
 
     @Test
-    void romanianTextIsNeverShownWithoutTranslation() throws IOException {
-        var unmarked = new TreeSet<String>();
+    void theSourceTextIsEnglish() throws IOException {
+        var foreign = new TreeSet<String>();
         for (Path file : sources()) {
-            if (EXEMPT.contains(file.getFileName().toString())) continue;
-            String code = stripComments(Files.readString(file));
-            Matcher literal = ANY_LITERAL.matcher(MARKED.matcher(code).replaceAll("Tr("));
+            if (file.getFileName().toString().equals("DecisionWords.java")) continue; // accepted input words
+            Matcher literal = ANY_LITERAL.matcher(stripComments(Files.readString(file)));
             while (literal.find()) {
                 if (ROMANIAN.matcher(literal.group(1)).find()) {
-                    unmarked.add(file.getFileName() + ": " + literal.group(1));
+                    foreign.add(file.getFileName() + ": " + literal.group(1));
                 }
             }
         }
-        unmarked.removeAll(NOT_SHOWN);
-        assertTrue(unmarked.isEmpty(), () -> "Pass this text through Tr.t:\n" + String.join("\n", unmarked));
-    }
-
-    /** Romanian without diacritics slips past the check above, such as "INFORMARE" or "<nume>". */
-    @Test
-    void adminHelpMarksEveryRomanianWord() throws IOException {
-        var romanian = new TreeSet<String>();
-        StrajaLanguage.english().keySet().forEach(message -> romanian.addAll(words(message)));
-        StrajaLanguage.english().values().forEach(message -> romanian.removeAll(words(message)));
-        // Romanian command names that work beside the English ones.
-        romanian.removeAll(List.of("regulament", "ajutor", "recrute", "demisie"));
-
-        var unmarked = new TreeSet<String>();
-        Path help = SOURCES.resolve("adapter/in/command/AdminCommandHelp.java");
-        String code = stripComments(Files.readString(help));
-        Matcher literal = ANY_LITERAL.matcher(MARKED.matcher(code).replaceAll("Tr("));
-        while (literal.find()) {
-            if (literal.group(1).startsWith("straja.")) continue; // keys of the language files
-            if (words(literal.group(1)).stream().anyMatch(romanian::contains)) unmarked.add(literal.group(1));
+        foreign.removeAll(ACCEPTED_INPUT);
+        assertTrue(foreign.isEmpty(), () -> "Write this text in English and translate it in "
+                + "data/straja/text/ro_ro.json:\n" + String.join("\n", foreign));
+        for (String folder : List.of("assets/straja/lang", "data/straja/manual")) {
+            String english = Files.readString(Path.of("src/main/resources").resolve(folder).resolve("en_us.json"));
+            assertTrue(!ROMANIAN.matcher(english).find(), folder);
         }
-        assertTrue(unmarked.isEmpty(), () -> "Mark this text with Tr.n:\n" + String.join("\n", unmarked));
-        assertTrue(code.contains("Tr.t(entry.syntax())"), "the command line itself is translated");
     }
 
-    /** Words that are compared or stored, never shown as they stand. */
-    private static final List<String> NOT_SHOWN = List.of(
-            "ArchiveStore.java: NOTĂ", "GuardService.java: niciună",
-            "MissionService.java: străjer", "MissionService.java: căpitan");
+    /** Words a player or an old save may type or hold; never shown. */
+    private static final List<String> ACCEPTED_INPUT = List.of(
+            "GuardService.java: niciună", "MissionService.java: străjer", "MissionService.java: căpitan");
 
     @Test
     void placeholdersAreFilledInEveryLanguage() {
-        assertEquals("Fugitivii: 3", Tr.t("Fugitivii: %s", 3));
-        Tr.use("en_us", Map.of("Fugitivii: %s din %s, 100%", "Of %2$s, %1$s fugitives, 100%"), Map.of());
-        assertEquals("Of 5, 3 fugitives, 100%", Tr.t("Fugitivii: %s din %s, 100%", 3, 5));
-        assertEquals("fără text: 1", Tr.t("fără text: %s", 1));
+        assertEquals("Fugitives: 3", Tr.t("Fugitives: %s", 3));
+        Tr.use("ro_ro", Map.of("ro_ro", Map.of("%s of %s fugitives, 100%", "Din %2$s, %1$s fugitivi, 100%")),
+                Map.of());
+        assertEquals("Din 5, 3 fugitivi, 100%", Tr.t("%s of %s fugitives, 100%", 3, 5));
+        assertEquals("no text: 1", Tr.t("no text: %s", 1));
     }
 
     @Test
     void shippedNamesFollowTheLanguageAndCustomNamesStay() {
         StrajaLanguage.activate("en_us", configDir);
         var policies = new StrajaPolicies();
+        policies.rankNames.put(1, "Stagiar"); // a config file written by 1.1.2 or older
         policies.rankNames.put(5, "Sheriff");
         policies.mapTexts(Tr::data);
         assertEquals("Trainee", policies.rankName(1));
@@ -159,17 +154,50 @@ class ServerTextTest {
     }
 
     @Test
-    void quizAcceptsTheAnswerItAsksForInBothLanguages() {
+    void quizAcceptsTheAnswerItAsksForInEveryLanguage() {
+        for (String language : List.of("en_us", "ro_ro")) {
+            StrajaLanguage.activate(language, configDir);
+            var policies = new StrajaPolicies();
+            policies.mapTexts(Tr::data);
+            var questions = new ArrayList<>(policies.quiz);
+            questions.addAll(policies.trainingQuiz);
+            for (var item : questions) {
+                assertTrue(item.question().matches(".+\\? a\\) .+ b\\) .+ c\\) .+"), item.question());
+                assertEquals(1, List.of("a", "b", "c").stream().filter(item::accepts).count(), item.question());
+            }
+        }
+    }
+
+    /** The form shows a Romanian player the Romanian question, also on an English server. */
+    @Test
+    void quizAcceptsTheAnswerInThePlayersLanguage() {
         StrajaLanguage.activate("en_us", configDir);
         var policies = new StrajaPolicies();
         policies.mapTexts(Tr::data);
-        var questions = new ArrayList<>(policies.quiz);
-        questions.addAll(policies.trainingQuiz);
-        for (var item : questions) {
-            assertTrue(item.question().matches(".+\\? a\\) .+ b\\) .+ c\\) .+"), item.question());
-            assertEquals(1, List.of("a", "b", "c").stream().filter(item::accepts).count(), item.question());
-        }
-        assertTrue(policies.quiz.get(0).accepts("comisarul"));
+        assertTrue(policies.quiz.get(0).accepts("the commissioner"));
+        assertTrue(policies.quiz.get(0).accepts("COMISARUL"));
+        assertFalse(policies.quiz.get(0).accepts("temnicerul"));
+    }
+
+    /** One player's screen is in that player's language; everyone else keeps the server's. */
+    @Test
+    void aScreenIsBuiltInThePlayersLanguage() throws IOException {
+        Path lang = Files.createDirectories(configDir.resolve("straja/lang"));
+        Files.writeString(lang.resolve("es_es.json"), "{\"Trainee\": \"Recluta\"}");
+        StrajaLanguage.activate("en_us", configDir);
+        assertEquals("Stagiar", Tr.in("ro_ro", () -> Tr.t("Trainee")));
+        assertEquals("Stagiar", Tr.in("ro_ro", () -> Tr.data("Trainee")));
+        assertEquals("Recluta", Tr.in("es_mx", () -> Tr.t("Trainee")), "a regional variant uses its family");
+        assertEquals("Trainee", Tr.in("ja_jp", () -> Tr.t("Trainee")), "no such translation");
+        assertEquals("Trainee", Tr.in(null, () -> Tr.t("Trainee")));
+        assertEquals("Trainee Stagiar", Tr.in("en_us", () ->
+                Tr.t("Trainee") + " " + Tr.in("ro_ro", () -> Tr.t("Trainee"))));
+        assertEquals("Trainee", Tr.t("Trainee"));
+
+        StrajaLanguage.activate("ro_ro", configDir);
+        assertEquals("Trainee", Tr.in("en_us", () -> Tr.t("Trainee")));
+        assertEquals("Trainee", Tr.in("en_gb", () -> Tr.t("Trainee")));
+        assertEquals("Stagiar", Tr.in("ja_jp", () -> Tr.t("Trainee")), "the server's language");
     }
 
     @Test
@@ -177,16 +205,36 @@ class ServerTextTest {
         Path lang = Files.createDirectories(configDir.resolve("straja/lang"));
         Files.writeString(lang.resolve("de_de.json"), "{\"Trainee\": \"Rekrut\"}");
         StrajaLanguage.activate("de_de", configDir);
-        assertEquals("Rekrut", Tr.t("Stagiar"));
-        assertEquals("Guard", Tr.t("Străjer"));
+        assertEquals("Rekrut", Tr.t("Trainee"));
+        assertEquals("Guard", Tr.t("Guard"));
 
         Files.writeString(lang.resolve("en_us.json"), "{\"Guard\": \"Officer\"}");
         StrajaLanguage.activate("en_us", configDir);
-        assertEquals("Officer", Tr.t("Străjer"));
+        assertEquals("Officer", Tr.t("Guard"));
 
         Files.writeString(lang.resolve("en_us.json"), "{ not json");
         StrajaLanguage.activate("en_us", configDir);
-        assertEquals("Guard", Tr.t("Străjer"));
+        assertEquals("Guard", Tr.t("Guard"));
+    }
+
+    /** Every English message in the code: the arguments of Tr.t and Tr.n. */
+    private static TreeSet<String> messages() throws IOException {
+        var messages = new TreeSet<String>();
+        for (Path file : sources()) {
+            Matcher marked = MARKED.matcher(Files.readString(file));
+            while (marked.find()) messages.add(unquote(marked.group(1)));
+        }
+        return messages;
+    }
+
+    /** The names, quiz lines and job lines of the default config. */
+    private static List<String> shippedPolicyTexts() {
+        var texts = new ArrayList<String>();
+        new StrajaPolicies().mapTexts(text -> {
+            texts.add(text);
+            return text;
+        });
+        return texts;
     }
 
     private static List<Path> sources() throws IOException {
@@ -201,11 +249,6 @@ class ServerTextTest {
         while (found.find()) result.add(found.group().replaceAll("^%\\d\\$s$", "%s"));
         result.sort(null);
         return result;
-    }
-
-    private static List<String> words(String text) {
-        return Pattern.compile("\\p{L}{4,}").matcher(text.toLowerCase(java.util.Locale.ROOT)).results()
-                .map(java.util.regex.MatchResult::group).toList();
     }
 
     private static String unquote(String literals) {

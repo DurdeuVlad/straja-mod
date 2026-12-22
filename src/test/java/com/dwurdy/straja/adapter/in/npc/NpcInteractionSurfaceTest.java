@@ -46,15 +46,15 @@ class NpcInteractionSurfaceTest {
                 NpcInteractionService.routeFor(NpcRoles.RECRUITER));
         var surface = NpcPlayerSurface.surfaceFor(NpcRoles.RECRUITER);
         assertEquals("Instructor", surface.title());
-        assertTrue(surface.visibleText().contains("Examenul de admitere"));
+        assertTrue(surface.visibleText().contains("The admission exam"));
     }
 
     @Test
     void secretaryGuidesImplicitBookCopyInteraction() {
         var secretary = NpcPlayerSurface.surfaceFor(NpcRoles.SECRETARY);
 
-        assertTrue(secretary.visibleText().contains("carte"));
-        assertTrue(secretary.visibleText().contains("copie"));
+        assertTrue(secretary.visibleText().contains("book"));
+        assertTrue(secretary.visibleText().contains("a copy"));
     }
 
     @ParameterizedTest
@@ -159,14 +159,14 @@ class NpcInteractionSurfaceTest {
         var trainer = NpcPlayerSurface.surfaceFor(NpcRoles.TRAINER);
         var trainerIds = trainer.actions().stream().map(NpcPlayerSurface.ChatAction::actionId).toList();
         assertTrue(trainerIds.containsAll(java.util.List.of("training-progress", "training-manual")));
-        assertTrue(trainer.visibleText().contains("Examenul de admitere"),
+        assertTrue(trainer.visibleText().contains("The admission exam"),
                 "the Instructor also owns the admission exam");
     }
 
     @Test
     void faqRootIsContextualAndNeverExposesOperationalMenusToCivilians() {
         var civil = NpcFaqSurface.Context.from(
-                new com.dwurdy.straja.domain.model.GuardState(), false, "Civil");
+                new com.dwurdy.straja.domain.model.GuardState(), false, "Civilian");
         var ids = NpcFaqSurface.root(NpcPlayerSurface.RoleRoute.RECEPTIONIST, civil)
                 .actions().stream().map(NpcPlayerSurface.ChatAction::actionId).toList();
 
@@ -182,8 +182,8 @@ class NpcInteractionSurfaceTest {
     @Test
     void faqRootAddsMemberAndCommissionerBranchesOnlyWhenEligible() {
         var state = new com.dwurdy.straja.domain.model.GuardState();
-        state.rank = com.dwurdy.straja.domain.model.Rank.LOCOTENENT.level();
-        var member = NpcFaqSurface.Context.from(state, false, "Sergent");
+        state.rank = com.dwurdy.straja.domain.model.Rank.LIEUTENANT.level();
+        var member = NpcFaqSurface.Context.from(state, false, "Sergeant");
         var memberIds = NpcFaqSurface.root(NpcPlayerSurface.RoleRoute.SECRETARY, member)
                 .actions().stream().map(NpcPlayerSurface.ChatAction::actionId).toList();
         assertTrue(memberIds.contains("faq:menu_duty_secretary"));
@@ -191,7 +191,7 @@ class NpcInteractionSurfaceTest {
         assertTrue(memberIds.contains("faq:menu_economy_secretary"));
         assertFalse(memberIds.contains("faq:menu_admin_secretary"));
 
-        var commissioner = NpcFaqSurface.Context.from(state, true, "Sergent");
+        var commissioner = NpcFaqSurface.Context.from(state, true, "Sergeant");
         var commissionerIds = NpcFaqSurface.root(NpcPlayerSurface.RoleRoute.SECRETARY, commissioner)
                 .actions().stream().map(NpcPlayerSurface.ChatAction::actionId).toList();
         assertTrue(commissionerIds.contains("faq:menu_admin_secretary"));
@@ -207,26 +207,26 @@ class NpcInteractionSurfaceTest {
 
         var answer = NpcFaqSurface.answer(NpcPlayerSurface.RoleRoute.TRAINER, "entry", "exam",
                 NpcFaqSurface.Context.from(new com.dwurdy.straja.domain.model.GuardState(),
-                        false, "Civil"));
-        assertTrue(answer.contains("Instructorul este și Recrutorul"));
+                        false, "Civilian"));
+        assertTrue(answer.contains("The Instructor is also the Recruiter"));
 
         var roleAnswer = NpcFaqSurface.answer(NpcPlayerSurface.RoleRoute.SECRETARY,
                 "here", "role", NpcFaqSurface.Context.from(
-                        new com.dwurdy.straja.domain.model.GuardState(), false, "Civil"));
-        assertTrue(roleAnswer.startsWith("Secretariatul"));
-        assertTrue(roleAnswer.contains("copierea cărților"));
+                        new com.dwurdy.straja.domain.model.GuardState(), false, "Civilian"));
+        assertTrue(roleAnswer.startsWith("The Secretary"));
+        assertTrue(roleAnswer.contains("copying books"));
 
         assertFalse(NpcFaqSurface.topicAvailable("duty",
                 NpcFaqSurface.Context.from(new com.dwurdy.straja.domain.model.GuardState(),
-                        false, "Civil")));
+                        false, "Civilian")));
         var active = new com.dwurdy.straja.domain.model.GuardState();
-        active.rank = com.dwurdy.straja.domain.model.Rank.STAGIAR.level();
+        active.rank = com.dwurdy.straja.domain.model.Rank.TRAINEE.level();
         assertTrue(NpcFaqSurface.topicAvailable("duty",
-                NpcFaqSurface.Context.from(active, false, "Stagiar")));
+                NpcFaqSurface.Context.from(active, false, "Trainee")));
 
-        var activeContext = NpcFaqSurface.Context.from(active, false, "Stagiar");
+        var activeContext = NpcFaqSurface.Context.from(active, false, "Trainee");
         assertTrue(NpcFaqSurface.answer(NpcPlayerSurface.RoleRoute.SECRETARY,
-                "duty", "stop", activeContext).contains("de oriunde"));
+                "duty", "stop", activeContext).contains("anywhere"));
         assertFalse(NpcFaqSurface.targetAvailable(
                 new NpcFaqSurface.Target("answer", "duty", "missing", NpcPlayerSurface.RoleRoute.SECRETARY),
                 activeContext));
@@ -242,18 +242,18 @@ class NpcInteractionSurfaceTest {
     @Test
     void everyVisibleFaqQuestionHasAnAllowlistedAnswer() {
         var contexts = new java.util.ArrayList<NpcFaqSurface.Context>();
-        contexts.add(NpcFaqSurface.Context.from(new com.dwurdy.straja.domain.model.GuardState(), false, "Civil"));
+        contexts.add(NpcFaqSurface.Context.from(new com.dwurdy.straja.domain.model.GuardState(), false, "Civilian"));
 
         var candidate = new com.dwurdy.straja.domain.model.GuardState();
         candidate.applicationState = "APPLIED";
-        contexts.add(NpcFaqSurface.Context.from(candidate, false, "Civil"));
+        contexts.add(NpcFaqSurface.Context.from(candidate, false, "Civilian"));
 
         var active = new com.dwurdy.straja.domain.model.GuardState();
-        active.rank = com.dwurdy.straja.domain.model.Rank.STAGIAR.level();
-        contexts.add(NpcFaqSurface.Context.from(active, false, "Stagiar"));
+        active.rank = com.dwurdy.straja.domain.model.Rank.TRAINEE.level();
+        contexts.add(NpcFaqSurface.Context.from(active, false, "Trainee"));
 
         var commissioner = new com.dwurdy.straja.domain.model.GuardState();
-        commissioner.rank = com.dwurdy.straja.domain.model.Rank.CAPITAN.level();
+        commissioner.rank = com.dwurdy.straja.domain.model.Rank.CAPTAIN.level();
         contexts.add(NpcFaqSurface.Context.from(commissioner, true, "Inspector"));
 
         for (var context : contexts) {
@@ -268,13 +268,13 @@ class NpcInteractionSurfaceTest {
                             NpcPlayerSurface.parseActionId(category.actionId()).orElseThrow().recordId()).orElseThrow();
                     var menu = NpcFaqSurface.menu(role, context, categoryTarget.topic());
                     for (var question : menu.actions()) {
-                        if (question.label().startsWith("Înapoi")) continue;
+                        if (question.label().startsWith("Back")) continue;
                         var target = NpcFaqSurface.parseTarget(
                                 NpcPlayerSurface.parseActionId(question.actionId()).orElseThrow().recordId()).orElseThrow();
                         assertTrue(NpcFaqSurface.targetAvailable(target, context),
                                 () -> "FAQ target rejected: " + target);
                         assertFalse(NpcFaqSurface.answer(role, target.topic(), target.question(), context)
-                                        .contains("nu are încă un răspuns configurat"),
+                                        .contains("no answer configured yet"),
                                 () -> "FAQ answer missing: " + target);
                     }
                 }
@@ -615,19 +615,19 @@ class NpcInteractionSurfaceTest {
         var actions = NpcPlayerSurface.custodyActions(java.util.List.of(
                         custodyAction(CustodyRoleplayUseCase.Action.RELEASE_TARGET, targetUuid)),
                 id -> "Vlad");
-        assertEquals("Eliberează pe Vlad", actions.get(0).label(),
+        assertEquals("Release Vlad", actions.get(0).label(),
                 "a menu row must name the person being released, not a bare uuid");
 
         var unresolved = NpcPlayerSurface.custodyActions(java.util.List.of(
                         custodyAction(CustodyRoleplayUseCase.Action.RELEASE_TARGET, targetUuid)),
                 id -> id);
-        assertEquals("Eliberează " + targetUuid, unresolved.get(0).label(),
+        assertEquals("Release " + targetUuid, unresolved.get(0).label(),
                 "unresolvable ids keep the raw identifier");
 
         var nullResolver = NpcPlayerSurface.custodyActions(java.util.List.of(
                         custodyAction(CustodyRoleplayUseCase.Action.RELEASE_TARGET, targetUuid)),
                 null);
-        assertEquals("Eliberează " + targetUuid, nullResolver.get(0).label(),
+        assertEquals("Release " + targetUuid, nullResolver.get(0).label(),
                 "a missing resolver degrades to the raw identifier");
     }
 
@@ -785,9 +785,9 @@ class NpcInteractionSurfaceTest {
 
         assertEquals(java.util.List.of("armory-buy:baton", "armory-reserve:sword"),
                 actions.stream().map(NpcPlayerSurface.ChatAction::actionId).toList());
-        assertEquals("Cumpără 1× baston de serviciu — 200 monede",
+        assertEquals("Buy 1× service baton: 200 coins",
                 actions.get(0).label());
-        assertEquals("Rezervă 1× sabie de fier — 3 puncte de rechiziție",
+        assertEquals("Reserve 1× iron sword: 3 requisition points",
                 actions.get(1).label());
     }
 
@@ -800,7 +800,7 @@ class NpcInteractionSurfaceTest {
 
         assertEquals(java.util.List.of("armory-buy:mace"),
                 actions.stream().map(NpcPlayerSurface.ChatAction::actionId).toList());
-        assertEquals("Cumpără 2× mace — 50 monede", actions.get(0).label());
+        assertEquals("Buy 2× mace: 50 coins", actions.get(0).label());
         assertTrue(NpcPlayerSurface.armoryActions(null).isEmpty());
         assertTrue(NpcPlayerSurface.armoryActions(java.util.List.of()).isEmpty());
     }
@@ -836,10 +836,10 @@ class NpcInteractionSurfaceTest {
                         "evidence-destroy:E-1", "evidence-return:E-2",
                         "evidence-transfer:E-2", "evidence-destroy:E-2"),
                 actions.stream().map(NpcPlayerSurface.ChatAction::actionId).toList());
-        assertEquals("Depune proba E-1 — 3× sabie de fier", actions.get(0).label());
-        assertEquals("Restituie E-2 către Maria — baston de serviciu",
+        assertEquals("Submit evidence E-1 — 3× iron sword", actions.get(0).label());
+        assertEquals("Return E-2 to Maria — service baton",
                 actions.get(3).label());
-        assertEquals("Distruge E-2 — baston de serviciu", actions.get(5).label());
+        assertEquals("Destroy E-2 — service baton", actions.get(5).label());
         for (var action : actions) {
             assertFalse(action.label().contains("/straja"),
                     () -> action.label() + " must not reference typed commands");

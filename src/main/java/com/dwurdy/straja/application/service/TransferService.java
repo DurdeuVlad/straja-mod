@@ -114,7 +114,7 @@ public final class TransferService {
         audit.record(AuditActions.CAMP_TRANSFER, t.orderedByName, t.orderedByUuid,
                 t.prisonerName, t.prisonerUuid, AuditResults.SUCCESS,
                 "ride_ordered " + t.id + " camp=" + t.destCampId + " reason=" + t.orderReason);
-        prisoner.tell(Tr.t("Transfer poruncit spre %s — un escort te ia în lanț. Stai aproape.", t.destLabel));
+        prisoner.tell(Tr.t("Transfer ordered to %s; an escort will take you on a chain. Stay close.", t.destLabel));
         return t;
     }
 
@@ -181,7 +181,7 @@ public final class TransferService {
                     AuditResults.SUCCESS, viaCall ? "escort_dispatch" : "escort_join");
         }
         PlayerGateway prisoner = onlineByUuid(t.prisonerUuid);
-        player.tell(Tr.t("Ești escort pe %s spre %s. Ia lanțul de la %s%s — încătușează-l. Predare la %s.",
+        player.tell(Tr.t("You are escorting %s to %s. Take the chain at %s%s: handcuff them. Hand over at %s.",
                 t.id, t.destLabel, t.prisonerName,
                 (prisoner == null ? "" : " (x:" + (int) prisoner.x() + " z:" + (int) prisoner.z() + ")"),
                 t.destLabel));
@@ -264,12 +264,11 @@ public final class TransferService {
         for (var e : t.escorts) {
             PlayerGateway esc = onlineByUuid(e.uuid);
             if (esc != null) {
-                esc.tell(Tr.t("§6Transfer %s pornit — du-l pe %s la %s (x:%s z:%s). Zonele riscante "
-                        + "slăbesc lanțul.", t.id, t.prisonerName, t.destLabel, (int) t.destX, (int) t.destZ));
+                esc.tell(Tr.t("§6Transfer %s has started; take %s to %s (x:%s z:%s). Risky zones weaken the chain.", t.id, t.prisonerName, t.destLabel, (int) t.destX, (int) t.destZ));
                 postZones(esc);
             }
         }
-        prisoner.tell(Tr.t("§eEscortul %s te duce la %s. În zonele riscante lanțul cedează.",
+        prisoner.tell(Tr.t("§eEscort %s is taking you to %s. In risky zones the chain can give way.",
                 (lead == null ? "" : lead.name), t.destLabel));
         audit.record(AuditActions.PRISON_ESCORT, "transfer", "", t.id, t.prisonerUuid,
                 AuditResults.SUCCESS, "ride_start escorts=" + t.escorts.size());
@@ -285,7 +284,7 @@ public final class TransferService {
             names.append(zone.name.isBlank() ? zone.id : zone.name)
                     .append("(x:").append((int) zone.x).append(" z:").append((int) zone.z).append(")");
         }
-        if (!names.isEmpty()) escort.tell(Tr.t("§cZone riscante cunoscute: %s", names));
+        if (!names.isEmpty()) escort.tell(Tr.t("§cKnown risky zones: %s", names));
     }
 
     // ------------------------------------------------------------ ride state
@@ -406,7 +405,7 @@ public final class TransferService {
                     t.escorts.removeIf(e -> lead != null && e.uuid.equalsIgnoreCase(lead.uuid));
                     promoteLead(t, uuidOf(takeover));
                     dirty = true;
-                    takeover.tell(Tr.t("§6Ai preluat lanțul pentru %s — du-l la %s.", t.id, t.destLabel));
+                    takeover.tell(Tr.t("§6You took the chain of %s; bring them to %s.", t.id, t.destLabel));
                     continue;
                 }
                 t.status = "ORDERED";
@@ -414,7 +413,7 @@ public final class TransferService {
                 dirty = true;
                 ctx.transfers().write(data);
                 raiseCall(t);
-                prisoner.tell(Tr.t("§7Escortul a dispărut — un altul preia lanțul. Rămâi pe loc."));
+                prisoner.tell(Tr.t("§7The escort is gone; another one is taking the chain. Stay where you are."));
                 continue;
             }
             if (custody != null && custody.isDowned(leadPlayer)) {
@@ -444,13 +443,13 @@ public final class TransferService {
                 dirty = true;
                 if (zone != null) {
                     String label = zone.name.isBlank() ? zone.id : zone.name;
-                    prisoner.tell(Tr.t("§cLanțul e slab — %s. Fugi dacă poți!", label));
+                    prisoner.tell(Tr.t("§cThe chain is weak: %s. Run if you can!", label));
                     for (var e : t.escorts) {
                         var esc = onlineByUuid(e.uuid);
-                        if (esc != null) esc.tell(Tr.t("§cZonă riscantă: %s — lanțul poate ceda aici.", label));
+                        if (esc != null) esc.tell(Tr.t("§cRisky zone: %s: the chain can give way here.", label));
                     }
                 } else {
-                    prisoner.tell(Tr.t("§7Ai ieșit din zona riscantă — lanțul e solid din nou."));
+                    prisoner.tell(Tr.t("§7You left the risky zone; the chain is solid again."));
                 }
             }
         }
@@ -500,7 +499,7 @@ public final class TransferService {
         payEscorts(t);
         ctx.transfers().write(data);
         closeCall(t, "delivered");
-        prisoner.tell(Tr.t("§aAi ajuns la %s — transfer încheiat.", t.destLabel));
+        prisoner.tell(Tr.t("§aYou reached %s: transfer complete.", t.destLabel));
         audit.record(AuditActions.CAMP_TRANSFER, "transfer", "", t.id, t.prisonerUuid,
                 AuditResults.SUCCESS, "delivered escorts=" + t.escorts.size());
     }
@@ -509,7 +508,7 @@ public final class TransferService {
         double hours = Math.max(1.0 / 60.0,
                 t.routeBlocks / Math.max(100.0, ctx.policies().transferWalkBlocksPerHour));
         int amount = MissionBudget.perParticipant(
-                ctx.policies().salaryPerHour(Rank.STAGIAR.level()),
+                ctx.policies().salaryPerHour(Rank.TRAINEE.level()),
                 hours, Math.max(0.1, ctx.policies().transferRiskMultiplier));
         for (var e : t.escorts) {
             if (e == null || e.paid) continue;
@@ -518,7 +517,7 @@ public final class TransferService {
             var payout = ctx.currency().deposit(esc, amount, "transfer:" + t.id + ":" + e.uuid);
             if (payout.ok()) {
                 e.paid = true;
-                esc.tell(Tr.t("§aTransfer %s livrat — plata escortei: %s B.", t.id, amount));
+                esc.tell(Tr.t("§aTransfer %s delivered: escort pay: %s B.", t.id, amount));
             }
         }
     }
@@ -543,7 +542,7 @@ public final class TransferService {
         closeCall(t, "broken:" + reason);
         for (var e : t.escorts) {
             var esc = onlineByUuid(e.uuid);
-            if (esc != null) esc.tell(Tr.t("§cTransfer %s s-a rupt (%s) — vânătoare deschisă.", t.id, reason));
+            if (esc != null) esc.tell(Tr.t("§cTransfer %s broke (%s): manhunt opened.", t.id, reason));
         }
         audit.record(AuditActions.PRISON_FUGITIVE, "transfer", "", t.id, t.prisonerUuid,
                 AuditResults.SUCCESS, "ride_broken reason=" + reason);
@@ -570,7 +569,7 @@ public final class TransferService {
         t.endedAt = now();
         ctx.transfers().write(data);
         closeCall(t, "returned_to_custody");
-        prisoner.tell(Tr.t("§7Transferul %s a picat — ești înapoi în custodie.", t.id));
+        prisoner.tell(Tr.t("§7Transfer %s failed: you are back in custody.", t.id));
         audit.record(AuditActions.PRISON_RECAPTURE, "transfer", "", t.id, t.prisonerUuid,
                 AuditResults.SUCCESS, "returned_to_custody");
     }
@@ -614,7 +613,7 @@ public final class TransferService {
                     && (key.equalsIgnoreCase(t.prisonerUuid) || t.escort(key) != null)) mine.add(t);
         }
         if (mine.isEmpty()) {
-            player.tell(Tr.t("Liniște — fără transfer activ pe numele tău."));
+            player.tell(Tr.t("All quiet: no active transfer in your name."));
             return;
         }
         for (var t : mine) {
@@ -638,9 +637,9 @@ public final class TransferService {
             any = true;
             player.tell(t.id + " [" + t.status + "] " + t.prisonerName + " → " + t.destLabel
                     + " — escorts " + t.escorts.size() + "/" + Math.max(1, ctx.policies().transferMaxEscorts)
-                    + (t.dispatchCallId.isBlank() ? "" : Tr.t(" apel %s", t.dispatchCallId)));
+                    + (t.dispatchCallId.isBlank() ? "" : Tr.t(" call %s", t.dispatchCallId)));
         }
-        if (!any) player.tell(Tr.t("Fără transferuri în desfășurare."));
+        if (!any) player.tell(Tr.t("No transfers under way."));
     }
 
     /** Officer call-off: the ride cancels and the prisoner returns home. */
@@ -676,7 +675,7 @@ public final class TransferService {
             ctx.transfers().write(data);
             closeCall(t, "called_off");
         }
-        actor.tell(Tr.t("Transferul %s a fost oprit.", t.id));
+        actor.tell(Tr.t("Transfer %s was stopped.", t.id));
         audit.record(AuditActions.CAMP_TRANSFER, actor.name(), uuidOf(actor), t.id,
                 t.prisonerUuid, AuditResults.SUCCESS, "called_off");
         return true;
@@ -704,7 +703,7 @@ public final class TransferService {
         zone.radius = radius;
         data.riskZones.put(id, zone);
         ctx.setup().write(data);
-        admin.tell(Tr.t("Zonă riscantă %s declarată (r=%s).", id, (int) radius));
+        admin.tell(Tr.t("Risky zone %s declared (r=%s).", id, (int) radius));
         audit.record(AuditActions.CAMP_SPAWN, admin.name(), uuidOf(admin), id, "",
                 AuditResults.SUCCESS, "risk_zone r=" + (int) radius);
         return true;
@@ -718,7 +717,7 @@ public final class TransferService {
             return false;
         }
         ctx.setup().write(data);
-        admin.tell(Tr.t("Zonă riscantă %s eliminată.", id));
+        admin.tell(Tr.t("Risky zone %s removed.", id));
         return true;
     }
 
@@ -726,7 +725,7 @@ public final class TransferService {
         if (admin == null) return;
         var zones = ctx.setup().read().riskZones;
         if (zones == null || zones.isEmpty()) {
-            admin.tell(Tr.t("Fără zone riscante declarate."));
+            admin.tell(Tr.t("No risky zones declared."));
             return;
         }
         for (var zone : zones.values()) {

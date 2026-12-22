@@ -300,7 +300,7 @@ class CustodySeizureServiceTest {
         saveSite(site);
         addLockerPool(new StoragePoint(DIM, 200, 60, 200));
         ((TestWorld) ctx.world()).room(DIM, -1, 59, -1, 6, 66, 6, -1, 61, 2);
-        assertTrue(prison.createCell(boss, "celula_1", DIM, 0, 60, 0, 5, 65, 5));
+        assertTrue(prison.createCell(boss, "cell_1", DIM, 0, 60, 0, 5, 65, 5));
         carry(suspect, "minecraft:bread", 7);
         suspect.gameMode = "survival";
 
@@ -430,7 +430,7 @@ class CustodySeizureServiceTest {
     void uncuffInsideCustodyKeepsPrisonerOutsideMarksFugitive() {
         // arrest first so the suspect carries a sentence and a cell
         ((TestWorld) ctx.world()).room(DIM, -1, 59, -1, 6, 66, 6, -1, 61, 2);
-        assertTrue(prison.createCell(boss, "celula_1", DIM, 0, 60, 0, 5, 65, 5));
+        assertTrue(prison.createCell(boss, "cell_1", DIM, 0, 60, 0, 5, 65, 5));
         prison.arrest(suspect, null, 1, boss, null);
         cuffSuspect();
 
@@ -455,7 +455,7 @@ class CustodySeizureServiceTest {
     @Test
     void escortedPrisonerLeavingCellDoesNotBecomeFugitive() {
         ((TestWorld) ctx.world()).room(DIM, -1, 59, -1, 6, 66, 6, -1, 61, 2);
-        assertTrue(prison.createCell(boss, "celula_1", DIM, 0, 60, 0, 5, 65, 5));
+        assertTrue(prison.createCell(boss, "cell_1", DIM, 0, 60, 0, 5, 65, 5));
         prison.arrest(suspect, null, 1, boss, null);
         cuffSuspect();
         // officer walks the cuffed prisoner out of the cell — under escort,
@@ -489,7 +489,7 @@ class CustodySeizureServiceTest {
         ctx.custody().write(cstore);
         carry(suspect, "minecraft:bread", 5);
         ((TestWorld) ctx.world()).room(DIM, -1, 59, -1, 6, 66, 6, -1, 61, 2);
-        assertTrue(prison.createCell(boss, "celula_1", DIM, 0, 60, 0, 5, 65, 5));
+        assertTrue(prison.createCell(boss, "cell_1", DIM, 0, 60, 0, 5, 65, 5));
 
         prison.arrest(suspect, null, 1, boss, null);
 
@@ -502,7 +502,7 @@ class CustodySeizureServiceTest {
     @Test
     void cuffRecoveryKeepsJailedCustody() {
         ((TestWorld) ctx.world()).room(DIM, -1, 59, -1, 6, 66, 6, -1, 61, 2);
-        assertTrue(prison.createCell(boss, "celula_1", DIM, 0, 60, 0, 5, 65, 5));
+        assertTrue(prison.createCell(boss, "cell_1", DIM, 0, 60, 0, 5, 65, 5));
         prison.arrest(suspect, null, 1, boss, null);
         cuffSuspect();
 
@@ -539,7 +539,7 @@ class CustodySeizureServiceTest {
         saveSite(site);
 
         ((TestWorld) ctx.world()).room(DIM, -1, 59, -1, 6, 66, 6, -1, 61, 2);
-        assertTrue(prison.createCell(boss, "celula_1", DIM, 0, 60, 0, 5, 65, 5));
+        assertTrue(prison.createCell(boss, "cell_1", DIM, 0, 60, 0, 5, 65, 5));
         prison.arrest(suspect, null, 1, boss, null);
         cuffSuspect(); // JAILED escort — register flips to ESCORTED
 
@@ -569,7 +569,7 @@ class CustodySeizureServiceTest {
         containers.placeContainer(DIM, 200, 60, 200);
         containers.placeContainer(DIM, 201, 60, 200);
         ((TestWorld) ctx.world()).room(DIM, -1, 59, -1, 6, 66, 6, -1, 61, 2);
-        assertTrue(prison.createCell(boss, "celula_1", DIM, 0, 60, 0, 5, 65, 5));
+        assertTrue(prison.createCell(boss, "cell_1", DIM, 0, 60, 0, 5, 65, 5));
         carry(suspect, "minecraft:bread", 7);
         prison.arrest(suspect, null, 1, boss, null);
 
@@ -593,7 +593,7 @@ class CustodySeizureServiceTest {
     @Test
     void respawnRedeliversSentencedPrisonerToCell() {
         ((TestWorld) ctx.world()).room(DIM, -1, 59, -1, 6, 66, 6, -1, 61, 2);
-        assertTrue(prison.createCell(boss, "celula_1", DIM, 0, 60, 0, 5, 65, 5));
+        assertTrue(prison.createCell(boss, "cell_1", DIM, 0, 60, 0, 5, 65, 5));
         prison.arrest(suspect, null, 1, boss, null);
 
         // death cleared the canonical custody (CLEAR_ALL); the player

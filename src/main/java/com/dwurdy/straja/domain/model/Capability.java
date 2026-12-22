@@ -36,7 +36,7 @@ public enum Capability {
 
     static {
         MATRIX.put(Rank.CIVIL, Set.of());
-        MATRIX.put(Rank.STAGIAR, Set.of(ISSUE_FINES, SELF_SERVICE_FORMS, ROUTINE_PATROL));
+        MATRIX.put(Rank.TRAINEE, Set.of(ISSUE_FINES, SELF_SERVICE_FORMS, ROUTINE_PATROL));
         MATRIX.put(Rank.GUARD, Set.of(
                 ISSUE_FINES, USE_CUFFS, USE_BATON, EXECUTE_ARRESTS, ASSIST_COMPLAINTS,
                 SELF_SERVICE_FORMS, ROUTINE_PATROL));
@@ -48,8 +48,8 @@ public enum Capability {
                 APPROVE_REWARDS, REVIEW_APPEALS, SELF_SERVICE_FORMS, ROUTINE_PATROL,
                 VERIFY_REPORTS, MOBILIZE_SPECIALISTS, ISSUE_DOCUMENTS,
                 WAIVE_EQUIPMENT_DEBT, MANAGE_CAMPAIGNS, PROFESSIONAL_JOBS);
-        MATRIX.put(Rank.LOCOTENENT, officerCaps);
-        MATRIX.put(Rank.CAPITAN, officerCaps);
+        MATRIX.put(Rank.LIEUTENANT, officerCaps);
+        MATRIX.put(Rank.CAPTAIN, officerCaps);
         MATRIX.put(Rank.COLONEL, officerCaps);
     }
 

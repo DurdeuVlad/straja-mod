@@ -270,42 +270,42 @@ public final class DeskActionStyle {
 
     /** What an immediate action does, by id or, with a trailing separator, by prefix. */
     private static final Map<String, String> EFFECTS = Map.ofEntries(
-            Map.entry("application-submit", Tr.n("Ceri să intri în Strajă.")),
-            Map.entry("duty-start", Tr.n("Pornești tura; ești plătit pe oră.")),
-            Map.entry("duty-stop", Tr.n("Închei tura; salariul rămâne în sold.")),
-            Map.entry("duty-checkpoint:", Tr.n("Se înregistrează și singur, la fața locului.")),
-            Map.entry("duty-salary", Tr.n("Primești salariul strâns.")),
-            Map.entry("duty-food", Tr.n("Primești o porție de mâncare.")),
-            Map.entry("duty-kit", Tr.n("Primești echipamentul rangului tău.")),
-            Map.entry("work-start", Tr.n("Pornești tura de meseriaș, plătită pe oră.")),
-            Map.entry("identity-request", Tr.n("Primești buletinul tău.")),
-            Map.entry("mission-carnet", Tr.n("Primești un carnet pentru ordine.")),
-            Map.entry("training-manual", Tr.n("Primești manualul străjerului.")),
-            Map.entry("cuffs-item", Tr.n("Primești o pereche de cătușe.")),
-            Map.entry("rejoin", Tr.n("Revii în Strajă după demisie.")),
-            Map.entry("resignation-start", Tr.n("Anunți că pleci din Strajă.")),
-            Map.entry("resignation-cancel", Tr.n("Rămâi în Strajă.")),
-            Map.entry("resignation-confirm", Tr.n("Pleci definitiv din Strajă.")),
-            Map.entry("army-enlist", Tr.n("Intri în unitatea militară.")),
-            Map.entry("army-signup:", Tr.n("Te înscrii la această operație.")),
-            Map.entry("army-report:", Tr.n("Confirmi că ai ajuns la adunare.")),
-            Map.entry("army-plan-", Tr.n("Anunți operația întregii unități.")),
-            Map.entry("mission-accept:", Tr.n("Primești misiunea.")),
-            Map.entry("mission-join:", Tr.n("Te alături celor din misiune.")),
-            Map.entry("mission-decline:", Tr.n("Refuzi misiunea.")),
-            Map.entry("mission-complete:", Tr.n("Raportezi că misiunea e gata.")),
-            Map.entry("mission-reward:", Tr.n("Primești recompensa misiunii.")),
-            Map.entry("mission-draft-sign", Tr.n("Semnezi ordinul scris de tine.")),
-            Map.entry("mission-draft-package", Tr.n("Sigilezi ordinul ca să-l poți preda.")),
-            Map.entry("bribe-decline", Tr.n("Refuzi mita; se raportează.")),
-            Map.entry("trade-decline", Tr.n("Nu se schimbă nimic.")),
-            Map.entry("cell-search", Tr.n("Cauți obiecte ascunse în celulă.")),
-            Map.entry("custody-remove-head-sack", Tr.n("Persoana vede din nou.")),
-            Map.entry("custody-wake-downed", Tr.n("Îți revii din leșin.")),
-            Map.entry("parole-checkin", Tr.n("Confirmi că respecți eliberarea.")),
-            Map.entry("admin-emergency-end", Tr.n("Turele revin la normal.")),
-            Map.entry("incident-accept:", Tr.n("Preiei incidentul.")),
-            Map.entry("dispatch-accept:", Tr.n("Preiei apelul.")));
+            Map.entry("application-submit", Tr.n("Ask to join the Straja.")),
+            Map.entry("duty-start", Tr.n("Start your shift, paid by the hour.")),
+            Map.entry("duty-stop", Tr.n("End your shift; your wages stay on record.")),
+            Map.entry("duty-checkpoint:", Tr.n("Also registers by itself when you are there.")),
+            Map.entry("duty-salary", Tr.n("Collect the wages you have earned.")),
+            Map.entry("duty-food", Tr.n("Get a portion of food.")),
+            Map.entry("duty-kit", Tr.n("Get the equipment of your rank.")),
+            Map.entry("work-start", Tr.n("Start a paid shift for your trade.")),
+            Map.entry("identity-request", Tr.n("Get your identity card.")),
+            Map.entry("mission-carnet", Tr.n("Get a book for writing orders.")),
+            Map.entry("training-manual", Tr.n("Get the guard's manual.")),
+            Map.entry("cuffs-item", Tr.n("Get a pair of handcuffs.")),
+            Map.entry("rejoin", Tr.n("Come back to the Straja after resigning.")),
+            Map.entry("resignation-start", Tr.n("Say that you are leaving the Straja.")),
+            Map.entry("resignation-cancel", Tr.n("Stay in the Straja.")),
+            Map.entry("resignation-confirm", Tr.n("Leave the Straja for good.")),
+            Map.entry("army-enlist", Tr.n("Join the military unit.")),
+            Map.entry("army-signup:", Tr.n("Sign up for this operation.")),
+            Map.entry("army-report:", Tr.n("Confirm that you are at the muster.")),
+            Map.entry("army-plan-", Tr.n("Announce the operation to the whole unit.")),
+            Map.entry("mission-accept:", Tr.n("Take the mission.")),
+            Map.entry("mission-join:", Tr.n("Join the others on the mission.")),
+            Map.entry("mission-decline:", Tr.n("Turn the mission down.")),
+            Map.entry("mission-complete:", Tr.n("Report the mission as done.")),
+            Map.entry("mission-reward:", Tr.n("Collect the mission reward.")),
+            Map.entry("mission-draft-sign", Tr.n("Sign the order you wrote.")),
+            Map.entry("mission-draft-package", Tr.n("Seal the order so you can hand it over.")),
+            Map.entry("bribe-decline", Tr.n("Refuse the bribe; it is reported.")),
+            Map.entry("trade-decline", Tr.n("Nothing changes hands.")),
+            Map.entry("cell-search", Tr.n("Look for hidden items in the cell.")),
+            Map.entry("custody-remove-head-sack", Tr.n("The person can see again.")),
+            Map.entry("custody-wake-downed", Tr.n("You come to again.")),
+            Map.entry("parole-checkin", Tr.n("Confirm that you keep to your parole.")),
+            Map.entry("admin-emergency-end", Tr.n("Shifts go back to normal.")),
+            Map.entry("incident-accept:", Tr.n("Take the incident.")),
+            Map.entry("dispatch-accept:", Tr.n("Take the call.")));
 
     private static String effect(String actionId) {
         String exact = EFFECTS.get(actionId);
@@ -317,7 +317,7 @@ public final class DeskActionStyle {
         return null;
     }
 
-    /** Immediate money-spending or record-destroying mutations gated by a DA/NU page. */
+    /** Immediate money-spending or record-destroying mutations gated by a YES/NO page. */
     private static final Set<String> CONFIRM_ACTIONS = Set.of(
             "room-release", "army-leave", "parole-settle",
             "bribe-offer", "debt-pay", "bail-pay", "surrender",
@@ -355,25 +355,25 @@ public final class DeskActionStyle {
         return DeskIcon.FALLBACK_ITEM;
     }
 
-    /** 1–3 Romanian lines telling the player what the click does next. */
+    /** 1–3 lines telling the player what the click does next. */
     public static List<String> lore(String actionId) {
         if (actionId == null || actionId.isBlank()) {
-            return List.of(Tr.t("Se execută imediat."));
+            return List.of(Tr.t("Runs immediately."));
         }
         if (needsConfirm(actionId)) {
             var lines = new java.util.ArrayList<String>();
-            lines.add(Tr.t("Cere confirmare."));
+            lines.add(Tr.t("Asks for confirmation."));
             lines.addAll(consequence(actionId));
             return List.copyOf(lines);
         }
         if (actionId.startsWith("faq:")) return faqLore(actionId);
-        if (isPage(actionId)) return List.of(Tr.t("Deschide pagina."));
-        if (isForm(actionId)) return List.of(Tr.t("Deschide formularul."));
+        if (isPage(actionId)) return List.of(Tr.t("Opens the page."));
+        if (isForm(actionId)) return List.of(Tr.t("Opens the form."));
         String effect = effect(actionId);
         if (effect != null) return List.of(effect);
-        if (isGive(actionId)) return List.of(Tr.t("Primești obiectul."), Tr.t("Se execută imediat."));
-        if (isChat(actionId)) return List.of(Tr.t("Afișează rezultatul în chat."));
-        return List.of(Tr.t("Se execută imediat."));
+        if (isGive(actionId)) return List.of(Tr.t("You receive the item."), Tr.t("Runs immediately."));
+        if (isChat(actionId)) return List.of(Tr.t("Shows the result in chat."));
+        return List.of(Tr.t("Runs immediately."));
     }
 
     /**
@@ -385,7 +385,7 @@ public final class DeskActionStyle {
         return "army-leave".equals(actionId) ? "army-leave-confirm" : actionId;
     }
 
-    /** True when the action is an immediate mutation that needs a DA/NU page. */
+    /** True when the action is an immediate mutation that needs a YES/NO page. */
     public static boolean needsConfirm(String actionId) {
         if (actionId == null) return false;
         if (CONFIRM_ACTIONS.contains(actionId)) return true;
@@ -397,110 +397,110 @@ public final class DeskActionStyle {
 
     /** Consequence lines shown on the confirm page's subject item. */
     public static List<String> consequence(String actionId) {
-        if (actionId == null) return List.of(Tr.t("Acțiunea se execută imediat."));
+        if (actionId == null) return List.of(Tr.t("The action runs immediately."));
         if (actionId.startsWith("fine-pay:")) {
-            return List.of(Tr.t("Amenda este achitată imediat"), Tr.t("din monedele tale."));
+            return List.of(Tr.t("The fine is paid immediately"), Tr.t("from your coins."));
         }
         if (actionId.startsWith("fine-refuse:")) {
-            return List.of(Tr.t("Refuzul este înregistrat și"), Tr.t("pornește procedura disciplinară."));
+            return List.of(Tr.t("The refusal is recorded and"), Tr.t("starts disciplinary action."));
         }
         if (actionId.startsWith("complaint-confirm:")) {
-            return List.of(Tr.t("Plângerea se închide"), Tr.t("ca soluționată."));
+            return List.of(Tr.t("The complaint is closed"), Tr.t("as resolved."));
         }
         if ("room-release".equals(actionId)) {
-            return List.of(Tr.t("Camera se eliberează imediat;"), Tr.t("cererea nu poate fi anulată."));
+            return List.of(Tr.t("The room is freed immediately;"), Tr.t("the request cannot be undone."));
         }
         if ("army-leave".equals(actionId)) {
-            return List.of(Tr.t("Părăsești unitatea militară;"), Tr.t("înscrierile la operații se anulează."));
+            return List.of(Tr.t("You leave the military unit;"), Tr.t("your operation sign-ups are canceled."));
         }
         if ("parole-settle".equals(actionId)) {
-            return List.of(Tr.t("Cauțiunea se ia imediat"), Tr.t("din creditul de muncă."));
+            return List.of(Tr.t("Bail is taken immediately"), Tr.t("from your work credit."));
         }
         if (actionId.startsWith("parole-open:")) {
-            return List.of(Tr.t("Ședința începe; deținutul"), Tr.t("trebuie să fie prezent."));
+            return List.of(Tr.t("The hearing begins; the prisoner"), Tr.t("must be present."));
         }
         if (actionId.startsWith("parole-decide-paroled:")) {
-            return List.of(Tr.t("Deținutul este eliberat imediat"), Tr.t("sub condiții de supraveghere."));
+            return List.of(Tr.t("The prisoner is released immediately"), Tr.t("under supervision terms."));
         }
         if (actionId.startsWith("parole-decide-denied:")) {
-            return List.of(Tr.t("Cererea este respinsă;"), Tr.t("redepunerea pornește după răgaz."));
+            return List.of(Tr.t("The request is rejected;"), Tr.t("you may refile after a waiting period."));
         }
         if (actionId.startsWith("parole-decide-conditional:")) {
-            return List.of(Tr.t("Eliberarea așteaptă plata"), Tr.t("cauțiunii în fereastra ei."));
+            return List.of(Tr.t("Release waits for bail"), Tr.t("to be paid within its window."));
         }
         if (actionId.startsWith("custody-accept:")) {
-            return List.of(Tr.t("Accepți cererea — vei fi"), Tr.t("încătușat imediat."));
+            return List.of(Tr.t("You accept the request; you will be"), Tr.t("cuffed immediately."));
         }
         if (actionId.startsWith("custody-refuse:")) {
-            return List.of(Tr.t("Refuzi cererea; la o predare"), Tr.t("refuzul te doboară."));
+            return List.of(Tr.t("You refuse the request; for a surrender,"), Tr.t("refusing knocks you down."));
         }
         if (actionId.startsWith("custody-release:")) {
-            return List.of(Tr.t("Persoana este eliberată imediat"), Tr.t("din custodie."));
+            return List.of(Tr.t("The person is freed immediately"), Tr.t("from custody."));
         }
         if ("bribe-offer".equals(actionId)) {
-            return List.of(Tr.t("Oferta de mită ajunge la străjer;"),
-                    Tr.t("un refuz te raportează."));
+            return List.of(Tr.t("The bribe offer reaches the guard;"),
+                    Tr.t("a refusal reports you."));
         }
         if ("bribe-accept".equals(actionId)) {
-            return List.of(Tr.t("Iei mita — ușa celulei se deschide;"),
-                    Tr.t("actul se scrie în jurnal."));
+            return List.of(Tr.t("You take the bribe; the cell door opens;"),
+                    Tr.t("the act is written in the log."));
         }
         if ("debt-pay".equals(actionId)) {
-            return List.of(Tr.t("Plata se ia imediat din monedele tale"),
-                    Tr.t("și acoperă datoriile în ordine."));
+            return List.of(Tr.t("Payment is taken from your coins now"),
+                    Tr.t("and covers your debts in order."));
         }
         if ("bail-pay".equals(actionId)) {
-            return List.of(Tr.t("Cauțiunea se plătește acum;"),
-                    Tr.t("o datorie de captură acoperită eliberează."));
+            return List.of(Tr.t("Bail is paid now;"),
+                    Tr.t("covering a capture debt sets you free."));
         }
         if ("surrender".equals(actionId)) {
-            return List.of(Tr.t("Te predai — următoarea reținere"),
-                    Tr.t("reusșește fără doborâre."));
+            return List.of(Tr.t("You surrender: the next arrest"),
+                    Tr.t("succeeds without knocking you down."));
         }
         if ("trade-accept".equals(actionId)) {
-            return List.of(Tr.t("Plata pleacă din creditul tău de muncă"),
-                    Tr.t("și obiectele îți ajung imediat."));
+            return List.of(Tr.t("Payment leaves your work credit"),
+                    Tr.t("and the items reach you immediately."));
         }
         if (actionId.startsWith("manhunt-calloff:")) {
-            return List.of(Tr.t("Vânătoarea se oprește pentru"), Tr.t("toți fugitivii rămași."));
+            return List.of(Tr.t("The manhunt stops for"), Tr.t("every remaining fugitive."));
         }
         if (actionId.startsWith("transfer-cancel:")) {
-            return List.of(Tr.t("Cursa se anulează; deținutul"), Tr.t("revine în custodie."));
+            return List.of(Tr.t("The transfer is canceled; the prisoner"), Tr.t("returns to custody."));
         }
         if (actionId.startsWith("bounty-cancel:")) {
-            return List.of(Tr.t("Recompensa și BOLO-ul legat"), Tr.t("se retrag imediat."));
+            return List.of(Tr.t("The bounty and its linked BOLO"), Tr.t("are withdrawn immediately."));
         }
         if (actionId.startsWith("armory-buy:")) {
-            return List.of(Tr.t("Cumperi echipamentul; monedele"), Tr.t("se iau imediat din inventar."));
+            return List.of(Tr.t("You buy the equipment; the coins"), Tr.t("are taken from your inventory now."));
         }
         if (actionId.startsWith("armory-reserve:")) {
-            return List.of(Tr.t("Rezervi echipamentul; punctele"), Tr.t("de rechiziție se iau imediat."));
+            return List.of(Tr.t("You reserve the equipment; the"), Tr.t("requisition points are taken now."));
         }
         if (actionId.startsWith("admin-")) {
-            return List.of(Tr.t("Schimbarea se aplică imediat"), Tr.t("și se scrie în jurnalul de audit."));
+            return List.of(Tr.t("The change applies immediately"), Tr.t("and is written in the audit log."));
         }
         if (actionId.startsWith("fine-task-arrest:")) {
-            return List.of(Tr.t("Pornește procedura de arestare"), Tr.t("pentru această sarcină."));
+            return List.of(Tr.t("Starts the arrest procedure"), Tr.t("for this task."));
         }
         if (actionId.startsWith("bolo-cancel:")) {
-            return List.of(Tr.t("BOLO-ul se retrage imediat."));
+            return List.of(Tr.t("The BOLO is withdrawn immediately."));
         }
         if (actionId.startsWith("evidence-return:")) {
-            return List.of(Tr.t("Piesa se înapoiază imediat"), Tr.t("proprietarului."));
+            return List.of(Tr.t("The piece is returned immediately"), Tr.t("to its owner."));
         }
         if (actionId.startsWith("evidence-deposit:")) {
-            return List.of(Tr.t("Proba intră în depozitul Arhivei"), Tr.t("și iese din custodia ta."));
+            return List.of(Tr.t("The evidence enters the Archive store"), Tr.t("and leaves your custody."));
         }
         if (actionId.startsWith("archive-sheet-submit:")) {
-            return List.of(Tr.t("Foaia pleacă la semnat și"), Tr.t("nu se mai poate edita."));
+            return List.of(Tr.t("The sheet goes out for signing and"), Tr.t("can no longer be edited."));
         }
         if (actionId.startsWith("archive-sheet-revoke:")) {
-            return List.of(Tr.t("Actul semnat este revocat;"), Tr.t("nu mai poate fi folosit."));
+            return List.of(Tr.t("The signed document is revoked;"), Tr.t("it can no longer be used."));
         }
         if (actionId.startsWith("tool-npc-remove-confirm:")) {
-            return List.of(Tr.t("NPC-ul este eliminat sau legătura"), Tr.t("detașată — nu se poate anula."));
+            return List.of(Tr.t("The NPC is removed or its link"), Tr.t("is detached: this cannot be undone."));
         }
-        return List.of(Tr.t("Acțiunea se execută imediat"), Tr.t("și nu se poate anula."));
+        return List.of(Tr.t("The action runs immediately"), Tr.t("and cannot be undone."));
     }
 
     /** Header item: the role icon (GuiTheme fallback chain) + wrapped guidance. */
@@ -508,7 +508,7 @@ public final class DeskActionStyle {
         String itemId = GuiTheme.roleIconItemId("straja:" + (roleId == null ? "" : roleId));
         if (itemId == null) itemId = DeskIcon.FALLBACK_ITEM;
         var lore = new java.util.ArrayList<>(DeskLayout.wrapLore(guidance, DeskLayout.LORE_WRAP));
-        if (lore.isEmpty()) lore.add(Tr.t("Alege o acțiune."));
+        if (lore.isEmpty()) lore.add(Tr.t("Choose an action."));
         return new DeskIcon(itemId, title, lore);
     }
 
@@ -544,11 +544,11 @@ public final class DeskActionStyle {
 
     private static List<String> faqLore(String actionId) {
         var target = NpcFaqSurface.parseTarget(actionId.substring("faq:".length()));
-        if (target.isEmpty()) return List.of(Tr.t("Întrebări frecvente."));
+        if (target.isEmpty()) return List.of(Tr.t("Frequently asked questions."));
         return switch (target.get().kind()) {
-            case "menu" -> List.of(Tr.t("Deschide tema."));
-            case "answer" -> List.of(Tr.t("Afișează răspunsul."));
-            default -> List.of(Tr.t("Întrebări frecvente."));
+            case "menu" -> List.of(Tr.t("Opens the topic."));
+            case "answer" -> List.of(Tr.t("Shows the answer."));
+            default -> List.of(Tr.t("Frequently asked questions."));
         };
     }
 }

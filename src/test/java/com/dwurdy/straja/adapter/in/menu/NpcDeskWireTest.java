@@ -58,10 +58,10 @@ class NpcDeskWireTest {
         return new DeskWire.View("sess-abc", 3, "Ghișeu — Recepționer", 6,
                 List.of(
                         new DeskWire.Tile(0, "straja:mission_carnet",
-                                "Înscriere", List.of("Creează dosarul.",
-                                        "Se execută imediat.")),
+                                "Joining", List.of("Creează dosarul.",
+                                        "Runs immediately.")),
                         new DeskWire.Tile(45, "minecraft:arrow",
-                                "« Înapoi", List.of("Revii la pagina anterioară."))));
+                                "« Back", List.of("Go back to the previous page."))));
     }
 
     @Test
@@ -76,13 +76,13 @@ class NpcDeskWireTest {
     @Test
     void viewOfDropsActionIdsFromTheWire() {
         DeskPage page = new DeskPage("Ghișeu", 6, List.of(
-                new DeskButton(0, new DeskIcon("straja:mission_carnet", "Înscriere",
+                new DeskButton(0, new DeskIcon("straja:mission_carnet", "Joining",
                         List.of("Creează dosarul.")), "enroll:"),
                 new DeskButton(4, new DeskIcon("minecraft:paper", "Informații",
                         List.of()), null)));
         DeskWire.View view = DeskWire.viewOf("sess", 0, page);
         assertEquals(2, view.tiles().size());
-        assertEquals("Înscriere", view.tiles().get(0).name());
+        assertEquals("Joining", view.tiles().get(0).name());
         assertEquals("straja:mission_carnet", view.tiles().get(0).itemId());
         // The tile record has no actionId field at all — nothing to leak.
     }
@@ -125,8 +125,8 @@ class NpcDeskWireTest {
         // reached 7 lines and disconnected every client under the old cap of 6.
         var lore = new ArrayList<String>();
         for (int i = 0; i < 7; i++) lore.add("Rândul " + i + ".");
-        var view = new DeskWire.View("sess", 1, "Secretară", 6,
-                List.of(new DeskWire.Tile(4, "minecraft:book", "Secretară", lore)));
+        var view = new DeskWire.View("sess", 1, "Secretary", 6,
+                List.of(new DeskWire.Tile(4, "minecraft:book", "Secretary", lore)));
         var buf = new FakeBuf();
         DeskWire.write(buf, view);
         assertEquals(view, DeskWire.read(buf.reader()));

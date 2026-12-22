@@ -52,8 +52,10 @@ class PlayerHelpTest {
         var expected = new java.util.HashSet<String>();
         for (var e : CommandPermissions.rootLevels().entrySet()) {
             String root = e.getKey().split(" ")[0];
-            // ajutor is the help entry itself; npc-action is an internal token endpoint
-            if (e.getValue() == 0 && !root.equals("npc-action") && !root.equals("ajutor")) {
+            // help is the entry itself; npc-action is an internal token endpoint;
+            // the Romanian names are second names of listed commands
+            if (e.getValue() == 0 && !root.equals("npc-action") && !root.equals("help")
+                    && !root.equals("ajutor") && !CommandPermissions.ROMANIAN_NAMES.containsKey(root)) {
                 expected.add("/straja " + root);
             }
         }
@@ -63,13 +65,13 @@ class PlayerHelpTest {
 
     @Test
     void orientationNamesTheFirstStepAndFaqEntry() throws Exception {
-        var ro = lang("ro_ro");
-        String firstStep = ro.get("straja.help.player.first_step").getAsString();
-        assertTrue(firstStep.contains("Recepție"), "first step must point at the Receptionist");
-        assertTrue(firstStep.contains("Depune cererea"), "first step must name the admission action");
-        assertTrue(ro.get("straja.help.player.faq").getAsString().contains("Am o întrebare"),
+        var en = lang("en_us");
+        String firstStep = en.get("straja.help.player.first_step").getAsString();
+        assertTrue(firstStep.contains("Reception"), "first step must point at the Receptionist");
+        assertTrue(firstStep.contains("Apply to join"), "first step must name the admission action");
+        assertTrue(en.get("straja.help.player.faq").getAsString().contains("I have a question"),
                 "FAQ pointer must name the NPC question menu");
-        assertFalse(ro.get("straja.help.player.intro").getAsString().isBlank());
+        assertFalse(en.get("straja.help.player.intro").getAsString().isBlank());
     }
 
     @Test

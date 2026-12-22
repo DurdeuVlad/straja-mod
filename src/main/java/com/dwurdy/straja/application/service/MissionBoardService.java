@@ -130,8 +130,8 @@ public final class MissionBoardService {
             boolean open = missions.takeProblem(player, posting) == null;
             if (posting.expiresAt <= now || !own && !open) continue;
             var links = new ArrayList<PlayerGateway.ActionLink>();
-            if (open) links.add(link(Tr.t("Ia misiunea"), TAKE_ACTION, posting.id));
-            if (own) links.add(link(Tr.t("Scoate de pe panou"), REMOVE_ACTION, posting.id));
+            if (open) links.add(link(Tr.t("Take mission"), TAKE_ACTION, posting.id));
+            if (own) links.add(link(Tr.t("Take down"), REMOVE_ACTION, posting.id));
             player.tellAction("straja.board.entry", links, posting.id, missions.readable(posting.objective),
                     posting.minutes, posting.reward, posting.copiesLeft);
             shown++;
@@ -139,7 +139,7 @@ public final class MissionBoardService {
         for (Mission mission : store.missions) {
             if (!missions.workingOn(player, mission)) continue;
             var links = mission.goal == null ? List.<PlayerGateway.ActionLink>of()
-                    : List.of(link(Tr.t("Predă"), TURN_IN_ACTION, mission.id));
+                    : List.of(link(Tr.t("Turn in"), TURN_IN_ACTION, mission.id));
             player.tellAction("straja.board.active", links, mission.id, mission.objective,
                     missions.progressText(player, mission));
             shown++;
@@ -188,6 +188,6 @@ public final class MissionBoardService {
     private boolean member(PlayerGateway player) {
         var state = players.state(player);
         return players.isCommissioner(player)
-                || state.rank >= Rank.STAGIAR.level() && !state.fired && !state.resigned && !state.suspended;
+                || state.rank >= Rank.TRAINEE.level() && !state.fired && !state.resigned && !state.suspended;
     }
 }

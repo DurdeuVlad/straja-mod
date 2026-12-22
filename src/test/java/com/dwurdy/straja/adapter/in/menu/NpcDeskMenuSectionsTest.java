@@ -128,11 +128,11 @@ class NpcDeskMenuSectionsTest {
         assertEquals(List.of("desk:section:duty", "desk:section:missions",
                         "desk:section:records", "desk:section:board"), navIds,
                 "drawers render in ORDER and skip the empty comisar drawer");
-        assertTrue(navIds.stream().noneMatch(id -> id.contains("comisar")),
+        assertTrue(navIds.stream().noneMatch(id -> id.contains("commissioner")),
                 "no admin/delegation emissions — no Comisar drawer");
         var duty = drawers.get(0);
-        assertEquals("Serviciu și tură", duty.icon().name());
-        assertTrue(duty.icon().lore().stream().anyMatch(line -> line.contains("2 acțiuni")),
+        assertEquals("Duty and shifts", duty.icon().name());
+        assertTrue(duty.icon().lore().stream().anyMatch(line -> line.contains("2 actions")),
                 "the drawer says how much is inside: " + duty.icon().lore());
         assertTrue(duty.icon().lore().stream().allMatch(line -> !line.isBlank()));
     }
@@ -212,15 +212,15 @@ class NpcDeskMenuSectionsTest {
 
     @Test
     void dutyHintReadsLiveStateFromEmittedActions() {
-        assertEquals("În tură.",
+        assertEquals("On duty.",
                 DeskSections.dutyHint(List.of("duty-stop", "duty-food")));
-        assertEquals("În tură — checkpoint «CP-2» te așteaptă.",
+        assertEquals("On duty: checkpoint \"CP-2\" is waiting for you.",
                 DeskSections.dutyHint(List.of("duty-checkpoint:CP-2", "duty-stop")));
-        assertEquals("Liber — poți începe tura aici.",
+        assertEquals("Off duty: you can start your shift here.",
                 DeskSections.dutyHint(List.of("duty-start", "duty-salary")));
-        assertEquals("Demisie în curs — confirmă sau anulează la timp.",
+        assertEquals("Resignation in progress: confirm or cancel in time.",
                 DeskSections.dutyHint(List.of("resignation-confirm", "resignation-cancel")));
-        assertEquals("Demisionat — te poți reîntoarce în Strajă.",
+        assertEquals("Resigned: you can return to Straja.",
                 DeskSections.dutyHint(List.of("rejoin")));
         assertEquals("", DeskSections.dutyHint(List.of("mission-list", "guard-status")));
         assertEquals("", DeskSections.dutyHint(List.of()));
@@ -231,10 +231,10 @@ class NpcDeskMenuSectionsTest {
     void sectionPagesCarryARomanianLegend() {
         var header = DeskSections.header(DeskSections.RECORDS, 12);
         assertFalse(header.itemId().isBlank());
-        assertEquals("Registre și dosare", header.name());
+        assertEquals("Registers and cases", header.name());
         assertTrue(header.lore().size() >= 2);
-        assertTrue(header.lore().stream().anyMatch(line -> line.contains("12 acțiuni")));
+        assertTrue(header.lore().stream().anyMatch(line -> line.contains("12 actions")));
         var single = DeskSections.header(DeskSections.BOARD, 1);
-        assertTrue(single.lore().contains("1 acțiune."));
+        assertTrue(single.lore().contains("1 action."));
     }
 }

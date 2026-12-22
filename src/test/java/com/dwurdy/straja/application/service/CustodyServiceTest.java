@@ -163,14 +163,14 @@ class CustodyServiceTest {
         assertNotNull(custody.startDowned(civilian, guard, "test"));
         custody.tick();
         assertTrue(civilian.actionbarMessages.stream().anyMatch(message ->
-                message.contains("Leșinat") && message.contains("revenire")));
+                message.contains("Knocked out") && message.contains("wakes up")));
 
         int chatBeforeWarning = civilian.messages.size();
         clock.advance(31_100L);
         custody.tick();
         custody.tick();
         long thirtySecondWarnings = civilian.messages.stream()
-                .filter(message -> message.contains("30 secunde"))
+                .filter(message -> message.contains("30 seconds"))
                 .count();
         assertEquals(1, thirtySecondWarnings,
                 "repeated ticks must not repeat a threshold warning");
@@ -220,7 +220,7 @@ class CustodyServiceTest {
         custody.tick();
 
         assertFalse(custody.isCuffed(civilian));
-        assertTrue(civilian.told("emitentul nu mai este eligibil"));
+        assertTrue(civilian.told("the issuer is no longer eligible"));
         assertTrue(audit.tail(20).stream().anyMatch(e -> "cuff_recovery".equals(e.action)
                 && "SUCCESS".equals(e.result)
                 && e.details.contains("issuer_no_longer_eligible")));
@@ -267,13 +267,13 @@ class CustodyServiceTest {
     @Test
     void cuffRequestRequiresCuffsItemAndRank() {
         TestPlayer junior = server.add("jr");
-        setRank(junior, Rank.STAGIAR); // junior lacks useCuffs
+        setRank(junior, Rank.TRAINEE); // junior lacks useCuffs
         giveItem(junior, CustodyService.CUFFS);
         assertFalse(custody.requestCuffs(junior, civilian));
         TestPlayer bare = server.add("g2");
         setRank(bare, Rank.GUARD); // no cuffs item
         assertFalse(custody.requestCuffs(bare, civilian));
-        assertTrue(bare.told("fără Cătușe"));
+        assertTrue(bare.told("without Cuffs"));
     }
 
     @Test
@@ -281,7 +281,7 @@ class CustodyServiceTest {
         TestPlayer other = server.add("g9");
         setRank(other, Rank.GUARD);
         assertFalse(custody.requestCuffs(guard, other));
-        assertTrue(guard.told("membru al Străjii"));
+        assertTrue(guard.told("another Straja member"));
         // commissioner can
         giveItem(boss, CustodyService.CUFFS);
         assertTrue(custody.requestCuffs(boss, other));
@@ -294,7 +294,7 @@ class CustodyServiceTest {
         assertTrue(custody.refuse(civilian, req.id));
         assertFalse(custody.isCuffed(civilian));
         assertTrue(ctx.custody().read().cuffRequests.isEmpty());
-        assertTrue(guard.told("refuzat încătușarea"));
+        assertTrue(guard.told("refused the handcuffs"));
     }
 
     @Test
@@ -416,7 +416,7 @@ class CustodyServiceTest {
         clock.advance(11_000);
         custody.tick();
         assertFalse(custody.isCuffed(civilian));
-        assertTrue(civilian.told("s-au rupt"));
+        assertTrue(civilian.told("broke"));
     }
 
     // ------------------------------------------------------------ baton / downed
@@ -505,7 +505,7 @@ class CustodyServiceTest {
         assertTrue(custody.isDowned(civilian));
         assertTrue(state.downedDeadlineAt > clock.now);
         assertNull(civilian.vehicleUuid);
-        assertTrue(civilian.told("Transportul a expirat"));
+        assertTrue(civilian.told("The carry timed out"));
     }
 
     @Test
@@ -579,7 +579,7 @@ class CustodyServiceTest {
         assertTrue(custody.isBound(civilian));
         assertTrue(custody.actionBlocked(civilian, "interact"),
                 "waking does not permit self-release or restrained actions");
-        assertTrue(civilian.told("Ai recăpătat controlul"));
+        assertTrue(civilian.told("You are in control again"));
     }
 
     @Test
@@ -588,17 +588,17 @@ class CustodyServiceTest {
         assertTrue(custody.applyRope(boss, civilian));
 
         assertTrue(custody.actionBlocked(civilian, "interact"));
-        assertTrue(civilian.told("Ești legat"),
+        assertTrue(civilian.told("You are bound"),
                 "the bound action lock must tell the player why nothing happened");
-        long told = civilian.messages.stream().filter(m -> m.contains("Ești legat")).count();
+        long told = civilian.messages.stream().filter(m -> m.contains("You are bound")).count();
         assertTrue(custody.actionBlocked(civilian, "interact"));
         assertEquals(told, civilian.messages.stream()
-                .filter(m -> m.contains("Ești legat")).count(),
+                .filter(m -> m.contains("You are bound")).count(),
                 "repeat blocks inside the throttle window must not spam");
         clock.advance(6_000);
         assertTrue(custody.actionBlocked(civilian, "interact"));
         assertEquals(told + 1, civilian.messages.stream()
-                .filter(m -> m.contains("Ești legat")).count());
+                .filter(m -> m.contains("You are bound")).count());
     }
 
     @Test
@@ -877,7 +877,7 @@ class CustodyServiceTest {
         clock.advance(1);
         custody.tick();
         assertEquals(PlayerCondition.DEAD, ctx.custody().read().states.get(state.playerId).condition);
-        assertTrue(civilian.told("Timpul de inconștiență a expirat"));
+        assertTrue(civilian.told("You were unconscious for too long"));
         custody.tick();
         assertEquals(PlayerCondition.DEAD, ctx.custody().read().states.get(state.playerId).condition);
     }

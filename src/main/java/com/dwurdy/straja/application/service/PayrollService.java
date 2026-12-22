@@ -176,8 +176,8 @@ public final class PayrollService {
         member.rank = rank;
         repository.write(store);
         record(actor, playerName, "rank=" + rank);
-        letters.sendText(actor, playerName, Tr.t("Numire pe statul de plată"),
-                Tr.t("Ești trecut pe statul de plată cu rangul %s.\n\nPlata: %s alamă pe oră.",
+        letters.sendText(actor, playerName, Tr.t("Payroll appointment"),
+                Tr.t("You are on the payroll with the pay rank %s.\n\nPay: %s Brass per hour.",
                         rank, store.ranks.get(rank)));
         actor.tellKey("straja.payroll.member_saved", playerName, rank, store.ranks.get(rank));
         return true;
@@ -280,7 +280,7 @@ public final class PayrollService {
         for (var rank : store.ranks.entrySet()) {
             var names = store.members.values().stream()
                     .filter(member -> member.rank.equals(rank.getKey())).map(member -> member.name).toList();
-            viewer.tell(Tr.t("§e%s §7(%s alamă/oră): §f%s", rank.getKey(), rank.getValue(),
+            viewer.tell(Tr.t("§e%s §7(%s Brass/hour): §f%s", rank.getKey(), rank.getValue(),
                     names.isEmpty() ? "-" : String.join(", ", names)));
         }
     }
@@ -309,7 +309,7 @@ public final class PayrollService {
             long pending = waiting.getOrDefault(id, 0L);
             if (due <= 0 && pending <= 0) continue;
             any = true;
-            viewer.tell(Tr.t("§e%s§7: câștigat §f%s§7, de ridicat §f%s", nameOf(store, id),
+            viewer.tell(Tr.t("§e%s§7: earned §f%s§7, waiting for pickup §f%s", nameOf(store, id),
                     brassText(due), brassText(pending)));
         }
         if (!any) viewer.tellKey("straja.payroll.ledger_empty");
@@ -330,11 +330,11 @@ public final class PayrollService {
     public void giveBook(PlayerGateway reader) {
         StringBuilder rates = new StringBuilder();
         repository.read().ranks.forEach((rank, brass) ->
-                rates.append(Tr.t("%s: %s alamă/oră", rank, brass)).append('\n'));
-        letters.sendText(reader, reader.name(), Tr.t("Regulament de plată"),
-                Tr.t("Gărzile sunt plătite pentru timpul de serviciu. Ceilalți angajați sunt plătiți cât "
-                        + "sunt conectați și activi.\n\nPlata se face la ziua de plată. Dacă nu ești "
-                        + "conectat, o primești la următoarea conectare.")
+                rates.append(Tr.t("%s: %s Brass/hour", rank, brass)).append('\n'));
+        letters.sendText(reader, reader.name(), Tr.t("Pay rules"),
+                Tr.t("Guards are paid for their time on duty. Other employees are paid while they are "
+                        + "online and active.\n\nWages are paid on payday. If you are offline, you get yours "
+                        + "when you next join.")
                         + (rates.isEmpty() ? "" : "\n\n" + rates));
     }
 
@@ -342,8 +342,8 @@ public final class PayrollService {
         long ratio = Math.max(1, ctx.policies().coinTierRatio);
         long brass = baseCoins / ratio;
         long bronze = baseCoins % ratio;
-        if (bronze == 0) return Tr.t("%s alamă", brass);
-        return brass == 0 ? Tr.t("%s bronz", bronze) : Tr.t("%s alamă și %s bronz", brass, bronze);
+        if (bronze == 0) return Tr.t("%s Brass", brass);
+        return brass == 0 ? Tr.t("%s Bronze", bronze) : Tr.t("%s Brass and %s Bronze", brass, bronze);
     }
 
     private void record(PlayerGateway actor, String target, String details) {
