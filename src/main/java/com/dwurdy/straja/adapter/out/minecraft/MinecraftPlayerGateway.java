@@ -310,6 +310,7 @@ public class MinecraftPlayerGateway implements PlayerGateway {
                 net.minecraft.core.registries.Registries.DIMENSION, ResourceLocation.parse(dimension));
         ServerLevel level = server.getLevel(levelKey);
         if (level != null) {
+            forgetGround(p, level);
             p.teleportTo(level, x, y, z, p.getYRot(), p.getXRot());
         }
     }
@@ -322,8 +323,18 @@ public class MinecraftPlayerGateway implements PlayerGateway {
                 net.minecraft.core.registries.Registries.DIMENSION, ResourceLocation.parse(dimension));
         ServerLevel level = server.getLevel(levelKey);
         if (level != null) {
+            forgetGround(p, level);
             p.teleportTo(level, x, y, z, yaw, pitch);
         }
+    }
+
+    /**
+     * Minecraft keeps the block a player last stood on and looks it up again on
+     * the next tick, in the new dimension. Where that spot was never generated,
+     * the server stops for seconds to generate it.
+     */
+    private static void forgetGround(ServerPlayer player, ServerLevel target) {
+        if (player.serverLevel() != target) player.mainSupportingBlockPos = java.util.Optional.empty();
     }
 
     @Override public void setVelocity(double vx, double vy, double vz) {
