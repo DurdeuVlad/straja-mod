@@ -13,7 +13,15 @@ import java.util.Optional;
  * stale or foreign form can never advance the quiz.
  */
 public interface GuardRecruitmentUseCase {
-    record QuizPrompt(String questionId, String title, String question, int maxLength) {}
+    /** {@code progress} tells an examinee which question this is and what passing takes; may be empty. */
+    record QuizPrompt(String questionId, String title, String question, int maxLength, String progress) {
+        public QuizPrompt(String questionId, String title, String question, int maxLength) {
+            this(questionId, title, question, maxLength, "");
+        }
+    }
+
+    /** The next question of an exam that is under way, without telling the player anything. */
+    java.util.Optional<QuizPrompt> nextExamQuestion(PlayerGateway player);
 
     /**
      * Read-only trainer projection: service-block points, the configured

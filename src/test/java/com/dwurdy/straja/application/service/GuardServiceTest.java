@@ -531,6 +531,89 @@ class GuardServiceTest {
     }
 
     @Test
+    void patrolRouteFollowsTheGround() {
+        var world = (com.dwurdy.straja.support.Fakes.TestWorld) ctx.world();
+        var stone = new com.dwurdy.straja.application.port.out.WorldGateway.BlockInfo(
+                "minecraft:stone", false, false, true);
+        // a hill in the east, level ground elsewhere
+        for (int y = 60; y < 64; y++) for (int[] at : new int[][]{{8, 0}, {0, 8}, {-8, 0}, {0, -8}}) {
+            world.set("minecraft:overworld", at[0], y, at[1], stone);
+        }
+        for (int y = 64; y < 70; y++) world.set("minecraft:overworld", 8, y, 0, stone);
+        TestPlayer c = v2Comisar();
+        c.y = 64;
+        guards.setupPatrol(c);
+        var heights = ctx.setup().read().checkpoints.stream().map(p -> p.y).toList();
+        assertEquals(java.util.List.of(70.0, 64.0, 64.0, 64.0), heights);
+    }
+
+    @Test
+    void theExamAsksOneQuestionAfterTheOtherWithoutShowingTheAnswer() {
+        TestPlayer p = server.add("candidat");
+        assertTrue(guards.invite(commissioner(), p));
+        assertTrue(guards.nextExamQuestion(p).isEmpty(), "nothing is under way yet");
+        for (var question : ctx.policies().quiz) {
+            assertFalse(question.question().contains("scrie"), question.question());
+            assertEquals(1, question.answers().stream().filter(a -> a.matches("[abc]")).count());
+        }
+        var prompt = guards.currentQuizPrompt(p).orElseThrow();
+        for (int i = 0; i < ctx.policies().quiz.size(); i++) {
+            assertTrue(prompt.progress().contains((i + 1) + " din 6"), prompt.progress());
+            var letters = policyQuiz(prompt.questionId()).answers();
+            assertTrue(guards.answerQuiz(p, prompt.questionId(), letters.getLast() + ")"));
+            if (i < 5) prompt = guards.nextExamQuestion(p).orElseThrow();
+        }
+        assertTrue(players.state(p.uuid()).quizPassed);
+        assertTrue(guards.nextExamQuestion(p).isEmpty());
+    }
+
+    @Test
+    void oldConfigQuestionsLoseTheirPrintedAnswer() {
+        var shipped = new com.dwurdy.straja.domain.model.StrajaPolicies().quiz;
+        var configured = com.dwurdy.straja.domain.model.StrajaPolicies.parseQuiz(java.util.List.of(
+                "comisar|0|Cine conduce Straja? (scrie: comisarul)|comisarul;sefu",
+                "comisar|0|Cine e șeful? (scrie: sefu)|sefu"));
+        var modern = com.dwurdy.straja.domain.model.StrajaPolicies.modernQuiz(configured, shipped);
+        assertEquals(shipped.get(0).question(), modern.get(0).question());
+        assertTrue(modern.get(0).accepts("b") && modern.get(0).accepts("sefu"));
+        assertEquals("Cine e șeful? (scrie: sefu)", modern.get(1).question(), "the owner's question stays");
+    }
+
+    @Test
+    void reachingTheActiveCheckpointRegistersIt() {
+        placeCheckpoints();
+        TestPlayer p = recruitToStagiar();
+        p.x = 100;
+        p.y = 64;
+        guards.startDuty(p);
+        assertTrue(p.told("Checkpoint 1 (1, 64, 0)"), "the start message says where to go");
+        guards.guidePatrol(p);
+        assertEquals("ACTIVE", players.state(p.uuid()).patrolState);
+        // 99 blocks to the west while looking south: turn right
+        assertEquals("Checkpoint 1: 99 blocuri, la dreapta", p.actionbarMessages.getLast());
+        standAt(p, 1);
+        guards.guidePatrol(p);
+        assertEquals("WAITING", players.state(p.uuid()).patrolState);
+        assertEquals(1, players.state(p.uuid()).patrolIndex);
+        int shown = p.actionbarMessages.size();
+        guards.guidePatrol(p);
+        assertEquals(shown, p.actionbarMessages.size(), "nothing to point at while the next one unlocks");
+    }
+
+    @Test
+    void anIdleGuardDoesNotCollectCheckpoints() {
+        placeCheckpoints();
+        TestPlayer p = recruitToStagiar();
+        standAt(p, 1);
+        guards.startDuty(p);
+        var state = players.state(p.uuid());
+        state.salaryActivityPaused = true;
+        players.save(p.uuid(), state);
+        guards.guidePatrol(p);
+        assertEquals("ACTIVE", players.state(p.uuid()).patrolState);
+    }
+
+    @Test
     void antiAfkStopsAccrualButKeepsPatrolTimers() {
         placeCheckpoints();
         TestPlayer p = recruitToStagiar();

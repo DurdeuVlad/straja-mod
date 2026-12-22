@@ -119,6 +119,38 @@ public class StrajaNpcEntity extends PathfinderMob {
         if (patrol && !hasPost()) setPost(getX(), getY(), getZ());
     }
 
+    /** Without a name of its own an official carries the name of its role. */
+    @Override
+    protected Component getTypeName() {
+        String role = getRoleId();
+        return role.isEmpty() ? super.getTypeName() : Component.translatable("straja.npc.role." + role);
+    }
+
+    @Override
+    public boolean shouldShowName() {
+        return true;
+    }
+
+    /** Turns the whole body towards a point. */
+    public void face(net.minecraft.world.phys.Vec3 target) {
+        double dx = target.x - getX(), dz = target.z - getZ();
+        if (dx * dx + dz * dz < 0.01) return;
+        float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+        setYRot(yaw);
+        setYHeadRot(yaw);
+        setYBodyRot(yaw);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        // Desk officials have no AI; they turn to whoever walks up to them.
+        if (!level().isClientSide && isNoAi() && tickCount % 5 == 0) {
+            Player near = level().getNearestPlayer(this, 5);
+            if (near != null && !near.isSpectator()) face(near.position());
+        }
+    }
+
     public String getSkin() {
         return this.entityData.get(SKIN);
     }

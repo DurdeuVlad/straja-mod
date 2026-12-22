@@ -388,7 +388,7 @@ public class AdminToolService implements AdminToolsUseCase {
         holder.cellCornerA = null;
         holder.cellCornerB = null;
         ctx.adminTools().write(store);
-        prison.createCell(player, null, a.dimension, a.x, a.y, a.z, b.x, b.y, b.z);
+        prison.createCellFromClicks(player, a.dimension, new int[]{a.x, a.y, a.z}, new int[]{b.x, b.y, b.z});
     }
 
     @Override

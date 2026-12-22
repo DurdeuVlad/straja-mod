@@ -171,18 +171,11 @@ public class PrisonService implements PrisonRoleplayUseCase {
             actor.refuse("straja.prison.max_cells", "straja.remedy.ask_comisar");
             return false;
         }
-        var cell = new Cell();
+        var cell = bounds(dimension, new int[]{minX, minY, minZ}, new int[]{maxX, maxY, maxZ});
         cell.id = id;
-        cell.dimension = dimension;
-        cell.minX = Math.min(minX, maxX);
-        cell.minY = Math.min(minY, maxY);
-        cell.minZ = Math.min(minZ, maxZ);
-        cell.maxX = Math.max(minX, maxX);
-        cell.maxY = Math.max(minY, maxY);
-        cell.maxZ = Math.max(minZ, maxZ);
-        var geometryErrorKey = validateCellGeometry(cell);
-        if (geometryErrorKey != null) {
-            actor.refuse(geometryErrorKey, "straja.remedy.fix_retry");
+        var problem = validateCellGeometry(cell);
+        if (problem != null) {
+            actor.refuse(problem.key(), "straja.remedy.fix_retry", problem.args());
             audit.record(AuditActions.PRISON_CELL_CREATE, actor.name(), uuidOf(actor), id, "", AuditResults.REFUSED, "invalid_geometry");
             return false;
         }
@@ -197,15 +190,74 @@ public class PrisonService implements PrisonRoleplayUseCase {
         return true;
     }
 
+    /**
+     * Registers the room that two clicks of the Prison Marker point at: its inside corners,
+     * its outer corners, or any two blocks of its floor, walls or ceiling.
+     */
+    public boolean createCellFromClicks(PlayerGateway actor, String dimension, int[] a, int[] b) {
+        if (!players.isCommissioner(actor)) {
+            actor.refuse("straja.prison.cells_comisar", "straja.remedy.ask_comisar");
+            return false;
+        }
+        var picked = bounds(dimension, a, b);
+        if (validateCellGeometry(picked) != null) {
+            var policies = ctx.policies();
+            var space = EnclosedSpace.around(ctx.world(), dimension, a, b,
+                    policies.roomMaxDimension, policies.roomMaxBlocks);
+            if (space == null) {
+                // Outer corners were clicked but the room leaks: say where, instead of only that it does.
+                var inside = bounds(dimension, a, b);
+                inside.minX++; inside.minY++; inside.minZ++;
+                inside.maxX--; inside.maxY--; inside.maxZ--;
+                var problem = validateCellGeometry(inside);
+                if (problem != null && problem.key().equals("straja.prison.cell_open_wall")) {
+                    actor.refuse(problem.key(), "straja.remedy.fix_retry", problem.args());
+                } else {
+                    actor.refuse("straja.prison.cell_not_enclosed", "straja.remedy.close_room");
+                }
+                audit.record(AuditActions.PRISON_CELL_CREATE, actor.name(), uuidOf(actor), "", "",
+                        AuditResults.REFUSED, "invalid_geometry");
+                return false;
+            }
+            a = new int[]{space.minX(), space.minY(), space.minZ()};
+            b = new int[]{space.maxX(), space.maxY(), space.maxZ()};
+        }
+        var room = bounds(dimension, a, b);
+        for (var cell : store().cells) {
+            if (cell.dimension.equals(dimension) && cell.minX <= room.maxX && cell.maxX >= room.minX
+                    && cell.minY <= room.maxY && cell.maxY >= room.minY
+                    && cell.minZ <= room.maxZ && cell.maxZ >= room.minZ) {
+                actor.refuse("straja.prison.cell_exists", "straja.remedy.other_room", cell.id);
+                return false;
+            }
+        }
+        return createCell(actor, null, dimension, a[0], a[1], a[2], b[0], b[1], b[2]);
+    }
+
+    private static Cell bounds(String dimension, int[] a, int[] b) {
+        var cell = new Cell();
+        cell.dimension = dimension;
+        cell.minX = Math.min(a[0], b[0]);
+        cell.minY = Math.min(a[1], b[1]);
+        cell.minZ = Math.min(a[2], b[2]);
+        cell.maxX = Math.max(a[0], b[0]);
+        cell.maxY = Math.max(a[1], b[1]);
+        cell.maxZ = Math.max(a[2], b[2]);
+        return cell;
+    }
+
+    /** Refusal key plus its arguments. */
+    private record CellProblem(String key, Object... args) {}
+
     /** Validates the same bounded shell and single vertical door contract as rooms. */
-    private String validateCellGeometry(Cell cell) {
+    private CellProblem validateCellGeometry(Cell cell) {
         int interiorX = cell.maxX - cell.minX + 1;
         int interiorY = cell.maxY - cell.minY + 1;
         int interiorZ = cell.maxZ - cell.minZ + 1;
         if (interiorX < ctx.policies().roomMinInteriorX
                 || interiorY < ctx.policies().roomMinInteriorY
                 || interiorZ < ctx.policies().roomMinInteriorZ) {
-            return "straja.prison.cell_too_small";
+            return new CellProblem("straja.prison.cell_too_small");
         }
         int minX = cell.minX - 1, minY = cell.minY - 1, minZ = cell.minZ - 1;
         int maxX = cell.maxX + 1, maxY = cell.maxY + 1, maxZ = cell.maxZ + 1;
@@ -216,7 +268,7 @@ public class PrisonService implements PrisonRoleplayUseCase {
                 || maxY - minY + 1 > ctx.policies().roomMaxDimension
                 || maxZ - minZ + 1 > ctx.policies().roomMaxDimension
                 || volume > ctx.policies().roomMaxBlocks) {
-            return "straja.prison.cell_too_large";
+            return new CellProblem("straja.prison.cell_too_large");
         }
         List<int[]> doors = new ArrayList<>();
         for (int x = minX; x <= maxX; x++) {
@@ -225,13 +277,13 @@ public class PrisonService implements PrisonRoleplayUseCase {
                     boolean boundary = x == minX || x == maxX || y == minY || y == maxY || z == minZ || z == maxZ;
                     if (!boundary) continue;
                     var block = ctx.world().blockAt(cell.dimension, x, y, z);
-                    if (block == null) return "straja.prison.cell_unreadable";
+                    if (block == null) return new CellProblem("straja.prison.cell_unreadable");
                     if (block.solid()) continue;
                     if (block.door()) {
                         doors.add(new int[]{x, y, z});
                         continue;
                     }
-                    return "straja.prison.cell_open_wall";
+                    return new CellProblem("straja.prison.cell_open_wall", x, y, z);
                 }
             }
         }
@@ -239,16 +291,40 @@ public class PrisonService implements PrisonRoleplayUseCase {
             if (doors.size() != 2 || doors.get(0)[0] != doors.get(1)[0]
                     || doors.get(0)[2] != doors.get(1)[2]
                     || Math.abs(doors.get(0)[1] - doors.get(1)[1]) != 1) {
-                return "straja.prison.cell_door";
+                return new CellProblem("straja.prison.cell_door");
             }
         } else if (doors.isEmpty()) {
-            return "straja.prison.cell_door_missing";
+            return new CellProblem("straja.prison.cell_door_missing");
         }
         int[] door = doors.stream().min(Comparator.comparingInt(d -> d[1])).orElse(null);
         if (door != null) {
             cell.doorX = door[0]; cell.doorY = door[1]; cell.doorZ = door[2];
         }
         return null;
+    }
+
+    /** Forgets an empty cell; the blocks stay. */
+    public boolean removeCell(PlayerGateway actor, String id) {
+        if (!players.isCommissioner(actor)) {
+            actor.refuse("straja.prison.cells_comisar", "straja.remedy.ask_comisar");
+            return false;
+        }
+        var data = store();
+        var cell = data.cell(id);
+        if (cell == null) {
+            actor.refuse("straja.prison.cell_unknown", "straja.remedy.list_cells", id);
+            return false;
+        }
+        if (data.assignments.containsKey(cell.id)) {
+            actor.refuse("straja.prison.cell_occupied", "straja.remedy.wait");
+            return false;
+        }
+        data.cells.remove(cell);
+        ctx.prison().write(data);
+        audit.record(AuditActions.PRISON_CELL_REMOVE, actor.name(), uuidOf(actor),
+                "", "", AuditResults.SUCCESS, "cellId=" + cell.id);
+        actor.tell(Tr.t("Celula %s a fost ștearsă.", cell.id));
+        return true;
     }
 
     public void listCells(PlayerGateway actor) {

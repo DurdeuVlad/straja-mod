@@ -239,18 +239,26 @@ public class StrajaDeskScreen extends AbstractContainerScreen<DeskGuiMenu> {
             var lines = new ArrayList<String>();
             // The guidance name repeats the window title on most pages —
             // render it only when it actually adds information.
-            if (!headerTile.name().isBlank() && !headerTile.name().equals(view.title()))
+            if (!headerTile.name().isBlank() && !view.title().contains(headerTile.name()))
                 lines.add(headerTile.name());
-            lines.addAll(headerTile.lore());
-            int y = GuiTheme.RULE_Y + 5;
+            // The lore is wrapped for tooltips; the band is wider, so join it again.
+            lines.add(String.join(" ", headerTile.lore()));
+            int width = imageWidth - GuiTheme.MARGIN * 2;
+            var wrapped = new ArrayList<String>();
             for (String line : lines) {
-                for (var wrapped : font.split(Component.literal(line),
-                        imageWidth - GuiTheme.MARGIN * 2)) {
-                    if (y > CONTENT_Y - font.lineHeight - 2) break;
-                    graphics.drawString(font, wrapped, GuiTheme.MARGIN, y,
-                            0xFF_000000 | GuiTheme.COLOR_PAPER_DIM, false);
-                    y += font.lineHeight;
+                font.getSplitter().splitLines(line, width, net.minecraft.network.chat.Style.EMPTY)
+                        .forEach(part -> wrapped.add(part.getString()));
+            }
+            int y = GuiTheme.RULE_Y + 5;
+            int room = Math.max(1, (CONTENT_Y - 2 - y) / font.lineHeight);
+            for (int i = 0; i < Math.min(room, wrapped.size()); i++) {
+                String line = wrapped.get(i);
+                if (i == room - 1 && wrapped.size() > room) {
+                    line = font.plainSubstrByWidth(line, width - font.width("…")) + "…";
                 }
+                graphics.drawString(font, line, GuiTheme.MARGIN, y,
+                        0xFF_000000 | GuiTheme.COLOR_PAPER_DIM, false);
+                y += font.lineHeight;
             }
         }
         if (detailTile != null) {

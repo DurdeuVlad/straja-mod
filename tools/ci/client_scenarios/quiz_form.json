@@ -2,8 +2,8 @@
   "name": "quiz-form",
   "group": "client-form",
   "timeoutSeconds": 300,
-  "observable": "the client applies at the receptionist through the native desk GUI, asks the trainer for the admission exam through the desk surface, opens the native NeoForge quiz form, types the correct answer (derived from the question told in chat), submits it, and the server records exactly one advancement (Răspuns corect in chat, uuid resolvable in dump-state)",
-  "failure": "a desk action cannot be resolved, the form never opens, the typed answer is not submitted, or the server records no quiz progress",
+  "observable": "the client applies at the receptionist through the native desk GUI, opens the admission exam at the trainer, and answers all six multiple-choice questions in the native NeoForge form: each submitted answer opens the next question by itself, and the server promotes the player with 6 of 6 correct (uuid resolvable in dump-state)",
+  "failure": "a desk action cannot be resolved, the form never opens, the next question does not follow the submitted answer, or the server does not record the passed exam",
   "prerequisites": [
     "combined server running",
     "client joined as ci_straja"
@@ -93,7 +93,10 @@
       "name": "close-receptionist-desk",
       "type": "mct",
       "setup": true,
-      "args": ["gui", "close"]
+      "args": [
+        "gui",
+        "close"
+      ]
     },
     {
       "name": "remove-receptionist",
@@ -132,90 +135,113 @@
       "setup": true
     },
     {
-      "name": "ask-exam",
+      "name": "open-exam",
       "type": "npc-action",
       "label": "Examen de admitere"
     },
     {
-      "name": "ask-settle",
-      "type": "sleep",
-      "seconds": 2,
-      "setup": true
-    },
-    {
-      "name": "question-told",
-      "type": "mct",
-      "args": [
-        "chat",
-        "history",
-        "--last",
-        "20"
-      ],
-      "timeout": 30,
-      "capture": {
-        "name": "answer",
-        "regex": "scrie: ([^)\"\\\\]+)"
-      }
-    },
-    {
-      "name": "close-trainer-desk",
-      "type": "mct",
-      "setup": true,
-      "args": ["gui", "close"]
-    },
-    {
-      "name": "interact-trainer-again",
-      "type": "mct",
-      "setup": true,
-      "args": [
-        "entity",
-        "interact",
-        "--type",
-        "straja:straja_npc",
-        "--nearest",
-        "--max-distance",
-        "8"
-      ]
-    },
-    {
-      "name": "surface-settle-quiz3",
-      "type": "sleep",
-      "seconds": 2,
-      "setup": true
-    },
-    {
-      "name": "open-quiz-form",
-      "type": "npc-action",
-      "label": "Răspunde la examen (formular)"
-    },
-    {
-      "name": "fill-answer",
+      "name": "answer-1",
       "type": "form",
-      "expectTitleRegex": "(?i)examen|admitere|răspuns|straja",
+      "expectTitleRegex": "Recrutare Straja",
       "fill": [
-        "{answer}"
+        "b"
       ],
       "submit": true
     },
     {
-      "name": "answer-settle",
+      "name": "answer-1-settle",
       "type": "sleep",
       "seconds": 2,
       "setup": true
     },
     {
-      "name": "answer-accepted",
+      "name": "answer-2",
+      "type": "form",
+      "expectTitleRegex": "Recrutare Straja",
+      "fill": [
+        "c"
+      ],
+      "submit": true
+    },
+    {
+      "name": "answer-2-settle",
+      "type": "sleep",
+      "seconds": 2,
+      "setup": true
+    },
+    {
+      "name": "answer-3",
+      "type": "form",
+      "expectTitleRegex": "Recrutare Straja",
+      "fill": [
+        "a"
+      ],
+      "submit": true
+    },
+    {
+      "name": "answer-3-settle",
+      "type": "sleep",
+      "seconds": 2,
+      "setup": true
+    },
+    {
+      "name": "answer-4",
+      "type": "form",
+      "expectTitleRegex": "Recrutare Straja",
+      "fill": [
+        "b"
+      ],
+      "submit": true
+    },
+    {
+      "name": "answer-4-settle",
+      "type": "sleep",
+      "seconds": 2,
+      "setup": true
+    },
+    {
+      "name": "answer-5",
+      "type": "form",
+      "expectTitleRegex": "Recrutare Straja",
+      "fill": [
+        "a"
+      ],
+      "submit": true
+    },
+    {
+      "name": "answer-5-settle",
+      "type": "sleep",
+      "seconds": 2,
+      "setup": true
+    },
+    {
+      "name": "answer-6",
+      "type": "form",
+      "expectTitleRegex": "Recrutare Straja",
+      "fill": [
+        "c"
+      ],
+      "submit": true
+    },
+    {
+      "name": "answer-6-settle",
+      "type": "sleep",
+      "seconds": 2,
+      "setup": true
+    },
+    {
+      "name": "exam-passed",
       "type": "mct",
       "args": [
         "chat",
         "history",
         "--last",
-        "20"
+        "40"
       ],
       "timeout": 30,
       "expect": [
         {
-          "rawRegex": "corect"
+          "rawRegex": "Examen promovat: 6/6"
         }
       ]
     },

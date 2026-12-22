@@ -94,10 +94,16 @@ public final class MinecraftContainerGateway implements WorldContainerGateway {
     }
 
     @Override public void dropItem(String dimension, int x, int y, int z, String itemId, int count) {
+        dropStack(dimension, x, y, z, itemId, count, null);
+    }
+
+    @Override public void dropStack(String dimension, int x, int y, int z,
+                                    String itemId, int count, String snbt) {
         ServerLevel level = level(dimension);
         var item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.tryParse(itemId));
         if (level == null || item.isEmpty() || item.get() == net.minecraft.world.item.Items.AIR || count <= 0) return;
-        var entity = new ItemEntity(level, x + 0.5, y + 1.0, z + 0.5, new ItemStack(item.get(), count));
+        var entity = new ItemEntity(level, x + 0.5, y + 1.0, z + 0.5,
+                stackFromSnbt(itemId, count, snbt, item.get()));
         level.addFreshEntity(entity);
     }
 

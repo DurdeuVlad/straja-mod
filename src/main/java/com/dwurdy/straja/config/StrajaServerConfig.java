@@ -236,6 +236,7 @@ public final class StrajaServerConfig {
 
     public static final ModConfigSpec.IntValue FREE_DUTY_MIN_RANK;
     public static final ModConfigSpec.ConfigValue<String> DUTY_ROUTE_MODE;
+    public static final ModConfigSpec.BooleanValue DUTY_CHECKPOINT_GUIDE;
     public static final ModConfigSpec.DoubleValue DUTY_RESPONSE_MULTIPLIER;
     public static final ModConfigSpec.IntValue DUTY_RESPONSE_CREDIT_MINUTES;
     public static final ModConfigSpec.ConfigValue<String> DISPATCH_PUSH_MIN_SEVERITY;
@@ -1134,6 +1135,10 @@ public final class StrajaServerConfig {
                         "route as guidance only — a missed beat is a reminder, never",
                         "a termination. Presence plus response work earns the wage.")
                 .define("routeMode", defaults.dutyRouteMode);
+        DUTY_CHECKPOINT_GUIDE = B.comment(
+                        "Show guards on patrol the direction and distance to their next",
+                        "checkpoint above the hotbar.")
+                .define("checkpointGuide", defaults.dutyCheckpointGuide);
         DUTY_RESPONSE_MULTIPLIER = B.comment(
                         "Wage multiplier while a response credit is active.",
                         "Accepting or joining another member's incident grants",
@@ -1892,6 +1897,7 @@ public final class StrajaServerConfig {
         p.freeDutyMinRank = FREE_DUTY_MIN_RANK.get();
         p.dutyRouteMode = "ROUTE".equalsIgnoreCase(String.valueOf(DUTY_ROUTE_MODE.get()))
                 ? "ROUTE" : "FREE_BEAT";
+        p.dutyCheckpointGuide = DUTY_CHECKPOINT_GUIDE.get();
         p.dutyResponseMultiplier = DUTY_RESPONSE_MULTIPLIER.get();
         p.dutyResponseCreditMinutes = DUTY_RESPONSE_CREDIT_MINUTES.get();
         p.dispatchPushMinSeverity = "ROUTINE".equalsIgnoreCase(String.valueOf(DISPATCH_PUSH_MIN_SEVERITY.get()))
@@ -1909,8 +1915,10 @@ public final class StrajaServerConfig {
         p.emergencyPatrolRounds = EMERGENCY_PATROL_ROUNDS.get();
         p.emergencyMaxPatrolRounds = EMERGENCY_MAX_PATROL_ROUNDS.get();
         p.quizPassThreshold = QUIZ_PASS_THRESHOLD.get();
-        p.quiz = listOrDefault(StrajaPolicies.parseQuiz(QUIZ_QUESTIONS.get()), defaults().quiz);
-        p.trainingQuiz = listOrDefault(StrajaPolicies.parseQuiz(TRAINING_QUIZ_QUESTIONS.get()),
+        p.quiz = listOrDefault(StrajaPolicies.modernQuiz(StrajaPolicies.parseQuiz(QUIZ_QUESTIONS.get()),
+                defaults().quiz), defaults().quiz);
+        p.trainingQuiz = listOrDefault(StrajaPolicies.modernQuiz(
+                StrajaPolicies.parseQuiz(TRAINING_QUIZ_QUESTIONS.get()), defaults().trainingQuiz),
                 defaults().trainingQuiz);
         p.jailerName = JAILER_NAME.get();
         p.jailerGuardImmunity = JAILER_GUARD_IMMUNITY.get();

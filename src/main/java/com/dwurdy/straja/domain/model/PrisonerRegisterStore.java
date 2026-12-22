@@ -21,6 +21,8 @@ public final class PrisonerRegisterStore {
     private Map<String, PrisonerRegisterRecord> prisoners;
     /** detainee uuid -> reserved locker point keys awaiting offline release. */
     private Map<String, List<String>> pendingLockers;
+    /** detainee uuid -> goods the office kept, awaiting the next login after an offline release. */
+    private Map<String, List<HeldStack>> pendingGoods;
     /** detainee uuid -> written-book notices queued while offline. */
     private Map<String, List<PendingNotice>> pendingNotices;
     /** released-name -> outstanding fine for names never booked. */
@@ -37,6 +39,11 @@ public final class PrisonerRegisterStore {
     public Map<String, List<String>> pendingLockers() {
         if (pendingLockers == null) pendingLockers = new LinkedHashMap<>();
         return pendingLockers;
+    }
+
+    public Map<String, List<HeldStack>> pendingGoods() {
+        if (pendingGoods == null) pendingGoods = new LinkedHashMap<>();
+        return pendingGoods;
     }
 
     public Map<String, List<PendingNotice>> pendingNotices() {
@@ -86,18 +93,28 @@ public final class PrisonerRegisterStore {
             // Merge the thin flag-imported record into the rich name-anchored one.
             rec.arrestCount += existing.arrestCount;
             rec.outstandingFines += existing.outstandingFines;
+            if (existing.heldGoods != null) {
+                if (rec.heldGoods == null) rec.heldGoods = new ArrayList<>();
+                rec.heldGoods.addAll(existing.heldGoods);
+            }
         }
         rec.detaineeUuid = realUuid;
         prisoners().put(realUuid, rec);
         rekeyPendingLockers(oldUuid, realUuid);
     }
 
-    /** Moves pending-locker reservations between uuid keys; true when anything moved. */
+    /** Keeps goods for an offline release until the player's next login. */
+    public void reserveGoods(String uuid, List<HeldStack> goods) {
+        if (!goods.isEmpty()) pendingGoods().computeIfAbsent(uuid, k -> new ArrayList<>()).addAll(goods);
+    }
+
+    /** Moves pending-locker and kept-goods reservations between uuid keys; true when anything moved. */
     public boolean rekeyPendingLockers(String oldUuid, String realUuid) {
+        List<HeldStack> goods = pendingGoods().remove(oldUuid);
+        if (goods != null) reserveGoods(realUuid, goods);
         List<String> pending = pendingLockers().remove(oldUuid);
-        if (pending == null) return false;
-        reserveLockers(realUuid, pending);
-        return true;
+        if (pending != null) reserveLockers(realUuid, pending);
+        return goods != null || pending != null;
     }
 
     /** Moves queued book notices between uuid keys; true when anything moved. */

@@ -45,7 +45,7 @@ Most police mods add handcuffs and a `/jail` command. Straja adds everything aro
 - **Letters:** send a summons, an order or a parcel with `/straja letter`. It waits until the player is online.
 - **Audited and backed up:** arrests, payments, promotions and admin actions go to an audit log; `/straja backup` snapshots the data.
 - **No scripting runtime:** native NeoForge. No KubeJS, no CustomNPCs needed. CustomNPCs hosts are supported if you already use them.
-- **Console and RCON** work for every admin flow.
+- **Console and RCON** can arrest, release, change policies, declare an emergency and make backups.
 
 ## Requirements
 

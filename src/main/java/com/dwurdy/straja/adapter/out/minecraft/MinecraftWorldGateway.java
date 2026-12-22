@@ -50,7 +50,10 @@ public class MinecraftWorldGateway implements WorldGateway {
         String id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
         boolean air = state.isAir();
         boolean door = state.getBlock() instanceof DoorBlock;
-        boolean solid = state.isSolidRender(level, pos);
+        // Solid means that nobody walks through it: cell bars and windows close a room like a wall does.
+        boolean solid = state.isSolidRender(level, pos) || state.isCollisionShapeFullBlock(level, pos)
+                || state.getBlock() instanceof net.minecraft.world.level.block.IronBarsBlock
+                || state.getBlock() instanceof net.minecraft.world.level.block.WallBlock;
         return new BlockInfo(id, air, door, solid);
     }
 

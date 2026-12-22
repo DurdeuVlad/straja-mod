@@ -170,9 +170,7 @@ public final class NpcPlayerSurface {
             case RECEPTIONIST -> new RoleSurface(
                     RoleRoute.RECEPTIONIST,
                     Tr.t("Recepție"),
-                    Tr.t("Depui aici cererea de admitere, alegi regulamentul Străjii, verifici situația, "
-                            + "amenzile, camera sau facțiunea nativă; examenul și instruirea se fac la "
-                            + "Instructor."),
+                    Tr.t("Cereri, amenzi, acte și camere. Examenul se dă la Instructor."),
                     List.of(
                             new ChatAction(Tr.t("Depune cererea"), "application-submit"),
                             new ChatAction(Tr.t("Meseriași — înscriere"), "trades-list"),
@@ -193,8 +191,7 @@ public final class NpcPlayerSurface {
             case TRAINER -> new RoleSurface(
                     RoleRoute.TRAINER,
                     Tr.t("Instructor"),
-                    Tr.t("Aici se fac recrutarea și instruirea: examen de admitere, module teoretice, "
-                            + "puncte de serviciu și avansări; manualul se ridică tot de la mine."),
+                    Tr.t("Examenul de admitere, instruirea și avansările."),
                     List.of(
                             new ChatAction(Tr.t("Progres și puncte"), "training-progress"),
                             new ChatAction(Tr.t("Manual de instruire"), "training-manual"),
@@ -204,8 +201,7 @@ public final class NpcPlayerSurface {
             case SECRETARY -> new RoleSurface(
                     RoleRoute.SECRETARY,
                     Tr.t("Secretariat"),
-                    Tr.t("Ține o carte în mâna principală ca să primești o copie; îți arăt și misiunile "
-                            + "vizibile, Carnetul de Ordine și acțiunile de serviciu disponibile."),
+                    Tr.t("Începi și închei serviciul aici și îți vezi misiunile. Ții o carte în mână? Primești o copie."),
                     List.of(
                             new ChatAction(Tr.t("Misiunile mele"), "mission-list"),
                             new ChatAction(Tr.t("Carnet de ordine"), "mission-carnet"),
@@ -222,8 +218,7 @@ public final class NpcPlayerSurface {
             case JAILER -> new RoleSurface(
                     RoleRoute.JAILER,
                     Tr.t("Temniță"),
-                    Tr.t("Verifică situația custodiei și a sentinței tale; recuperarea după leșin respectă "
-                            + "cooldown-ul persistat."),
+                    Tr.t("Custodie, sentințe și predarea deținuților."),
                     List.of(
                             new ChatAction(Tr.t("Stare custodie"), "cuffs-status"),
                             new ChatAction(Tr.t("Stare sentință"), "prison-status"),
@@ -244,8 +239,7 @@ public final class NpcPlayerSurface {
             case ARMORER -> new RoleSurface(
                     RoleRoute.ARMORER,
                     Tr.t("Armurier"),
-                    Tr.t("Vând echipament de rang pe monede și rezerve pe puncte de rechiziție; ofertele "
-                            + "depind de rangul tău."),
+                    Tr.t("Echipament pentru rangul tău, pe monede sau puncte de rechiziție."),
                     List.of(
                             new ChatAction(Tr.t("Vezi ofertele"), "armory-status"),
                             new ChatAction(Tr.t("Registrul meu de echipament"), "v2-equipment-status"),
@@ -255,16 +249,14 @@ public final class NpcPlayerSurface {
             case INSPECTOR -> new RoleSurface(
                     RoleRoute.INSPECTOR,
                     Tr.t("Inspector de artefacte"),
-                    Tr.t("Verific marcile de serie ale documentelor și artefactelor pe care le porți. "
-                            + "Prezintă-te la control."),
+                    Tr.t("Verific documentele și artefactele pe care le porți."),
                     List.of(
                             new ChatAction(Tr.t("Prezint documentele la control"), "inspect-documents"),
                             faqEntry(RoleRoute.INSPECTOR)));
             case COMMANDER -> new RoleSurface(
                     RoleRoute.COMMANDER,
                     Tr.t("Comandament"),
-                    Tr.t("Comanda unitatea militară a garnizoanei: înscriere în unitate, operații "
-                            + "planificate, muster și istoric — trupa militară și ofițerii servesc aici."),
+                    Tr.t("Înscriere în unitate, operații planificate și istoric."),
                     List.of(
                             new ChatAction(Tr.t("Stare unitate"), "army-status"),
                             new ChatAction(Tr.t("Istoric operații"), "army-history"),

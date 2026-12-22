@@ -136,6 +136,8 @@ public final class Fakes {
         @Override public double x() { return x; }
         @Override public double y() { return y; }
         @Override public double z() { return z; }
+        public float yaw;
+        @Override public float yaw() { return yaw; }
         @Override public double health() { return health; }
         @Override public double maxHealth() { return maxHealth; }
         @Override public double absorption() { return absorption; }

@@ -1,0 +1,465 @@
+{
+  "name": "station-first-shift",
+  "group": "client-form",
+  "timeoutSeconds": 400,
+  "observable": "an owner sets up a station in one spot and the officials stand apart, the Prison Marker registers an iron bar cell from two floor clicks, a guard starts a shift at the Secretary, sees the way to the first checkpoint and registers it by walking there, and a prisoner without a locker gets all belongings back on release",
+  "failure": "the cell is refused, the shift does not start, the checkpoint does not register on arrival, or an arrest loses items",
+  "prerequisites": [
+    "combined server running",
+    "client joined as ci_straja",
+    "quiz-form ran first: the account is a Trainee"
+  ],
+  "steps": [
+    {
+      "name": "tp",
+      "type": "rcon",
+      "command": "tp {account} 200.5 -60 200.5 0 0",
+      "setup": true
+    },
+    {
+      "name": "settle-1",
+      "type": "sleep",
+      "seconds": 4,
+      "setup": true
+    },
+    {
+      "name": "comm",
+      "type": "rcon",
+      "command": "straja test set-commissioner {account}",
+      "expectRegex": "commissioner"
+    },
+    {
+      "name": "here",
+      "type": "rcon",
+      "command": "execute as {account} at {account} run straja setup here",
+      "setup": true
+    },
+    {
+      "name": "patrol",
+      "type": "rcon",
+      "command": "execute as {account} at {account} run straja setup patrol",
+      "setup": true
+    },
+    {
+      "name": "npcs",
+      "type": "rcon",
+      "command": "execute as {account} at {account} run straja setup npcs",
+      "setup": true
+    },
+    {
+      "name": "settle-6",
+      "type": "sleep",
+      "seconds": 2,
+      "setup": true
+    },
+    {
+      "name": "where",
+      "type": "rcon",
+      "command": "execute as @e[type=straja:straja_npc,distance=0..] run data get entity @s Pos",
+      "setup": true
+    },
+    {
+      "name": "back",
+      "type": "rcon",
+      "command": "tp {account} 200.5 -60 196.5 0 10",
+      "setup": true
+    },
+    {
+      "name": "settle-9",
+      "type": "sleep",
+      "seconds": 3,
+      "setup": true
+    },
+    {
+      "name": "officials",
+      "type": "screenshot"
+    },
+    {
+      "name": "c1",
+      "type": "rcon",
+      "command": "fill 210 -61 210 215 -57 215 minecraft:iron_bars hollow",
+      "setup": true
+    },
+    {
+      "name": "c2",
+      "type": "rcon",
+      "command": "fill 210 -61 210 215 -61 215 minecraft:stone",
+      "setup": true
+    },
+    {
+      "name": "c3",
+      "type": "rcon",
+      "command": "fill 210 -57 210 215 -57 215 minecraft:glass",
+      "setup": true
+    },
+    {
+      "name": "c4",
+      "type": "rcon",
+      "command": "setblock 210 -60 212 minecraft:oak_door[half=lower,facing=east]",
+      "setup": true
+    },
+    {
+      "name": "c5",
+      "type": "rcon",
+      "command": "setblock 210 -59 212 minecraft:oak_door[half=upper,facing=east]",
+      "setup": true
+    },
+    {
+      "name": "clear",
+      "type": "rcon",
+      "command": "clear {account}",
+      "setup": true
+    },
+    {
+      "name": "marker",
+      "type": "rcon",
+      "command": "item replace entity {account} hotbar.0 with straja:prison_marker",
+      "setup": true
+    },
+    {
+      "name": "slot",
+      "type": "mct",
+      "args": [
+        "inventory",
+        "hotbar",
+        "0"
+      ],
+      "setup": true
+    },
+    {
+      "name": "inside",
+      "type": "rcon",
+      "command": "tp {account} 212.5 -60 212.5 0 60",
+      "setup": true
+    },
+    {
+      "name": "settle-20",
+      "type": "sleep",
+      "seconds": 3,
+      "setup": true
+    },
+    {
+      "name": "click-a",
+      "type": "mct",
+      "args": [
+        "block",
+        "interact",
+        "211",
+        "-61",
+        "211"
+      ],
+      "setup": true
+    },
+    {
+      "name": "settle-22",
+      "type": "sleep",
+      "seconds": 1,
+      "setup": true
+    },
+    {
+      "name": "click-b",
+      "type": "mct",
+      "args": [
+        "block",
+        "interact",
+        "214",
+        "-61",
+        "214"
+      ],
+      "setup": true
+    },
+    {
+      "name": "settle-24",
+      "type": "sleep",
+      "seconds": 2,
+      "setup": true
+    },
+    {
+      "name": "cell-prompt",
+      "type": "screenshot"
+    },
+    {
+      "name": "cell-chat",
+      "type": "mct",
+      "args": [
+        "chat",
+        "history",
+        "--last",
+        "6"
+      ],
+      "setup": true
+    },
+    {
+      "name": "confirm",
+      "type": "npc-action",
+      "label": "Confirmă înregistrarea celulei"
+    },
+    {
+      "name": "settle-28",
+      "type": "sleep",
+      "seconds": 2,
+      "setup": true
+    },
+    {
+      "name": "cell-ok",
+      "type": "mct",
+      "args": [
+        "chat",
+        "history",
+        "--last",
+        "6"
+      ],
+      "expect": [
+        {
+          "rawRegex": "a fost creat"
+        }
+      ]
+    },
+    {
+      "name": "close",
+      "type": "mct",
+      "args": [
+        "gui",
+        "close"
+      ],
+      "setup": true
+    },
+    {
+      "name": "mk",
+      "type": "rcon",
+      "command": "straja test create-player par_com",
+      "setup": true
+    },
+    {
+      "name": "comm2",
+      "type": "rcon",
+      "command": "straja test set-commissioner par_com",
+      "expectRegex": "commissioner"
+    },
+    {
+      "name": "tosec",
+      "type": "rcon",
+      "command": "execute at @e[type=straja:straja_npc,nbt={StrajaRole:\"secretary\"},limit=1] run tp {account} ~ ~ ~1.5 180 10",
+      "setup": true
+    },
+    {
+      "name": "settle-34",
+      "type": "sleep",
+      "seconds": 3,
+      "setup": true
+    },
+    {
+      "name": "desk",
+      "type": "mct",
+      "args": [
+        "entity",
+        "interact",
+        "--type",
+        "straja:straja_npc",
+        "--nearest",
+        "--max-distance",
+        "4"
+      ],
+      "setup": true
+    },
+    {
+      "name": "settle-36",
+      "type": "sleep",
+      "seconds": 2,
+      "setup": true
+    },
+    {
+      "name": "secretary-desk",
+      "type": "screenshot"
+    },
+    {
+      "name": "section",
+      "type": "npc-action",
+      "label": "Serviciu și tură"
+    },
+    {
+      "name": "settle-39",
+      "type": "sleep",
+      "seconds": 1,
+      "setup": true
+    },
+    {
+      "name": "duty-section",
+      "type": "screenshot"
+    },
+    {
+      "name": "start",
+      "type": "npc-action",
+      "label": "Începe serviciul"
+    },
+    {
+      "name": "settle-42",
+      "type": "sleep",
+      "seconds": 2,
+      "setup": true
+    },
+    {
+      "name": "close2",
+      "type": "mct",
+      "args": [
+        "gui",
+        "close"
+      ],
+      "setup": true
+    },
+    {
+      "name": "settle-44",
+      "type": "sleep",
+      "seconds": 2,
+      "setup": true
+    },
+    {
+      "name": "patrol-guide",
+      "type": "screenshot"
+    },
+    {
+      "name": "start-chat",
+      "type": "mct",
+      "args": [
+        "chat",
+        "history",
+        "--last",
+        "12"
+      ],
+      "expect": [
+        {
+          "rawRegex": "Primul beat: Checkpoint 1"
+        }
+      ]
+    },
+    {
+      "name": "walk",
+      "type": "mct",
+      "args": [
+        "move",
+        "to",
+        "208",
+        "-60",
+        "200"
+      ],
+      "setup": true
+    },
+    {
+      "name": "settle-48",
+      "type": "sleep",
+      "seconds": 3,
+      "setup": true
+    },
+    {
+      "name": "checkpoint-reached",
+      "type": "screenshot"
+    },
+    {
+      "name": "reached",
+      "type": "mct",
+      "args": [
+        "chat",
+        "history",
+        "--last",
+        "12"
+      ],
+      "expect": [
+        {
+          "rawRegex": "Checkpoint atins"
+        }
+      ]
+    },
+    {
+      "name": "status",
+      "type": "rcon",
+      "command": "execute as {account} at {account} run straja status",
+      "setup": true
+    },
+    {
+      "name": "settle-52",
+      "type": "sleep",
+      "seconds": 1,
+      "setup": true
+    },
+    {
+      "name": "status-chat",
+      "type": "mct",
+      "args": [
+        "chat",
+        "history",
+        "--last",
+        "4"
+      ],
+      "setup": true
+    },
+    {
+      "name": "clear2",
+      "type": "rcon",
+      "command": "clear {account}",
+      "setup": true
+    },
+    {
+      "name": "give1",
+      "type": "rcon",
+      "command": "give {account} minecraft:diamond 13",
+      "setup": true
+    },
+    {
+      "name": "give2",
+      "type": "rcon",
+      "command": "give {account} minecraft:bread 5",
+      "setup": true
+    },
+    {
+      "name": "arrest",
+      "type": "rcon",
+      "command": "straja prison arrest {account} 1",
+      "expectRegex": "Sentin"
+    },
+    {
+      "name": "settle-58",
+      "type": "sleep",
+      "seconds": 4,
+      "setup": true
+    },
+    {
+      "name": "jailed",
+      "type": "screenshot"
+    },
+    {
+      "name": "ground",
+      "type": "rcon",
+      "command": "execute if entity @e[type=item,nbt={Item:{id:\"minecraft:diamond\"}}]",
+      "expectRegex": "(?i)test failed|failed"
+    },
+    {
+      "name": "release",
+      "type": "rcon",
+      "command": "straja prison release {account}",
+      "setup": true
+    },
+    {
+      "name": "settle-62",
+      "type": "sleep",
+      "seconds": 3,
+      "setup": true
+    },
+    {
+      "name": "count",
+      "type": "rcon",
+      "command": "clear {account} minecraft:diamond 0",
+      "expectRegex": "13"
+    },
+    {
+      "name": "released",
+      "type": "screenshot"
+    }
+  ],
+  "cleanup": [
+    {
+      "name": "remove-npcs",
+      "type": "rcon",
+      "command": "kill @e[type=straja:straja_npc]"
+    }
+  ]
+}

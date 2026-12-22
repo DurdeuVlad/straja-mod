@@ -131,6 +131,9 @@ public interface PlayerGateway {
 
     void teleport(String dimension, double x, double y, double z);
 
+    /** Where the player looks: 0 is south, 90 west, as in Minecraft. */
+    default float yaw() { return 0; }
+
     /** Teleport with facing; default keeps the player's current yaw/pitch. */
     default void teleport(String dimension, double x, double y, double z, float yaw, float pitch) {
         teleport(dimension, x, y, z);

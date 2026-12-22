@@ -105,6 +105,7 @@ public final class StrajaEvents {
         com.dwurdy.straja.adapter.in.npc.NpcInteractionService.purgeExpiredTokens();
         for (var player : runtime.serverGateway().onlinePlayers()) {
             runtime.guardDuty().tickPlayerDuty(player);
+            if (runtime.serverGateway().tickCount() % 20 == 0) runtime.guardDuty().guidePatrol(player);
         }
         // Once a minute is plenty for a weekly payment, and a full inventory gets time to empty.
         if (runtime.serverGateway().tickCount() % 1200 == 0) {

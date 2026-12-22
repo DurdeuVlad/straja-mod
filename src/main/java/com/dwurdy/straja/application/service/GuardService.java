@@ -159,14 +159,15 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
                 case "checkpoint_activated" -> player.tell(Tr.t("Checkpoint atins. Următorul devine "
                         + "disponibil peste %s minute.", ctx.policies().checkpointUnlockMinutes));
                 case "checkpoint_available" -> player.tell(DutyEngine.freeBeat(ctx.policies())
-                        ? Tr.t("Checkpoint disponibil: %s.", event.data().get("checkpoint"))
-                        : Tr.t("Checkpoint disponibil: %s. Ai %s minute.", event.data().get("checkpoint"),
+                        ? Tr.t("Checkpoint disponibil: %s.", checkpointPlace(event.data().get("checkpoint")))
+                        : Tr.t("Checkpoint disponibil: %s. Ai %s minute.",
+                                checkpointPlace(event.data().get("checkpoint")),
                                 event.data().get("missionMinutes")));
                 case "checkpoint_missed" -> player.tell(Tr.t("Ai ratat vizita la %s — serviciul continuă. "
-                        + "Checkpoint-ul rămâne activ.", event.data().get("checkpoint")));
+                        + "Checkpoint-ul rămâne activ.", checkpointPlace(event.data().get("checkpoint"))));
                 case "patrol_round_complete" -> player.tell(Tr.t("Rundă de patrulare completă (runda %s). "
                         + "Checkpoint-ul %s devine disponibil peste %s minute.", event.data().get("round"),
-                        event.data().get("checkpoint"), ctx.policies().checkpointUnlockMinutes));
+                        checkpointPlace(event.data().get("checkpoint")), ctx.policies().checkpointUnlockMinutes));
                 case "patrol_complete" -> player.tell(Tr.t("Patrulare încheiată: %s runde complete. "
                         + "Serviciul se încheie.", event.data().get("rounds")));
                 case "duty_ended" -> player.tell(Tr.t("Serviciul s-a încheiat: %s. Soldul acumulat a fost "
@@ -174,9 +175,11 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
                 case "special_started" -> player.tell(Tr.t("Special Duty activ. Cronometrele "
                         + "checkpoint-urilor sunt suspendate."));
                 case "patrol_resumed" -> player.tell(DutyEngine.freeBeat(ctx.policies())
-                        ? Tr.t("Patrula a fost reluată. Următorul beat: %s.", event.data().get("checkpoint"))
+                        ? Tr.t("Patrula a fost reluată. Următorul beat: %s.",
+                                checkpointPlace(event.data().get("checkpoint")))
                         : Tr.t("Patrula a fost reluată. Ai %s minute pentru %s.",
-                                event.data().get("missionMinutes"), event.data().get("checkpoint")));
+                                event.data().get("missionMinutes"),
+                                checkpointPlace(event.data().get("checkpoint"))));
                 default -> {}
             }
         }
@@ -590,7 +593,23 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         }
         players.save(player.uuid(), state);
         return Optional.of(new QuizPrompt(item.id(), Tr.t("Recrutare Straja"),
-                item.question(), QUIZ_PROMPT_MAX_LENGTH));
+                item.question(), QUIZ_PROMPT_MAX_LENGTH,
+                examProgress(state.quizIndex, ctx.policies().quiz.size(), quizPassThreshold())));
+    }
+
+    private static String examProgress(int index, int total, int need) {
+        return Tr.t("Întrebarea %s din %s. Promovezi cu %s răspunsuri corecte.", index + 1, total, need);
+    }
+
+    @Override
+    public Optional<QuizPrompt> nextExamQuestion(PlayerGateway player) {
+        GuardState state = players.state(player);
+        if (state.suspended || state.resigned || !admissionEligible(state)) return Optional.empty();
+        boolean underWay = state.examGrade != null
+                ? state.examIndex > 0 && (state.examCooldownAt == null || state.examCooldownAt <= now())
+                : state.rank < Rank.STAGIAR.level() && !state.quizPassed && state.quizIndex > 0
+                        && (state.quizCooldownAt == null || state.quizCooldownAt <= now());
+        return underWay ? currentQuizPrompt(player) : Optional.empty();
     }
 
     @Override
@@ -977,7 +996,8 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         players.save(player.uuid(), state);
         var item = bank.get(state.examIndex);
         return Optional.of(new QuizPrompt(item.id(), Tr.t("Examen de avansare %s",
-                ctx.policies().rankName(target)), item.question(), QUIZ_PROMPT_MAX_LENGTH));
+                ctx.policies().rankName(target)), item.question(), QUIZ_PROMPT_MAX_LENGTH,
+                examProgress(state.examIndex, bank.size(), examPassThreshold(bank.size()))));
     }
 
     private boolean answerExam(PlayerGateway player, GuardState state,
@@ -1522,9 +1542,11 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
             audit.record(AuditActions.DUTY_START, player.name(), player.uuid().toString(),
                     player.name(), player.uuid().toString(), AuditResults.SUCCESS, "started");
             player.tell(DutyEngine.freeBeat(ctx.policies())
-                    ? Tr.t("Serviciu început. Primul beat: %s.", state.route.get(0))
-                    : Tr.t("Serviciu început. Primul checkpoint: %s. Ai %s minute.", state.route.get(0),
+                    ? Tr.t("Serviciu început. Primul beat: %s.", checkpointPlace(state.route.get(0)))
+                    : Tr.t("Serviciu început. Primul checkpoint: %s. Ai %s minute.",
+                            checkpointPlace(state.route.get(0)),
                             state.missionMinutes.get(state.route.get(0))));
+            player.tell(Tr.t("Mergi la checkpoint: se înregistrează singur când ajungi."));
         }
     }
 
@@ -1541,16 +1563,83 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         SetupData setup = ctx.setup().read();
         var point = setup.checkpoints.stream().filter(c -> c.id.equals(id)).findFirst().orElse(null);
         if (point == null || !atCheckpoint(player, point)) {
-            player.refuse("straja.duty.checkpoint_far", "straja.remedy.retry", id);
+            player.refuse("straja.duty.checkpoint_far", "straja.remedy.checkpoint", checkpointPlace(id));
             return;
         }
         markDutyActivity(player, state, now());
+        registerCheckpoint(player, state, setup, point);
+    }
+
+    private void registerCheckpoint(PlayerGateway player, GuardState state, SetupData setup,
+                                    SetupData.Checkpoint point) {
+        String id = point.id;
         Result result = DutyEngine.activateCheckpoint(state, id, now(), salaryFor(player, state), setup.missionMinutes, ctx.policies());
         if (applyCoreResult(player, state, result)) {
             audit.record(AuditActions.DUTY_CHECKPOINT, player.name(), player.uuid().toString(),
                     player.name(), player.uuid().toString(), AuditResults.SUCCESS, id);
             tellBeatContext(player, point);
         }
+    }
+
+    /**
+     * Called once per second: a patrolling guard who reaches the active checkpoint
+     * registers it by being there; until then the action bar points the way.
+     * Standing still never registers a round, so an idle guard earns nothing by it.
+     */
+    @Override
+    public void guidePatrol(PlayerGateway player) {
+        GuardState state = players.state(player);
+        if (!state.duty || !"NORMAL".equals(state.mode) || !"ACTIVE".equals(state.patrolState)
+                || state.salaryActivityPaused
+                || state.patrolIndex < 0 || state.patrolIndex >= state.route.size()) return;
+        String id = state.route.get(state.patrolIndex);
+        SetupData setup = ctx.setup().read();
+        var point = setup.checkpoints.stream()
+                .filter(c -> c.id.equals(id) && c.isPlaced()).findFirst().orElse(null);
+        if (point == null) return;
+        if (atCheckpoint(player, point)) {
+            if (players.hasCapability(player, com.dwurdy.straja.domain.model.Capability.ROUTINE_PATROL)
+                    && players.permissionLevel(player, state).atLeast(PermissionLevel.GUARD)) {
+                registerCheckpoint(player, state, setup, point);
+            }
+            return;
+        }
+        if (ctx.policies().dutyCheckpointGuide) {
+            player.actionbar(checkpointGuide(player, point));
+        }
+    }
+
+    private static final String[] TURNS = {Tr.n("înainte"), Tr.n("înainte, spre dreapta"), Tr.n("la dreapta"),
+            Tr.n("în spate, spre dreapta"), Tr.n("în spate"), Tr.n("în spate, spre stânga"),
+            Tr.n("la stânga"), Tr.n("înainte, spre stânga")};
+
+    private static String checkpointGuide(PlayerGateway player, SetupData.Checkpoint point) {
+        if (!player.dimension().equals(point.dimension)) {
+            return Tr.t("%s: în altă dimensiune (%s)", checkpointName(point), point.dimension);
+        }
+        double dx = point.x - player.x(), dy = point.y - player.y(), dz = point.z - player.z();
+        long blocks = Math.round(Math.sqrt(sq(dx, dy, dz)));
+        String where;
+        if (dx * dx + dz * dz <= 9) {
+            where = dy > 0 ? Tr.t("deasupra ta") : Tr.t("sub tine");
+        } else {
+            double turn = Math.toDegrees(Math.atan2(-dx, dz)) - player.yaw();
+            where = Tr.t(TURNS[Math.floorMod(Math.round(turn / 45.0), 8)]);
+        }
+        return Tr.t("%s: %s blocuri, %s", checkpointName(point), blocks, where);
+    }
+
+    private static String checkpointName(SetupData.Checkpoint point) {
+        return point.name == null || point.name.isBlank() ? point.id : point.name;
+    }
+
+    /** Name and coordinates of a checkpoint, so a message about it says where to go. */
+    private String checkpointPlace(Object id) {
+        return ctx.setup().read().checkpoints.stream()
+                .filter(c -> c.id.equals(id) && c.isPlaced()).findFirst()
+                .map(c -> checkpointName(c) + " (" + Math.round(Math.floor(c.x)) + ", "
+                        + Math.round(Math.floor(c.y)) + ", " + Math.round(Math.floor(c.z)) + ")")
+                .orElse(String.valueOf(id));
     }
 
     /**
@@ -2383,7 +2472,7 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         var issues = consistencyIssues == null ? java.util.List.<String>of() : consistencyIssues;
         player.tell(Tr.t("%sVerificare post-instalare (read-only):", Text.STRAJA_PREFIX));
         player.tell(Tr.t("%s Checklist configurare: %s", check(complete), (complete
-                ? "complet"
+                ? Tr.t("complet")
                 : Tr.t("incomplet — %s",
                         SetupChecklist.nextStep(setup, registry, NpcAdminService.ROLE_ORDER, probes)))));
         player.tell(Tr.t("%s Validare stații: %s", check(probes.stationErrors().isEmpty()),
@@ -2505,6 +2594,20 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
                 + "/straja set-location <nume>.", SetupData.LOCATION_KEYS.length));
     }
 
+    /** The height closest to {@code y} where a player can stand, so a route on a hill stays reachable. */
+    private double groundNear(String dimension, double x, double y, double z) {
+        int bx = (int) x, bz = (int) z;
+        for (int i = 0; i <= 48; i++) {
+            int feet = (int) y + (i % 2 == 0 ? -i / 2 : (i + 1) / 2);
+            var below = ctx.world().blockAt(dimension, bx, feet - 1, bz);
+            var at = ctx.world().blockAt(dimension, bx, feet, bz);
+            var above = ctx.world().blockAt(dimension, bx, feet + 1, bz);
+            if (below != null && at != null && above != null
+                    && below.solid() && at.traversable() && above.traversable()) return feet;
+        }
+        return y;
+    }
+
     /**
      * One-shot: lays the configured patrol route as a ring around the player
      * and seeds a default mission time for each leg. Works for any number of
@@ -2530,8 +2633,8 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
             double angle = 2 * Math.PI * i / n;
             point.dimension = player.dimension();
             point.x = baseX + Math.round(radius * Math.cos(angle));
-            point.y = baseY;
             point.z = baseZ + Math.round(radius * Math.sin(angle));
+            point.y = groundNear(point.dimension, point.x, baseY, point.z);
             setup.missionMinutes.putIfAbsent(point.id, defaultMissionMinutes());
         }
         ctx.setup().write(setup);
@@ -2548,10 +2651,10 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
     @Override
     public void showStatus(PlayerGateway player) {
         GuardState state = players.state(player);
-        player.tell(Tr.t("%s | lifecycle: %s | perm: %s | serviciu: %s | blocuri: %s | sold: %s | "
-                + "rechiziție: %s", ctx.policies().rankName(state.rank), state.lifecycle,
-                players.permissionLevel(player, state), (state.duty ? Tr.t("DA (%s)", state.mode) : "NU"),
-                state.serviceBlocks, state.unpaidSalary, state.requisitionPoints));
+        player.tell(Tr.t("%s, %s. Salariu de încasat: %s monede. Puncte de serviciu: %s. Puncte de "
+                + "rechiziție: %s.", players.isCommissioner(player) ? ctx.policies().commissionerTitle
+                        : ctx.policies().rankName(state.rank), dutyLabel(state),
+                state.unpaidSalary, state.serviceBlocks, state.requisitionPoints));
         if (state.nativeFaction != null && !state.nativeFaction.isBlank()) {
             player.tell(Tr.t("Facțiune nativă: %s%s", state.nativeFaction,
                     (state.duty ? Tr.t(" — în timpul turei ești Străjer al Castelului.") : ".")));
@@ -2569,11 +2672,27 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
             return;
         }
         if (state.duty) {
-            player.tell(Tr.t("Checkpoint activ: %s | stare: %s | timp: %s",
-                    (state.patrolIndex < state.route.size() ? state.route.get(state.patrolIndex) : "—"),
-                    state.patrolState,
-                    prettyTime(state.deadlineAt != null ? state.deadlineAt : state.waitingUntil)));
+            if (state.patrolIndex < state.route.size()) {
+                String place = checkpointPlace(state.route.get(state.patrolIndex));
+                if ("ACTIVE".equals(state.patrolState)) {
+                    player.tell(Tr.t("Mergi la %s.", place));
+                } else if ("WAITING".equals(state.patrolState)) {
+                    player.tell(Tr.t("Următorul checkpoint: %s, se deschide peste %s.", place,
+                            prettyTime(state.waitingUntil)));
+                }
+            }
         }
+    }
+
+    private static String dutyLabel(GuardState state) {
+        if (!state.duty) return Tr.t("în afara serviciului");
+        return switch (state.mode == null ? "" : state.mode) {
+            case "NORMAL" -> Tr.t("în patrulă");
+            case "FREE" -> Tr.t("în tură liberă");
+            case "WORK" -> Tr.t("în tură de lucru");
+            case "SPECIAL" -> Tr.t("în serviciu special");
+            default -> Tr.t("în serviciu");
+        };
     }
 
     @Override

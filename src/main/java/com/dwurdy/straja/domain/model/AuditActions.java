@@ -191,6 +191,7 @@ public final class AuditActions {
     public static final String PRISON_ARREST = "prison_arrest";
     public static final String PRISON_BREAK = "prison_break";
     public static final String PRISON_CELL_CREATE = "prison_cell_create";
+    public static final String PRISON_CELL_REMOVE = "prison_cell_remove";
     public static final String PRISON_ESCORT = "prison_escort";
     public static final String PRISON_FUGITIVE = "prison_fugitive";
     public static final String PRISON_HEARING = "prison_hearing";

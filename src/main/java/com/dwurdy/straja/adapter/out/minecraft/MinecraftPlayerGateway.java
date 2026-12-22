@@ -55,6 +55,8 @@ public class MinecraftPlayerGateway implements PlayerGateway {
     @Override public double y() { ServerPlayer p = entity(); return p != null ? p.getY() : 0; }
     @Override public double z() { ServerPlayer p = entity(); return p != null ? p.getZ() : 0; }
 
+    @Override public float yaw() { ServerPlayer p = entity(); return p != null ? p.getYRot() : 0; }
+
     @Override public double health() { ServerPlayer p = entity(); return p != null ? p.getHealth() : 0; }
     @Override public double maxHealth() {
         ServerPlayer p = entity();

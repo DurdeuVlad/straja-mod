@@ -35,6 +35,8 @@ public class PrisonerRegisterRecord {
     public String assignedCampId = "";
     /** Personal locker chest positions (usually a pair). */
     public List<StoragePoint> personalLocker = new ArrayList<>();
+    /** Personal goods no locker had room for; the office returns them on release. */
+    public List<HeldStack> heldGoods = new ArrayList<>();
     /** Checkpoint/site name where the arrest happened (release point). */
     public String arrestSite = "";
     /** Epoch ms of the last booking. */
