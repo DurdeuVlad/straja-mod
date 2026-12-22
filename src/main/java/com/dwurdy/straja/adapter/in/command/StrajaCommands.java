@@ -14,6 +14,7 @@ import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -42,18 +43,67 @@ public final class StrajaCommands {
 
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         CommandDispatcher<CommandSourceStack> dispatcher = event.getDispatcher();
-        dispatcher.register(root());
+        dispatcher.register(answering(root()));
         // Legacy prototype surface: live CustomNPCs quest commands still call
         // /strajastorage deposit — keep the alias alive (perm 2, as scripted).
-        dispatcher.register(storageAlias());
+        dispatcher.register(answering(storageAlias()));
         // KJS-1: the remaining deployed legacy roots — plates, command blocks
         // and NPC scripts keep working over the native services (perm 2).
-        dispatcher.register(goldAlias());
-        dispatcher.register(checkpointAlias());
-        dispatcher.register(prisonAlias());
-        dispatcher.register(salaryAlias());
-        dispatcher.register(letterAlias());
+        dispatcher.register(answering(goldAlias()));
+        dispatcher.register(answering(checkpointAlias()));
+        dispatcher.register(answering(prisonAlias()));
+        dispatcher.register(answering(salaryAlias()));
+        dispatcher.register(answering(letterAlias()));
         AdminCommandHelp.attach(dispatcher);
+    }
+
+    /**
+     * The services refuse by throwing. Brigadier would turn that into "An unexpected
+     * error occurred" for the admin and a stack trace in the log, so every command
+     * answers a refusal with its reason instead. Any other exception is a real bug
+     * and still reaches the log.
+     */
+    static <T extends ArgumentBuilder<CommandSourceStack, T>> T answering(T node) {
+        var children = List.copyOf(node.getArguments());
+        var command = node.getCommand();
+        if (command != null) {
+            node.executes(c -> {
+                try {
+                    return command.run(c);
+                } catch (IllegalArgumentException | IllegalStateException refused) {
+                    com.dwurdy.straja.StrajaMod.LOGGER.debug("Refused: /{}", c.getInput(), refused);
+                    c.getSource().sendFailure(refusal("straja.cmd.failed", "straja.remedy.fix_retry",
+                            refused.getMessage()));
+                    return 0;
+                }
+            });
+        }
+        // Children are built already; adding a node again only merges its command.
+        for (var child : children) node.then(answeringChild(child));
+        return node;
+    }
+
+    private static com.mojang.brigadier.tree.CommandNode<CommandSourceStack> answeringChild(
+            com.mojang.brigadier.tree.CommandNode<CommandSourceStack> child) {
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        var built = (com.mojang.brigadier.tree.CommandNode<CommandSourceStack>)
+                answering((ArgumentBuilder) copy(child)).build();
+        return built;
+    }
+
+    private static ArgumentBuilder<CommandSourceStack, ?> copy(
+            com.mojang.brigadier.tree.CommandNode<CommandSourceStack> node) {
+        var builder = node.createBuilder();
+        for (var child : node.getChildren()) builder.then(child);
+        return builder;
+    }
+
+    /** Confirms a change that has nothing else to show. */
+    private static int done(CommandContext<CommandSourceStack> c) {
+        String input = c.getInput();
+        c.getSource().sendSuccess(() -> Component.literal(Tr.t("Executat: /%s",
+                input.startsWith("/") ? input.substring(1) : input)), false);
+        return 1;
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> root() {
@@ -2281,26 +2331,32 @@ public final class StrajaCommands {
                             : StrajaRuntime.get().v2Personnel().find(target.uuid().toString());
                     if (person == null) { c.getSource().sendFailure(refusal("straja.admin.personnel_missing", "straja.remedy.retry")); return 0; }
                     c.getSource().sendSystemMessage(Component.literal(person.playerUuid + " " + person.membershipStatus
-                            + " " + person.careerGrade + " v" + person.version)); return 1;
+                            + " " + person.careerGrade + " v" + person.version));
+                    for (var appointment : person.appointments) {
+                        if (appointment.revokedAt == null) c.getSource().sendSystemMessage(Component.literal(
+                                "  " + appointment.type + " " + appointment.appointmentId + " " + appointment.stationId
+                                        + (appointment.postTitle == null ? "" : " " + appointment.postTitle)));
+                    }
+                    return 1;
                 })));
         node.then(Commands.literal("authorize").then(Commands.argument("player", EntityArgument.player())
-                .then(Commands.argument("grade", StringArgumentType.word()).executes(c -> {
+                .then(enumArgument("grade", com.dwurdy.straja.domain.model.CareerGrade.values()).executes(c -> {
                     var target = target(c, "player");
                     var grade = parseGrade(c, "grade");
                     StrajaRuntime.get().v2Personnel().authorize(actor(c).uuid().toString(), target.uuid().toString(), grade,
                             grade.fullTimeRequired() ? com.dwurdy.straja.domain.model.EmploymentMode.FULL_TIME
                                     : com.dwurdy.straja.domain.model.EmploymentMode.PART_TIME,
                             AUDIT_SOURCE_COMMAND, "hq", "command:authorize:" + target.uuid());
-                    return 1;
+                    return done(c);
                 }))));
         node.then(Commands.literal("profession").then(Commands.argument("player", EntityArgument.player())
                 .then(Commands.argument("name", StringArgumentType.word()).executes(c -> {
                     StrajaRuntime.get().v2Personnel().assignProfession(actor(c).uuid().toString(),
                             target(c, "player").uuid().toString(), StringArgumentType.getString(c, "name"));
-                    return 1;
+                    return done(c);
                 }))));
         node.then(Commands.literal("appoint").then(Commands.argument("player", EntityArgument.player())
-                .then(Commands.argument("type", StringArgumentType.word())
+                .then(enumArgument("type", com.dwurdy.straja.domain.model.AppointmentType.values())
                         .then(Commands.argument("station", StringArgumentType.word())
                                 .then(Commands.argument("jurisdiction", StringArgumentType.word())
                                         .executes(c -> {
@@ -2309,7 +2365,7 @@ public final class StrajaCommands {
                                                     parseAppointmentType(c, "type"),
                                                     StringArgumentType.getString(c, "station"),
                                                     StringArgumentType.getString(c, "jurisdiction"), null);
-                                            return 1;
+                                            return done(c);
                                         }))))));
         node.then(Commands.literal("post").then(Commands.argument("player", EntityArgument.player())
                 .then(Commands.argument("station", StringArgumentType.word())
@@ -2328,20 +2384,21 @@ public final class StrajaCommands {
                                             return 1;
                                         }))))));
         node.then(Commands.literal("revoke").then(Commands.argument("player", EntityArgument.player())
-                .then(Commands.argument("appointment", StringArgumentType.word())
+                .then(enumArgument("appointment", com.dwurdy.straja.domain.model.AppointmentType.values())
                         .executes(c -> {
                             StrajaRuntime.get().v2Personnel().revokeAppointment(
                                     actor(c).uuid().toString(),
                                     target(c, "player").uuid().toString(),
-                                    StringArgumentType.getString(c, "appointment"));
-                            return 1;
+                                    appointmentId(target(c, "player").uuid().toString(),
+                                            StringArgumentType.getString(c, "appointment")));
+                            return done(c);
                         }))));
         node.then(Commands.literal("suspend").then(Commands.argument("player", EntityArgument.player())
-                .executes(c -> { StrajaRuntime.get().v2Personnel().suspend(actor(c).uuid().toString(), target(c, "player").uuid().toString(), AUDIT_SOURCE_COMMAND); return 1; })));
+                .executes(c -> { StrajaRuntime.get().v2Personnel().suspend(actor(c).uuid().toString(), target(c, "player").uuid().toString(), AUDIT_SOURCE_COMMAND); return done(c); })));
         node.then(Commands.literal("reinstate").then(Commands.argument("player", EntityArgument.player())
-                .executes(c -> { StrajaRuntime.get().v2Personnel().reinstate(actor(c).uuid().toString(), target(c, "player").uuid().toString()); return 1; })));
+                .executes(c -> { StrajaRuntime.get().v2Personnel().reinstate(actor(c).uuid().toString(), target(c, "player").uuid().toString()); return done(c); })));
         node.then(Commands.literal("terminate").then(Commands.argument("player", EntityArgument.player())
-                .executes(c -> { StrajaRuntime.get().v2Personnel().terminate(actor(c).uuid().toString(), target(c, "player").uuid().toString(), AUDIT_SOURCE_COMMAND); return 1; })));
+                .executes(c -> { StrajaRuntime.get().v2Personnel().terminate(actor(c).uuid().toString(), target(c, "player").uuid().toString(), AUDIT_SOURCE_COMMAND); return done(c); })));
         return node;
     }
 
@@ -2356,7 +2413,7 @@ public final class StrajaCommands {
         node.then(Commands.literal("show").then(Commands.argument("id", StringArgumentType.word())
                 .executes(c -> showPromotion(c, StringArgumentType.getString(c, "id")))));
         node.then(Commands.literal("submit").then(Commands.argument("player", EntityArgument.player())
-                .then(Commands.argument("grade", StringArgumentType.word()).executes(c -> {
+                .then(enumArgument("grade", com.dwurdy.straja.domain.model.CareerGrade.values()).executes(c -> {
                     var result = StrajaRuntime.get().v2Promotions().submit(
                             target(c, "player").uuid().toString(), parseGrade(c, "grade"));
                     c.getSource().sendSuccess(() -> Component.literal(Tr.t("Promotion %s creată.",
@@ -2377,20 +2434,20 @@ public final class StrajaCommands {
                             return 1;
                         })))));
         node.then(Commands.literal("mark-ready").then(Commands.argument("id", StringArgumentType.word())
-                .executes(c -> { StrajaRuntime.get().v2Promotions().markReady(StringArgumentType.getString(c, "id")); return 1; })));
+                .executes(c -> { StrajaRuntime.get().v2Promotions().markReady(StringArgumentType.getString(c, "id")); return done(c); })));
         node.then(Commands.literal("approve").then(Commands.argument("id", StringArgumentType.word())
                 .then(Commands.argument("version", IntegerArgumentType.integer(0)).executes(c -> {
                     StrajaRuntime.get().v2Promotions().approve(actor(c).uuid().toString(),
-                            StringArgumentType.getString(c, "id"), IntegerArgumentType.getInteger(c, "version")); return 1;
+                            StringArgumentType.getString(c, "id"), IntegerArgumentType.getInteger(c, "version")); return done(c);
                 }))));
         node.then(Commands.literal("reject").then(Commands.argument("id", StringArgumentType.word())
                 .then(Commands.argument("reason", StringArgumentType.greedyString()).executes(c -> {
                     StrajaRuntime.get().v2Promotions().reject(actor(c).uuid().toString(),
-                            StringArgumentType.getString(c, "id"), StringArgumentType.getString(c, "reason")); return 1;
+                            StringArgumentType.getString(c, "id"), StringArgumentType.getString(c, "reason")); return done(c);
                 }))));
         node.then(Commands.literal("withdraw").then(Commands.argument("id", StringArgumentType.word())
                 .executes(c -> { StrajaRuntime.get().v2Promotions().withdraw(actor(c).uuid().toString(),
-                        StringArgumentType.getString(c, "id")); return 1; })));
+                        StringArgumentType.getString(c, "id")); return done(c); })));
         return node;
     }
 
@@ -2422,13 +2479,13 @@ public final class StrajaCommands {
                 })));
         node.then(Commands.literal("void").then(Commands.argument("id", StringArgumentType.word())
                 .executes(c -> { StrajaRuntime.get().v2Documents().revoke(actor(c).uuid().toString(),
-                        StringArgumentType.getString(c, "id")); return 1; })));
+                        StringArgumentType.getString(c, "id")); return done(c); })));
         node.then(Commands.literal("expire").then(Commands.argument("id", StringArgumentType.word())
                 .executes(c -> { StrajaRuntime.get().v2Documents().expire(actor(c).uuid().toString(),
-                        StringArgumentType.getString(c, "id")); return 1; })));
+                        StringArgumentType.getString(c, "id")); return done(c); })));
         node.then(Commands.literal("reprint").then(Commands.argument("id", StringArgumentType.word())
                 .executes(c -> { StrajaRuntime.get().v2Documents().reprint(actor(c).uuid().toString(),
-                        StringArgumentType.getString(c, "id"), "command:reprint:" + StringArgumentType.getString(c, "id")); return 1; })));
+                        StringArgumentType.getString(c, "id"), "command:reprint:" + StringArgumentType.getString(c, "id")); return done(c); })));
         node.then(Commands.literal("instrument").then(Commands.literal("issue")
                 .then(Commands.argument("holder", EntityArgument.player())
                         .then(Commands.argument("type", StringArgumentType.word())
@@ -2491,7 +2548,7 @@ public final class StrajaCommands {
                                                             StringArgumentType.getString(c, "issue"), StringArgumentType.getString(c, "line"),
                                                             IntegerArgumentType.getInteger(c, "quantity"), StringArgumentType.getString(c, "asset"),
                                                             StringArgumentType.getString(c, "operation"));
-                                                    return 1;
+                                                    return done(c);
                                                 })))))));
         node.then(Commands.literal("return").then(Commands.argument("player", EntityArgument.player())
                 .then(Commands.argument("item", StringArgumentType.word())
@@ -2507,15 +2564,15 @@ public final class StrajaCommands {
         node.then(Commands.literal("lost").then(Commands.argument("id", StringArgumentType.word())
                 .then(Commands.argument("debt", IntegerArgumentType.integer(0))
                         .executes(c -> { StrajaRuntime.get().v2EquipmentLedger().markLost(actor(c).uuid().toString(),
-                                StringArgumentType.getString(c, "id"), IntegerArgumentType.getInteger(c, "debt")); return 1; }))));
+                                StringArgumentType.getString(c, "id"), IntegerArgumentType.getInteger(c, "debt")); return done(c); }))));
         node.then(Commands.literal("destroyed").then(Commands.argument("id", StringArgumentType.word())
                 .then(Commands.argument("debt", IntegerArgumentType.integer(0))
                         .executes(c -> { StrajaRuntime.get().v2EquipmentLedger().markDestroyed(actor(c).uuid().toString(),
-                                StringArgumentType.getString(c, "id"), IntegerArgumentType.getInteger(c, "debt")); return 1; }))));
+                                StringArgumentType.getString(c, "id"), IntegerArgumentType.getInteger(c, "debt")); return done(c); }))));
         node.then(Commands.literal("waive").then(Commands.argument("id", StringArgumentType.word())
                 .then(Commands.argument("waiver", StringArgumentType.word())
                         .executes(c -> { StrajaRuntime.get().v2EquipmentLedger().waive(actor(c).uuid().toString(),
-                                 StringArgumentType.getString(c, "id"), StringArgumentType.getString(c, "waiver")); return 1; }))));
+                                 StringArgumentType.getString(c, "id"), StringArgumentType.getString(c, "waiver")); return done(c); }))));
         node.then(Commands.literal("debt").then(Commands.argument("id", StringArgumentType.word())
                 .executes(c -> {
                     var obligation = StrajaRuntime.get().v2EquipmentLedger().obligationsFor(actor(c).uuid().toString()).stream()
@@ -2661,15 +2718,15 @@ public final class StrajaCommands {
                                             return 1;
                                         }))))));
         node.then(Commands.literal("muster").then(Commands.argument("id", StringArgumentType.word())
-                .executes(c -> { StrajaRuntime.get().v2Mobilizations().muster(actor(c).uuid().toString(), StringArgumentType.getString(c, "id")); return 1; })));
+                .executes(c -> { StrajaRuntime.get().v2Mobilizations().muster(actor(c).uuid().toString(), StringArgumentType.getString(c, "id")); return done(c); })));
         node.then(Commands.literal("activate").then(Commands.argument("id", StringArgumentType.word())
-                .executes(c -> { StrajaRuntime.get().v2Mobilizations().activate(actor(c).uuid().toString(), StringArgumentType.getString(c, "id")); return 1; })));
+                .executes(c -> { StrajaRuntime.get().v2Mobilizations().activate(actor(c).uuid().toString(), StringArgumentType.getString(c, "id")); return done(c); })));
         node.then(Commands.literal("end").then(Commands.argument("id", StringArgumentType.word())
-                .executes(c -> { StrajaRuntime.get().v2Mobilizations().demobilize(actor(c).uuid().toString(), StringArgumentType.getString(c, "id")); return 1; })));
+                .executes(c -> { StrajaRuntime.get().v2Mobilizations().demobilize(actor(c).uuid().toString(), StringArgumentType.getString(c, "id")); return done(c); })));
         node.then(Commands.literal("cancel").then(Commands.argument("id", StringArgumentType.word())
                 .then(Commands.argument("reason", StringArgumentType.greedyString())
                         .executes(c -> { StrajaRuntime.get().v2Mobilizations().cancel(actor(c).uuid().toString(),
-                                StringArgumentType.getString(c, "id"), StringArgumentType.getString(c, "reason")); return 1; }))));
+                                StringArgumentType.getString(c, "id"), StringArgumentType.getString(c, "reason")); return done(c); }))));
         return node;
     }
 
@@ -2690,39 +2747,39 @@ public final class StrajaCommands {
                                                     return 1;
                                                 }))))));
         node.then(Commands.literal("claim").then(Commands.argument("id", StringArgumentType.word())
-                .executes(c -> { StrajaRuntime.get().v2Missions().claim(actor(c).uuid().toString(), StringArgumentType.getString(c, "id")); return 1; })));
+                .executes(c -> { StrajaRuntime.get().v2Missions().claim(actor(c).uuid().toString(), StringArgumentType.getString(c, "id")); return done(c); })));
         node.then(Commands.literal("begin").then(Commands.argument("id", StringArgumentType.word())
-                .executes(c -> { StrajaRuntime.get().v2Missions().begin(actor(c).uuid().toString(), StringArgumentType.getString(c, "id")); return 1; })));
+                .executes(c -> { StrajaRuntime.get().v2Missions().begin(actor(c).uuid().toString(), StringArgumentType.getString(c, "id")); return done(c); })));
         node.then(Commands.literal("submit").then(Commands.argument("id", StringArgumentType.word())
                 .then(Commands.argument("evidence", StringArgumentType.greedyString())
                         .executes(c -> { StrajaRuntime.get().v2Missions().submit(actor(c).uuid().toString(),
-                                StringArgumentType.getString(c, "id"), StringArgumentType.getString(c, "evidence")); return 1; }))));
+                                StringArgumentType.getString(c, "id"), StringArgumentType.getString(c, "evidence")); return done(c); }))));
         node.then(Commands.literal("verify").then(Commands.argument("id", StringArgumentType.word())
-                .executes(c -> { StrajaRuntime.get().v2Missions().verify(actor(c).uuid().toString(), StringArgumentType.getString(c, "id")); return 1; })));
+                .executes(c -> { StrajaRuntime.get().v2Missions().verify(actor(c).uuid().toString(), StringArgumentType.getString(c, "id")); return done(c); })));
         node.then(Commands.literal("reject-report").then(Commands.argument("id", StringArgumentType.word())
                 .then(Commands.argument("reason", StringArgumentType.greedyString())
                         .executes(c -> { StrajaRuntime.get().v2Missions().rejectReport(actor(c).uuid().toString(),
-                                StringArgumentType.getString(c, "id"), StringArgumentType.getString(c, "reason")); return 1; }))));
+                                StringArgumentType.getString(c, "id"), StringArgumentType.getString(c, "reason")); return done(c); }))));
         node.then(Commands.literal("reassign").then(Commands.argument("id", StringArgumentType.word())
                 .then(Commands.argument("beneficiary", EntityArgument.player())
                         .then(Commands.argument("reason", StringArgumentType.greedyString())
                                 .executes(c -> { StrajaRuntime.get().v2Missions().reassign(actor(c).uuid().toString(),
                                         StringArgumentType.getString(c, "id"), target(c, "beneficiary").uuid().toString(),
-                                        StringArgumentType.getString(c, "reason")); return 1; })))));
+                                        StringArgumentType.getString(c, "reason")); return done(c); })))));
         node.then(Commands.literal("extend").then(Commands.argument("id", StringArgumentType.word())
                 .then(Commands.argument("hours", IntegerArgumentType.integer(1))
                         .executes(c -> { StrajaRuntime.get().v2Missions().extendDeadline(actor(c).uuid().toString(),
-                                StringArgumentType.getString(c, "id"), IntegerArgumentType.getInteger(c, "hours") * 3_600_000L); return 1; }))));
+                                StringArgumentType.getString(c, "id"), IntegerArgumentType.getInteger(c, "hours") * 3_600_000L); return done(c); }))));
         node.then(Commands.literal("cancel").then(Commands.argument("id", StringArgumentType.word())
                 .then(Commands.argument("reason", StringArgumentType.greedyString())
                         .executes(c -> { StrajaRuntime.get().v2Missions().cancel(actor(c).uuid().toString(),
-                                StringArgumentType.getString(c, "id"), StringArgumentType.getString(c, "reason")); return 1; }))));
+                                StringArgumentType.getString(c, "id"), StringArgumentType.getString(c, "reason")); return done(c); }))));
         node.then(Commands.literal("evidence").then(Commands.argument("id", StringArgumentType.word())
                 .then(Commands.argument("type", StringArgumentType.word())
                         .then(Commands.argument("reference", StringArgumentType.greedyString())
                                 .executes(c -> { StrajaRuntime.get().v2Missions().addEvidence(
                                         actor(c).uuid().toString(), StringArgumentType.getString(c, "id"),
-                                        StringArgumentType.getString(c, "type"), StringArgumentType.getString(c, "reference")); return 1; })))));
+                                        StringArgumentType.getString(c, "type"), StringArgumentType.getString(c, "reference")); return done(c); })))));
         node.then(Commands.literal("generator").executes(c -> {
             c.getSource().sendSystemMessage(Component.literal(String.join(", ", StrajaRuntime.get().v2Generators().professions()))); return 1;
         }).then(Commands.literal("publish").then(Commands.argument("profession", StringArgumentType.word())
@@ -2774,21 +2831,21 @@ public final class StrajaCommands {
         })));
         node.then(Commands.literal("start").then(Commands.argument("id", StringArgumentType.word())
                 .executes(c -> { StrajaRuntime.get().v2Campaigns().start(actor(c).uuid().toString(),
-                        StringArgumentType.getString(c, "id")); return 1; })));
+                        StringArgumentType.getString(c, "id")); return done(c); })));
         node.then(Commands.literal("end").then(Commands.argument("id", StringArgumentType.word())
                 .executes(c -> { StrajaRuntime.get().v2Campaigns().end(actor(c).uuid().toString(),
-                        StringArgumentType.getString(c, "id")); return 1; })));
+                        StringArgumentType.getString(c, "id")); return done(c); })));
         node.then(Commands.literal("close").then(Commands.argument("id", StringArgumentType.word())
                 .executes(c -> { StrajaRuntime.get().v2Campaigns().end(actor(c).uuid().toString(),
-                        StringArgumentType.getString(c, "id")); return 1; })));
+                        StringArgumentType.getString(c, "id")); return done(c); })));
         node.then(Commands.literal("cancel").then(Commands.argument("id", StringArgumentType.word())
                 .then(Commands.argument("reason", StringArgumentType.greedyString())
                         .executes(c -> { StrajaRuntime.get().v2Campaigns().cancel(actor(c).uuid().toString(),
-                                StringArgumentType.getString(c, "id"), StringArgumentType.getString(c, "reason")); return 1; }))));
+                                StringArgumentType.getString(c, "id"), StringArgumentType.getString(c, "reason")); return done(c); }))));
         node.then(Commands.literal("extend").then(Commands.argument("id", StringArgumentType.word())
                 .then(Commands.argument("hours", IntegerArgumentType.integer(1))
                         .executes(c -> { StrajaRuntime.get().v2Campaigns().extend(actor(c).uuid().toString(),
-                        StringArgumentType.getString(c, "id"), IntegerArgumentType.getInteger(c, "hours") * 3_600_000L); return 1; }))));
+                        StringArgumentType.getString(c, "id"), IntegerArgumentType.getInteger(c, "hours") * 3_600_000L); return done(c); }))));
         node.then(Commands.literal("quota").then(Commands.argument("campaign", StringArgumentType.word())
                 .then(Commands.argument("mission", StringArgumentType.word())
                         .then(Commands.argument("player", EntityArgument.player())
@@ -2864,7 +2921,7 @@ public final class StrajaCommands {
         node.then(Commands.literal("review").then(Commands.argument("id", StringArgumentType.word())
                 .then(Commands.argument("reason", StringArgumentType.greedyString()).executes(c -> {
                     StrajaRuntime.get().v2Settlements().markReview(StringArgumentType.getString(c, "id"),
-                            StringArgumentType.getString(c, "reason")); return 1;
+                            StringArgumentType.getString(c, "reason")); return done(c);
                 }))));
         node.then(Commands.literal("retry").then(Commands.argument("id", StringArgumentType.word())
                 .executes(c -> {
@@ -2877,7 +2934,7 @@ public final class StrajaCommands {
         node.then(Commands.literal("void").then(Commands.argument("id", StringArgumentType.word())
                 .then(Commands.argument("reason", StringArgumentType.greedyString()).executes(c -> {
                     StrajaRuntime.get().v2Settlements().voidSettlement(StringArgumentType.getString(c, "id"),
-                            StringArgumentType.getString(c, "reason")); return 1;
+                            StringArgumentType.getString(c, "reason")); return done(c);
                 }))));
         node.then(Commands.literal("reconcile").executes(c -> {
             int changed = StrajaRuntime.get().v2Settlements().reconcile();
@@ -2891,14 +2948,15 @@ public final class StrajaCommands {
         var grade = com.dwurdy.straja.domain.model.CareerGrade.of(
                 StringArgumentType.getString(c, name).toUpperCase(java.util.Locale.ROOT));
         if (grade == null) throw new IllegalArgumentException(
-                refusal("straja.parse.grade_invalid", "straja.remedy.fix_retry").getString());
+                Tr.t("Grad necunoscut. Grade: %s", names(com.dwurdy.straja.domain.model.CareerGrade.values())));
         return grade;
     }
 
     private static com.dwurdy.straja.domain.model.DocumentType parseDocumentType(CommandContext<CommandSourceStack> c, String name) {
         try { return com.dwurdy.straja.domain.model.DocumentType.valueOf(StringArgumentType.getString(c, name).toUpperCase(java.util.Locale.ROOT)); }
         catch (IllegalArgumentException error) { throw new IllegalArgumentException(
-                refusal("straja.parse.doc_type_invalid", "straja.remedy.fix_retry").getString()); }
+                Tr.t("Tip de document necunoscut. Tipuri: %s",
+                        names(com.dwurdy.straja.domain.model.DocumentType.values()))); }
     }
 
     private static com.dwurdy.straja.domain.model.AppointmentType parseAppointmentType(
@@ -2907,9 +2965,29 @@ public final class StrajaCommands {
             return com.dwurdy.straja.domain.model.AppointmentType.valueOf(
                     StringArgumentType.getString(c, name).toUpperCase(java.util.Locale.ROOT));
         } catch (IllegalArgumentException error) {
-            throw new IllegalArgumentException(
-                    refusal("straja.parse.appointment_type_invalid", "straja.remedy.fix_retry").getString());
+            throw new IllegalArgumentException(Tr.t("Numire necunoscută. Tipuri: %s",
+                    names(com.dwurdy.straja.domain.model.AppointmentType.values())));
         }
+    }
+
+    /** An appointment is revoked by its ID or, simpler to type, by its type. */
+    private static String appointmentId(String subjectUuid, String idOrType) {
+        var person = StrajaRuntime.get().v2Personnel().find(subjectUuid);
+        if (person == null) return idOrType;
+        return person.appointments.stream()
+                .filter(a -> a.revokedAt == null && a.type.name().equalsIgnoreCase(idOrType))
+                .map(a -> a.appointmentId).findFirst().orElse(idOrType);
+    }
+
+    private static String names(Enum<?>[] values) {
+        return String.join(", ", java.util.Arrays.stream(values).map(Enum::name).toList());
+    }
+
+    private static com.mojang.brigadier.builder.RequiredArgumentBuilder<CommandSourceStack, String> enumArgument(
+            String name, Enum<?>[] values) {
+        return Commands.argument(name, StringArgumentType.word())
+                .suggests((c, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                        java.util.Arrays.stream(values).map(Enum::name), builder));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> v2StationCommands() {
@@ -2945,20 +3023,20 @@ public final class StrajaCommands {
                 .then(Commands.argument("id", StringArgumentType.word())
                         .then(Commands.argument("name", StringArgumentType.greedyString())
                                 .executes(c -> { StrajaRuntime.get().v2Stations().create(
-                                        StringArgumentType.getString(c, "id"), StringArgumentType.getString(c, "name")); return 1; }))));
+                                        StringArgumentType.getString(c, "id"), StringArgumentType.getString(c, "name")); return done(c); }))));
         node.then(Commands.literal("remove").requires(source -> source.hasPermission(CommandPermissions.SETUP))
                 .then(Commands.argument("id", StringArgumentType.word())
-                        .executes(c -> { StrajaRuntime.get().v2Stations().remove(StringArgumentType.getString(c, "id")); return 1; })));
+                        .executes(c -> { StrajaRuntime.get().v2Stations().remove(StringArgumentType.getString(c, "id")); return done(c); })));
         node.then(Commands.literal("set-fallback").requires(source -> source.hasPermission(CommandPermissions.SETUP))
                 .then(Commands.argument("id", StringArgumentType.word())
                         .then(Commands.argument("fallback", StringArgumentType.word())
                                 .executes(c -> { StrajaRuntime.get().v2Stations().setFallback(
-                                        StringArgumentType.getString(c, "id"), StringArgumentType.getString(c, "fallback")); return 1; }))));
+                                        StringArgumentType.getString(c, "id"), StringArgumentType.getString(c, "fallback")); return done(c); }))));
         node.then(Commands.literal("set-jurisdiction").requires(source -> source.hasPermission(CommandPermissions.SETUP))
                 .then(Commands.argument("id", StringArgumentType.word())
                         .then(Commands.argument("jurisdiction", StringArgumentType.greedyString())
                                 .executes(c -> { StrajaRuntime.get().v2Stations().setJurisdictions(
-                                 StringArgumentType.getString(c, "id"), java.util.List.of(StringArgumentType.getString(c, "jurisdiction"))); return 1; }))));
+                                 StringArgumentType.getString(c, "id"), java.util.List.of(StringArgumentType.getString(c, "jurisdiction"))); return done(c); }))));
         node.then(Commands.literal("set-location").requires(source -> source.hasPermission(CommandPermissions.SETUP))
                 .then(Commands.argument("id", StringArgumentType.word())
                         .then(Commands.argument("role", StringArgumentType.word())
@@ -2970,7 +3048,7 @@ public final class StrajaCommands {
                                     StrajaRuntime.get().v2Stations().setLocation(
                                             StringArgumentType.getString(c, "id"),
                                             StringArgumentType.getString(c, "role"), location);
-                                    return 1;
+                                    return done(c);
                                 }))));
         node.then(Commands.literal("set-message-template").requires(source -> source.hasPermission(CommandPermissions.SETUP))
                 .then(Commands.argument("id", StringArgumentType.word())
@@ -2978,7 +3056,7 @@ public final class StrajaCommands {
                                 .then(Commands.argument("template", StringArgumentType.greedyString())
                                         .executes(c -> { StrajaRuntime.get().v2Stations().setMessageTemplate(
                                                 StringArgumentType.getString(c, "id"), StringArgumentType.getString(c, "key"),
-                                                StringArgumentType.getString(c, "template")); return 1; })))));
+                                                StringArgumentType.getString(c, "template")); return done(c); })))));
         node.then(Commands.literal("bind-npc").requires(source -> source.hasPermission(CommandPermissions.SETUP))
                 .then(Commands.argument("npc", StringArgumentType.word())
                         .then(Commands.argument("station", StringArgumentType.word())

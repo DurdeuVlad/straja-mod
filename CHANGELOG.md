@@ -24,6 +24,16 @@ The small things that were left when the same player tried 1.1.0.
 - New cells are named in the server's language: `cell_1` in English.
 - Menu lines that do not fit end at a whole word with "…" instead of being cut
   in the middle.
+- Admin commands that change something say "Done". `/straja personnel` and
+  `/straja promotion` suggest the grades and appointments, `personnel show`
+  lists the active appointments, and `personnel revoke` also takes the type,
+  such as `INSTRUCTOR`.
+
+### Fixed
+
+- A refused admin command says why. Before, `/straja personnel` and the other
+  record commands answered "An unexpected error occurred" and filled the log
+  with a stack trace.
 
 ## 1.1.0 - 2026-12-22
 

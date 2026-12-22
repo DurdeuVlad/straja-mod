@@ -2404,5 +2404,9 @@
  "la stânga": "to the left",
  "înainte, spre stânga": "ahead to the left",
  "celula_%s": "cell_%s",
- "Checkpoint atins. Următorul: %s.": "Checkpoint reached. Next: %s."
+ "Checkpoint atins. Următorul: %s.": "Checkpoint reached. Next: %s.",
+ "Executat: /%s": "Done: /%s",
+ "Grad necunoscut. Grade: %s": "Unknown career grade. Grades: %s",
+ "Tip de document necunoscut. Tipuri: %s": "Unknown document type. Types: %s",
+ "Numire necunoscută. Tipuri: %s": "Unknown appointment. Types: %s"
 }
