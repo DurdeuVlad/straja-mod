@@ -8,11 +8,13 @@ mod.
 
 - **Item names, tooltips, refusals and buttons on the screen** follow each
   player's own game language.
-- **Desks, forms, the FAQ and status answers** also follow the player's game
-  language. `[general] playerLanguage = false` in `config/straja-server.toml`
+- **Desks, forms, the FAQ, status answers and chat messages** also follow the
+  player's game language. A message to several players reaches each of them in
+  their own. `[general] playerLanguage = false` in `config/straja-server.toml`
   gives everyone the server's language instead.
-- **Chat announcements, books, letters and records** are read by several people,
-  so they use the server's language: `[general] language`, `en_us` by default.
+- **Books, letters and records** are written once and read by several people, so
+  they use the server's language: `[general] language`, `en_us` by default. Lists
+  put together line by line and the replies to admin commands use it too.
 
 If Straja does not have a player's language, that player sees the server's
 language. A regional variant uses its closest relative: `es_mx` uses `es_es`.

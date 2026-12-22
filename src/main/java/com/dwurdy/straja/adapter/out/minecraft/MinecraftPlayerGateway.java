@@ -3,6 +3,7 @@ package com.dwurdy.straja.adapter.out.minecraft;
 import com.dwurdy.straja.application.port.out.InventoryView;
 import com.dwurdy.straja.application.port.out.ItemView;
 import com.dwurdy.straja.application.port.out.PlayerGateway;
+import com.dwurdy.straja.adapter.in.PlayerLanguage;
 import com.dwurdy.straja.adapter.in.form.StrajaFormMenu;
 import com.dwurdy.straja.bootstrap.StrajaItems;
 import com.dwurdy.straja.domain.model.ItemSpec;
@@ -79,36 +80,37 @@ public class MinecraftPlayerGateway implements PlayerGateway {
 
     @Override public void tell(String text) {
         ServerPlayer p = entity();
-        if (p != null) p.sendSystemMessage(Component.literal(text));
+        if (p != null) p.sendSystemMessage(Component.literal(PlayerLanguage.reword(p, text)));
     }
 
     @Override public void tellKey(String translationKey, Object... args) {
         ServerPlayer p = entity();
-        if (p != null) p.sendSystemMessage(Component.translatable(translationKey, args));
+        if (p != null) p.sendSystemMessage(Component.translatable(translationKey, PlayerLanguage.reword(p, args)));
     }
 
     @Override public void tellAction(String translationKey,
                                      java.util.List<ActionLink> links, Object... args) {
         ServerPlayer p = entity();
         if (p == null) return;
-        var message = Component.translatable(translationKey, args);
+        var message = Component.translatable(translationKey, PlayerLanguage.reword(p, args));
         if (links != null) {
             for (ActionLink link : links) {
                 if (link == null || link.actionId() == null
                         || link.actionId().isBlank()) continue;
+                String label = PlayerLanguage.reword(p, link.label());
                 String token = link.ttlMillis() > 0
                         ? com.dwurdy.straja.adapter.in.npc.NpcInteractionService
                                 .issueActionToken(uuid, link.actionId(),
                                         link.ttlMillis() * 1_000_000L)
                         : com.dwurdy.straja.adapter.in.npc.NpcInteractionService
                                 .issueActionToken(uuid, link.actionId());
-                message = message.append(Component.literal(" [" + link.label() + "]")
+                message = message.append(Component.literal(" [" + label + "]")
                         .withStyle(style -> style
                                 .withColor(net.minecraft.ChatFormatting.AQUA)
                                 .withUnderlined(true)
                                 .withHoverEvent(new net.minecraft.network.chat.HoverEvent(
                                         net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT,
-                                        Component.literal(link.label())))
+                                        Component.literal(label)))
                                 .withClickEvent(new net.minecraft.network.chat.ClickEvent(
                                         net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND,
                                         "/straja npc-action " + token))));
@@ -121,18 +123,18 @@ public class MinecraftPlayerGateway implements PlayerGateway {
         ServerPlayer p = entity();
         if (p == null) return;
         p.sendSystemMessage(Component.translatable("straja.refusal.format",
-                Component.translatable(reasonKey, reasonArgs),
+                Component.translatable(reasonKey, PlayerLanguage.reword(p, reasonArgs)),
                 Component.translatable(remedyKey)));
     }
 
     @Override public void actionbar(String text) {
         ServerPlayer p = entity();
-        if (p != null) p.displayClientMessage(Component.literal(text), true);
+        if (p != null) p.displayClientMessage(Component.literal(PlayerLanguage.reword(p, text)), true);
     }
 
     @Override public void actionbarKey(String translationKey, Object... args) {
         ServerPlayer p = entity();
-        if (p != null) p.displayClientMessage(Component.translatable(translationKey, args), true);
+        if (p != null) p.displayClientMessage(Component.translatable(translationKey, PlayerLanguage.reword(p, args)), true);
     }
 
     @Override public String gameModeName() {
@@ -218,7 +220,7 @@ public class MinecraftPlayerGateway implements PlayerGateway {
         p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket(
                 Component.translatable(subtitleKey)));
         p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket(
-                Component.translatable(titleKey, args)));
+                Component.translatable(titleKey, PlayerLanguage.reword(p, args))));
     }
 
     @Override public boolean give(ItemSpec item) {

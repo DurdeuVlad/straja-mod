@@ -7,10 +7,10 @@ translation among any number of others.
 
 ### Added
 
-- **Every player sees menus in their own language.** Desks, forms, the FAQ and
-  status answers follow the language of each player's game, so English and
-  Romanian players can share a server. Chat announcements, books and records
-  use the server's language. `[general] playerLanguage = false` gives everyone
+- **Every player reads Straja in their own language.** Desks, forms, the FAQ and
+  chat follow the language of each player's game, so English and Romanian
+  players can share a server. Books, letters, records and the replies to admin
+  commands use the server's language. `[general] playerLanguage = false` gives everyone
   the server's language.
 - **Any language is one file.** Put `config/straja/lang/<language>.json` on the
   server to add a language or to reword Straja's English. Players with that game

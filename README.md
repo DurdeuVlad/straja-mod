@@ -14,8 +14,8 @@ name of the force, like a proper name; everything else is in plain English.
 - **Optional:** Envelope (mailboxes for official mail), Vampirism (vampires keep
   its own downed rules), CustomNPCs (use its NPCs as Straja officials), and any
   mod's coins
-- **Languages:** English and Romanian. Menus and forms follow each player's game
-  language, so both can play on one server. Any other language is
+- **Languages:** English and Romanian. Menus, forms and chat follow each
+  player's game language, so both can play on one server. Any other language is
   [one file](docs/translating.md).
 - **License:** LGPL-3.0
 

@@ -1,6 +1,7 @@
 package com.dwurdy.straja.domain.model;
 
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -14,8 +15,10 @@ import java.util.function.Supplier;
  * catalog entry shows its English text, so a missing translation never breaks
  * a flow.
  *
- * <p>Chat, books and records use the server's language. A screen that only one
+ * <p>Books and records use the server's language. A screen that only one
  * player sees is built inside {@link #in}, which picks that player's language.
+ * Chat is written once and may go to several players, so each delivery says it
+ * again in the reader's language with {@link #reword}.
  * Messages sent with a translation key ({@code tellKey}, {@code refuse})
  * follow each client's language and do not pass through here.
  */
@@ -36,6 +39,19 @@ public final class Tr {
     private static volatile Active active = SOURCE;
     /** The language of the one player whose screen this thread is building. */
     private static final ThreadLocal<String> viewer = new ThreadLocal<>();
+
+    /** How many recent messages a thread can still {@link #reword}. */
+    private static final int REMEMBERED = 256;
+
+    private record Said(String source, Object[] args) {}
+
+    /** What this thread wrote lately, by the text that came out. */
+    private static final ThreadLocal<Map<String, Said>> recent = ThreadLocal.withInitial(() ->
+            new LinkedHashMap<>() {
+                @Override protected boolean removeEldestEntry(Map.Entry<String, Said> eldest) {
+                    return size() > REMEMBERED;
+                }
+            });
 
     private Tr() {}
 
@@ -106,7 +122,29 @@ public final class Tr {
     public static String t(String source, Object... args) {
         if (source == null) return null;
         String text = active.catalog(language()).getOrDefault(source, source);
-        return args == null || args.length == 0 ? text : fill(text, args);
+        String said = args == null || args.length == 0 ? text : fill(text, args);
+        var memory = recent.get();
+        memory.remove(said);
+        memory.put(said, new Said(source, args));
+        return said;
+    }
+
+    /**
+     * Says a message again in the current language, with the arguments it had.
+     * Only a whole message that {@link #t} wrote on this thread a moment ago is
+     * known; any other text, such as a name or a player's own words, comes back
+     * unchanged.
+     */
+    public static String reword(String text) {
+        Said said = text == null ? null : recent.get().get(text);
+        if (said == null) return text;
+        if (said.args() == null) return t(said.source());
+        Object[] args = said.args().clone();
+        for (int i = 0; i < args.length; i++) {
+            // An argument equal to the message itself would never end.
+            if (args[i] instanceof String part && !part.equals(text)) args[i] = reword(part);
+        }
+        return t(said.source(), args);
     }
 
     /**

@@ -179,6 +179,30 @@ class ServerTextTest {
         assertFalse(policies.quiz.get(0).accepts("temnicerul"));
     }
 
+    /** One message can go to players of several languages; each reads it in their own. */
+    @Test
+    void aMessageIsSaidAgainInTheReadersLanguage() {
+        Tr.use("en_us", Map.of("ro_ro", Map.of(
+                "%s is now %s.", "%s este acum %s.",
+                "Trainee", "Stagiar",
+                "Shift over.", "Tura s-a încheiat.")), Map.of());
+
+        String promoted = Tr.t("%s is now %s.", "Ana", Tr.t("Trainee"));
+        assertEquals("Ana is now Trainee.", promoted);
+        assertEquals("Ana este acum Stagiar.", Tr.in("ro_ro", () -> Tr.reword(promoted)));
+        assertEquals("Ana is now Trainee.", Tr.in("en_us", () -> Tr.reword(promoted)), "and for the next reader");
+        assertEquals("Tura s-a încheiat.", Tr.in("ro_ro", () -> Tr.reword(Tr.in("en_us", () -> Tr.t("Shift over.")))));
+        assertEquals("Shift over", Tr.in("ro_ro", () -> Tr.reword("Shift over")), "a player's own words");
+        assertEquals(null, Tr.reword(null));
+    }
+
+    @Test
+    void aMessageThatIsItsOwnArgumentStillEnds() {
+        Tr.use("en_us", Map.of("ro_ro", Map.of("Trainee", "Stagiar")), Map.of());
+        String same = Tr.t("%s", "Trainee");
+        assertEquals("Trainee", Tr.in("ro_ro", () -> Tr.reword(same)));
+    }
+
     /** One player's screen is in that player's language; everyone else keeps the server's. */
     @Test
     void aScreenIsBuiltInThePlayersLanguage() throws IOException {

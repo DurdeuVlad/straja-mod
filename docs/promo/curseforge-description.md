@@ -4,7 +4,7 @@
 
 Most police mods add handcuffs and a `/jail` command. Straja adds everything around them: the careers, the paperwork, the money, the prison and the consequences.
 
-> **Languages:** English and Romanian. Menus and forms follow each player's own game language, so both can play on one server. Any other language is one file, no mod update needed: [how to translate](https://github.com/DurdeuVlad/straja-mod/blob/main/docs/translating.md).
+> **Languages:** English and Romanian. Menus, forms and chat follow each player's own game language, so both can play on one server. Any other language is one file, no mod update needed: [how to translate](https://github.com/DurdeuVlad/straja-mod/blob/main/docs/translating.md).
 >
 > *Straja* (say STRAH-zhah) is Romanian for "the watch". It is the name of the force in the game.
 

@@ -443,13 +443,13 @@ public final class StrajaServerConfig {
 
         B.push("general");
         LANGUAGE = B.comment(
-                        "Language of the text everyone shares: chat, books, letters, records.",
+                        "Language of the text everyone shares: books, letters, records.",
                         "en_us and ro_ro ship with the mod. For another language, or to reword",
                         "messages, add config/straja/lang/<language>.json: it maps the English",
                         "text of a message to your text. Applies after a server restart.")
                 .define("language", StrajaLanguage.ENGLISH, StrajaLanguage::isLanguageCode);
         PLAYER_LANGUAGE = B.comment(
-                        "Show desks, forms and status answers in the language of each player's",
+                        "Show desks, forms and chat in the language of each player's",
                         "game when Straja has it, and in the language above when it does not.",
                         "false: everyone sees the language above. Item names and short notices",
                         "always follow the player's game.")
