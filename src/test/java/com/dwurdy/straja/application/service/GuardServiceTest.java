@@ -527,7 +527,9 @@ class GuardServiceTest {
         // right one
         standAt(p, 1);
         guards.checkpoint(p, "checkpoint_1");
-        assertEquals("WAITING", players.state(p.uuid()).patrolState);
+        assertEquals("ACTIVE", players.state(p.uuid()).patrolState);
+        assertEquals(1, players.state(p.uuid()).patrolIndex);
+        assertTrue(p.told("Checkpoint atins. Următorul: Checkpoint 2 (2, 64, 0)"));
     }
 
     @Test
@@ -592,6 +594,9 @@ class GuardServiceTest {
         // 99 blocks to the west while looking south: turn right
         assertEquals("Checkpoint 1: 99 blocuri, la dreapta", p.actionbarMessages.getLast());
         standAt(p, 1);
+        var second = players.state(p.uuid());
+        second.patrolRounds = 1;
+        players.save(p.uuid(), second);
         guards.guidePatrol(p);
         assertEquals("WAITING", players.state(p.uuid()).patrolState);
         assertEquals(1, players.state(p.uuid()).patrolIndex);
@@ -1050,6 +1055,9 @@ class GuardServiceTest {
         TestPlayer p = recruitToStagiar();
         standAt(p, 1);
         guards.startDuty(p);
+        var second = players.state(p.uuid());
+        second.patrolRounds = 1;
+        players.save(p.uuid(), second);
         guards.checkpoint(p, "checkpoint_1");
         assertEquals("WAITING", players.state(p.uuid()).patrolState);
         var view = guards.dutyView(p);

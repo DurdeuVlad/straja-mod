@@ -924,7 +924,7 @@
   "straja.prison.cell_occupied": "The cell is occupied and cannot be recreated until release.",
   "straja.prison.cell_open_wall": "The cell is open at %s, %s, %s.",
   "straja.prison.cell_too_large": "The cell exceeds safe size or volume limits.",
-  "straja.prison.cell_too_small": "The cell interior is too small for a safe cell.",
+  "straja.prison.cell_too_small": "The cell is %s×%s×%s blocks inside; it must be at least %s×%s×%s (width × height × depth).",
   "straja.prison.cell_unreadable": "A block in the cell area cannot be read; the cell was not created.",
   "straja.prison.cells_comisar": "Only the Commissioner can configure cells.",
   "straja.prison.disabled": "The detention system is disabled.",

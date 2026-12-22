@@ -567,7 +567,10 @@ public final class StrajaServerConfig {
         B.pop();
 
         B.push("timers");
-        CHECKPOINT_UNLOCK_MINUTES = B.defineInRange("checkpointUnlockMinutes", 5, 1, 1440);
+        CHECKPOINT_UNLOCK_MINUTES = B.comment(
+                        "Pause before the next checkpoint opens. The first round of a shift has no pause",
+                        "in FREE_BEAT mode, unless an emergency limits the rounds.")
+                .defineInRange("checkpointUnlockMinutes", 5, 1, 1440);
         CHECKPOINT_DEADLINE_MINUTES = B.defineInRange("checkpointDeadlineMinutes", 30, 1, 1440);
         PATROL_MIN_CHECKPOINTS = B.comment(
                         "Minimum placed checkpoints required before a patrol shift can start.")

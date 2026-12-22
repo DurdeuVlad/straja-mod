@@ -216,11 +216,11 @@
       ]
     },
     {
-      "name": "close",
+      "name": "prompt-closed",
       "type": "mct",
       "args": [
         "gui",
-        "close"
+        "info"
       ],
       "setup": true
     },
@@ -371,7 +371,7 @@
       ],
       "expect": [
         {
-          "rawRegex": "Checkpoint atins"
+          "rawRegex": "Checkpoint atins. Următorul: Checkpoint 2"
         }
       ]
     },

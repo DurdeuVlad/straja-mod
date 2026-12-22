@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.1.1 - 2026-12-22
+
+The small things that were left when the same player tried 1.1.0.
+
+### Added
+
+- **A Jailer comes with `/straja setup npcs`.** Prisoners were told to see the
+  Jailer, but setup never placed one. The Jailer stands next to the
+  `prisonRelease` location. On a server that is already set up, run the command
+  once more: it only adds who is missing.
+
+### Changed
+
+- **The first round of a shift has no waiting.** The next checkpoint opens as
+  soon as you reach one. The pause (`timers.checkpointUnlockMinutes`) comes
+  between checkpoints from the second round on. `ROUTE` mode and emergency
+  patrols keep it from the start.
+- **Enter submits a form**, such as the admission exam.
+- "The cell is too small" says how big the cell is and how big it must be.
+- The Prison Marker's window closes when you confirm the cell, so you can read
+  the result.
+- New cells are named in the server's language: `cell_1` in English.
+- Menu lines that do not fit end at a whole word with "…" instead of being cut
+  in the middle.
+
 ## 1.1.0 - 2026-12-22
 
 Someone who had never seen Straja set it up and played it from start to finish.

@@ -373,7 +373,8 @@ final class NpcCommands {
                     new net.minecraft.world.phys.AABB(center, center).inflate(8));
             var pos = center;
             // One location for several officials: they stand around it instead of inside each other.
-            if (sharing > 1 || others.stream().anyMatch(npc -> npc.distanceToSqr(center) < 1)) {
+            // The Jailer never blocks the spot where released prisoners arrive.
+            if (sharing > 1 || "jailer".equals(role) || others.stream().anyMatch(npc -> npc.distanceToSqr(center) < 1)) {
                 var taken = others.stream().map(npc -> new StandingSpots.Spot(npc.getBlockX(), npc.getBlockY(),
                         npc.getBlockZ())).toList();
                 var free = StandingSpots.around(origin, 1, taken, spot -> canStand(level, spot));

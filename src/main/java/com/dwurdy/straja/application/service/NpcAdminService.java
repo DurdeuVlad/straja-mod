@@ -30,13 +30,13 @@ public class NpcAdminService implements NpcRegistryUseCase {
             Set.of(RECEPTIONIST, SECRETARY, JAILER, ARCHIVIST, TRAINER, RECRUITER,
                     ARMORER, INSPECTOR, COMMANDER, PATRULIER);
     /**
-     * Deterministic order for the five physical officials in the current
+     * Deterministic order for the six physical officials in the current
      * headquarters layout. Recruiter remains accepted as a legacy alias for
      * old registry records, but is no longer spawned separately: the Trainer
      * is also the admission examiner.
      */
     public static final List<String> ROLE_ORDER =
-            List.of(RECEPTIONIST, TRAINER, SECRETARY, ARMORER, COMMANDER);
+            List.of(RECEPTIONIST, TRAINER, SECRETARY, ARMORER, COMMANDER, JAILER);
 
     private final StrajaContext ctx;
 

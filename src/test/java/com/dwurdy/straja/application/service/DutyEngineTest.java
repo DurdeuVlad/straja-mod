@@ -78,6 +78,7 @@ class DutyEngineTest {
         custom.checkpointUnlockMinutes = 20;
         custom.checkpointDeadlineMinutes = 60;
         custom.serviceBlockMinutes = 5;
+        custom.dutyRouteMode = "ROUTE";
         GuardState state = new GuardState();
         state.rank = Rank.STAGIAR.level();
         var result = DutyEngine.startDuty(state, ROUTE, 0, Map.of(), custom);
@@ -102,8 +103,31 @@ class DutyEngineTest {
     // ---------------------------------------------------------------- checkpoints
 
     @Test
+    void firstRoundOfAFreeBeatShiftHasNoPauses() {
+        GuardState state = juniorOnDuty();
+        for (int i = 0; i < 3; i++) {
+            var reached = DutyEngine.activateCheckpoint(state, ROUTE.get(i), 60_000 + i, 20, Map.of(), POLICY);
+            assertTrue(reached.ok());
+            assertEquals("ACTIVE", state.patrolState);
+            assertEquals(i + 1, state.patrolIndex);
+            assertNull(state.waitingUntil);
+            assertEquals(60_000 + i + 30 * DutyEngine.MINUTE_MS, state.deadlineAt);
+            assertTrue(reached.events().stream().anyMatch(e -> e.type().equals("checkpoint_next")));
+        }
+        DutyEngine.activateCheckpoint(state, "checkpoint_4", 70_000, 20, Map.of(), POLICY);
+        assertEquals("WAITING", state.patrolState, "a finished round is followed by a pause");
+
+        // From the second round on, every checkpoint is followed by the pause.
+        DutyEngine.tickDuty(state, 700_000, 20, Map.of(), POLICY, null);
+        DutyEngine.activateCheckpoint(state, "checkpoint_1", 710_000, 20, Map.of(), POLICY);
+        assertEquals("WAITING", state.patrolState);
+        assertEquals(710_000 + DutyEngine.DEFAULT_UNLOCK_MINUTES * DutyEngine.MINUTE_MS, state.waitingUntil);
+    }
+
+    @Test
     void checkpointFlowWaitsThenActivatesNext() {
         GuardState state = juniorOnDuty();
+        state.patrolRounds = 1;
         // Wrong checkpoint rejected.
         Result wrong = DutyEngine.activateCheckpoint(state, "checkpoint_2", 60_000, 20, Map.of(), POLICY);
         assertEquals("wrong_checkpoint", wrong.code());

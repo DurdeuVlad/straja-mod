@@ -153,6 +153,13 @@ public class StrajaFormScreen extends AbstractContainerScreen<StrajaFormMenu> {
             if (getFocused() != null) getFocused().keyPressed(keyCode, scanCode, modifiers);
             return true;
         }
+        // Enter sends the form, except where it starts a new line or presses a button.
+        if ((keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER)
+                && getFocused() instanceof EditBox) {
+            refreshSubmitState();
+            if (submitButton.active && !submitted) submit();
+            return true;
+        }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 

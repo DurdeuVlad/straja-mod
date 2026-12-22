@@ -54,6 +54,16 @@ class PrisonServiceTest {
     }
 
     @Test
+    void tooSmallCellNamesBothSizesAndNewCellsGetTheNextNumber() {
+        ((TestWorld) ctx.world()).room("minecraft:overworld", 39, 59, 39, 44, 62, 44, 39, 60, 42);
+        assertFalse(prison.createCell(boss, null, "minecraft:overworld", 40, 60, 40, 43, 61, 43));
+        assertTrue(boss.told("4×2×4"), String.valueOf(boss.messages));
+        ((TestWorld) ctx.world()).room("minecraft:overworld", 59, 59, 59, 66, 66, 66, 59, 61, 62);
+        assertTrue(prison.createCell(boss, null, "minecraft:overworld", 60, 60, 60, 65, 65, 65));
+        assertNotNull(ctx.prison().read().cell("celula_2"));
+    }
+
+    @Test
     void arrestAssignsCellAndTeleports() {
         var s = prison.arrest(inmate, null, 1, boss, null);
         assertEquals("ACTIVE", s.status);
