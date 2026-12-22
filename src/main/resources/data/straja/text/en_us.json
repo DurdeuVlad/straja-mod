@@ -2359,7 +2359,7 @@
  "Verific documentele și artefactele pe care le porți.": "I check the papers and artifacts you carry.",
  "Înscriere în unitate, operații planificate și istoric.": "Join the unit, planned operations and their history.",
  "Ceri să intri în Strajă.": "Ask to join the Straja.",
- "Pornești tura; ești plătit pe oră.": "Start your shift; you are paid by the hour.",
+ "Pornești tura; ești plătit pe oră.": "Start your shift, paid by the hour.",
  "Închei tura; salariul rămâne în sold.": "End your shift; your wages stay on record.",
  "Se înregistrează și singur, la fața locului.": "Also registers by itself when you are there.",
  "Primești salariul strâns.": "Collect the wages you have earned.",
@@ -2371,7 +2371,7 @@
  "Primești manualul străjerului.": "Get the guard's manual.",
  "Primești o pereche de cătușe.": "Get a pair of handcuffs.",
  "Revii în Strajă după demisie.": "Come back to the Straja after resigning.",
- "Anunți că pleci din Strajă.": "Announce that you are leaving the Straja.",
+ "Anunți că pleci din Strajă.": "Say that you are leaving the Straja.",
  "Rămâi în Strajă.": "Stay in the Straja.",
  "Pleci definitiv din Strajă.": "Leave the Straja for good.",
  "Intri în unitatea militară.": "Join the military unit.",
@@ -2402,5 +2402,11 @@
  "în spate": "behind you",
  "în spate, spre stânga": "behind you to the left",
  "la stânga": "to the left",
- "înainte, spre stânga": "ahead to the left"
+ "înainte, spre stânga": "ahead to the left",
+ "celula_%s": "cell_%s",
+ "Checkpoint atins. Următorul: %s.": "Checkpoint reached. Next: %s.",
+ "Executat: /%s": "Done: /%s",
+ "Grad necunoscut. Grade: %s": "Unknown career grade. Grades: %s",
+ "Tip de document necunoscut. Tipuri: %s": "Unknown document type. Types: %s",
+ "Numire necunoscută. Tipuri: %s": "Unknown appointment. Types: %s"
 }

@@ -161,7 +161,7 @@
       "fill": [
         "c"
       ],
-      "submit": true
+      "submit": "enter"
     },
     {
       "name": "answer-2-settle",
@@ -191,7 +191,7 @@
       "fill": [
         "b"
       ],
-      "submit": true
+      "submit": "enter"
     },
     {
       "name": "answer-4-settle",
@@ -221,7 +221,7 @@
       "fill": [
         "c"
       ],
-      "submit": true
+      "submit": "enter"
     },
     {
       "name": "answer-6-settle",

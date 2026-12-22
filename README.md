@@ -202,7 +202,7 @@ The fast path from a fresh world:
 
 1. Stand where the service desks should be → `/straja setup here` stamps all
    10 locations (receptionist, trainer, secretary, armorer, infirmary, …) at
-   your spot; refine the four NPC locations individually for the building
+   your spot; refine the NPC locations individually for the building
    layout.
 2. Stand in the patrol area → `/straja setup patrol` lays a 16×16 checkpoint
    square around you with default mission times.

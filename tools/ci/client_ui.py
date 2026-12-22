@@ -40,7 +40,8 @@ Step types:
     var:         {name, from, rules:[{regex,value}], default?}
     form:        {fill: [...], submit|cancel, expectTitleRegex}
                  — Tab-navigates the native Straja form, types values,
-                 Enter on Submit/Cancel (no pixel coordinates)
+                 Enter on Submit/Cancel (no pixel coordinates);
+                 submit "enter" presses Enter in the last box instead
 
 capture/captures store regex group 1 (or the whole match) under {name};
 later steps interpolate {name} in command/args/fill values.
@@ -517,7 +518,9 @@ def _form_fill(step: dict, ctx: ClientContext):
     if step.get("close"):
         ctx.mct(["input", "key", "press", "escape"], timeout=15)
     elif step.get("submit"):
-        ctx.mct(["input", "key", "press", "tab"], timeout=15)
+        # "enter" sends the form from the text box, as most players do.
+        if step["submit"] != "enter":
+            ctx.mct(["input", "key", "press", "tab"], timeout=15)
         ctx.mct(["input", "key", "press", "enter"], timeout=15)
     elif step.get("cancel"):
         ctx.mct(["input", "key", "press", "tab"], timeout=15)

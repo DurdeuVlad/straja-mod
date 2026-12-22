@@ -321,6 +321,21 @@ public final class DutyEngine {
         }
 
         state.patrolIndex += 1;
+        if (freeBeat(policies) && state.requiredRounds == 0 && state.patrolRounds == 0) {
+            // The first round of a shift is one walk around the post. The unlock
+            // pause paces the rounds after it.
+            String next = state.route.get(state.patrolIndex);
+            int minutes = missionMinutesFor(state.missionMinutes, next, policies);
+            state.patrolState = "ACTIVE";
+            state.waitingUntil = null;
+            state.deadlineAt = now + minutes * MINUTE_MS;
+            events.add(DomainEvent.builder("checkpoint_next")
+                    .put("checkpoint", next)
+                    .put("deadlineAt", state.deadlineAt)
+                    .put("missionMinutes", minutes)
+                    .build());
+            return Result.pass(events);
+        }
         state.patrolState = "WAITING";
         state.waitingUntil = now + unlockMinutes(policies) * MINUTE_MS;
         events.add(DomainEvent.builder("checkpoint_activated")

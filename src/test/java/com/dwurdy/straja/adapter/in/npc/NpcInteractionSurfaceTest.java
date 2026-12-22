@@ -283,11 +283,11 @@ class NpcInteractionSurfaceTest {
     }
 
     @Test
-    void setupSpawnsTheFivePhysicalOfficialsAndKeepsRecruiterAsAlias() {
+    void setupSpawnsTheSixPhysicalOfficialsAndKeepsRecruiterAsAlias() {
         assertEquals(java.util.List.of(
                         NpcRoles.RECEPTIONIST, NpcRoles.TRAINER,
                         NpcRoles.SECRETARY, NpcRoles.ARMORER,
-                        NpcRoles.COMMANDER),
+                        NpcRoles.COMMANDER, NpcRoles.JAILER),
                 com.dwurdy.straja.application.service.NpcAdminService.ROLE_ORDER);
     }
 
@@ -305,7 +305,9 @@ class NpcInteractionSurfaceTest {
         // setups stay valid and batch-spawn can place him.
         assertEquals("hq",
                 com.dwurdy.straja.domain.model.SetupData.npcLocationKey(NpcRoles.COMMANDER));
-        assertNull(com.dwurdy.straja.domain.model.SetupData.npcLocationKey(NpcRoles.JAILER));
+        // Released prisoners arrive at prisonRelease; the Jailer's desk is beside it.
+        assertEquals("prisonRelease",
+                com.dwurdy.straja.domain.model.SetupData.npcLocationKey(NpcRoles.JAILER));
 
         var legacySetup = new com.dwurdy.straja.domain.model.SetupData();
         var legacyTrainer = new com.dwurdy.straja.domain.model.SetupData.Location();

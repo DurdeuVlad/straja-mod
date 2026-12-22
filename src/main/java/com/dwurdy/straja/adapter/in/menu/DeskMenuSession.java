@@ -240,6 +240,8 @@ final class DeskMenuSession {
             // a forged or stale desk click lands on the same gate a typed
             // command hits.
         }
+        // The prompt has done its job: the answer is in the chat behind it.
+        if ("tool-cell-confirm".equals(actionId)) player.closeContainer();
         try {
             NpcRoles.performAction(actionId, player, player.serverLevel());
         } catch (RuntimeException actionFailed) {

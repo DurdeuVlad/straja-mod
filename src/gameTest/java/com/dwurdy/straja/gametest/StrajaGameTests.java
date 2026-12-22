@@ -1009,6 +1009,29 @@ public final class StrajaGameTests {
      * additive — existing locations, cells and registrations are preserved.
      */
     @GameTest(template = "empty")
+    public static void adminCommandsAnswerWithTheReasonOrDone(GameTestHelper helper) {
+        runtime(helper);
+        var dispatcher = helper.getLevel().getServer().getCommands().getDispatcher();
+        List<String> lines = new ArrayList<>();
+        var admin = capturingSource(helper, lines);
+        try {
+            helper.assertTrue(dispatcher.execute("straja settlement void no_such_id test", admin) == 0,
+                    "a refused command must fail");
+            helper.assertTrue(lines.size() == 1 && lines.getFirst().length() > 10,
+                    "the refusal must say why, got: " + lines);
+            lines.clear();
+            helper.assertTrue(dispatcher.execute("straja station create gt_done Test", admin) == 1,
+                    "the station must be created");
+            assertLine(helper, lines, "Executat: /straja station create gt_done Test");
+            helper.assertTrue(dispatcher.execute("straja station remove gt_done", admin) == 1,
+                    "the station must be removed");
+        } catch (CommandSyntaxException e) {
+            helper.fail("must parse: " + e.getMessage());
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void strajaSetupAndVerifyTrackInstallState(GameTestHelper helper) {
         var runtime = runtime(helper);
         var server = helper.getLevel().getServer();

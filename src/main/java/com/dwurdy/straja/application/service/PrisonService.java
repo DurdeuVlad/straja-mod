@@ -257,7 +257,9 @@ public class PrisonService implements PrisonRoleplayUseCase {
         if (interiorX < ctx.policies().roomMinInteriorX
                 || interiorY < ctx.policies().roomMinInteriorY
                 || interiorZ < ctx.policies().roomMinInteriorZ) {
-            return new CellProblem("straja.prison.cell_too_small");
+            return new CellProblem("straja.prison.cell_too_small", interiorX, interiorY, interiorZ,
+                    ctx.policies().roomMinInteriorX, ctx.policies().roomMinInteriorY,
+                    ctx.policies().roomMinInteriorZ);
         }
         int minX = cell.minX - 1, minY = cell.minY - 1, minZ = cell.minZ - 1;
         int maxX = cell.maxX + 1, maxY = cell.maxY + 1, maxZ = cell.maxZ + 1;
@@ -345,11 +347,11 @@ public class PrisonService implements PrisonRoleplayUseCase {
         int number = 1;
         boolean taken = true;
         while (taken) {
-            String candidate = "celula_" + number;
+            String candidate = Tr.t("celula_%s", number);
             taken = data.cells.stream().anyMatch(c -> c.id.equalsIgnoreCase(candidate));
             if (taken) number++;
         }
-        return "celula_" + number;
+        return Tr.t("celula_%s", number);
     }
 
     private Cell firstFree(PrisonStore data) {

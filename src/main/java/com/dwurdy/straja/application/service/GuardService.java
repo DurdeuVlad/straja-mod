@@ -158,6 +158,8 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
                                 ? Tr.t(", ×%s răspuns", event.data().get("responseMultiplier")) : "")));
                 case "checkpoint_activated" -> player.tell(Tr.t("Checkpoint atins. Următorul devine "
                         + "disponibil peste %s minute.", ctx.policies().checkpointUnlockMinutes));
+                case "checkpoint_next" -> player.tell(Tr.t("Checkpoint atins. Următorul: %s.",
+                        checkpointPlace(event.data().get("checkpoint"))));
                 case "checkpoint_available" -> player.tell(DutyEngine.freeBeat(ctx.policies())
                         ? Tr.t("Checkpoint disponibil: %s.", checkpointPlace(event.data().get("checkpoint")))
                         : Tr.t("Checkpoint disponibil: %s. Ai %s minute.",

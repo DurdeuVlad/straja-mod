@@ -188,6 +188,25 @@ public class StrajaDeskScreen extends AbstractContainerScreen<DeskGuiMenu> {
         }
     }
 
+    /** Cuts a line that is too wide at the last whole word and marks the cut. */
+    private String fit(String text, int width) {
+        if (font.width(text) <= width) return text;
+        String cut = font.plainSubstrByWidth(text, width - font.width("…"));
+        int space = cut.lastIndexOf(' ');
+        return (space > 0 ? cut.substring(0, space) : cut) + "…";
+    }
+
+    /** Lore arrives wrapped for tooltips: joins the first line with the lines that continue it. */
+    private static String firstSentence(java.util.List<String> lore) {
+        var text = new StringBuilder(lore.isEmpty() ? "" : lore.get(0));
+        for (int i = 1; i < lore.size(); i++) {
+            String line = lore.get(i);
+            if (line.isEmpty() || !Character.isLowerCase(line.charAt(0))) break;
+            text.append(' ').append(line);
+        }
+        return text.toString();
+    }
+
     private ItemStack iconFor(String itemId) {
         return iconCache.computeIfAbsent(itemId, id -> {
             Item item = null;
@@ -254,7 +273,7 @@ public class StrajaDeskScreen extends AbstractContainerScreen<DeskGuiMenu> {
             for (int i = 0; i < Math.min(room, wrapped.size()); i++) {
                 String line = wrapped.get(i);
                 if (i == room - 1 && wrapped.size() > room) {
-                    line = font.plainSubstrByWidth(line, width - font.width("…")) + "…";
+                    line = fit(line + " " + wrapped.get(i + 1), width);
                 }
                 graphics.drawString(font, line, GuiTheme.MARGIN, y,
                         0xFF_000000 | GuiTheme.COLOR_PAPER_DIM, false);
@@ -333,21 +352,21 @@ public class StrajaDeskScreen extends AbstractContainerScreen<DeskGuiMenu> {
             }
             int textX = getX() + 3 + iconSize + 5;
             int textW = getX() + width - 4 - textX;
-            String hint = data.lore().isEmpty() ? "" : data.lore().get(0);
+            String hint = firstSentence(data.lore());
             // Two text lines need ~20px of row; shorter rows show the name only
             // (the tooltip still carries every lore line).
             if (hint.isBlank() || height < 20) {
                 graphics.drawString(font,
-                        font.plainSubstrByWidth(data.name(), textW),
+                        fit(data.name(), textW),
                         textX, getY() + (height - font.lineHeight) / 2 + 1,
                         0xFF_000000 | GuiTheme.COLOR_PAPER_BRIGHT, false);
             } else {
                 graphics.drawString(font,
-                        font.plainSubstrByWidth(data.name(), textW),
+                        fit(data.name(), textW),
                         textX, getY() + 1,
                         0xFF_000000 | GuiTheme.COLOR_PAPER_BRIGHT, false);
                 graphics.drawString(font,
-                        font.plainSubstrByWidth(hint, textW),
+                        fit(hint, textW),
                         textX, getY() + height - font.lineHeight - 1,
                         0xFF_000000 | GuiTheme.COLOR_PAPER_DIM, false);
             }
@@ -384,7 +403,7 @@ public class StrajaDeskScreen extends AbstractContainerScreen<DeskGuiMenu> {
                     0xFF_000000 | (lit
                             ? GuiTheme.COLOR_BRASS : GuiTheme.COLOR_LEATHER));
             graphics.drawCenteredString(font,
-                    font.plainSubstrByWidth(data.name(), width - 6),
+                    fit(data.name(), width - 6),
                     getX() + width / 2, getY() + (height - font.lineHeight) / 2 + 1,
                     0xFF_000000 | GuiTheme.COLOR_PAPER_BRIGHT);
         }
