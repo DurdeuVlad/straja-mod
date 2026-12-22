@@ -239,7 +239,7 @@ def _workload_plan(rcon, log_fn, errors):
         # prison store (waitlist) without it
         op("straja test prison-arrest {o} {c} 1"),
         # inventory / economy
-        op("straja test give {n} adys_decorations:bronze_coin 5"),
+        op("straja test give {n} straja:bronze_coin 5"),
         op("straja test inventory {n}"),
         # NPC / entity actions
         op("straja test setup-here {n}"),

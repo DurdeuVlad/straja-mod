@@ -1,6 +1,7 @@
 package com.dwurdy.straja.config;
 
 import com.dwurdy.straja.domain.model.StrajaPolicies;
+import com.dwurdy.straja.domain.model.Tr;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import java.util.ArrayList;
@@ -14,6 +15,7 @@ import java.util.List;
 public final class StrajaServerConfig {
     private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
 
+    public static final ModConfigSpec.ConfigValue<String> LANGUAGE;
     public static final ModConfigSpec.ConfigValue<String> COMMISSIONER_NAME;
     public static final ModConfigSpec.ConfigValue<String> COMMISSIONER_UUID;
     public static final ModConfigSpec.ConfigValue<String> COMMISSIONER_TITLE;
@@ -122,6 +124,7 @@ public final class StrajaServerConfig {
     public static final ModConfigSpec.BooleanValue RESTRAINT_ACTION_LOCK;
 
     public static final ModConfigSpec.BooleanValue DOWNED_ENABLED;
+    public static final ModConfigSpec.BooleanValue DOWNED_ONLY_FROM_PEOPLE;
     public static final ModConfigSpec.IntValue DOWNED_COOLDOWN_SECONDS;
     public static final ModConfigSpec.IntValue DOWNED_SLOWNESS_TICKS;
     public static final ModConfigSpec.IntValue DOWNED_SLOWNESS_AMPLIFIER;
@@ -432,7 +435,20 @@ public final class StrajaServerConfig {
     public static final ModConfigSpec SPEC;
 
     static {
+        // The file ships with English names and questions; toPolicies() shows
+        // the shipped ones in the configured language and keeps custom ones.
         var defaults = new StrajaPolicies();
+        defaults.mapTexts(text -> StrajaLanguage.english().getOrDefault(text, text));
+
+        B.push("general");
+        LANGUAGE = B.comment(
+                        "Language of the text the server writes: menus, books, reports, chat.",
+                        "en_us and ro_ro ship with the mod. For another language, or to reword",
+                        "messages, add config/straja/lang/<language>.json: it maps the English",
+                        "text of a message to your text. Applies after a server restart.",
+                        "Item names and short notices follow each player's own game language.")
+                .define("language", StrajaLanguage.ENGLISH, StrajaLanguage::isLanguageCode);
+        B.pop();
 
         B.push("identity");
         COMMISSIONER_NAME = B.comment("Configured commissioner account name (local fallback only). "
@@ -736,7 +752,13 @@ public final class StrajaServerConfig {
         B.pop();
 
         B.push("downed");
-        DOWNED_ENABLED = B.define("enabled", true);
+        DOWNED_ENABLED = B.comment("A lethal hit knocks a player out instead of killing them at once.")
+                .define("enabled", true);
+        DOWNED_ONLY_FROM_PEOPLE = B.comment(
+                        "Only hits by players and Straja NPCs knock players out. Falls, mobs, lava and",
+                        "other causes kill as usual. Set to false to knock players out on any lethal hit.",
+                        "/kill and the void always kill.")
+                .define("onlyFromPeople", defaults.downedOnlyFromPeople);
         DOWNED_COOLDOWN_SECONDS = B.defineInRange("cooldownSeconds", 60, 1, 3600);
         DOWNED_SLOWNESS_TICKS = B.defineInRange("slownessTicks", 40, 1, 1200);
         DOWNED_SLOWNESS_AMPLIFIER = B.defineInRange("slownessAmplifier", 255, 0, 255);
@@ -807,12 +829,12 @@ public final class StrajaServerConfig {
         B.push("economy");
         COIN_BRONZE_ITEM = B.comment(
                         "Item IDs for the four coin denominations (values 1, 64, 4096, 262144).",
-                        "Any mod's items work — the coin provider is unavailable until all",
-                        "four IDs resolve in the item registry. Defaults use Ady's Decorations.")
-                .define("bronzeCoin", "adys_decorations:bronze_coin", StrajaServerConfig::isItemId);
-        COIN_BRASS_ITEM = B.define("brassCoin", "adys_decorations:brass_coin", StrajaServerConfig::isItemId);
-        COIN_SILVER_ITEM = B.define("silverCoin", "adys_decorations:silver_coin", StrajaServerConfig::isItemId);
-        COIN_GOLD_ITEM = B.define("goldCoin", "adys_decorations:gold_coin", StrajaServerConfig::isItemId);
+                        "Any mod's items work. An ID that no installed mod provides falls",
+                        "back to Straja's own coin.")
+                .define("bronzeCoin", "straja:bronze_coin", StrajaServerConfig::isItemId);
+        COIN_BRASS_ITEM = B.define("brassCoin", "straja:brass_coin", StrajaServerConfig::isItemId);
+        COIN_SILVER_ITEM = B.define("silverCoin", "straja:silver_coin", StrajaServerConfig::isItemId);
+        COIN_GOLD_ITEM = B.define("goldCoin", "straja:gold_coin", StrajaServerConfig::isItemId);
         COIN_TIER_RATIO = B.comment(
                         "Value multiplier between consecutive coin tiers (default 64 —",
                         "bronze=1, brass=64, silver=4096, gold=262144).")
@@ -1524,7 +1546,7 @@ public final class StrajaServerConfig {
                         "id|label|item:count+item:count|pay|standing|cooldownSeconds")
                 .defineListAllowEmpty(List.of("defs"),
                         new ArrayList<>(defaults.jobDefs),
-                        () -> "kitchen|Bucătărie|minecraft:bread:4|6|1|600",
+                        () -> "kitchen|Kitchen|minecraft:bread:4|6|1|600",
                         StrajaServerConfig::isNonBlankString);
         TRADE_OFFER_MS = B.comment(
                         "Milliseconds a prisoner market offer waits for an",
@@ -1641,6 +1663,7 @@ public final class StrajaServerConfig {
     /** Maps the loaded ModConfigSpec values into the domain policy object. */
     public static com.dwurdy.straja.domain.model.StrajaPolicies toPolicies() {
         var p = new com.dwurdy.straja.domain.model.StrajaPolicies();
+        StrajaLanguage.activate(LANGUAGE.get(), net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get());
         p.commissionerName = COMMISSIONER_NAME.get();
         p.commissionerUuid = COMMISSIONER_UUID.get();
         p.commissionerTitle = COMMISSIONER_TITLE.get();
@@ -1746,6 +1769,7 @@ public final class StrajaServerConfig {
         p.restraintActionLock = RESTRAINT_ACTION_LOCK.get();
 
         p.downedEnabled = DOWNED_ENABLED.get();
+        p.downedOnlyFromPeople = DOWNED_ONLY_FROM_PEOPLE.get();
         p.downedCooldownSeconds = DOWNED_COOLDOWN_SECONDS.get();
         p.downedSlownessTicks = DOWNED_SLOWNESS_TICKS.get();
         p.downedSlownessAmplifier = DOWNED_SLOWNESS_AMPLIFIER.get();
@@ -1793,10 +1817,10 @@ public final class StrajaServerConfig {
         // the slot, so a misconfigured upper tier is unvalued rather than
         // silently re-pricing a lower tier's coin.
         p.coinItemIds = new java.util.LinkedHashMap<>();
-        p.coinItemIds.putIfAbsent(tiers[0], COIN_BRONZE_ITEM.get());
-        p.coinItemIds.putIfAbsent(tiers[1], COIN_BRASS_ITEM.get());
-        p.coinItemIds.putIfAbsent(tiers[2], COIN_SILVER_ITEM.get());
-        p.coinItemIds.putIfAbsent(tiers[3], COIN_GOLD_ITEM.get());
+        p.coinItemIds.putIfAbsent(tiers[0], coinItem(COIN_BRONZE_ITEM));
+        p.coinItemIds.putIfAbsent(tiers[1], coinItem(COIN_BRASS_ITEM));
+        p.coinItemIds.putIfAbsent(tiers[2], coinItem(COIN_SILVER_ITEM));
+        p.coinItemIds.putIfAbsent(tiers[3], coinItem(COIN_GOLD_ITEM));
         p.laborFreedomPriceMode = LABOR_FREEDOM_MODE.get();
         p.laborFreedomFlatPrice = LABOR_FREEDOM_FLAT_PRICE.get();
         p.laborFreedomFineMultiplier = LABOR_FREEDOM_FINE_MULTIPLIER.get();
@@ -2065,7 +2089,19 @@ public final class StrajaServerConfig {
         p.debugAllowGrantRank = DEBUG_ALLOW_GRANT_RANK.get();
         p.debugAllowCommissionerOverride = DEBUG_ALLOW_COMMISSIONER_OVERRIDE.get();
         p.testCommandsEnabled = TEST_COMMANDS_ENABLED.get();
+        p.mapTexts(Tr::data);
         return p;
+    }
+
+    /** The configured coin, or Straja's own when no installed mod provides it. */
+    private static String coinItem(ModConfigSpec.ConfigValue<String> tier) {
+        String configured = tier.get();
+        ResourceLocation id = ResourceLocation.tryParse(configured);
+        if (id != null && net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(id)) return configured;
+        org.slf4j.LoggerFactory.getLogger("Straja").warn(
+                com.dwurdy.straja.domain.model.Text.STRAJA_PREFIX + "Coin item '{}' does not exist; using {}",
+                configured, tier.getDefault());
+        return tier.getDefault();
     }
 
     /** Built-in defaults used as fallback when a configured list parses to nothing. */

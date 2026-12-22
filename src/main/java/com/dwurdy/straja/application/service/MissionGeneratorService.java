@@ -1,6 +1,7 @@
 package com.dwurdy.straja.application.service;
 
 import com.dwurdy.straja.domain.model.Mission;
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.Map;
 import java.util.Set;
 
@@ -17,9 +18,9 @@ public final class MissionGeneratorService {
 
     /** Registers the contract's initial repeatable work generators. */
     public void registerDefaults() {
-        register(defaultGenerator("MINER", "Extrage minereu pentru campania activă."));
-        register(defaultGenerator("BLACKSMITH", "Prelucrează materiale pentru echipamentul Străjii."));
-        register(defaultGenerator("LOGISTICIAN", "Livrează materiale între stații."));
+        register(defaultGenerator("MINER", Tr.t("Extrage minereu pentru campania activă.")));
+        register(defaultGenerator("BLACKSMITH", Tr.t("Prelucrează materiale pentru echipamentul Străjii.")));
+        register(defaultGenerator("LOGISTICIAN", Tr.t("Livrează materiale între stații.")));
     }
 
     public Mission generate(String profession, String creatorUuid, String stationId, String jurisdiction,

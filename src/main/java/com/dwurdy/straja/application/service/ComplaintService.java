@@ -10,6 +10,7 @@ import com.dwurdy.straja.domain.model.SetupData;
 import com.dwurdy.straja.domain.model.StrajaPolicies;
 import com.dwurdy.straja.domain.model.GuardState;
 
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -276,7 +277,8 @@ public class ComplaintService implements ComplaintRoleplayUseCase {
             v2Escalation.linkInvestigationMission(complaint.id);
         }
         audit.record(AuditActions.COMPLAINT_SUBMIT, player.name(), key, complaint.accused, complaint.accusedUuid, AuditResults.SUCCESS, "submitted complaintId=" + complaint.id + " category=" + complaint.category);
-        player.tell("Plângerea " + complaint.id + " a fost înregistrată. Vei putea confirma rezultatul la recepționistă.");
+        player.tell(Tr.t("Plângerea %s a fost înregistrată. Vei putea confirma rezultatul la recepționistă.",
+                complaint.id));
         return true;
     }
 
@@ -323,7 +325,7 @@ public class ComplaintService implements ComplaintRoleplayUseCase {
         complaint.claimedAt = now();
         ctx.complaints().write(data);
         audit.record(AuditActions.COMPLAINT_CLAIM, player.name(), player.uuid().toString(), complaint.complainant, complaint.complainantUuid, AuditResults.SUCCESS, "case_lead complaintId=" + complaint.id);
-        player.tell("Ai preluat dosarul " + complaint.id + ".");
+        player.tell(Tr.t("Ai preluat dosarul %s.", complaint.id));
         return true;
     }
 
@@ -367,11 +369,11 @@ public class ComplaintService implements ComplaintRoleplayUseCase {
         participant.invitedAt = now();
         complaint.participants.add(participant);
         ctx.complaints().write(data);
-        target.tell(ctx.policies().rankName(players.state(player).rank) + " " + player.name()
-                + " te-a mobilizat pentru dosarul " + complaint.id
-                + ". Prezintă-te la secretară pentru confirmarea participării la acest dosar.");
+        target.tell(Tr.t("%s %s te-a mobilizat pentru dosarul %s. Prezintă-te la secretară pentru "
+                + "confirmarea participării la acest dosar.",
+                ctx.policies().rankName(players.state(player).rank), player.name(), complaint.id));
         audit.record(AuditActions.COMPLAINT_MOBILIZE, player.name(), player.uuid().toString(), target.name(), target.uuid().toString(), AuditResults.SUCCESS, "invited complaintId=" + complaint.id);
-        player.tell(target.name() + " a fost mobilizat pe dosarul " + complaint.id + ".");
+        player.tell(Tr.t("%s a fost mobilizat pe dosarul %s.", target.name(), complaint.id));
         return true;
     }
 
@@ -401,7 +403,7 @@ public class ComplaintService implements ComplaintRoleplayUseCase {
         if ("CLAIMED".equals(complaint.status)) complaint.status = "INVESTIGATING";
         ctx.complaints().write(data);
         audit.record(AuditActions.COMPLAINT_JOIN, player.name(), player.uuid().toString(), complaint.complainant, complaint.complainantUuid, AuditResults.SUCCESS, "reported_at_secretary complaintId=" + complaint.id);
-        player.tell("Te-ai raportat pentru dosarul " + complaint.id + ".");
+        player.tell(Tr.t("Te-ai raportat pentru dosarul %s.", complaint.id));
         return true;
     }
 
@@ -426,7 +428,7 @@ public class ComplaintService implements ComplaintRoleplayUseCase {
         participant.leftAt = now();
         ctx.complaints().write(data);
         audit.record(AuditActions.COMPLAINT_LEAVE, player.name(), player.uuid().toString(), complaint.complainant, complaint.complainantUuid, AuditResults.SUCCESS, "left_case complaintId=" + complaint.id);
-        player.tell("Ai ieșit din dosarul " + complaint.id + ". Retragerea rămâne în istoricul cazului.");
+        player.tell(Tr.t("Ai ieșit din dosarul %s. Retragerea rămâne în istoricul cazului.", complaint.id));
         return true;
     }
 
@@ -460,7 +462,7 @@ public class ComplaintService implements ComplaintRoleplayUseCase {
         PlayerGateway complainant = ctx.server().findPlayer(complaint.complainant);
         if (complainant != null) complainant.refuse("straja.complaint.confirm_reception", "straja.remedy.reception", complaint.id);
         audit.record(AuditActions.COMPLAINT_REPORT, player.name(), player.uuid().toString(), complaint.complainant, complaint.complainantUuid, AuditResults.SUCCESS, "report_submitted complaintId=" + complaint.id);
-        player.tell("Raportul dosarului " + complaint.id + " a fost trimis spre verificare.");
+        player.tell(Tr.t("Raportul dosarului %s a fost trimis spre verificare.", complaint.id));
         return true;
     }
 
@@ -493,7 +495,7 @@ public class ComplaintService implements ComplaintRoleplayUseCase {
             complaint.withdrawReason = trimmed;
             ctx.complaints().write(data);
             audit.record(AuditActions.COMPLAINT_WITHDRAW, player.name(), player.uuid().toString(), player.name(), player.uuid().toString(), AuditResults.SUCCESS, "complainant_withdrew complaintId=" + complaint.id);
-            player.tell("Plângerea " + complaint.id + " a fost retrasă și trimisă în istoricul secției.");
+            player.tell(Tr.t("Plângerea %s a fost retrasă și trimisă în istoricul secției.", complaint.id));
             return true;
         }
         if (!com.dwurdy.straja.domain.model.DecisionWords.is(decision,
@@ -506,7 +508,7 @@ public class ComplaintService implements ComplaintRoleplayUseCase {
         complaint.satisfiedAt = now();
         ctx.complaints().write(data);
         audit.record(AuditActions.COMPLAINT_SATISFIED, player.name(), player.uuid().toString(), player.name(), player.uuid().toString(), AuditResults.SUCCESS, "complainant_confirmed complaintId=" + complaint.id);
-        player.tell("Ai confirmat că dosarul " + complaint.id + " a fost soluționat.");
+        player.tell(Tr.t("Ai confirmat că dosarul %s a fost soluționat.", complaint.id));
         return true;
     }
 
@@ -563,7 +565,7 @@ public class ComplaintService implements ComplaintRoleplayUseCase {
             if (payout.ok()) {
                 complaint.rewardClaims.put(key, "PAID");
                 delivered += amount;
-                recipient.tell("Ai primit " + amount + " monede pentru investigația " + complaint.id + ".");
+                recipient.tell(Tr.t("Ai primit %s monede pentru investigația %s.", amount, complaint.id));
             }
         }
         complaint.rewardStatus = keys.stream().allMatch(k -> "PAID".equals(complaint.rewardClaims.get(k))) ? "PAID" : "PENDING";
@@ -609,9 +611,9 @@ public class ComplaintService implements ComplaintRoleplayUseCase {
                 com.dwurdy.straja.domain.model.DecisionWords.COMPLAINT_RETURN)) {
             complaint.status = "INVESTIGATING";
             complaint.reviewedBy = player.name();
-            complaint.reviewNote = "Raport returnat pentru completări.";
+            complaint.reviewNote = Tr.t("Raport returnat pentru completări.");
             ctx.complaints().write(data);
-            player.tell("Dosarul a fost returnat pentru completări.");
+            player.tell(Tr.t("Dosarul a fost returnat pentru completări."));
             return true;
         }
         if (com.dwurdy.straja.domain.model.DecisionWords.is(decision,
@@ -624,7 +626,7 @@ public class ComplaintService implements ComplaintRoleplayUseCase {
             complaint.closedAt = now();
             ctx.complaints().write(data);
             audit.record(AuditActions.COMPLAINT_CLOSE, player.name(), player.uuid().toString(), complaint.complainant, complaint.complainantUuid, AuditResults.SUCCESS, "unfounded complaintId=" + complaint.id);
-            player.tell("Dosarul " + complaint.id + " a fost închis ca nefondat.");
+            player.tell(Tr.t("Dosarul %s a fost închis ca nefondat.", complaint.id));
             return true;
         }
         if (!com.dwurdy.straja.domain.model.DecisionWords.is(decision,
@@ -658,7 +660,8 @@ public class ComplaintService implements ComplaintRoleplayUseCase {
         deliverReward(data, complaint);
         ctx.complaints().write(data);
         audit.record(AuditActions.COMPLAINT_CLOSE, player.name(), player.uuid().toString(), complaint.complainant, complaint.complainantUuid, AuditResults.SUCCESS, "resolved_and_reviewed complaintId=" + complaint.id + " reward=" + configuredReward);
-        player.tell("Dosarul " + complaint.id + " a fost închis. Reward calculat: " + configuredReward + " monede; livrare: " + complaint.rewardStatus + ".");
+        player.tell(Tr.t("Dosarul %s a fost închis. Reward calculat: %s monede; livrare: %s.", complaint.id,
+                configuredReward, complaint.rewardStatus));
         return true;
     }
 }

@@ -18,6 +18,7 @@ import com.dwurdy.straja.domain.model.ProtocolStore;
 import com.dwurdy.straja.domain.model.PushbackPoint;
 import com.dwurdy.straja.domain.model.Rank;
 import com.dwurdy.straja.domain.model.StoragePoint;
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -130,11 +131,12 @@ public final class ProtocolService {
         if (entry.finished) { tell(tester, "straja.protocol.already_finished"); return; }
         StringBuilder bar = new StringBuilder();
         for (int i = 0; i <= CHAPTER_COUNT; i++) bar.append(i < entry.chapter ? '█' : '░');
-        tester.tell("§6§lPROTOCOL STRAJA §r§7— Capitolul " + entry.chapter + "/" + CHAPTER_COUNT
-                + " §8[" + bar + "]");
+        tester.tell(Tr.t("§6§lPROTOCOL STRAJA §r§7— Capitolul %s/%s §8[%s]", entry.chapter, CHAPTER_COUNT,
+                bar));
         Chapter chapter = CHAPTERS.get(entry.chapter);
-        tester.tell("§f" + chapter.title + "§7 — " + chapter.objective);
-        tester.tell("§7Avansezi cu §f/straja protocol next§7, relui capitolul cu §f/straja protocol back§7.");
+        tester.tell("§f" + Tr.t(chapter.title) + "§7 — " + Tr.t(chapter.objective));
+        tester.tell(Tr.t("§7Avansezi cu §f/straja protocol next§7, relui capitolul cu §f/straja protocol "
+                + "back§7."));
     }
 
     /** Completes the current chapter, issues the next chapter's book. */
@@ -232,54 +234,97 @@ public final class ProtocolService {
     private enum Hook { NONE, FINE_TESTER, GRANT_RANK, SPAWN_ACTOR, FINE_ACTOR, PREP_BOUNTY }
 
     private static final List<Chapter> CHAPTERS = List.of(
-            new Chapter("Coperta dosarului", "Citește regulile protocolului.", Hook.NONE,
+            new Chapter(Tr.n("Coperta dosarului"), Tr.n("Citește regulile protocolului."), Hook.NONE,
                     new String[]{}),
-            new Chapter("Orientarea", "Descoperă meniul și suprafețele de bază.", Hook.NONE,
+            new Chapter(Tr.n("Orientarea"), Tr.n("Descoperă meniul și suprafețele de bază."), Hook.NONE,
                     new String[]{
-                            "1. Rulează §l/straja§r — se deschide meniul de acțiuni.\n\n→ Vezi butoanele pentru fiecare suprafață disponibilă jucătorului.",
-                            "2. Rulează §l/straja status§r.\n\n→ Un card de status: nume, rang (civil), eventuale marcaje.\n\n3. Rulează §l/straja rules§r.\n\n→ Regulamentul se afișează.",
-                            "Dacă un pas nu produce rezultatul așteptat, notează comanda + ce s-a întâmplat.\n\n☑ Gata? §l/straja protocol next"}),
-            new Chapter("Punctul de trecere", "Testează filtrul de la checkpoint.", Hook.NONE,
+                            Tr.n("1. Rulează §l/straja§r — se deschide meniul de acțiuni.\n\n→ Vezi "
+                                    + "butoanele pentru fiecare suprafață disponibilă jucătorului."),
+                            Tr.n("2. Rulează §l/straja status§r.\n\n→ Un card de status: nume, rang "
+                                    + "(civil), eventuale marcaje.\n\n3. Rulează §l/straja rules§r.\n\n→ "
+                                    + "Regulamentul se afișează."),
+                            Tr.n("Dacă un pas nu produce rezultatul așteptat, notează comanda + ce s-a "
+                                    + "întâmplat.\n\n☑ Gata? §l/straja protocol next")}),
+            new Chapter(Tr.n("Punctul de trecere"), Tr.n("Testează filtrul de la checkpoint."), Hook.NONE,
                     new String[]{
-                            "1. Du-te la {gate} și treci cu inventarul curat.\n\n→ Trecerea e acceptată (PASS); o înregistrare nouă apare în registru.",
-                            "2. Pune în inventar un obiect interzis (armă, obiect confiscabil) și treci din nou.\n\n→ Ești respins (DENY); obiectul e confiscat sau returnat la nava de depozitare.",
-                            "3. Verifică registrul inspecțiilor.\n\n→ Cele două treceri apar ca PASS și DENY, cu snapshot de inventar.\n\n☑ Gata? §l/straja protocol next"}),
-            new Chapter("Amenda", "Primești și achiți o amendă.", Hook.FINE_TESTER,
+                            Tr.n("1. Du-te la {gate} și treci cu inventarul curat.\n\n→ Trecerea e "
+                                    + "acceptată (PASS); o înregistrare nouă apare în registru."),
+                            Tr.n("2. Pune în inventar un obiect interzis (armă, obiect confiscabil) și "
+                                    + "treci din nou.\n\n→ Ești respins (DENY); obiectul e confiscat sau "
+                                    + "returnat la nava de depozitare."),
+                            Tr.n("3. Verifică registrul inspecțiilor.\n\n→ Cele două treceri apar ca PASS "
+                                    + "și DENY, cu snapshot de inventar.\n\n☑ Gata? §l/straja protocol next")}),
+            new Chapter(Tr.n("Amenda"), Tr.n("Primești și achiți o amendă."), Hook.FINE_TESTER,
                     new String[]{
-                            "Protocolul tocmai ți-a emis o amendă de " + TESTER_FINE + " monede și ți-a dat un plic de monede pentru plată.",
-                            "1. Verifică notificarea și fine-ul: §l/straja debt§r sau la Recepționistă.\n\n→ Amenda apare ca neachitată, cu suma și motivul.",
-                            "2. Achită: §l/straja debt pay <numele_tău> " + TESTER_FINE + "§r\n\n→ Monedele pleacă din inventar; amenda devine ACHITATĂ și primești chitanță.\n\n☑ Gata? §l/straja protocol next"}),
-            new Chapter("Cariera", "Devii ofițer și intri în tură.", Hook.GRANT_RANK,
+                            Tr.n("Protocolul tocmai ți-a emis o amendă de {fine} monede și ți-a dat un plic de "
+                                    + "monede pentru plată."),
+                            Tr.n("1. Verifică notificarea și fine-ul: §l/straja debt§r sau la "
+                                    + "Recepționistă.\n\n→ Amenda apare ca neachitată, cu suma și motivul."),
+                            Tr.n("2. Achită: §l/straja debt pay <numele_tău> {fine}§r\n\n→ Monedele pleacă din "
+                                    + "inventar; amenda devine ACHITATĂ și primești chitanță.\n\n☑ Gata? "
+                                    + "§l/straja protocol next")}),
+            new Chapter(Tr.n("Cariera"), Tr.n("Devii ofițer și intri în tură."), Hook.GRANT_RANK,
                     new String[]{
-                            "Protocolul ți-a acordat gradul de Colonel și te-a pus în serviciu (în producție: înscriere la Recepție + examen la Instructor).",
-                            "1. Rulează §l/straja status§r.\n\n→ Rangul nou și tura activă apar pe card.\n\n2. Rulează §l/straja stop§r.\n\n→ Tura se încheie, cu mesaj de confirmare.",
-                            "Capitolul următor te repune automat în tură — ofițerii acționează în serviciu.\n\n☑ Gata? §l/straja protocol next"}),
-            new Chapter("Arestul", "Imobilizează și predă suspectul.", Hook.SPAWN_ACTOR,
+                            Tr.n("Protocolul ți-a acordat gradul de Colonel și te-a pus în serviciu (în "
+                                    + "producție: înscriere la Recepție + examen la Instructor)."),
+                            Tr.n("1. Rulează §l/straja status§r.\n\n→ Rangul nou și tura activă apar pe "
+                                    + "card.\n\n2. Rulează §l/straja stop§r.\n\n→ Tura se încheie, cu mesaj "
+                                    + "de confirmare."),
+                            Tr.n("Capitolul următor te repune automat în tură — ofițerii acționează în "
+                                    + "serviciu.\n\n☑ Gata? §l/straja protocol next")}),
+            new Chapter(Tr.n("Arestul"), Tr.n("Imobilizează și predă suspectul."), Hook.SPAWN_ACTOR,
                     new String[]{
-                            "Un suspect fals — «{actor}» — a apărut lângă tine, și ai primit sculele de reținere: funie, cătușe, sac de cap. (Ai pierdut suspectul? /straja protocol actor îl cheamă din nou.)",
-                            "1. Leagă {actor} cu funia (click dreapta pe el).\n\n→ Suspectul e legat; funia mușcă doar pe ținte doborâte sau predate — capitolul următor o demonstrează.",
-                            "2. Trage-l prin {intake}.\n\n→ La poartă, {actor} e arestat automat: dosar de reținere, inventar confiscat în lăzi, celulă.\n\n☑ Gata? §l/straja protocol next"}),
-            new Chapter("Datoria", "Urmărește levierul și plata datoriei.", Hook.FINE_ACTOR,
+                            Tr.n("Un suspect fals — «{actor}» — a apărut lângă tine, și ai primit sculele "
+                                    + "de reținere: funie, cătușe, sac de cap. (Ai pierdut suspectul? "
+                                    + "/straja protocol actor îl cheamă din nou.)"),
+                            Tr.n("1. Leagă {actor} cu funia (click dreapta pe el).\n\n→ Suspectul e legat; "
+                                    + "funia mușcă doar pe ținte doborâte sau predate — capitolul următor o "
+                                    + "demonstrează."),
+                            Tr.n("2. Trage-l prin {intake}.\n\n→ La poartă, {actor} e arestat automat: "
+                                    + "dosar de reținere, inventar confiscat în lăzi, celulă.\n\n☑ Gata? "
+                                    + "§l/straja protocol next")}),
+            new Chapter(Tr.n("Datoria"), Tr.n("Urmărește levierul și plata datoriei."), Hook.FINE_ACTOR,
                     new String[]{
-                            "Suspectul a primit o amendă de " + SUSPECT_FINE + " și are monede în inventar — la arestare, statul i le sechestrează pentru datorie.",
-                            "1. Predă pe {actor} din nou la {intake} dacă a scăpat.\n\n→ Levierul golește monedele lui mai întâi către amendă; primește o carte-chitanță.",
-                            "2. Interoghează: §l/straja debt {actor}§r — vezi soldul și contribuțiile.\n\n3. Contribuie ca „un prieten”: §l/straja debt pay {actor} 50§r (ai primit monede).\n\n→ Plata ta apare în ledger; {actor} e înștiințat printr-o carte.",
-                            "4. Eliberează-l din celulă.\n\n→ Dacă datoria trece de prag, eliberarea e blocată — transfer la lagăr sau refuz, cu „Refuz de eliberare” primit.\n\n☑ Gata? §l/straja protocol next"}),
-            new Chapter("Vânătoarea", "Pune o recompensă și livrează fugarul.", Hook.PREP_BOUNTY,
+                            Tr.n("Suspectul a primit o amendă de {suspect_fine} și are monede în inventar — la "
+                                    + "arestare, statul i le sechestrează pentru datorie."),
+                            Tr.n("1. Predă pe {actor} din nou la {intake} dacă a scăpat.\n\n→ Levierul "
+                                    + "golește monedele lui mai întâi către amendă; primește o "
+                                    + "carte-chitanță."),
+                            Tr.n("2. Interoghează: §l/straja debt {actor}§r — vezi soldul și "
+                                    + "contribuțiile.\n\n3. Contribuie ca „un prieten”: §l/straja debt pay "
+                                    + "{actor} 50§r (ai primit monede).\n\n→ Plata ta apare în ledger; "
+                                    + "{actor} e înștiințat printr-o carte."),
+                            Tr.n("4. Eliberează-l din celulă.\n\n→ Dacă datoria trece de prag, eliberarea "
+                                    + "e blocată — transfer la lagăr sau refuz, cu „Refuz de eliberare” "
+                                    + "primit.\n\n☑ Gata? §l/straja protocol next")}),
+            new Chapter(Tr.n("Vânătoarea"), Tr.n("Pune o recompensă și livrează fugarul."), Hook.PREP_BOUNTY,
                     new String[]{
-                            "Suspectul a fost eliberat și marcat predat — e pregătit pentru vânătoare.",
-                            "1. Postează: §l/straja bounty post {actor} " + BOUNTY_SUGGESTED + " \"test protocol\"§r\n\n→ Recompensa e activă și apare un BOLO legat (wanted-on-sight).",
-                            "2. Leagă pe {actor} cu funia — e „predat” pentru 2 minute.\n\n3. Trage-l prin {intake}.\n\n→ Arestul la vedere îl predă; statul te plătește recompensa (mesaj de încasare).",
-                            "4. {actor} datorează cauțiune 2× — oricine o plătește cu §l/straja bail {actor}§r. Neachitată 24h → lagăr de muncă.\n\n☑ Gata? §l/straja protocol next"}),
-            new Chapter("Comisia", "Parcurge suprafețele de administrare.", Hook.NONE,
+                            Tr.n("Suspectul a fost eliberat și marcat predat — e pregătit pentru vânătoare."),
+                            Tr.n("1. Postează: §l/straja bounty post {actor} {bounty} \"test protocol\"§r\n\n→ "
+                                    + "Recompensa e activă și apare un BOLO legat (wanted-on-sight)."),
+                            Tr.n("2. Leagă pe {actor} cu funia — e „predat” pentru 2 minute.\n\n3. Trage-l "
+                                    + "prin {intake}.\n\n→ Arestul la vedere îl predă; statul te plătește "
+                                    + "recompensa (mesaj de încasare)."),
+                            Tr.n("4. {actor} datorează cauțiune 2× — oricine o plătește cu §l/straja bail "
+                                    + "{actor}§r. Neachitată 24h → lagăr de muncă.\n\n☑ Gata? §l/straja "
+                                    + "protocol next")}),
+            new Chapter(Tr.n("Comisia"), Tr.n("Parcurge suprafețele de administrare."), Hook.NONE,
                     new String[]{
-                            "Aceste comenzi cer drepturi de administrator — sare peste ce nu poți rula și notează.",
-                            "1. §l/straja audit§r — jurnalul acțiunilor: arestul, levierul, plățile apar auditat.\n\n2. §l/straja backup§r — snapshot al datelor Straja.",
-                            "3. Revizuiește config-ul: config/straja-server.toml — secțiunile [bounty], [debt], [protocol].\n\n→ Refuzurile admin au și ele remedii afișate.\n\n☑ Gata? §l/straja protocol next"}),
-            new Chapter("Raportul", "Sigilează dosarul de testare.", Hook.NONE,
+                            Tr.n("Aceste comenzi cer drepturi de administrator — sare peste ce nu poți "
+                                    + "rula și notează."),
+                            Tr.n("1. §l/straja audit§r — jurnalul acțiunilor: arestul, levierul, plățile "
+                                    + "apar auditat.\n\n2. §l/straja backup§r — snapshot al datelor Straja."),
+                            Tr.n("3. Revizuiește config-ul: config/straja-server.toml — secțiunile "
+                                    + "[bounty], [debt], [protocol].\n\n→ Refuzurile admin au și ele remedii "
+                                    + "afișate.\n\n☑ Gata? §l/straja protocol next")}),
+            new Chapter(Tr.n("Raportul"), Tr.n("Sigilează dosarul de testare."), Hook.NONE,
                     new String[]{
-                            "Ai parcurs: orientare, checkpoint, amendă, carieră, arest, datorie, vânătoare, administrație.",
-                            "Pentru raport, notează pentru fiecare capitol:\n• ce a funcționat\n• ce NU a produs rezultatul așteptat\n• comanda + mesajul exact\n\nTrimite dosarul de observații echipei Straja.\n\n☑ Sigilează: §l/straja protocol next§r — protocolul se încheie."})
+                            Tr.n("Ai parcurs: orientare, checkpoint, amendă, carieră, arest, datorie, "
+                                    + "vânătoare, administrație."),
+                            Tr.n("Pentru raport, notează pentru fiecare capitol:\n• ce a funcționat\n• ce "
+                                    + "NU a produs rezultatul așteptat\n• comanda + mesajul exact\n\nTrimite "
+                                    + "dosarul de observații echipei Straja.\n\n☑ Sigilează: §l/straja "
+                                    + "protocol next§r — protocolul se încheie.")})
     );
 
     // ------------------------------------------------------------ hooks
@@ -353,10 +398,10 @@ public final class ProtocolService {
         fine.id = data.nextFineId();
         fine.target = targetName;
         fine.targetUuid = targetUuid;
-        fine.issuer = "Comisariat (protocol)";
+        fine.issuer = Tr.t("Comisariat (protocol)");
         fine.issuerUuid = uuid(issuer);
-        fine.law = "Protocol de testare";
-        fine.description = "Amendă emisă de protocolul de testare.";
+        fine.law = Tr.t("Protocol de testare");
+        fine.description = Tr.t("Amendă emisă de protocolul de testare.");
         fine.amount = amount;
         fine.issuedAt = now();
         data.fines.add(fine);
@@ -433,16 +478,16 @@ public final class ProtocolService {
         LawCheckpointStore sites = ctx.lawCheckpoints().read();
         boolean sitesDirty = false;
         if (sites.checkpoint(SITE_GATE) == null && findSite(sites, dim, false) == null) {
-            sites.put(siteRecord(SITE_GATE, "Poarta de test", dim,
+            sites.put(siteRecord(SITE_GATE, Tr.t("Poarta de test"), dim,
                     CheckpointMode.DENY, ax, ay, az, 0));
             sitesDirty = true;
-            built.add(SITE_GATE + " §7(poartă civilă, ~4m est)");
+            built.add(Tr.t("%s §7(poartă civilă, ~4m est)", SITE_GATE));
         }
         if (sites.checkpoint(SITE_INTAKE) == null && findSite(sites, dim, true) == null) {
-            sites.put(siteRecord(SITE_INTAKE, "Poarta de arest", dim,
+            sites.put(siteRecord(SITE_INTAKE, Tr.t("Poarta de arest"), dim,
                     CheckpointMode.ARREST, ax, ay, az, 7));
             sitesDirty = true;
-            built.add(SITE_INTAKE + " §7(preluare suspecți, ~4m est, banda nord)");
+            built.add(Tr.t("%s §7(preluare suspecți, ~4m est, banda nord)", SITE_INTAKE));
         }
         if (sitesDirty) ctx.lawCheckpoints().write(sites);
 
@@ -460,7 +505,7 @@ public final class ProtocolService {
             cell.createdAt = now();
             prisonData.cells.add(cell);
             ctx.prison().write(prisonData);
-            built.add(CELL_ID + " §7(celulă, ~8m vest)");
+            built.add(Tr.t("%s §7(celulă, ~8m vest)", CELL_ID));
         }
 
         var camps = ctx.laborCamps().read();
@@ -469,7 +514,7 @@ public final class ProtocolService {
         if (!hasCamp && camps.camp(CAMP_ID) == null) {
             var camp = new LaborCampRecord();
             camp.id = CAMP_ID;
-            camp.name = "Lagăr de test";
+            camp.name = Tr.t("Lagăr de test");
             camp.dimension = dim;
             camp.boundary = LawBounds.of(dim, ax - 5, ay - 1, az - 18,
                     ax + 5, ay + 5, az - 12);
@@ -478,7 +523,7 @@ public final class ProtocolService {
             camp.dormitorySpawn = new StoragePoint(dim, ax - 3, ay, az - 15);
             camps.put(camp);
             ctx.laborCamps().write(camps);
-            built.add(CAMP_ID + " §7(lagăr, ~14m sud)");
+            built.add(Tr.t("%s §7(lagăr, ~14m sud)", CAMP_ID));
         }
 
         if (!built.isEmpty()) {
@@ -523,7 +568,7 @@ public final class ProtocolService {
         LawCheckpointStore sites = ctx.lawCheckpoints().read();
         var site = sites.checkpoint(arrest ? SITE_INTAKE : SITE_GATE);
         if (site == null) site = findSite(sites, tester.dimension(), arrest);
-        if (site == null || site.stage1 == null) return "checkpoint-ul Straja";
+        if (site == null || site.stage1 == null) return Tr.t("checkpoint-ul Straja");
         var b = site.stage1;
         return "§f" + site.name + "§7 (x " + b.minX() + "…" + b.maxX()
                 + ", z " + b.minZ() + "…" + b.maxZ() + ")";
@@ -533,27 +578,38 @@ public final class ProtocolService {
 
     private void issueCover(PlayerGateway tester) {
         List<String> pages = new ArrayList<>();
-        pages.add("PROTOCOL STRAJA\n══════════════\n\nDOSAR DE TESTARE\n\nAcest dosar te ghidează prin fiecare suprafață a modului — un capitol, o carte, un rezultat așteptat la fiecare pas.");
-        pages.add("CUM FUNCȚIONEAZĂ\n\n• /straja protocol — starea curentă\n• /straja protocol next — capitolul următor\n• /straja protocol back — recitește capitolul\n• /straja protocol actor — cheamă suspectul\n• /straja protocol stop — abandonează\n• /straja protocol reset — reia de la zero");
-        pages.add("PREGĂTIRE\n\nLa start, protocolul construiește singur ce lipsește din dimensiunea ta: poarta civilă, poarta de arest, celula și lagărul — la câțiva metri de tine.\n\nCerință unică: OP (cheats pornit în singleplayer) sau protocol.enabled pe server.\n\nProgresele se păstrează la relog.\n\nSemnat,\nComisariatul Straja");
-        tester.giveWrittenBook("Dosar de testare — Straja", "Comisariatul Straja", pages);
+        pages.add(Tr.t("PROTOCOL STRAJA\n══════════════\n\nDOSAR DE TESTARE\n\nAcest dosar te ghidează "
+                + "prin fiecare suprafață a modului — un capitol, o carte, un rezultat așteptat la fiecare "
+                + "pas."));
+        pages.add(Tr.t("CUM FUNCȚIONEAZĂ\n\n• /straja protocol — starea curentă\n• /straja protocol next — "
+                + "capitolul următor\n• /straja protocol back — recitește capitolul\n• /straja protocol "
+                + "actor — cheamă suspectul\n• /straja protocol stop — abandonează\n• /straja protocol reset "
+                + "— reia de la zero"));
+        pages.add(Tr.t("PREGĂTIRE\n\nLa start, protocolul construiește singur ce lipsește din dimensiunea "
+                + "ta: poarta civilă, poarta de arest, celula și lagărul — la câțiva metri de "
+                + "tine.\n\nCerință unică: OP (cheats pornit în singleplayer) sau protocol.enabled pe "
+                + "server.\n\nProgresele se păstrează la relog.\n\nSemnat,\nComisariatul Straja"));
+        tester.giveWrittenBook(Tr.t("Dosar de testare — Straja"), Tr.t("Comisariatul Straja"), pages);
     }
 
     private void issueChapterBook(PlayerGateway tester, int chapterIndex) {
         Chapter chapter = CHAPTERS.get(chapterIndex);
         List<String> pages = new ArrayList<>();
-        pages.add("PROTOCOL STRAJA\nCapitolul " + chapterIndex + "/" + CHAPTER_COUNT
-                + "\n══════════════\n\n" + chapter.title + "\n\nScop: " + chapter.objective);
+        pages.add(Tr.t("PROTOCOL STRAJA\nCapitolul %s/%s\n══════════════\n\n%s\n\nScop: %s", chapterIndex,
+                CHAPTER_COUNT, Tr.t(chapter.title), Tr.t(chapter.objective)));
         String actorName = ctx.policies().protocolActorName;
         for (String page : chapter.pages) {
-            String resolved = page.replace("{actor}", actorName);
+            String resolved = Tr.t(page).replace("{actor}", actorName)
+                    .replace("{fine}", String.valueOf(TESTER_FINE))
+                    .replace("{suspect_fine}", String.valueOf(SUSPECT_FINE))
+                    .replace("{bounty}", String.valueOf(BOUNTY_SUGGESTED));
             if (resolved.contains("{gate}"))
                 resolved = resolved.replace("{gate}", siteDesc(tester, false));
             if (resolved.contains("{intake}"))
                 resolved = resolved.replace("{intake}", siteDesc(tester, true));
             pages.add(resolved);
         }
-        tester.giveWrittenBook("Protocol — " + chapter.title, "Comisariatul Straja", pages);
+        tester.giveWrittenBook(Tr.t("Protocol — %s", Tr.t(chapter.title)), Tr.t("Comisariatul Straja"), pages);
     }
 
     private void finish(PlayerGateway tester, ProtocolStore.Entry entry,
@@ -565,9 +621,12 @@ public final class ProtocolService {
         audit.record(AuditActions.PROTOCOL_FINISH, tester.name(), uuid(tester), "", "", AuditResults.OK,
                 "completed in " + (now() - entry.startedAt) + "ms");
         List<String> pages = new ArrayList<>();
-        pages.add("PROTOCOL STRAJA\n══════════════\n\nDOSAR ÎNCHIS\n\nToate cele 9 capitole au fost parcurse. Sigiliul Comisariatului confirmă parcurgerea completă.");
-        pages.add("Trimite raportul cu:\n• capitolele care au dat rezultatele așteptate\n• abaterile observate (comandă + mesaj exact)\n• orice carte sau notificare lipsă\n\nMulțumim pentru testare.\n\nComisariatul Straja");
-        tester.giveWrittenBook("Dosar închis — Straja", "Comisariatul Straja", pages);
+        pages.add(Tr.t("PROTOCOL STRAJA\n══════════════\n\nDOSAR ÎNCHIS\n\nToate cele 9 capitole au fost "
+                + "parcurse. Sigiliul Comisariatului confirmă parcurgerea completă."));
+        pages.add(Tr.t("Trimite raportul cu:\n• capitolele care au dat rezultatele așteptate\n• abaterile "
+                + "observate (comandă + mesaj exact)\n• orice carte sau notificare lipsă\n\nMulțumim pentru "
+                + "testare.\n\nComisariatul Straja"));
+        tester.giveWrittenBook(Tr.t("Dosar închis — Straja"), Tr.t("Comisariatul Straja"), pages);
         tell(tester, "straja.protocol.finished");
     }
 

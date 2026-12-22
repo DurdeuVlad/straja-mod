@@ -1,6 +1,7 @@
 package com.dwurdy.straja.adapter.out.minecraft;
 
 import com.dwurdy.straja.application.port.out.PosterBoardGateway;
+import com.dwurdy.straja.domain.model.Tr;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -53,8 +54,8 @@ public final class MinecraftPosterBoard implements PosterBoardGateway {
         }
         clear(level, spotId, x, y, z);
         spawn(level, headTag(level, targetUuid, targetName), x, y, z, spotId);
-        spawn(level, textTag(level, Component.literal("§c§lCĂUTAT\n§f" + targetName
-                + "\n§eRecompensă: " + reward + " B")),
+        spawn(level, textTag(level, Component.literal(Tr.t("§c§lCĂUTAT\n§f%s\n§eRecompensă: %s B", targetName,
+                reward))),
                 x, y - TEXT_OFFSET, z, spotId);
     }
 
@@ -65,7 +66,7 @@ public final class MinecraftPosterBoard implements PosterBoardGateway {
         if (level == null) return;
         clear(level, spotId, x, y, z);
         spawn(level, headTag(level, null, null), x, y, z, spotId);
-        spawn(level, textTag(level, Component.literal("§7Nimic de căutat")),
+        spawn(level, textTag(level, Component.literal(Tr.t("§7Nimic de căutat"))),
                 x, y - TEXT_OFFSET, z, spotId);
     }
 

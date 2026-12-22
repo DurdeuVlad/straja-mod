@@ -17,6 +17,7 @@ import com.dwurdy.straja.domain.model.QualificationEvidence;
 import com.dwurdy.straja.domain.model.Text;
 import com.dwurdy.straja.domain.model.AuditActions;
 import com.dwurdy.straja.domain.model.AuditResults;
+import com.dwurdy.straja.domain.model.Tr;
 
 public final class PromotionService implements com.dwurdy.straja.application.port.in.PromotionV2UseCase {
     private final PromotionRepository promotions;
@@ -175,11 +176,11 @@ public final class PromotionService implements com.dwurdy.straja.application.por
         }
         if (decided == null) return;
         if (decided.status == PromotionStatus.APPROVED) {
-            player.tell(Text.STRAJA_PREFIX + "Cererea " + decided.applicationId + " a fost aprobată — noul tău grad: "
-                    + display(decided.targetGrade) + ".");
+            player.tell(Tr.t("%sCererea %s a fost aprobată — noul tău grad: %s.", Text.STRAJA_PREFIX,
+                    decided.applicationId, display(decided.targetGrade)));
         } else {
-            player.tell(Text.STRAJA_PREFIX + "Cererea " + decided.applicationId + " a fost respinsă"
-                    + (decided.decisionReason.isBlank() ? "." : ": " + decided.decisionReason));
+            player.tell(Tr.t("%sCererea %s a fost respinsă%s", Text.STRAJA_PREFIX, decided.applicationId,
+                    (decided.decisionReason.isBlank() ? "." : ": " + decided.decisionReason)));
         }
         decided.outcomeDelivered = true;
         store.storeRevision++;

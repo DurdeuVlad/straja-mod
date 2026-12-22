@@ -9,6 +9,7 @@ import com.dwurdy.straja.domain.model.BountyStatus;
 import com.dwurdy.straja.domain.model.BountyStore;
 import com.dwurdy.straja.domain.model.Fine;
 import com.dwurdy.straja.domain.model.Sentence;
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.ArrayList;
 import java.util.List;
 import com.dwurdy.straja.domain.model.AuditActions;
@@ -146,12 +147,12 @@ public final class BountyService {
                 uuid(target), AuditResults.SUCCESS,
                 record.id + " amount=" + amount + " bolo=" + bolo.id
                         + (wanted ? "" : " auto_bolo"));
-        issuer.tell("Recompensa " + record.id + " pe numele lui " + target.name()
-                + ": " + amount + " unități. Orice jucător îl poate captura.");
+        issuer.tell(Tr.t("Recompensa %s pe numele lui %s: %s unități. Orice jucător îl poate captura.",
+                record.id, target.name(), amount));
         if (dispatch != null) {
             dispatch.raise(DispatchService.SOURCE_BOUNTY, record.id,
-                    "Recompensă: " + target.name(),
-                    record.reason.isBlank() ? "recompensă activă" : record.reason,
+                    Tr.t("Recompensă: %s", target.name()),
+                    record.reason.isBlank() ? Tr.t("recompensă activă") : record.reason,
                     target.dimension(), target.x(), target.y(), target.z(), "",
                     record.targetUuid, record.targetName,
                     record.postedByUuid, "URGENT", "OFFICER");
@@ -209,8 +210,8 @@ public final class BountyService {
         if (dispatch != null) {
             try {
                 dispatch.raise(DispatchService.SOURCE_BOUNTY, record.id,
-                        "Recompensă: " + record.targetName,
-                        record.reason.isBlank() ? "recompensă activă" : record.reason,
+                        Tr.t("Recompensă: %s", record.targetName),
+                        record.reason.isBlank() ? Tr.t("recompensă activă") : record.reason,
                         "", 0, 0, 0, "",
                         record.targetUuid, record.targetName,
                         "", "URGENT", "OFFICER");
@@ -247,7 +248,7 @@ public final class BountyService {
             dispatch.closeForSource(DispatchService.SOURCE_BOUNTY, record.id, "cancelled");
         audit.record(AuditActions.BOUNTY_CANCEL, actor.name(), uuid(actor), record.targetName,
                 record.targetUuid, AuditResults.SUCCESS, record.id);
-        actor.tell("Recompensa " + record.id + " a fost retrasă.");
+        actor.tell(Tr.t("Recompensa %s a fost retrasă.", record.id));
         return true;
     }
 
@@ -261,9 +262,8 @@ public final class BountyService {
             if (record == null || record.status != BountyStatus.ACTIVE) continue;
             any = true;
             remainingMs = Math.max(0, record.expiresAt - now());
-            player.tell(record.id + " — " + record.targetName + ": "
-                    + record.amount + " unități (expiră în "
-                    + Math.max(1, remainingMs / 3_600_000L) + "h)");
+            player.tell(Tr.t("%s — %s: %s unități (expiră în %sh)", record.id, record.targetName,
+                    record.amount, Math.max(1, remainingMs / 3_600_000L)));
         }
         if (!any) player.tellKey("straja.bounty.list_empty");
     }
@@ -338,8 +338,8 @@ public final class BountyService {
         store.surrenders.put(uuid(target),
                 now() + ctx.policies().bountySurrenderSeconds * 1000L);
         ctx.bounties().write(store);
-        target.tell("Te-ai predat. " + captor.name() + " te poate lega și preda.");
-        captor.tell(target.name() + " s-a predat. Îl poți lega cu Frânghia.");
+        target.tell(Tr.t("Te-ai predat. %s te poate lega și preda.", captor.name()));
+        captor.tell(Tr.t("%s s-a predat. Îl poți lega cu Frânghia.", target.name()));
         audit.record(AuditActions.BOUNTY_SURRENDER, captor.name(), uuid(captor),
                 target.name(), uuid(target), AuditResults.SUCCESS, record.id);
         return true;
@@ -415,8 +415,7 @@ public final class BountyService {
         fine.issuer = "Straja";
         fine.issuerUuid = "";
         fine.law = "bounty_capture";
-        fine.description = "Cautionare recompensă " + record.id
-                + " (2× recompensa de " + record.amount + ")";
+        fine.description = Tr.t("Cautionare recompensă %s (2× recompensa de %s)", record.id, record.amount);
         fine.amount = (int) Math.round(record.amount * ctx.policies().bountyFineMultiplier);
         fine.status = "IN_SENTENCE";
         fine.issuedAt = now();
@@ -451,8 +450,8 @@ public final class BountyService {
         var deposit = ctx.currency().deposit(hunter, record.amount,
                 "bounty:" + record.id);
         if (deposit.ok()) {
-            hunter.tell("Recompensa " + record.id + " plătită: " + record.amount
-                    + " unități pentru capturarea lui " + record.targetName + ".");
+            hunter.tell(Tr.t("Recompensa %s plătită: %s unități pentru capturarea lui %s.", record.id,
+                    record.amount, record.targetName));
         } else {
             // Coin provider unavailable or inventory full — retry on login.
             record.payoutPending = true;
@@ -472,8 +471,8 @@ public final class BountyService {
             if (deposit.ok()) {
                 record.payoutPending = false;
                 changed = true;
-                player.tell("Recompensa " + record.id + " plătită: " + record.amount
-                        + " unități pentru capturarea lui " + record.targetName + ".");
+                player.tell(Tr.t("Recompensa %s plătită: %s unități pentru capturarea lui %s.", record.id,
+                        record.amount, record.targetName));
             }
         }
         if (changed) ctx.bounties().write(store);
@@ -521,8 +520,8 @@ public final class BountyService {
                         + " thirdParty=" + !uuid(payer).equals(targetUuid));
         // Paid bail releases immediately — the sentence ends BAIL_PAID.
         if (covered) {
-            payer.tell("Cauțiunea lui " + display + " a fost plătită ("
-                    + paid + " unități). Eliberarea se procesează.");
+            payer.tell(Tr.t("Cauțiunea lui %s a fost plătită (%s unități). Eliberarea se procesează.",
+                    display, paid));
             if (prison != null) prison.releaseForBail(targetUuid);
         }
         return true;

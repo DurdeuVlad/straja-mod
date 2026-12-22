@@ -362,9 +362,13 @@ def _toml_value(val) -> str:
 
 
 def write_straja_config(server_dir: str, config: dict):
-    """Write a minimal straja-server.toml; NeoForge fills unset defaults."""
+    """Write a minimal straja-server.toml; NeoForge fills unset defaults.
+
+    Scenarios assert the Romanian source text, so the server runs in ro_ro
+    unless a profile sets ``general.language``.
+    """
     sections: dict = {}
-    for dotted, val in config.items():
+    for dotted, val in {"general.language": "ro_ro", **config}.items():
         section, key = dotted.split(".", 1)
         sections.setdefault(section, []).append((key, val))
     path = os.path.join(server_dir, "config")
@@ -686,25 +690,14 @@ def _accrue_and_pay(ctx) -> str:
 
 
 @_check
-def check_salary_fail_closed(ctx):
-    """Without a coin provider the balance is preserved, not silently paid."""
-    text = _accrue_and_pay(ctx)
-    if "Moneda externă nu este configurată" not in text:
-        raise HarnessError(FAIL, f"expected fail-closed salary message; got: {text[-300:]}")
-    state = _rcon(ctx, "straja test dump-state pay1")
-    if "PAID" in state:
-        raise HarnessError(FAIL, "salary marked PAID without a coin provider")
-    return "unpaid balance retained; no coins minted"
-
-
-@_check
 def check_salary_physical_coins(ctx):
     text = _accrue_and_pay(ctx)
     if "Salariu plătit în monede fizice" not in text:
         raise HarnessError(FAIL, f"expected physical-coin payout; got: {text[-300:]}")
     inv = _rcon(ctx, "straja test inventory pay1")
-    if "adys_decorations:" not in inv:
-        raise HarnessError(FAIL, f"no adys coin items in inventory: {inv[-200:]}")
+    coins = ctx["config"].get("economy.brassCoin", "straja:brass_coin")
+    if coins.split(":")[0] + ":" not in inv:
+        raise HarnessError(FAIL, f"no {coins} in inventory: {inv[-200:]}")
     return "physical coin payout confirmed"
 
 
@@ -806,7 +799,7 @@ def check_clean_shutdown(ctx):
 _PROFILE_CHECKS = {
     "required-only": [check_server_boot, check_expected_mods,
                       check_native_ownership, check_no_deployment_gate_failures,
-                      check_test_surface, check_salary_fail_closed,
+                      check_test_surface, check_salary_physical_coins,
                       check_custody_restraints],
     "coin-provider": [check_server_boot, check_expected_mods,
                       check_native_ownership, check_no_deployment_gate_failures,
@@ -814,7 +807,7 @@ _PROFILE_CHECKS = {
                       check_custody_restraints],
     "vampirism": [check_server_boot, check_expected_mods,
                   check_vampirism_provider, check_no_deployment_gate_failures,
-                  check_test_surface, check_salary_fail_closed,
+                  check_test_surface, check_salary_physical_coins,
                   check_custody_restraints],
     "combined": [check_server_boot, check_expected_mods,
                  check_vampirism_provider, check_no_deployment_gate_failures,
@@ -940,7 +933,8 @@ def run_profile(args) -> ProfileResult:
         ctx = {"rcon": rcon, "server_log": server_log, "rcon_log": [],
                "expect_mod_ids": [manifest["dependencies"][d]["expectedModId"]
                                   for d in prof["deps"]] + ["straja"],
-               "timings": result.timings}
+               "timings": result.timings,
+               "config": prof.get("config", {})}
         for check_fn in _PROFILE_CHECKS.get(args.profile, []):
             if check_fn is check_clean_shutdown:
                 continue

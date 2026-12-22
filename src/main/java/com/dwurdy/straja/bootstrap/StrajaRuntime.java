@@ -20,6 +20,7 @@ import com.dwurdy.straja.application.service.GuardService;
 import com.dwurdy.straja.application.service.PlayerService;
 import com.dwurdy.straja.config.StrajaServerConfig;
 import com.dwurdy.straja.domain.model.StrajaPolicies;
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 import net.minecraft.server.MinecraftServer;
@@ -122,6 +123,30 @@ public final class StrajaRuntime {
             new com.dwurdy.straja.adapter.in.test.TestPlayerRegistry();
     private final String bootId = UUID.randomUUID().toString();
 
+    private com.dwurdy.straja.application.service.LetterService letters;
+    private final com.dwurdy.straja.application.service.PayrollService payroll;
+
+    private final com.dwurdy.straja.application.service.MissionBoardService missionBoard;
+
+    public com.dwurdy.straja.application.service.MissionBoardService missionBoard() {
+        return missionBoard;
+    }
+
+    public com.dwurdy.straja.application.service.PayrollService payroll() {
+        return payroll;
+    }
+
+    /** Envelope mail when that mod is installed, else books through the Straja post. */
+    private com.dwurdy.straja.application.port.out.DeliveryProvider delivery() {
+        return net.neoforged.fml.ModList.get().isLoaded("envelope")
+                ? new EnvelopeDeliveryProvider(server, policies)
+                : new com.dwurdy.straja.adapter.out.delivery.LetterDeliveryProvider(this::letters);
+    }
+
+    public com.dwurdy.straja.application.service.LetterService letters() {
+        return letters;
+    }
+
     private StrajaRuntime(MinecraftServer server) {
         this.server = server;
         this.policies = StrajaServerConfig.toPolicies();
@@ -192,7 +217,7 @@ public final class StrajaRuntime {
                 new SavedStores.Npcs(stores),
                 new SavedStores.Test(stores),
                 new ItemCoinCurrencyProvider(() -> policies.coinItemIds),
-                new EnvelopeDeliveryProvider(server, policies),
+                delivery(),
                 new com.dwurdy.straja.adapter.out.minecraft.MinecraftWorldGateway(server),
                 new com.dwurdy.straja.adapter.out.faction.ScoreboardFactionGateway(server),
                 new SavedStores.AdminTools(stores),
@@ -400,6 +425,10 @@ public final class StrajaRuntime {
                 artifactRegistry, players, audit);
         this.forgeryDetection = new com.dwurdy.straja.application.service.ForgeryDetectionService(
                 ctx, forgery, artifactRegistry, players, audit);
+        this.letters = new com.dwurdy.straja.application.service.LetterService(
+                new SavedStores.Letters(stores), serverView, clock, audit);
+        this.payroll = new com.dwurdy.straja.application.service.PayrollService(ctx,
+                new SavedStores.Payroll(stores), players, guards, v2Settlements, letters, audit);
         this.patrolGuide = new com.dwurdy.straja.application.service.PatrolGuideService(ctx.policies());
         this.secretary = new com.dwurdy.straja.application.service.SecretaryService();
         this.migration = new com.dwurdy.straja.application.service.MigrationService(ctx, audit);
@@ -491,6 +520,8 @@ public final class StrajaRuntime {
                 ctx, players, audit, bolos, prison);
         this.storage.useCustody(this.custody);
         this.storage.useWanted(this.wanted);
+        this.missions.useSupply(this.storage::supply);
+        this.missionBoard = new com.dwurdy.straja.application.service.MissionBoardService(ctx, players, missions);
         this.prison.useBolos(bolos);
         this.checkpoints = new com.dwurdy.straja.application.service.CheckpointService(
                 ctx, audit, prison, storage, bolos, v2Personnel, custody);
@@ -587,8 +618,8 @@ public final class StrajaRuntime {
                 try {
                     this.dispatch.raise(com.dwurdy.straja.application.service.DispatchService.SOURCE_OFFENSE,
                             target.uuid() + ":escape:" + ctx.clock().nowMillis(),
-                            "Evadare din custodie: " + target.name(),
-                            "Subiectul a ieșit din custodie fără autorizare.",
+                            Tr.t("Evadare din custodie: %s", target.name()),
+                            Tr.t("Subiectul a ieșit din custodie fără autorizare."),
                             target.dimension(), target.x(), target.y(), target.z(), "",
                             String.valueOf(target.uuid()), target.name(),
                             actor != null && actor.uuid() != null

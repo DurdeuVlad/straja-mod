@@ -92,6 +92,9 @@ public interface PlayerGateway {
     /** Replaces the player's action-bar status without adding chat history. */
     default void actionbar(String text) {}
 
+    /** Actionbar text in the player's own game language. */
+    default void actionbarKey(String translationKey, Object... args) {}
+
     /** Give an item without capacity guarantees; returns false when refused. */
     boolean give(ItemSpec item);
 

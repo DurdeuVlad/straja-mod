@@ -106,6 +106,20 @@ class LethalEventResolverTest {
             boolean vampireDbnoActive) {
         return LethalEventResolver.resolve(new LethalEventResolver.Context(
                 condition, custody, restraint, category, hardKill,
-                vampireEligible, vampireDbnoActive), policies);
+                vampireEligible, vampireDbnoActive, true), policies);
+    }
+
+    @Test
+    void onlyPeopleKnockPlayersOutUnlessTheServerWantsEveryCause() {
+        var fall = new LethalEventResolver.Context(PlayerCondition.ALIVE, CustodyStatus.FREE,
+                RestraintStatus.NONE, DamageCategory.NON_WEAPON, false, false, false, false);
+
+        var decision = LethalEventResolver.resolve(fall, policies);
+        assertEquals(LethalEventResolver.Outcome.VANILLA_DEATH, decision.outcome());
+        assertTrue(!decision.cancelVanillaDeath());
+
+        policies.downedOnlyFromPeople = false;
+        assertEquals(LethalEventResolver.Outcome.STRAJA_DOWNED,
+                LethalEventResolver.resolve(fall, policies).outcome());
     }
 }

@@ -7,6 +7,7 @@ import com.dwurdy.straja.domain.model.ArrestRecordStatus;
 import com.dwurdy.straja.domain.model.Fine;
 import com.dwurdy.straja.domain.model.FineTask;
 import com.dwurdy.straja.domain.model.Sentence;
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.ArrayList;
 import java.util.List;
 import com.dwurdy.straja.domain.model.AuditActions;
@@ -81,7 +82,7 @@ public final class ArrestRecordService {
         }
         ArrestRecord record = finalizeForSentence(sentence, notes);
         if (record == null) return false;
-        actor.tell("Dosarul de arest " + record.id + " a fost completat automat.");
+        actor.tell(Tr.t("Dosarul de arest %s a fost completat automat.", record.id));
         return true;
     }
 
@@ -243,7 +244,7 @@ public final class ArrestRecordService {
                 return clean(task.warrantReason);
             }
         }
-        return "Detenție înregistrată prin procedura Străjii.";
+        return Tr.t("Detenție înregistrată prin procedura Străjii.");
     }
 
     private static ArrestRecord findBySentence(List<ArrestRecord> records, String sentenceId) {

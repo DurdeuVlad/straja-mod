@@ -3,6 +3,7 @@ package com.dwurdy.straja.application.port.in;
 import com.dwurdy.straja.domain.model.NpcSurfaceAction;
 import com.dwurdy.straja.domain.model.ReviewForm;
 
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -131,8 +132,8 @@ public interface FormSessionUseCase {
     /** The standard "Decizie + Motiv pentru solicitant" petition-review form. */
     static Request decisionReview(Action action, String recordRef, String recordId) {
         return new Request(action, recordRef,
-                "Decide cererea " + recordId,
-                "Decizie: aproba sau respinge (motiv opțional, trimis solicitantului).",
+                Tr.t("Decide cererea %s", recordId),
+                Tr.t("Decizie: aproba sau respinge (motiv opțional, trimis solicitantului)."),
                 List.of(fieldOf(ReviewForm.DECISION, false),
                         fieldOf(ReviewForm.NOTE, true)));
     }

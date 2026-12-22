@@ -6,6 +6,7 @@ import com.dwurdy.straja.domain.model.Capability;
 import com.dwurdy.straja.domain.model.Fine;
 import com.dwurdy.straja.domain.model.FineStore;
 import com.dwurdy.straja.domain.model.PrisonerRegisterStore;
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -175,7 +176,7 @@ public final class DebtService {
         var applied = allocate(targetUuid, capped, payer.name(),
                 payer.uuid() == null ? "" : payer.uuid().toString(), source, priorityLaw);
         if (!applied.isEmpty()) {
-            payer.tell("Contribuția de " + capped + " monede a fost înregistrată.");
+            payer.tell(Tr.t("Contribuția de %s monede a fost înregistrată.", capped));
         }
         return applied;
     }
@@ -256,10 +257,9 @@ public final class DebtService {
         int total = 0;
         for (Fine fine : rows) {
             total += fine.remaining();
-            viewer.tell(fine.id + " — " + fine.law + ": " + fine.remaining()
-                    + " monede rămase");
+            viewer.tell(Tr.t("%s — %s: %s monede rămase", fine.id, fine.law, fine.remaining()));
         }
-        viewer.tell("Total de plată restant: " + total + " monede.");
+        viewer.tell(Tr.t("Total de plată restant: %s monede.", total));
     }
 
     /**
@@ -283,20 +283,20 @@ public final class DebtService {
         if (applied.isEmpty()) return applied;
         int paid = applied.stream().mapToInt(Allocation::applied).sum();
         var pages = new ArrayList<String>();
-        pages.add("Înștiințare de plată\n\n" + payer.name() + " a achitat " + paid
-                + " monede către datoriile tale restante.");
+        pages.add(Tr.t("Înștiințare de plată\n\n%s a achitat %s monede către datoriile tale restante.",
+                payer.name(), paid));
         var detail = new StringBuilder();
         var data = ctx.fines().read();
         for (Allocation a : applied) {
             Fine fine = data.find(a.fineId());
             detail.append(a.fineId()).append(": +").append(a.applied())
-                    .append(" monede").append(a.covered() ? " (achitată)" : "")
-                    .append(fine == null ? "" : " — rămas " + fine.remaining())
+                    .append(Tr.t(" monede")).append(a.covered() ? Tr.t(" (achitată)") : "")
+                    .append(fine == null ? "" : Tr.t(" — rămas %s", fine.remaining()))
                     .append('\n');
         }
         pages.add(detail.toString().trim());
-        pages.add("Rest de plată: " + outstandingDebt(targetUuid) + " monede.");
-        notifyPrisoner(targetUuid, null, "Înștiințare de plată", pages);
+        pages.add(Tr.t("Rest de plată: %s monede.", outstandingDebt(targetUuid)));
+        notifyPrisoner(targetUuid, null, Tr.t("Înștiințare de plată"), pages);
         return applied;
     }
 
@@ -338,7 +338,7 @@ public final class DebtService {
         audit.record(AuditActions.LEVY, "system", "", name, targetUuid, AuditResults.SUCCESS,
                 "extracted=" + extracted + " applied=" + appliedTotal
                         + " remaining=" + debtLeft);
-        notifyPrisoner(targetUuid, online, "Proces-verbal de sechestru",
+        notifyPrisoner(targetUuid, online, Tr.t("Proces-verbal de sechestru"),
                 levyReceiptPages(name, extracted, applied, debtLeft));
         return appliedTotal;
     }
@@ -350,13 +350,12 @@ public final class DebtService {
     public void notifyReleaseDenied(String targetUuid, PlayerGateway online,
                                     int owed, int threshold) {
         List<String> pages = new ArrayList<>();
-        pages.add("REFUZ DE ELIBERARE\n\nDatorie restantă: " + owed + " unități"
-                + "\nPrag de eliberare: " + threshold + " unități\n\n"
-                + "Eliberarea rămâne blocată până când datoria nu mai depășește pragul.");
-        pages.add("Cale de ieșire: contribuții plătite la Recepționistă — orice "
-                + "cetățean poate achita pentru tine — sau credit de muncă în "
-                + "lagăr spre prețul libertății.");
-        notifyPrisoner(targetUuid, online, "Refuz de eliberare", pages);
+        pages.add(Tr.t("REFUZ DE ELIBERARE\n\nDatorie restantă: %s unități\nPrag de eliberare: %s "
+                + "unități\n\nEliberarea rămâne blocată până când datoria nu mai depășește pragul.", owed,
+                threshold));
+        pages.add(Tr.t("Cale de ieșire: contribuții plătite la Recepționistă — orice cetățean poate achita "
+                + "pentru tine — sau credit de muncă în lagăr spre prețul libertății."));
+        notifyPrisoner(targetUuid, online, Tr.t("Refuz de eliberare"), pages);
     }
 
     /**
@@ -366,13 +365,11 @@ public final class DebtService {
     public void notifyTransferOrder(String targetUuid, PlayerGateway online,
                                     int owed, String campName) {
         List<String> pages = new ArrayList<>();
-        pages.add("ORDIN DE TRANSFER\n\nDatorie restantă: " + owed + " unități"
-                + "\nDestinație: lagărul de muncă " + campName + "\n\n"
-                + "Eliberarea a fost blocată de datorie — detenția continuă în lagăr.");
-        pages.add("Datoria se stinge prin contribuții plătite la Recepționistă "
-                + "(orice cetățean poate achita); munca în lagăr adună credit în "
-                + "contul de muncă spre prețul libertății.");
-        notifyPrisoner(targetUuid, online, "Ordin de transfer", pages);
+        pages.add(Tr.t("ORDIN DE TRANSFER\n\nDatorie restantă: %s unități\nDestinație: lagărul de muncă "
+                + "%s\n\nEliberarea a fost blocată de datorie — detenția continuă în lagăr.", owed, campName));
+        pages.add(Tr.t("Datoria se stinge prin contribuții plătite la Recepționistă (orice cetățean poate "
+                + "achita); munca în lagăr adună credit în contul de muncă spre prețul libertății."));
+        notifyPrisoner(targetUuid, online, Tr.t("Ordin de transfer"), pages);
     }
 
     private String debtorName(String targetUuid, PlayerGateway online) {
@@ -394,22 +391,21 @@ public final class DebtService {
                                           List<Allocation> applied, int debtLeft) {
         List<String> pages = new ArrayList<>();
         StringBuilder first = new StringBuilder();
-        first.append("PROCES-VERBAL DE SECHESTRU\n\nDeținut: ").append(name)
-                .append("\nMonede sechestrate: ").append(extracted).append(" unități");
+        first.append(Tr.t("PROCES-VERBAL DE SECHESTRU\n\nDeținut: ")).append(name)
+                .append(Tr.t("\nMonede sechestrate: ")).append(extracted).append(Tr.t(" unități"));
         if (!applied.isEmpty()) {
-            first.append("\n\nAplicat pe datorii:");
+            first.append(Tr.t("\n\nAplicat pe datorii:"));
             var store = ctx.fines().read();
             for (var row : applied) {
                 Fine fine = store.find(row.fineId());
                 first.append("\n").append(row.fineId()).append(": +").append(row.applied());
-                if (row.covered()) first.append(" (achitată)");
-                else if (fine != null) first.append(" — rest ").append(fine.remaining());
+                if (row.covered()) first.append(Tr.t(" (achitată)"));
+                else if (fine != null) first.append(Tr.t(" — rest ")).append(fine.remaining());
             }
         }
         pages.add(first.toString());
-        pages.add("Datorie restantă: " + debtLeft + " unități.\n\nMonedele sechestrate "
-                + "se văd pe chitanță și nu se mai restituie; restul bunurilor din "
-                + "dulap îți este restituit la eliberare.");
+        pages.add(Tr.t("Datorie restantă: %s unități.\n\nMonedele sechestrate se văd pe chitanță și nu se "
+                + "mai restituie; restul bunurilor din dulap îți este restituit la eliberare.", debtLeft));
         return pages;
     }
 

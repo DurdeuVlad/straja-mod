@@ -68,7 +68,7 @@ class MainTests(unittest.TestCase):
                 page = fh.read()
         self.assertIn("v0.1.0", page)
         self.assertNotIn("v0.3.0-draft", page)
-        self.assertIn("Envelope", page)  # tester instructions present
+        self.assertIn("Pentru testeri", page)  # tester instructions present
 
     def test_no_releases_is_an_error(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -107,28 +107,31 @@ public final class SetupChecklist {
     public static String nextStep(SetupData setup, NpcRegistry registry, List<String> expectedRoles,
                                   Probes probes) {
         if (!commissionerAppointed(probes)) {
-            return "Comisarul nu este numit — rulează /straja setup commissioner <jucător> "
-                    + "și numește-l din lume.";
+            return Tr.t("Comisarul nu este numit — rulează /straja setup commissioner <jucător> și "
+                    + "numește-l din lume.");
         }
         if (!missingLocations(setup).isEmpty()) {
-            return "Lipsesc locațiile administrative — stai unde vrei ghișeele și rulează /straja setup here.";
+            return Tr.t("Lipsesc locațiile administrative — stai unde vrei ghișeele și rulează /straja "
+                    + "setup here.");
         }
         if (!unplacedCheckpoints(setup).isEmpty()) {
-            return "Lipsesc checkpoint-urile de patrulare — /straja setup patrol creează un traseu pătrat în jurul tău.";
+            return Tr.t("Lipsesc checkpoint-urile de patrulare — /straja setup patrol creează un traseu "
+                    + "pătrat în jurul tău.");
         }
         if (!missingNpcRoles(registry, expectedRoles).isEmpty()) {
-            return "Lipsesc NPC-uri — configurează locațiile lor și rulează /straja setup npcs.";
+            return Tr.t("Lipsesc NPC-uri — configurează locațiile lor și rulează /straja setup npcs.");
         }
         if (!prisonCellsConfigured(probes)) {
-            return "Lipsesc celulele de detenție — ia prison_marker din /straja setup tools "
-                    + "și marchează două colțuri ale unei celule.";
+            return Tr.t("Lipsesc celulele de detenție — ia prison_marker din /straja setup tools și "
+                    + "marchează două colțuri ale unei celule.");
         }
         if (!currencyConfigured(probes)) {
-            return "Economia nu este configurată — setează coinItemIds în straja-server.toml și repornește.";
+            return Tr.t("Economia nu este configurată — setează coinItemIds în straja-server.toml și "
+                    + "repornește.");
         }
         if (!stationsReady(probes)) {
-            return "Configurarea stațiilor e invalidă — corectează lanțul de fallback "
-                    + "și revalidează cu /straja station validate.";
+            return Tr.t("Configurarea stațiilor e invalidă — corectează lanțul de fallback și revalidează "
+                    + "cu /straja station validate.");
         }
         return null;
     }

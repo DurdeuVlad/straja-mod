@@ -28,6 +28,12 @@ public interface WorldGateway {
      */
     default void removeBlock(String dimension, int x, int y, int z) {}
 
+    /** Whether the server has an item with this registry id. */
+    default boolean knownItem(String id) { return true; }
+
+    /** Whether the server has an entity type with this registry id. */
+    default boolean knownEntityType(String id) { return true; }
+
     record BlockInfo(String id, boolean air, boolean door, boolean solid) {
         public boolean traversable() {
             return !door && (air || !solid);

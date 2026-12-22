@@ -11,6 +11,7 @@ import com.dwurdy.straja.domain.model.ItemSpec;
 import com.dwurdy.straja.domain.model.SetupData;
 import com.dwurdy.straja.domain.model.StrajaPolicies;
 
+import com.dwurdy.straja.domain.model.Tr;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -27,19 +28,24 @@ public class IdentityCardService implements IdentityCardRoleplayUseCase {
     private static final int MAX_REASON_LENGTH = 240;
     private static final Pattern CARD_ID = Pattern.compile("ID-[0-9]{1,10}");
     private static final List<String> FORGERY_CLUES = List.of(
-            "sigiliul pare ușor deplasat",
-            "laminarea are o margine neuniformă",
-            "cerneala de pe serie pare puțin retușată",
-            "hârtia are o textură neobișnuită");
+            Tr.n("sigiliul pare ușor deplasat"),
+            Tr.n("laminarea are o margine neuniformă"),
+            Tr.n("cerneala de pe serie pare puțin retușată"),
+            Tr.n("hârtia are o textură neobișnuită"));
 
     /** Tier-keyed staging clues — N1 near-invisible, N5 blatant (#247). */
     private static final java.util.Map<com.dwurdy.straja.domain.model.ForgeryTier, String> TIER_CLUES =
             java.util.Map.of(
-                    com.dwurdy.straja.domain.model.ForgeryTier.N1, "seria nu corespunde registrului la verificare amănunțită",
-                    com.dwurdy.straja.domain.model.ForgeryTier.N2, "tiparul seriei e cu o nuanță mai deschis",
-                    com.dwurdy.straja.domain.model.ForgeryTier.N3, "seria pare trasă din alt culoar de numărare",
-                    com.dwurdy.straja.domain.model.ForgeryTier.N4, "separatorii seriei sunt greșit formați",
-                    com.dwurdy.straja.domain.model.ForgeryTier.N5, "sigiliul e o schiță caraghioasă — fals evident");
+                    com.dwurdy.straja.domain.model.ForgeryTier.N1, Tr.n("seria nu corespunde registrului "
+                            + "la verificare amănunțită"),
+                    com.dwurdy.straja.domain.model.ForgeryTier.N2, Tr.n("tiparul seriei e cu o nuanță mai "
+                            + "deschis"),
+                    com.dwurdy.straja.domain.model.ForgeryTier.N3, Tr.n("seria pare trasă din alt culoar "
+                            + "de numărare"),
+                    com.dwurdy.straja.domain.model.ForgeryTier.N4, Tr.n("separatorii seriei sunt greșit "
+                            + "formați"),
+                    com.dwurdy.straja.domain.model.ForgeryTier.N5, Tr.n("sigiliul e o schiță caraghioasă — "
+                            + "fals evident"));
 
     private final StrajaContext ctx;
     private final PlayerService players;
@@ -127,7 +133,7 @@ public class IdentityCardService implements IdentityCardRoleplayUseCase {
             applicant.refuse("straja.idcard.at_reception", "straja.remedy.reception");
             return false;
         }
-        return issueInternal(applicant, applicant, "Recepție", "");
+        return issueInternal(applicant, applicant, Tr.t("Recepție"), "");
     }
 
     @Override
@@ -177,7 +183,7 @@ public class IdentityCardService implements IdentityCardRoleplayUseCase {
         itemData.put("IdentityCardHolder", target.uuid().toString());
         itemData.put("IdentityCardAuthenticity", IdentityCardAuthenticity.AUTHENTIC.name());
         var item = new ItemSpec("straja:identity_card", 1, itemData,
-                "Buletin — " + safeName(target));
+                Tr.t("Buletin — %s", safeName(target)));
         if (!target.inventory().canReceive(List.of(item)) || !target.giveVerified(item)) {
             auditActor.refuse("straja.idcard.undelivered", "straja.remedy.retry");
             return false;
@@ -199,9 +205,9 @@ public class IdentityCardService implements IdentityCardRoleplayUseCase {
 
         audit.record(AuditActions.IDENTITY_CARD_ISSUE, auditActor.name(), uuid(auditActor),
                 target.name(), uuid(target), AuditResults.SUCCESS, "cardId=" + id);
-        target.tell("Ai primit buletinul " + id + ". Este valabil până la " + date(card.expiresAt) + ".");
+        target.tell(Tr.t("Ai primit buletinul %s. Este valabil până la %s.", id, date(card.expiresAt)));
         if (!uuid(auditActor).equalsIgnoreCase(uuid(target))) {
-            auditActor.tell("Buletinul " + id + " a fost emis pentru " + target.name() + ".");
+            auditActor.tell(Tr.t("Buletinul %s a fost emis pentru %s.", id, target.name()));
         }
         return true;
     }
@@ -245,14 +251,14 @@ public class IdentityCardService implements IdentityCardRoleplayUseCase {
             id = "ID-" + number;
         }
         String clue = tier == null
-                ? FORGERY_CLUES.get(Math.floorMod(number, FORGERY_CLUES.size()))
-                : TIER_CLUES.get(tier);
+                ? Tr.t(FORGERY_CLUES.get(Math.floorMod(number, FORGERY_CLUES.size())))
+                : Tr.t(TIER_CLUES.get(tier));
         var itemData = new LinkedHashMap<String, String>();
         itemData.put("IdentityCardId", id);
         itemData.put("IdentityCardHolder", target.uuid().toString());
         itemData.put("IdentityCardAuthenticity", IdentityCardAuthenticity.FORGED.name());
         var item = new ItemSpec("straja:identity_card", 1, itemData,
-                "Buletin — " + safeName(target));
+                Tr.t("Buletin — %s", safeName(target)));
         if (!target.inventory().canReceive(List.of(item)) || !target.giveVerified(item)) {
             actor.refuse("straja.idcard.forged_fail", "straja.remedy.retry");
             return false;
@@ -277,7 +283,7 @@ public class IdentityCardService implements IdentityCardRoleplayUseCase {
         audit.record(AuditActions.IDENTITY_CARD_FORGE, actor.name(), uuid(actor),
                 target.name(), uuid(target), AuditResults.SUCCESS,
                 "cardId=" + id + (tier == null ? "" : " tier=" + tier.name()));
-        actor.tell("Buletin contrafăcut " + id + " pregătit pentru " + target.name() + ".");
+        actor.tell(Tr.t("Buletin contrafăcut %s pregătit pentru %s.", id, target.name()));
         return true;
     }
 
@@ -295,8 +301,8 @@ public class IdentityCardService implements IdentityCardRoleplayUseCase {
             viewer.refuse("straja.idcard.no_access", "straja.remedy.jailer");
             return;
         }
-        viewer.tell("Buletin " + card.id + " — titular: " + card.holderName
-                + "; stare: " + status(card) + "; expiră: " + date(card.expiresAt) + ".");
+        viewer.tell(Tr.t("Buletin %s — titular: %s; stare: %s; expiră: %s.", card.id, card.holderName,
+                status(card), date(card.expiresAt)));
         boolean authority = administrator(viewer) || players.isOnDutyGuard(viewer);
         boolean itemClaimsForgery = IdentityCardAuthenticity.FORGED.name().equals(itemAuthenticity);
         boolean itemClaimsAnotherHolder = itemHolderUuid != null && !itemHolderUuid.isBlank()
@@ -304,11 +310,11 @@ public class IdentityCardService implements IdentityCardRoleplayUseCase {
         if (authority && (IdentityCardAuthenticity.FORGED.name().equals(card.authenticity)
                 || itemClaimsForgery || itemClaimsAnotherHolder)) {
             String clue = card.forgeryClue == null || card.forgeryClue.isBlank()
-                    ? "sigiliul nu corespunde perfect registrului" : card.forgeryClue;
-            viewer.tell("Observație: " + clue + ".");
+                    ? Tr.t("sigiliul nu corespunde perfect registrului") : card.forgeryClue;
+            viewer.tell(Tr.t("Observație: %s.", clue));
         }
         if (IdentityCardStatus.REVOKED.name().equals(card.status)) {
-            viewer.tell("Revocat de " + card.revokedByName + ": " + card.revocationReason);
+            viewer.tell(Tr.t("Revocat de %s: %s", card.revokedByName, card.revocationReason));
         }
     }
 
@@ -343,10 +349,11 @@ public class IdentityCardService implements IdentityCardRoleplayUseCase {
             if (authority || sameHolder(card, viewer)) cards.add(card);
         }
         if (cards.isEmpty()) {
-            viewer.tell(authority ? "Registrul de buletine este gol." : "Nu ai buletine înregistrate.");
+            viewer.tell(authority ? Tr.t("Registrul de buletine este gol.") : Tr.t("Nu ai buletine "
+                    + "înregistrate."));
             return;
         }
-        viewer.tell(authority ? "Registrul de buletine (" + cards.size() + "):" : "Buletinele tale:");
+        viewer.tell(authority ? Tr.t("Registrul de buletine (%s):", cards.size()) : Tr.t("Buletinele tale:"));
         for (IdentityCard card : cards) {
             viewer.tell("  " + card.id + " — " + card.holderName + " — " + status(card));
         }
@@ -383,7 +390,7 @@ public class IdentityCardService implements IdentityCardRoleplayUseCase {
         ctx.identityCards().write(store);
         audit.record(AuditActions.IDENTITY_CARD_REVOKE, actor.name(), uuid(actor),
                 card.holderName, card.holderUuid, AuditResults.SUCCESS, "cardId=" + id + " reason=" + note);
-        actor.tell("Buletinul " + id + " a fost revocat.");
+        actor.tell(Tr.t("Buletinul %s a fost revocat.", id));
         return true;
     }
 }

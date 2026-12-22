@@ -6,6 +6,7 @@ import com.dwurdy.straja.domain.model.CustodyStatus;
 import com.dwurdy.straja.domain.model.CustodyStore;
 import com.dwurdy.straja.domain.model.PlayerCondition;
 import com.dwurdy.straja.domain.model.RestraintStatus;
+import com.dwurdy.straja.domain.model.Tr;
 import com.dwurdy.straja.domain.model.TransportStatus;
 import com.dwurdy.straja.domain.model.VisionStatus;
 import java.util.HashMap;
@@ -87,31 +88,31 @@ public final class CustodyMessageProjector {
 
         if (state == null) {
             return new Status("legacy-downed:" + legacyDowned.startedAt + ":" + legacyDowned.wakesAt,
-                    "Leșinat", List.of(new Timer("downed", "revenire", legacyDowned.wakesAt)));
+                    Tr.t("Leșinat"), List.of(new Timer("downed", Tr.t("revenire"), legacyDowned.wakesAt)));
         }
 
         String label;
         if (state.transport == TransportStatus.CARRIED) {
-            label = "Transportat — inconștiența este pusă pe pauză";
+            label = Tr.t("Transportat — inconștiența este pusă pe pauză");
         } else if (state.condition == PlayerCondition.RESUSCITATING) {
-            label = "Resuscitare în curs — nu te mișca";
+            label = Tr.t("Resuscitare în curs — nu te mișca");
         } else if (state.condition == PlayerCondition.UNCONSCIOUS_CUSTODY) {
             label = state.custody == CustodyStatus.JAILED
-                    ? "Încarcerat — inconștient" : "Inconștient în custodie";
+                    ? Tr.t("Încarcerat — inconștient") : Tr.t("Inconștient în custodie");
         } else if (state.condition == PlayerCondition.DOWNED) {
-            label = "Leșinat";
+            label = Tr.t("Leșinat");
         } else if (state.restraint == RestraintStatus.CUFFED) {
-            label = "Încătușat";
+            label = Tr.t("Încătușat");
         } else if (state.restraint == RestraintStatus.ROPE_BOUND) {
-            label = "Legat cu frânghia";
+            label = Tr.t("Legat cu frânghia");
         } else if (state.custody == CustodyStatus.ARRESTED) {
-            label = "Arestat";
+            label = Tr.t("Arestat");
         } else if (state.custody == CustodyStatus.JAILED) {
-            label = "În închisoare";
+            label = Tr.t("În închisoare");
         } else {
-            label = "Conștient";
+            label = Tr.t("Conștient");
         }
-        if (state.vision == VisionStatus.BLINDFOLDED) label += " — vedere blocată";
+        if (state.vision == VisionStatus.BLINDFOLDED) label += Tr.t(" — vedere blocată");
 
         var timers = new java.util.ArrayList<Timer>();
         if (state.transport == TransportStatus.CARRIED) {
@@ -120,13 +121,13 @@ public final class CustodyMessageProjector {
         switch (state.condition) {
             case DOWNED -> {
                 if (state.transport != TransportStatus.CARRIED) {
-                    addTimer(timers, "downed", "revenire", state.downedDeadlineAt);
+                    addTimer(timers, "downed", Tr.t("revenire"), state.downedDeadlineAt);
                 }
             }
-            case RESUSCITATING -> addTimer(timers, "resuscitation", "resuscitare", state.resuscitationDeadlineAt);
+            case RESUSCITATING -> addTimer(timers, "resuscitation", Tr.t("resuscitare"), state.resuscitationDeadlineAt);
             case UNCONSCIOUS_CUSTODY -> {
                 if (state.custody == CustodyStatus.JAILED) {
-                    addTimer(timers, "jail-revival", "trezire", state.jailRevivalAt);
+                    addTimer(timers, "jail-revival", Tr.t("trezire"), state.jailRevivalAt);
                 } else {
                     addTimer(timers, "custody", "control", state.unconsciousCustodyDeadlineAt);
                 }
@@ -134,7 +135,7 @@ public final class CustodyMessageProjector {
             default -> { }
         }
         if (state.custody == CustodyStatus.ARRESTED) {
-            addTimer(timers, "jail-delivery", "predare", state.jailDeliveryDeadlineAt);
+            addTimer(timers, "jail-delivery", Tr.t("predare"), state.jailDeliveryDeadlineAt);
         }
         String lifecycleId = state.enteredAt + ":" + state.transitionId + ":"
                 + state.condition + ":" + state.custody + ":" + state.transport + ":"
@@ -154,7 +155,7 @@ public final class CustodyMessageProjector {
             boolean crossed = previous == null ? seconds == threshold
                     : previous > threshold && seconds <= threshold;
             if (crossed && warnings.add(timerKey + "|" + threshold)) {
-                player.tell(Text.STRAJA_PREFIX + "Atenție: " + timer.label + " în " + threshold + " secunde.");
+                player.tell(Tr.t("%sAtenție: %s în %s secunde.", Text.STRAJA_PREFIX, timer.label, threshold));
             }
         }
         previousSeconds.put(timerKey, seconds);

@@ -1035,14 +1035,14 @@ public final class LawAcceptanceGameTests {
         helper.assertTrue(ratio == 64,
                 "TOML [economy] tierRatio must default to 64 — got " + ratio);
         var coins = runtime.context().policies().coinItemIds;
-        helper.assertTrue("adys_decorations:bronze_coin".equals(coins.get(1)),
-                "tier 1 must be adys_decorations:bronze_coin — got " + coins.get(1));
-        helper.assertTrue("adys_decorations:brass_coin".equals(coins.get(64)),
-                "tier 64 must be adys_decorations:brass_coin — got " + coins.get(64));
-        helper.assertTrue("adys_decorations:silver_coin".equals(coins.get(4096)),
-                "tier 4096 must be adys_decorations:silver_coin — got " + coins.get(4096));
-        helper.assertTrue("adys_decorations:gold_coin".equals(coins.get(262144)),
-                "tier 262144 must be adys_decorations:gold_coin — got " + coins.get(262144));
+        helper.assertTrue("straja:bronze_coin".equals(coins.get(1)),
+                "tier 1 must be straja:bronze_coin — got " + coins.get(1));
+        helper.assertTrue("straja:brass_coin".equals(coins.get(64)),
+                "tier 64 must be straja:brass_coin — got " + coins.get(64));
+        helper.assertTrue("straja:silver_coin".equals(coins.get(4096)),
+                "tier 4096 must be straja:silver_coin — got " + coins.get(4096));
+        helper.assertTrue("straja:gold_coin".equals(coins.get(262144)),
+                "tier 262144 must be straja:gold_coin — got " + coins.get(262144));
         helper.assertTrue(runtime.context().policies().coinTierRatio == 64,
                 "resolved policy ratio must be 64");
         helper.succeed();

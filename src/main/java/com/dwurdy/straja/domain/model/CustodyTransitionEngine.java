@@ -56,6 +56,7 @@ public final class CustodyTransitionEngine {
             case RECOVER_WAKE -> recoverWake(state);
             case GIVE_UP -> giveUp(state, transition, policies);
             case DIE -> die(state, transition, policies);
+            case RESPAWN -> respawn(state, transition, policies);
         };
         if (!result.ok()) return result;
 
@@ -610,6 +611,25 @@ public final class CustodyTransitionEngine {
                 state.carrierId = "";
             }
             case RETAIN -> { /* death is itself an explicit resolution */ }
+        }
+        return CustodyTransitionResult.applied();
+    }
+
+    /**
+     * Ends the terminal condition once the player lives again. Whatever the
+     * death policy kept (restraints, an arrest, a jail term) stays in force.
+     */
+    private static CustodyTransitionResult respawn(CustodyState state,
+                                                    CustodyTransition transition,
+                                                    StrajaPolicies policies) {
+        if (state.condition != PlayerCondition.DEAD) return reject("NOT_DEAD");
+        state.condition = state.restraint == RestraintStatus.NONE
+                ? PlayerCondition.ALIVE : PlayerCondition.CONSCIOUS_RESTRAINED;
+        clearDeadlines(state);
+        state.pausedDownedRemainingMs = 0;
+        if (state.custody == CustodyStatus.ARRESTED) {
+            state.jailDeliveryDeadlineAt =
+                    deadline(transition.at(), policies.jailDeliveryDeadlineSeconds);
         }
         return CustodyTransitionResult.applied();
     }

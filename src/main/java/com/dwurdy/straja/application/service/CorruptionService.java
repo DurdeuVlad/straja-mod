@@ -4,6 +4,7 @@ import com.dwurdy.straja.application.StrajaContext;
 import com.dwurdy.straja.application.port.out.PlayerGateway;
 import com.dwurdy.straja.domain.model.AuditActions;
 import com.dwurdy.straja.domain.model.AuditResults;
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -141,8 +142,8 @@ public class CorruptionService {
             audit.record(AuditActions.CORRUPTION, reporter.name(), uuid(reporter),
                     resolved.name(), resolved.uuid(), AuditResults.PENDING,
                     "kind=denunt outcome=unproven");
-            reporter.tell("Denunțul a fost verificat — dosarul lui "
-                    + resolved.name() + " e curat. Rămâne în evidență.");
+            reporter.tell(Tr.t("Denunțul a fost verificat — dosarul lui %s e curat. Rămâne în evidență.",
+                    resolved.name()));
             return true;
         }
         int total = trail.stream().mapToInt(BribeEvidence::amount).sum();
@@ -152,11 +153,9 @@ public class CorruptionService {
                 "kind=denunt outcome=" + (conviction == Conviction.WARRANT ? "warrant"
                         : conviction == Conviction.DISMISSED ? "dismissed" : "trail_found")
                         + " evidence=" + trail.size() + " total=" + total);
-        reporter.tell("Denunț confirmat — dosarul arată " + trail.size()
-                + " plăți de mită (" + total + " B) pentru " + resolved.name()
-                + (conviction == Conviction.WARRANT ? ". Mandat emis."
-                        : conviction == Conviction.DISMISSED ? ". Oficerul a fost destituit."
-                        : ". Dovada rămâne la dosar."));
+        reporter.tell(Tr.t("Denunț confirmat — dosarul arată %s plăți de mită (%s B) pentru %s%s", trail.size(), total, resolved.name(), (conviction == Conviction.WARRANT ? Tr.t(". Mandat emis.")
+                        : conviction == Conviction.DISMISSED ? Tr.t(". Oficerul a fost destituit.")
+                        : Tr.t(". Dovada rămâne la dosar."))));
         return true;
     }
 
@@ -246,7 +245,7 @@ public class CorruptionService {
         // pipeline entirely; the evidence remains filed.
         if (!isPlayerIdentity(suspectUuid)) return Conviction.NONE;
         var bolo = bolos.flagSystem(suspectUuid, suspectName,
-                "corupție — mită prinsă");
+                Tr.t("corupție — mită prinsă"));
         if (bolo == null) return Conviction.NONE;
         audit.record(AuditActions.CORRUPTION, "system", "", suspectName,
                 suspectUuid, AuditResults.SUCCESS,

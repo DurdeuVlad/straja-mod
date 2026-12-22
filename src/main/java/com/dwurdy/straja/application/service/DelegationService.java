@@ -22,6 +22,7 @@ import com.dwurdy.straja.domain.model.JoinRequest;
 import com.dwurdy.straja.domain.model.PromotionApplication;
 import com.dwurdy.straja.domain.model.StandingOrder;
 import com.dwurdy.straja.domain.model.Text;
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -140,21 +141,21 @@ public final class DelegationService implements DelegationUseCase {
         List<OrderOption> out = new ArrayList<>();
         for (DelegableAction action : DelegableAction.values()) {
             if (!action.allowsStandingOrders()) continue;
-            out.add(new OrderOption(action.name(), "ANY", "orice cerere"));
+            out.add(new OrderOption(action.name(), "ANY", Tr.t("orice cerere")));
             switch (action) {
                 case JOIN_PETITION -> {
                     java.util.Set<String> known = professions.get();
                     if (known != null) {
                         for (String profession : known) {
                             out.add(new OrderOption(action.name(), profession,
-                                    "meseria " + Text.displayLower(profession)));
+                                    Tr.t("meseria %s", Text.displayLower(profession))));
                         }
                     }
                 }
                 case PROMOTION_PETITION -> {
                     for (CareerGrade grade : CareerGrade.values()) {
                         out.add(new OrderOption(action.name(), grade.name(),
-                                "gradul " + ctx.policies().rankName(grade)));
+                                Tr.t("gradul %s", ctx.policies().rankName(grade))));
                     }
                 }
                 default -> { }
@@ -190,7 +191,7 @@ public final class DelegationService implements DelegationUseCase {
         delegations.write(store);
         audit.record(AuditActions.DELEGATION_POLICY, actor.name(), actor.uuid().toString(),
                 action.name(), actor.name(), AuditResults.SUCCESS, policy.mode.name());
-        actor.tell("Delegare «" + action.displayName() + "»: mod " + describeMode(policy.mode, policy));
+        actor.tell(Tr.t("Delegare «%s»: mod %s", action.displayName(), describeMode(policy.mode, policy)));
     }
 
     @Override
@@ -214,7 +215,7 @@ public final class DelegationService implements DelegationUseCase {
         audit.record(AuditActions.DELEGATION_POLICY, actor.name(), actor.uuid().toString(),
                 action.name(), actor.name(), AuditResults.SUCCESS,
                 "timeout=" + (policy.timeoutMillis / 3_600_000L) + "h");
-        actor.tell("Fereastră «" + action.displayName() + "»: " + (policy.timeoutMillis / 3_600_000L) + "h");
+        actor.tell(Tr.t("Fereastră «%s»: %sh", action.displayName(), (policy.timeoutMillis / 3_600_000L)));
     }
 
     @Override
@@ -257,8 +258,8 @@ public final class DelegationService implements DelegationUseCase {
         audit.record(AuditActions.DELEGATION_ORDER, actor.name(), actor.uuid().toString(),
                 action.name(), actor.name(), AuditResults.SUCCESS,
                 order.orderId + " filter=" + normalized);
-        actor.tell("Ordin permanent «" + action.displayName() + "»: " + normalized
-                + " — cererile potrivite se rezolvă singure.");
+        actor.tell(Tr.t("Ordin permanent «%s»: %s — cererile potrivite se rezolvă singure.",
+                action.displayName(), normalized));
     }
 
     @Override
@@ -275,7 +276,8 @@ public final class DelegationService implements DelegationUseCase {
                     delegations.write(store);
                     audit.record(AuditActions.DELEGATION_REVOKE, actor.name(), actor.uuid().toString(),
                             orderId, actor.name(), AuditResults.SUCCESS, entry.getKey());
-                    actor.tell("Ordinul " + orderId + " a fost revocat. Deciziile anterioare rămân valabile.");
+                    actor.tell(Tr.t("Ordinul %s a fost revocat. Deciziile anterioare rămân valabile.",
+                            orderId));
                     return;
                 }
             }
@@ -376,7 +378,7 @@ public final class DelegationService implements DelegationUseCase {
                 case AUDIENCE_REQUEST -> "DISMISSED".equals(outcome)
                         && audiences.resolveDelegated(authorityUuid, authorityName,
                                 item.requestId, AudienceRequest.DISMISSED,
-                                "Respinsă automat — cererea a așteptat peste fereastra configurată.");
+                                Tr.t("Respinsă automat — cererea a așteptat peste fereastra configurată."));
                 case REPORT_REVIEW -> "ACCEPTED".equals(outcome)
                         && reports.reviewDelegated(authorityUuid, authorityName, item.requestId);
                 case COMPLAINT_REVIEW, FINE_APPEAL -> false;
@@ -589,12 +591,11 @@ public final class DelegationService implements DelegationUseCase {
 
     private String describeMode(DelegationMode mode, DelegationPolicy policy) {
         return switch (mode) {
-            case MANUAL -> "Manual — fiecare cerere trece prin om.";
-            case DIGEST -> "Digest — cererile se adună într-o listă de semnat.";
-            case STANDING_ORDER -> "Ordin permanent — cererile potrivite se rezolvă singure.";
-            case TIMEOUT -> "Presupus — cererile nerezolvate în "
-                    + ((policy.timeoutMillis > 0 ? policy.timeoutMillis : defaultTimeoutMillis()) / 3_600_000L)
-                    + "h se decid automat.";
+            case MANUAL -> Tr.t("Manual — fiecare cerere trece prin om.");
+            case DIGEST -> Tr.t("Digest — cererile se adună într-o listă de semnat.");
+            case STANDING_ORDER -> Tr.t("Ordin permanent — cererile potrivite se rezolvă singure.");
+            case TIMEOUT -> Tr.t("Presupus — cererile nerezolvate în %sh se decid automat.",
+                    ((policy.timeoutMillis > 0 ? policy.timeoutMillis : defaultTimeoutMillis()) / 3_600_000L));
         };
     }
 

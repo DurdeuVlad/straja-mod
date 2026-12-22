@@ -224,6 +224,18 @@ public final class SavedStores {
         @Override public void write(StorageWatchStore store) { writeJson(store); }
     }
 
+    public static class Payroll extends JsonBackedStore implements PayrollRepository {
+        public Payroll(StoreAccess access) { super(access, "payroll"); }
+        @Override public PayrollStore read() { return readJson(PayrollStore.class, PayrollStore::new); }
+        @Override public void write(PayrollStore store) { writeJson(store); }
+    }
+
+    public static class Letters extends JsonBackedStore implements LetterRepository {
+        public Letters(StoreAccess access) { super(access, "letters"); }
+        @Override public LetterStore read() { return readJson(LetterStore.class, LetterStore::new); }
+        @Override public void write(LetterStore store) { writeJson(store); }
+    }
+
     public static class LawCheckpoints extends JsonBackedStore implements LawCheckpointRepository {
         public LawCheckpoints(StoreAccess access) { super(access, "law_checkpoints"); }
         @Override public LawCheckpointStore read() { return readJsonVersioned(LawCheckpointStore.class, LawCheckpointStore::new, LawCheckpointStore.CURRENT_SCHEMA); }

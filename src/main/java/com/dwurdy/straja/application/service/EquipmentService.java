@@ -4,6 +4,7 @@ import com.dwurdy.straja.application.StrajaContext;
 import com.dwurdy.straja.application.port.out.PlayerGateway;
 import com.dwurdy.straja.domain.model.GuardState;
 import com.dwurdy.straja.domain.model.ItemSpec;
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.List;
 
 /**
@@ -40,8 +41,7 @@ public class EquipmentService {
         }
         state.kitClaimedRank = state.rank;
         ctx.players().write(player.uuid(), state);
-        player.tell("Echipamentul pentru " + ctx.policies().rankName(state.rank)
-                + " a fost acordat.");
+        player.tell(Tr.t("Echipamentul pentru %s a fost acordat.", ctx.policies().rankName(state.rank)));
         return true;
     }
 }

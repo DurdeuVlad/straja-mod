@@ -21,6 +21,7 @@ import com.dwurdy.straja.bootstrap.NpcPresentationRuntime;
 import com.dwurdy.straja.bootstrap.StrajaRuntime;
 import com.dwurdy.straja.bootstrap.StrajaItems;
 import com.dwurdy.straja.domain.model.Capability;
+import com.dwurdy.straja.domain.model.Tr;
 import net.minecraft.network.chat.Component;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -65,6 +66,8 @@ public final class StrajaEvents {
         runtime.fineRoleplay().tick();
         runtime.expansionRoleplay().tick();
         runtime.storage().tick();
+        runtime.letters().tick();
+        runtime.payroll().tick();
         runtime.checkpoints().tick();
         runtime.bounties().tick();
         runtime.marks().tick();
@@ -269,13 +272,24 @@ public final class StrajaEvents {
         runtime.v2Promotions().deliverOutcome(gateway);
         runtime.v2JoinRequests().deliverOutcome(gateway);
         runtime.storage().onLogin(gateway);
+        runtime.letters().deliverTo(gateway);
         // Stale crossing/board state from a previous session must not seed M2.
         runtime.checkpoints().clearPlayer(gateway.uuid());
         String setupHint = runtime.playerQueries().setupHintFor(gateway, runtime.setupProbes());
         if (setupHint != null) {
-            gateway.tell(Text.STRAJA_PREFIX + "Configurarea este incompletă. " + setupHint
-                    + " Rulează /straja setup pentru checklist-ul complet.");
+            gateway.tell(Tr.t("%sConfigurarea este incompletă. %s Rulează /straja setup pentru "
+                    + "checklist-ul complet.", Text.STRAJA_PREFIX, setupHint));
         }
+    }
+
+    /** A closed deposit chest hands in what the player left for their missions. */
+    @SubscribeEvent
+    public void onContainerClose(net.neoforged.neoforge.event.entity.player.PlayerContainerEvent.Close event) {
+        StrajaRuntime runtime = StrajaRuntime.get();
+        if (runtime == null
+                || !(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)) return;
+        runtime.missionBoard().onContainerClosed(
+                new MinecraftPlayerGateway(player.getServer(), player.getUUID()));
     }
 
     @SubscribeEvent
@@ -292,6 +306,8 @@ public final class StrajaEvents {
         runtime.checkpoints().setPickMode(
                 new MinecraftPlayerGateway(player.getServer(), player.getUUID()), null, "off");
         runtime.desks().disarmPick(player.getUUID());
+        runtime.payroll().onLogout(player.getUUID());
+        runtime.missionBoard().onLogout(player.getUUID());
         var gateway = new MinecraftPlayerGateway(event.getEntity().getServer(), player.getUUID());
         runtime.checkpoints().clearPlayer(gateway.uuid());
         runtime.custodyRoleplay().recoverOnLogout(gateway);
@@ -322,8 +338,9 @@ public final class StrajaEvents {
         // Respawn moves the player without a walking crossing — stale prev
         // position would otherwise evaluate the death→spawn jump.
         runtime.checkpoints().clearPlayer(player.getUUID());
-        runtime.prisonRoleplay().onRespawn(
-                new MinecraftPlayerGateway(player.getServer(), player.getUUID()));
+        var gateway = new MinecraftPlayerGateway(player.getServer(), player.getUUID());
+        runtime.custodyRoleplay().recoverOnRespawn(gateway);
+        runtime.prisonRoleplay().onRespawn(gateway);
     }
 
     @SubscribeEvent
@@ -345,6 +362,8 @@ public final class StrajaEvents {
         StrajaRuntime runtime = StrajaRuntime.get();
         if (runtime == null || event.getEntity().level().isClientSide()) return;
         if (!(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer target)) return;
+        // /kill and the void always kill, also in custody.
+        if (event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         var targetGateway = new MinecraftPlayerGateway(target.getServer(), target.getUUID());
         var attackerEntity = event.getSource().getEntity();
         var attacker = attackerEntity instanceof net.minecraft.server.level.ServerPlayer player
@@ -414,7 +433,8 @@ public final class StrajaEvents {
         // absence case and guarantees no accidental Straja/Vampirism overlap.
         var decision = runtime.custodyRoleplay().resolveLethalEvent(
                 targetGateway, attackerGateway, category, explicitHardKill,
-                providerState.eligibleForDbno(), providerState.dbnoActive());
+                providerState.eligibleForDbno(), providerState.dbnoActive(),
+                attacker != null || attackerEntity != null && npcRoleOf(runtime, attackerEntity) != null);
         if (VampirismOwnershipPolicy.cancelIncomingDamage(decision.outcome())) {
             event.setCanceled(true);
         } else {
@@ -721,6 +741,7 @@ public final class StrajaEvents {
         // tools below, or a single zone click would complete both corners.
         if (event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND
                 && (runtime.storage().onPickClick(gateway, dimension, pos.getX(), pos.getY(), pos.getZ())
+                || runtime.missionBoard().onClick(gateway, dimension, pos.getX(), pos.getY(), pos.getZ())
                 || runtime.prisonRoleplay().onPickClick(gateway, dimension, pos.getX(), pos.getY(), pos.getZ())
                 || runtime.checkpoints().onPickClick(gateway, dimension, pos.getX(), pos.getY(), pos.getZ())
                 || runtime.desks().onPickClick(gateway, dimension, pos.getX(), pos.getY(), pos.getZ())
@@ -747,8 +768,8 @@ public final class StrajaEvents {
                 if (runtime.adminTools().cellClick(gateway, dimension,
                         pos.getX(), pos.getY(), pos.getZ())) {
                     NpcRoles.sendToolPrompt(player,
-                            Text.STRAJA_PREFIX + "Celula este delimitată.",
-                            "Confirmă înregistrarea celulei", "tool-cell-confirm");
+                            Tr.t("%sCelula este delimitată.", Text.STRAJA_PREFIX),
+                            Tr.t("Confirmă înregistrarea celulei"), "tool-cell-confirm");
                 }
             }
             case PATROL_WAND -> runtime.adminTools().patrolClick(gateway, dimension,
@@ -826,7 +847,8 @@ public final class StrajaEvents {
                 // Carbon paper, the archive stamp and official envelopes are
                 // consumables/tools: they never act on item metadata. The
                 // archivist's projected actions appear while carrying them.
-                player.tell("Folosește acest obiect la Arhivistă — acțiunile apar în funcție de ce porți la tine.");
+                player.tell(Tr.t("Folosește acest obiect la Arhivistă — acțiunile apar în funcție de ce "
+                        + "porți la tine."));
                 return true;
             }
             case FINE_BOOK -> {
@@ -853,7 +875,7 @@ public final class StrajaEvents {
                 return false;
             }
             case EVIDENCE_BAG, CONFISCATION_RECEIPT -> {
-                player.tell("Obiect de referință. Autoritatea este în registrul serverului.");
+                player.tell(Tr.t("Obiect de referință. Autoritatea este în registrul serverului."));
                 return true;
             }
             case IDENTITY_CARD -> {
@@ -870,8 +892,8 @@ public final class StrajaEvents {
                 String documentId = PhysicalItemSurface.validRecordId(item.data("DocumentId"));
                 var document = documentId == null ? null : runtime.v2Documents().inspect(documentId);
                 if (document == null) player.refuse("straja.item.doc_ref", "straja.remedy.archivist");
-                else player.tell("Document oficial " + document.documentId + " | " + document.type
-                        + " | " + document.status);
+                else player.tell(Tr.t("Document oficial %s | %s | %s", document.documentId, document.type,
+                        document.status));
                 return true;
             }
             case OFFICIAL_INSTRUMENT -> {
@@ -883,8 +905,9 @@ public final class StrajaEvents {
                         && !runtime.playerQueries().isCommissioner(player))) {
                     player.refuse("straja.item.tool_ref", "straja.remedy.retry");
                 } else {
-                    player.tell("Instrument " + instrument.instrumentId + " | " + instrument.instrumentType
-                            + " | cantitate " + instrument.remainingQuantity + "/" + instrument.initialQuantity);
+                    player.tell(Tr.t("Instrument %s | %s | cantitate %s/%s", instrument.instrumentId,
+                            instrument.instrumentType, instrument.remainingQuantity,
+                            instrument.initialQuantity));
                 }
                 return true;
             }
@@ -959,7 +982,7 @@ public final class StrajaEvents {
         }
         if (runtime.roomRoleplay().roomAtSign(dimension, pos.getX(), pos.getY(), pos.getZ()) != null) {
             event.setCanceled(true);
-            gateway.tell("Semnul camerei este gestionat automat de Straja.");
+            gateway.tell(Tr.t("Semnul camerei este gestionat automat de Straja."));
             return;
         }
         String brokenId = net.minecraft.core.registries.BuiltInRegistries.BLOCK
@@ -1105,6 +1128,13 @@ public final class StrajaEvents {
         }
         if (attacker == null) return;
         var gateway = new MinecraftPlayerGateway(attacker.getServer(), attacker.getUUID());
+        if (event.getEntity() != attacker) {
+            runtime.missionRoleplay().onKill(gateway,
+                    net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE
+                            .getKey(event.getEntity().getType()).toString(),
+                    event.getEntity().getName().getString(),
+                    event.getEntity() instanceof net.minecraft.server.level.ServerPlayer);
+        }
         if (com.dwurdy.straja.adapter.in.npc.NpcRoles.isOfficerRole(
                 npcRoleOf(runtime, event.getEntity()))) {
             runtime.reputation().recordJailerAssault(gateway,

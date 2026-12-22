@@ -157,4 +157,39 @@ class ItemCoinCurrencyProviderTest {
         assertEquals(1, p.inventory.countOf(BRASS));
         assertEquals(1, p.inventory.countOf(BRONZE));
     }
+
+    @Test
+    void tidyMergesPayoutsIntoTheFewestCoins() {
+        TestPlayer p = playerWith(
+                ItemSpec.of(BRONZE, 40).withData(ItemCoinCurrencyProvider.RECEIPT_TAG, "a"),
+                ItemSpec.of(BRONZE, 40).withData(ItemCoinCurrencyProvider.RECEIPT_TAG, "b"),
+                ItemSpec.of(BRASS, 63));
+        assertTrue(currency.tidy(p));
+        assertEquals(80 + 63 * 64, currency.balanceOf(p));
+        assertEquals(1, p.inventory.countOf(SILVER));
+        assertEquals(0, p.inventory.countOf(BRASS));
+        assertEquals(16, p.inventory.countOf(BRONZE));
+        assertFalse(currency.hasReceipt(p, "a"));
+        assertFalse(currency.tidy(p), "sorted coins stay as they are");
+    }
+
+    @Test
+    void breakCoinGivesTheNextSmallerTierOrNothing() {
+        TestPlayer p = playerWith(ItemSpec.of(BRASS, 2));
+        assertTrue(currency.breakCoin(p, BRASS));
+        assertEquals(1, p.inventory.countOf(BRASS));
+        assertEquals(64, p.inventory.countOf(BRONZE));
+        assertFalse(currency.breakCoin(p, BRONZE), "nothing is smaller than bronze");
+        for (int i = 0; i < 36; i++) if (p.inventory.slots.get(i).isEmpty()) p.inventory.slots.set(i, stone64());
+        assertFalse(currency.breakCoin(p, BRONZE));
+        assertEquals(128, currency.balanceOf(p));
+    }
+
+    @Test
+    void breakCoinWithoutRoomKeepsTheCoin() {
+        TestPlayer p = playerWith(ItemSpec.of(BRASS, 2));
+        for (int i = 1; i < 36; i++) p.inventory.slots.set(i, stone64());
+        assertFalse(currency.breakCoin(p, BRASS));
+        assertEquals(2, p.inventory.countOf(BRASS));
+    }
 }

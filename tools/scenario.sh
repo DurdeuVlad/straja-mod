@@ -56,7 +56,7 @@ done
 rcon "straja test tell-log g1" | head -6
 rcon "straja test assert g1 duty false"
 
-step "salary payout (real adys_decorations coins)"
+step "salary payout (real coin items)"
 rcon "straja test dump-state g1"
 rcon "straja test salary g1"
 rcon "straja test inventory g1"

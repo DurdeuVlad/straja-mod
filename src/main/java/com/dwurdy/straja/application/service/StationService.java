@@ -6,6 +6,7 @@ import com.dwurdy.straja.application.port.out.StationRepository;
 import com.dwurdy.straja.domain.model.SetupData;
 import com.dwurdy.straja.domain.model.Station;
 import com.dwurdy.straja.domain.model.StationStore;
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -38,27 +39,32 @@ public final class StationService {
                 ? "" : station.fallbackStationId;
         values.put("{station}", stationName);
         values.put("{fallbackStation}", fallback);
-        values.putIfAbsent("{receptionist}", "Recepția");
-        values.putIfAbsent("{secretariat}", "Secretariatul");
-        values.putIfAbsent("{armorer}", "Armuriera");
-        values.putIfAbsent("{trainer}", "Instructorul");
-        values.putIfAbsent("{commissionerOffice}", "biroul Comisarului");
-        values.putIfAbsent("{prison}", "închisoarea");
+        values.putIfAbsent("{receptionist}", Tr.t("Recepția"));
+        values.putIfAbsent("{secretariat}", Tr.t("Secretariatul"));
+        values.putIfAbsent("{armorer}", Tr.t("Armuriera"));
+        values.putIfAbsent("{trainer}", Tr.t("Instructorul"));
+        values.putIfAbsent("{commissionerOffice}", Tr.t("biroul Comisarului"));
+        values.putIfAbsent("{prison}", Tr.t("închisoarea"));
         return Map.copyOf(values);
     }
 
     private static Map<String, String> defaultMessageTemplates() {
         Map<String, String> values = new LinkedHashMap<>();
         values.put("faq.economy.equipment",
-                "Kitul de serviciu se ridică prin {secretariat}, iar schimbul se face la {armorer}, în stația {station}.");
+                Tr.t("Kitul de serviciu se ridică prin {secretariat}, iar schimbul se face la {armorer}, "
+                        + "în stația {station}."));
         values.put("faq.locations.ground",
-                "{receptionist} și {trainer} sunt puncte distincte ale stației {station}; cere direcția curentă personalului local.");
+                Tr.t("{receptionist} și {trainer} sunt puncte distincte ale stației {station}; cere "
+                        + "direcția curentă personalului local."));
         values.put("faq.locations.first",
-                "{secretariat} și {commissionerOffice} sunt în stația {station}; locația exactă este cea configurată pentru această stație.");
+                Tr.t("{secretariat} și {commissionerOffice} sunt în stația {station}; locația exactă este "
+                        + "cea configurată pentru această stație."));
         values.put("faq.locations.second",
-                "Camerele Străjerilor și {armorer} sunt în stația {station}; întreabă personalul local pentru traseul curent.");
+                Tr.t("Camerele Străjerilor și {armorer} sunt în stația {station}; întreabă personalul "
+                        + "local pentru traseul curent."));
         values.put("faq.locations.basement",
-                "{prison} este în stația {station}; accesul și operațiunile de custodie depind de statut și autorizație.");
+                Tr.t("{prison} este în stația {station}; accesul și operațiunile de custodie depind de "
+                        + "statut și autorizație."));
         return values;
     }
 

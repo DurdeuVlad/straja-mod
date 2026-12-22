@@ -32,6 +32,16 @@ public class MinecraftWorldGateway implements WorldGateway {
         return server.getLevel(ResourceKey.create(Registries.DIMENSION, id));
     }
 
+    @Override public boolean knownItem(String id) {
+        var key = ResourceLocation.tryParse(id);
+        return key != null && net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(key);
+    }
+
+    @Override public boolean knownEntityType(String id) {
+        var key = ResourceLocation.tryParse(id);
+        return key != null && net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.containsKey(key);
+    }
+
     @Override public BlockInfo blockAt(String dimension, int x, int y, int z) {
         ServerLevel level = level(dimension);
         if (level == null) return null;

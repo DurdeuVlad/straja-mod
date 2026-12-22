@@ -40,7 +40,9 @@ public record CustodyTransition(
         RECOVER_RELEASE_RESTRAINTS,
         RECOVER_WAKE,
         GIVE_UP,
-        DIE
+        DIE,
+        /** The player is alive again after {@link #DIE}. */
+        RESPAWN
     }
 
     public CustodyTransition {

@@ -109,13 +109,15 @@ final class TestCommands {
                                     "reset-all", rec.playerUuid, apptId);
                         }
                     }
-                    // Real players keep no state across scenarios either: a
+                    // Real players keep no state across scenarios either: an
+                    // application filed in one would hide it in the next, and a
                     // leftover held item (e.g. an arrest proces-verbal) would
                     // poison the next journey's held-slot and NPC interactions.
                     for (var online : ctx.getSource().getServer().getPlayerList().getPlayers()) {
                         online.getInventory().clearContent();
+                        runtime.players().save(online.getUUID(), new GuardState());
                     }
-                    send(ctx, "all virtual player state reset; online inventories cleared");
+                    send(ctx, "all virtual player state reset; online state and inventories cleared");
                     return 1;
                 }));
 

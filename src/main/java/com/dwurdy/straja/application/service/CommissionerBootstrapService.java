@@ -5,6 +5,7 @@ import com.dwurdy.straja.application.port.out.PlayerGateway;
 import com.dwurdy.straja.domain.model.AuditActions;
 import com.dwurdy.straja.domain.model.AuditResults;
 import com.dwurdy.straja.domain.model.StrajaPolicies;
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.function.BiFunction;
 
 /**
@@ -39,16 +40,16 @@ public class CommissionerBootstrapService {
         }
         StrajaPolicies p = ctx.policies();
         boolean pinned = p.commissionerUuid != null && !p.commissionerUuid.isBlank();
-        actor.tell("Comisar: " + (pinned
+        actor.tell(Tr.t("Comisar: %s", (pinned
                 ? p.commissionerName + " — uuid " + p.commissionerUuid
-                : "nesetat (rol nealocat)"));
-        actor.tell("Mediu: " + p.environment + " | pin de uuid cerut: " + pinRequired(p)
-                + " | fallback pe nume: " + p.allowNameFallback);
+                : Tr.t("nesetat (rol nealocat)"))));
+        actor.tell(Tr.t("Mediu: %s | pin de uuid cerut: %s | fallback pe nume: %s", p.environment,
+                pinRequired(p), p.allowNameFallback));
         // Readback distinguishes a durable pin from a session-only (failed save) one.
         String onDisk = persistedUuid.get();
         actor.tell("Config: " + (pinned && pinnedUuid(onDisk, p.commissionerUuid)
-                ? "uuid salvat în straja-server.toml"
-                : "uuid absent din config (volatil până la restart)"));
+                ? Tr.t("uuid salvat în straja-server.toml")
+                : Tr.t("uuid absent din config (volatil până la restart)")));
     }
 
     private static boolean pinnedUuid(String persisted, String live) {
@@ -81,9 +82,9 @@ public class CommissionerBootstrapService {
                 name, uuid, persisted ? AuditResults.SUCCESS : AuditResults.PERSIST_FAILED,
                 "commissionerUuid");
         actor.tell(persisted
-                ? "Comisar setat: " + name + " — uuid salvat în config (persistent)."
-                : "Comisar setat: " + name + " — ATENȚIE: salvarea în config a eșuat; "
-                        + "selecția se pierde la restart.");
+                ? Tr.t("Comisar setat: %s — uuid salvat în config (persistent).", name)
+                : Tr.t("Comisar setat: %s — ATENȚIE: salvarea în config a eșuat; selecția se pierde la "
+                        + "restart.", name));
     }
 
     private boolean pinRequired(StrajaPolicies p) {

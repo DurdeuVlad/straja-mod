@@ -37,7 +37,9 @@ public final class LethalEventResolver {
             DamageCategory category,
             boolean explicitHardKill,
             boolean vampireEligible,
-            boolean vampireDbnoActive) {
+            boolean vampireDbnoActive,
+            /** A player or a Straja NPC caused the hit, not a fall, a mob or lava. */
+            boolean causedByPerson) {
         public Context {
             condition = condition == null ? PlayerCondition.ALIVE : condition;
             custody = custody == null ? CustodyStatus.FREE : custody;
@@ -131,6 +133,9 @@ public final class LethalEventResolver {
         }
         if (behavior == DamageBehavior.KILL) {
             return new Decision(Outcome.VANILLA_DEATH, "DAMAGE_KILL_POLICY", false);
+        }
+        if (policies.downedOnlyFromPeople && !event.causedByPerson()) {
+            return new Decision(Outcome.VANILLA_DEATH, "NOT_CAUSED_BY_A_PERSON", false);
         }
         if (policies.downedEnabled) {
             return new Decision(Outcome.STRAJA_DOWNED, "STRAJA_OWNS_DOWNED_TRANSITION", true);

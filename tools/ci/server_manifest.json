@@ -102,11 +102,9 @@
   },
   "profiles": {
     "required-only": {
-      "description": "Straja + required Envelope runtime only. Coin provider absent by design.",
+      "description": "Straja alone: no other mod installed, pay in its own coins.",
       "blocking": true,
-      "deps": [
-        "envelope"
-      ],
+      "deps": [],
       "config": {
         "identity.environment": "local",
         "testing.enableTestCommands": true
@@ -114,15 +112,18 @@
       "timeoutSeconds": 180
     },
     "coin-provider": {
-      "description": "Adds Ady's Decorations so physical coin salary payments resolve.",
+      "description": "Pays in Ady's Decorations coins, set by item id in the config.",
       "blocking": true,
       "deps": [
-        "envelope",
         "adys_decorations"
       ],
       "config": {
         "identity.environment": "local",
-        "testing.enableTestCommands": true
+        "testing.enableTestCommands": true,
+        "economy.bronzeCoin": "adys_decorations:bronze_coin",
+        "economy.brassCoin": "adys_decorations:brass_coin",
+        "economy.silverCoin": "adys_decorations:silver_coin",
+        "economy.goldCoin": "adys_decorations:gold_coin"
       },
       "timeoutSeconds": 300
     },

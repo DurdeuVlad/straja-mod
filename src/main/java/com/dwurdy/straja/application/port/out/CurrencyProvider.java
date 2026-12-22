@@ -3,7 +3,7 @@ package com.dwurdy.straja.application.port.out;
 import java.util.List;
 
 /**
- * Physical currency operations. Implemented by Ady's Decorations. All amounts
+ * Physical currency operations on the configured coin items. All amounts
  * are in base units (bronze = 1). Every withdrawal/deposit is receipt-scoped
  * for idempotency.
  */
@@ -44,6 +44,16 @@ public interface CurrencyProvider {
     default boolean hasReceipt(PlayerGateway player, String payoutId, int expectedAmount) {
         return hasReceipt(player, payoutId);
     }
+
+    /**
+     * Sorts the player's coins into the fewest coins of the same value and
+     * drops spent payout receipts, so coins from different payouts stack.
+     * False when nothing changed.
+     */
+    default boolean tidy(PlayerGateway player) { return false; }
+
+    /** Breaks one held coin into the next smaller denomination. */
+    default boolean breakCoin(PlayerGateway player, String itemId) { return false; }
 
     record Withdrawal(boolean ok, int removed, String error) {
         public static Withdrawal ok(int removed) { return new Withdrawal(true, removed, null); }

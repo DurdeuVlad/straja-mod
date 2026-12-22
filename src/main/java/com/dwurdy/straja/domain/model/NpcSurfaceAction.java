@@ -64,6 +64,12 @@ public record NpcSurfaceAction(
             this(key, label, maxLength, required, true, "");
         }
 
+        /** The label in the server language; shared specs store the source text. */
+        @Override
+        public String label() {
+            return Tr.t(label);
+        }
+
         public InputField {
             if (key == null || !key.matches("[a-z][a-z0-9._-]{0,63}")) {
                 throw new IllegalArgumentException("input key has invalid format");

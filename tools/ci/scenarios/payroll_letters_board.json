@@ -1,0 +1,30 @@
+{
+  "name": "payroll-letters-board",
+  "group": "economy",
+  "blocking": true,
+  "timeoutSeconds": 240,
+  "observable": "an admin builds a payroll, pays a non-guard in coins and sends a letter from the console; the payroll survives a restart; a deleted rank and an unknown player are refused",
+  "failure": "a payroll or letter command is missing or fails, coins do not arrive, or the payroll is lost on restart",
+  "prerequisites": ["testing.enableTestCommands=true"],
+  "steps": [
+    {"name": "judge", "command": "straja test create-player pay_judge", "expectNotContains": "disabled"},
+    {"name": "rank-add", "command": "straja payroll rank add judecator 3", "expectRegex": "judecator: 3"},
+    {"name": "rank-twice-refused", "command": "straja payroll rank add judecator 5", "expectContains": "rank set"},
+    {"name": "rank-set", "command": "straja payroll rank set judecator 4", "expectRegex": "judecator: 4"},
+    {"name": "member-add", "command": "straja payroll member add pay_judge judecator", "expectRegex": "pay_judge.*judecator"},
+    {"name": "rank-in-use-refused", "command": "straja payroll rank del judecator", "expectRegex": "still has 1"},
+    {"name": "pay", "command": "straja payroll pay pay_judge 2", "expectRegex": "2 Brass.*pay_judge"},
+    {"name": "paid-in-coins", "command": "straja test inventory pay_judge", "expectRegex": "brass_coin"},
+    {"name": "letter-templates", "command": "straja letter templates", "expectRegex": "summons"},
+    {"name": "letter-send", "command": "straja letter send pay_judge summons", "expectRegex": "pay_judge"},
+    {"name": "letter-arrived", "command": "straja test inventory pay_judge", "expectRegex": "written_book"},
+    {"name": "letter-unknown-player", "command": "straja letter send nobody_here_9 summons", "expectRegex": "nobody_here_9"},
+    {"name": "letter-queue", "command": "straja letter queue", "expectNotContains": "Unknown"},
+    {"name": "letter-cancel", "command": "straja letter cancel nobody_here_9", "expectRegex": "letters: 1"},
+    {"name": "restart", "type": "restart"},
+    {"name": "payroll-survives", "command": "straja payroll members", "expectRegex": "pay_judge"},
+    {"name": "member-del", "command": "straja payroll member del pay_judge", "expectRegex": "pay_judge", "cleanup": true},
+    {"name": "rank-del", "command": "straja payroll rank del judecator", "expectRegex": "judecator", "cleanup": true},
+    {"name": "cleanup", "command": "straja test reset-all", "expectContains": "all virtual player state reset", "cleanup": true}
+  ]
+}

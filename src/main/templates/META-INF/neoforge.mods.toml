@@ -86,10 +86,11 @@ requiredMods=["customnpcs"]
     ordering="NONE"
     side="BOTH"
 
-# Envelope provides letters, sealed packages and mail delivery.
+# Envelope, when installed, carries Straja's mail through its mailboxes. Without
+# it, letters arrive as books in the recipient's inventory.
 [[dependencies.${mod_id}]]
     modId="envelope"
-    type="required"
+    type="optional"
     versionRange="[0.6.2,)"
     ordering="AFTER"
     side="BOTH"
@@ -103,8 +104,8 @@ requiredMods=["customnpcs"]
     ordering="AFTER"
     side="BOTH"
 
-# Ady's Decorations is the default source of physical coin items for salaries,
-# fines and rewards. Optional: any item IDs may be configured under [economy].
+# Ady's Decorations coins can replace Straja's own coins under [economy]. Load
+# after it so its items exist when Straja checks the configured coins.
 [[dependencies.${mod_id}]]
     modId="adys_decorations"
     type="optional"

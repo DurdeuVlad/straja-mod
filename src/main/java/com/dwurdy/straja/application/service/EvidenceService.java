@@ -16,6 +16,7 @@ import com.dwurdy.straja.domain.model.ItemSpec;
 import com.dwurdy.straja.domain.model.PlayerCondition;
 import com.dwurdy.straja.domain.model.RestraintStatus;
 import com.dwurdy.straja.domain.model.ArrestRecord;
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -79,8 +80,7 @@ public final class EvidenceService {
                 guard.dimension(), target.dimension(), now(), slots));
         audit.record(AuditActions.SEARCH_STARTED, guard.name(), uuid(guard),
                 target.name(), uuid(target), AuditResults.SUCCESS, "read_only_snapshot");
-        guard.tell("Percheziție deschisă pentru " + target.name()
-                + ". Inventarul este doar pentru citire.");
+        guard.tell(Tr.t("Percheziție deschisă pentru %s. Inventarul este doar pentru citire.", target.name()));
         return new RoleplayExpansionUseCase.SearchView(token, target.name(), List.copyOf(slots));
     }
 
@@ -171,13 +171,13 @@ public final class EvidenceService {
             data.pendingDeliveries.put(evidence.id, pending);
             ctx.evidence().write(data);
         }
-        String msg = "Confiscat: " + taken.id() + " x" + taken.count()
-                + " | probă " + evidence.id + " | străjer " + guard.name();
+        String msg = Tr.t("Confiscat: %s x%s | probă %s | străjer %s", taken.id(), taken.count(), evidence.id,
+                guard.name());
         target.tell(msg);
         guard.tell(msg);
         if (!bagDelivered || !receiptDelivered) {
             guard.refuse("straja.evidence.doc_deferred", "straja.remedy.wait");
-            target.tell("Dovada fizică va fi reîncercată la reconectare.");
+            target.tell(Tr.t("Dovada fizică va fi reîncercată la reconectare."));
         }
         audit.record(AuditActions.ITEM_CONFISCATED, guard.name(), uuid(guard),
                 target.name(), uuid(target),
@@ -209,8 +209,7 @@ public final class EvidenceService {
             if (pending.bagDelivered && pending.receiptDelivered) {
                 data.pendingDeliveries.remove(pending.evidenceId);
                 changed = true;
-                player.tell("Documentele fizice pentru proba " + pending.evidenceId
-                        + " au fost livrate.");
+                player.tell(Tr.t("Documentele fizice pentru proba %s au fost livrate.", pending.evidenceId));
             }
         }
         if (changed) ctx.evidence().write(data);
@@ -234,7 +233,7 @@ public final class EvidenceService {
         ctx.evidence().write(data);
         audit.record(AuditActions.EVIDENCE_DEPOSIT, actor.name(), uuid(actor),
                 evidence.id, evidence.sourcePlayerUuid, AuditResults.SUCCESS, "");
-        actor.tell("Proba " + evidence.id + " a fost depusă în Arhivă.");
+        actor.tell(Tr.t("Proba %s a fost depusă în Arhivă.", evidence.id));
         return true;
     }
 
@@ -295,7 +294,7 @@ public final class EvidenceService {
         ctx.evidence().write(data);
         audit.record(AuditActions.EVIDENCE_TRANSFER, actor.name(), uuid(actor), evidence.id,
                 uuid(recipient), AuditResults.SUCCESS, safeReason);
-        actor.tell("Proba " + evidence.id + " a fost transferată lui " + recipient.name() + ".");
+        actor.tell(Tr.t("Proba %s a fost transferată lui %s.", evidence.id, recipient.name()));
         return true;
     }
 
@@ -321,7 +320,7 @@ public final class EvidenceService {
         ctx.evidence().write(data);
         audit.record(AuditActions.EVIDENCE_DESTROY, actor.name(), uuid(actor), evidence.id,
                 evidence.sourcePlayerUuid, AuditResults.SUCCESS, safeReason);
-        actor.tell("Proba " + evidence.id + " a fost marcată ca distrusă.");
+        actor.tell(Tr.t("Proba %s a fost marcată ca distrusă.", evidence.id));
         return true;
     }
 
@@ -418,13 +417,13 @@ public final class EvidenceService {
 
     private static ItemSpec evidenceBag(String evidenceId) {
         return ItemSpec.of("straja:evidence_bag", 1)
-                .named("Pungă de probe " + evidenceId)
+                .named(Tr.t("Pungă de probe %s", evidenceId))
                 .withData("EvidenceId", evidenceId);
     }
 
     private static ItemSpec confiscationReceipt(String evidenceId) {
         return ItemSpec.of("straja:confiscation_receipt", 1)
-                .named("Dovadă de confiscare " + evidenceId)
+                .named(Tr.t("Dovadă de confiscare %s", evidenceId))
                 .withData("EvidenceId", evidenceId);
     }
 

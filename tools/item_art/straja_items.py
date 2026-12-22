@@ -272,6 +272,27 @@ def alarm_whistle():
     s.line(14, 2, 11, 1, 'red', w=1)
     return s.render()
 
+def coin(metal, mark):
+    """A struck coin: rim, sunken field and the tier's mark."""
+    def draw():
+        s = S()
+        s.disc(7.5, 7.5, 6.2, metal)
+        for y in range(16):
+            for x in range(16):
+                d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** .5
+                if 4.0 < d <= 5.0: s.c(x, y, (metal, 1 if x + y < 15 else 3))
+        for j, row in enumerate(mark):
+            for i, ch in enumerate(row):
+                if ch == '#': s.c(5 + i, 5 + j, (metal, 4))
+                elif ch == '-': s.c(5 + i, 5 + j, (metal, 1))
+        return s.render()
+    return draw
+
+SPR['bronze_coin'] = coin('bronze', ['......', '..##..', '.####-', '.####-', '..##--', '...--.'])
+SPR['brass_coin'] = coin('brass', ['.####.', '.#--#-', '.#..#-', '.####-', '..##--', '...--.'])
+SPR['silver_coin'] = coin('silver', ['..##..', '..##--', '######', '.-##--', '..##-.', '..##-.'])
+SPR['gold_coin'] = coin('coingold', ['......', '#.##.#', '######', '######', '######', '------'])
+
 # whip.png is Vlad's own 32x256 animated texture (8 crack frames, see
 # whip.png.mcmeta and WhipAssetTest); it is not generated here.
 

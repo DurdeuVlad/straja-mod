@@ -190,6 +190,7 @@ public final class PolicyRegistry {
         k("restraints.actionLock", "restraintActionLock", Kind.BOOL);
         // downed
         k("downed.enabled", "downedEnabled", Kind.BOOL);
+        k("downed.onlyFromPeople", "downedOnlyFromPeople", Kind.BOOL);
         k("downed.cooldownSeconds", "downedCooldownSeconds", Kind.INT);
         // Canonical DC-002 name; cooldownSeconds remains the RP-007 alias.
         k("downed.durationSeconds", "downedDurationSeconds", Kind.INT);

@@ -16,9 +16,11 @@ import com.dwurdy.straja.domain.model.Result;
 import com.dwurdy.straja.domain.model.SetupChecklist;
 import com.dwurdy.straja.domain.model.SetupData;
 import com.dwurdy.straja.domain.model.StrajaPolicies;
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import com.dwurdy.straja.domain.model.Text;
 import com.dwurdy.straja.domain.model.AuditActions;
 import com.dwurdy.straja.domain.model.AuditResults;
@@ -41,6 +43,7 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
     private PromotionService v2PromotionService;
     private com.dwurdy.straja.application.service.PersonnelService v2PersonnelService;
     private SettlementService v2SettlementService;
+    private java.util.function.Function<UUID, Integer> payrollWage = player -> null;
     private java.util.function.Consumer<PlayerGateway> v2PersonnelProjection = player -> {};
     @FunctionalInterface
     public interface V2PersonnelAuthorization { boolean authorize(PlayerGateway actor, PlayerGateway target, int rank); }
@@ -89,6 +92,8 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         this.v2PersonnelService = service;
     }
     public void useV2Settlements(SettlementService service) { this.v2SettlementService = service; }
+    /** Payroll wages (#263) by player; null keeps the configured salary. */
+    public void usePayrollWage(java.util.function.Function<UUID, Integer> wage) { this.payrollWage = wage; }
     public void useV2PersonnelProjection(java.util.function.Consumer<PlayerGateway> projection) {
         this.v2PersonnelProjection = projection == null ? player -> {} : projection;
     }
@@ -108,7 +113,10 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
      * §25 hazard pay multiplies every accrual path through this funnel. */
     private int salaryFor(PlayerGateway player, GuardState state) {
         int wage;
-        if (players.isCommissioner(player)) {
+        Integer payroll = payrollWage.apply(player.uuid());
+        if (payroll != null) {
+            wage = payroll;
+        } else if (players.isCommissioner(player)) {
             wage = ctx.policies().salaryCommissionerPerHour;
         } else {
             var record = v2PersonnelService != null
@@ -145,34 +153,30 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
     private void notifyEvents(PlayerGateway player, List<DomainEvent> events) {
         for (DomainEvent event : events) {
             switch (event.type()) {
-                case "salary_accrual" -> player.tell("Ai acumulat +" + event.data().get("amount")
-                        + " monede în sold (" + event.data().get("paidMinutes")
-                        + " min plătite, " + event.data().get("hourlyWage") + "/h"
-                        + (ctx.emergency().read().active ? ", primă de urgență inclusă" : "")
-                        + (Boolean.TRUE.equals(event.data().get("responseActive"))
-                                ? ", ×" + event.data().get("responseMultiplier") + " răspuns" : "")
-                        + ").");
-                case "checkpoint_activated" -> player.tell("Checkpoint atins. Următorul devine disponibil peste "
-                        + ctx.policies().checkpointUnlockMinutes + " minute.");
+                case "salary_accrual" -> player.tell(Tr.t("Ai acumulat +%s monede în sold (%s min plătite, %s/h%s%s).", event.data().get("amount"), event.data().get("paidMinutes"), event.data().get("hourlyWage"), (ctx.emergency().read().active ? Tr.t(", primă de urgență "
+                        + "inclusă") : ""), (Boolean.TRUE.equals(event.data().get("responseActive"))
+                                ? Tr.t(", ×%s răspuns", event.data().get("responseMultiplier")) : "")));
+                case "checkpoint_activated" -> player.tell(Tr.t("Checkpoint atins. Următorul devine "
+                        + "disponibil peste %s minute.", ctx.policies().checkpointUnlockMinutes));
                 case "checkpoint_available" -> player.tell(DutyEngine.freeBeat(ctx.policies())
-                        ? "Checkpoint disponibil: " + event.data().get("checkpoint") + "."
-                        : "Checkpoint disponibil: " + event.data().get("checkpoint")
-                        + ". Ai " + event.data().get("missionMinutes") + " minute.");
-                case "checkpoint_missed" -> player.tell("Ai ratat vizita la "
-                        + event.data().get("checkpoint") + " — serviciul continuă. Checkpoint-ul rămâne activ.");
-                case "patrol_round_complete" -> player.tell("Rundă de patrulare completă (runda "
-                        + event.data().get("round") + "). Checkpoint-ul "
-                        + event.data().get("checkpoint") + " devine disponibil peste "
-                        + ctx.policies().checkpointUnlockMinutes + " minute.");
-                case "patrol_complete" -> player.tell("Patrulare încheiată: "
-                        + event.data().get("rounds") + " runde complete. Serviciul se încheie.");
-                case "duty_ended" -> player.tell("Serviciul s-a încheiat: " + event.data().get("reason")
-                        + ". Soldul acumulat a fost păstrat.");
-                case "special_started" -> player.tell("Special Duty activ. Cronometrele checkpoint-urilor sunt suspendate.");
+                        ? Tr.t("Checkpoint disponibil: %s.", event.data().get("checkpoint"))
+                        : Tr.t("Checkpoint disponibil: %s. Ai %s minute.", event.data().get("checkpoint"),
+                                event.data().get("missionMinutes")));
+                case "checkpoint_missed" -> player.tell(Tr.t("Ai ratat vizita la %s — serviciul continuă. "
+                        + "Checkpoint-ul rămâne activ.", event.data().get("checkpoint")));
+                case "patrol_round_complete" -> player.tell(Tr.t("Rundă de patrulare completă (runda %s). "
+                        + "Checkpoint-ul %s devine disponibil peste %s minute.", event.data().get("round"),
+                        event.data().get("checkpoint"), ctx.policies().checkpointUnlockMinutes));
+                case "patrol_complete" -> player.tell(Tr.t("Patrulare încheiată: %s runde complete. "
+                        + "Serviciul se încheie.", event.data().get("rounds")));
+                case "duty_ended" -> player.tell(Tr.t("Serviciul s-a încheiat: %s. Soldul acumulat a fost "
+                        + "păstrat.", event.data().get("reason")));
+                case "special_started" -> player.tell(Tr.t("Special Duty activ. Cronometrele "
+                        + "checkpoint-urilor sunt suspendate."));
                 case "patrol_resumed" -> player.tell(DutyEngine.freeBeat(ctx.policies())
-                        ? "Patrula a fost reluată. Următorul beat: " + event.data().get("checkpoint") + "."
-                        : "Patrula a fost reluată. Ai " + event.data().get("missionMinutes")
-                        + " minute pentru " + event.data().get("checkpoint") + ".");
+                        ? Tr.t("Patrula a fost reluată. Următorul beat: %s.", event.data().get("checkpoint"))
+                        : Tr.t("Patrula a fost reluată. Ai %s minute pentru %s.",
+                                event.data().get("missionMinutes"), event.data().get("checkpoint")));
                 default -> {}
             }
         }
@@ -218,7 +222,7 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
             return;
         }
         ctx.factions().leaveTeam(player);
-        player.tell("Facțiunea ta anterioară \"" + captured + "\" nu mai există; ai rămas fără echipă.");
+        player.tell(Tr.t("Facțiunea ta anterioară \"%s\" nu mai există; ai rămas fără echipă.", captured));
         audit.record(AuditActions.FACTION_RESTORE_FAILED, "system", player.uuid().toString(),
                 player.name(), player.uuid().toString(), AuditResults.FAIL, captured);
     }
@@ -314,8 +318,9 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         players.save(target.uuid(), state);
         audit.record(AuditActions.INVITE, actor.name(), actor.uuid().toString(),
                 target.name(), target.uuid().toString(), AuditResults.SUCCESS, "invited");
-        target.tell("Ai fost invitat în Straja Castelului. Prezintă-te la Instructor pentru examen și instruire.");
-        actor.tell("Invitația a fost trimisă lui " + target.name() + ".");
+        target.tell(Tr.t("Ai fost invitat în Straja Castelului. Prezintă-te la Instructor pentru examen și "
+                + "instruire."));
+        actor.tell(Tr.t("Invitația a fost trimisă lui %s.", target.name()));
         return true;
     }
 
@@ -369,7 +374,8 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         players.save(player.uuid(), state);
         audit.record(AuditActions.APPLICATION, player.name(), player.uuid().toString(),
                 player.name(), player.uuid().toString(), AuditResults.SUCCESS, "applied");
-        player.tell("Cerere înregistrată la Recepție. Prezintă-te la Instructor pentru examenul de admitere.");
+        player.tell(Tr.t("Cerere înregistrată la Recepție. Prezintă-te la Instructor pentru examenul de "
+                + "admitere."));
     }
 
     @Override
@@ -385,9 +391,10 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         }
         var question = ensureQuizOrder(state);
         players.save(player.uuid(), state);
-        player.tell("Examenul la Instructor are " + ctx.policies().quiz.size()
-                + " întrebări; promovezi cu cel puțin " + quizPassThreshold() + " răspunsuri corecte. "
-                + (question != null ? question.question() : "Revino la Instructor pentru următoarea întrebare."));
+        player.tell(Tr.t("Examenul la Instructor are %s întrebări; promovezi cu cel puțin %s răspunsuri "
+                + "corecte. %s", ctx.policies().quiz.size(), quizPassThreshold(),
+                (question != null ? question.question() : Tr.t("Revino la Instructor pentru următoarea "
+                        + "întrebare."))));
     }
 
     /**
@@ -430,13 +437,13 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
                 target.name(), target.uuid().toString(), AuditResults.SUCCESS,
                 normalized == null ? "cleared" : normalized);
         if (normalized == null) {
-            target.tell("Facțiunea nativă a fost ștearsă din registrul Străjii.");
+            target.tell(Tr.t("Facțiunea nativă a fost ștearsă din registrul Străjii."));
         } else {
-            target.tell("Facțiune nativă înregistrată: " + normalized
-                    + ". În timpul turei acționezi ca Străjer al Castelului.");
+            target.tell(Tr.t("Facțiune nativă înregistrată: %s. În timpul turei acționezi ca Străjer al "
+                    + "Castelului.", normalized));
         }
         if (actor != target) {
-            actor.tell("Facțiunea nativă a lui " + target.name() + " a fost actualizată.");
+            actor.tell(Tr.t("Facțiunea nativă a lui %s a fost actualizată.", target.name()));
         }
         return true;
     }
@@ -461,16 +468,16 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         if (state.specializations == null) state.specializations = new java.util.LinkedHashSet<>();
         boolean changed = grant ? state.specializations.add(name) : state.specializations.remove(name);
         if (!changed) {
-            actor.tell(target.name() + (grant ? " are deja funcția " : " nu are funcția ") + name + ".");
+            actor.tell(target.name() + (grant ? Tr.t(" are deja funcția ") : Tr.t(" nu are funcția ")) + name + ".");
             return false;
         }
         players.save(target.uuid(), state);
         audit.record(AuditActions.SPECIALIZATION, actor.name(), actor.uuid().toString(),
                 target.name(), target.uuid().toString(), AuditResults.SUCCESS,
                 (grant ? "grant:" : "revoke:") + name);
-        target.tell(grant ? "Ai primit funcția: " + name + "." : "Funcția " + name + " ți-a fost retrasă.");
-        actor.tell(target.name() + (grant ? " — funcția " : " — funcția ") + name
-                + (grant ? " acordată." : " retrasă."));
+        target.tell(grant ? Tr.t("Ai primit funcția: %s.", name) : Tr.t("Funcția %s ți-a fost retrasă.", name));
+        actor.tell(target.name() + (grant ? Tr.t(" — funcția ") : Tr.t(" — funcția ")) + name
+                + (grant ? Tr.t(" acordată.") : Tr.t(" retrasă.")));
         return true;
     }
 
@@ -582,7 +589,7 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
             return Optional.empty();
         }
         players.save(player.uuid(), state);
-        return Optional.of(new QuizPrompt(item.id(), "Recrutare Straja",
+        return Optional.of(new QuizPrompt(item.id(), Tr.t("Recrutare Straja"),
                 item.question(), QUIZ_PROMPT_MAX_LENGTH));
     }
 
@@ -633,7 +640,7 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         players.save(player.uuid(), state);
         roomAutoAssign.onPromotedToGuard(player);
         grantRankUp(player, state, Rank.STAGIAR.level());
-        player.tell("Quiz promovat. Ai devenit Stagiar.");
+        player.tell(Tr.t("Quiz promovat. Ai devenit Stagiar."));
     }
 
     /**
@@ -649,9 +656,8 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         if (bonus > 0) {
             state.unpaidSalary += bonus;
             players.save(player.uuid(), state);
-            player.tell("Bonus de avansare: " + bonus + " monede în sold ("
-                    + ctx.policies().promotionBonusHours + "h × "
-                    + ctx.policies().salaryPerHour(rank) + "/h).");
+            player.tell(Tr.t("Bonus de avansare: %s monede în sold (%sh × %s/h).", bonus,
+                    ctx.policies().promotionBonusHours, ctx.policies().salaryPerHour(rank)));
         }
         audit.record(AuditActions.RANK_GRANT, player.name(), player.uuid().toString(),
                 player.name(), player.uuid().toString(), AuditResults.SUCCESS,
@@ -671,10 +677,10 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         int total = quiz.size();
         if (item.accepts(answer)) {
             state.quizCorrect += 1;
-            player.tell("Răspuns corect (" + state.quizCorrect + "/" + total + ").");
+            player.tell(Tr.t("Răspuns corect (%s/%s).", state.quizCorrect, total));
         } else {
-            player.tell("Răspuns greșit — răspunsul corect era: " + item.answers().get(0)
-                    + " (" + state.quizCorrect + "/" + total + ").");
+            player.tell(Tr.t("Răspuns greșit — răspunsul corect era: %s (%s/%s).", item.answers().get(0),
+                    state.quizCorrect, total));
         }
         state.quizIndex += 1;
         state.quizCooldownAt = null;
@@ -684,7 +690,7 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         if (finished && state.quizCorrect >= need) {
             int score = state.quizCorrect;
             promoteToStagiar(player, state);
-            player.tell("Examen promovat: " + score + "/" + total + " răspunsuri corecte.");
+            player.tell(Tr.t("Examen promovat: %s/%s răspunsuri corecte.", score, total));
             return;
         }
         if (finished || hopeless) {
@@ -694,8 +700,8 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
             state.quizCorrect = 0;
             state.quizOrder = new java.util.ArrayList<>();
             players.save(player.uuid(), state);
-            player.tell("Examen picat: " + score + "/" + total + " corecte, ai nevoie de " + need
-                    + ". Poți reîncepe peste " + ctx.policies().quizCooldownMinutes + " minute.");
+            player.tell(Tr.t("Examen picat: %s/%s corecte, ai nevoie de %s. Poți reîncepe peste %s minute.",
+                    score, total, need, ctx.policies().quizCooldownMinutes));
             audit.record(AuditActions.QUIZ, player.name(), player.uuid().toString(),
                     player.name(), player.uuid().toString(), AuditResults.REFUSED,
                     "score=" + score + "/" + total + " need=" + need);
@@ -703,7 +709,7 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         }
         players.save(player.uuid(), state);
         var next = quiz.get(state.quizIndex);
-        player.tell("Întrebarea " + (state.quizIndex + 1) + "/" + total + ": " + next.question());
+        player.tell(Tr.t("Întrebarea %s/%s: %s", (state.quizIndex + 1), total, next.question()));
     }
 
     private Optional<QuizPrompt> currentTrainingPrompt(PlayerGateway player, GuardState state) {
@@ -721,7 +727,7 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
             player.refuse("straja.duty.no_modules", "straja.remedy.instructor");
             return Optional.empty();
         }
-        return Optional.of(new QuizPrompt(item.id(), "Instruire Straja",
+        return Optional.of(new QuizPrompt(item.id(), Tr.t("Instruire Straja"),
                 item.question(), QUIZ_PROMPT_MAX_LENGTH));
     }
 
@@ -767,7 +773,7 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         }
         if (answer == null || answer.isBlank()) {
             players.save(player.uuid(), state);
-            player.tell("Instruire " + item.id() + ": " + item.question());
+            player.tell(Tr.t("Instruire %s: %s", item.id(), item.question()));
             return;
         }
         applyTrainingAnswer(player, state, item, answer);
@@ -781,8 +787,8 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
             state.trainingQuizCooldownAt = null;
             var next = currentTrainingItem(state);
             players.save(player.uuid(), state);
-            player.tell("Răspuns corect. " + (next != null ? "Următorul modul: " + next.question()
-                    : "Ai terminat instruirea disponibilă pentru rangul tău."));
+            player.tell(Tr.t("Răspuns corect. %s", (next != null ? Tr.t("Următorul modul: %s", next.question())
+                    : Tr.t("Ai terminat instruirea disponibilă pentru rangul tău."))));
             audit.record(AuditActions.TRAINING_QUIZ, player.name(), player.uuid().toString(),
                     player.name(), player.uuid().toString(), AuditResults.SUCCESS, "correct_answer");
         } else {
@@ -857,22 +863,20 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
     public void showProgress(PlayerGateway player) {
         GuardState state = players.state(player);
         var view = buildTrainingView(player, state);
-        player.tell("Rang: " + ctx.policies().rankName(state.rank)
-                + " | puncte de serviciu: " + state.serviceBlocks);
+        player.tell(Tr.t("Rang: %s | puncte de serviciu: %s", ctx.policies().rankName(state.rank),
+                state.serviceBlocks));
         var pending = pendingModules(state);
         player.tell(pending.isEmpty()
-                ? "Instruire teoretică: completă pentru rangul tău."
-                : "Instruire teoretică: " + pending.size() + " module rămase la rangul tău.");
+                ? Tr.t("Instruire teoretică: completă pentru rangul tău.")
+                : Tr.t("Instruire teoretică: %s module rămase la rangul tău.", pending.size()));
         if (view.nextRank() == null) {
             player.refuse("straja.duty.no_promotion", "straja.remedy.instructor");
         } else {
             var target = petitionTarget(player).orElse(null);
             boolean examPath = target != null && !target.isProfessional() && !target.isOfficer();
-            player.tell("Următorul rang: " + ctx.policies().rankName(view.nextRank())
-                    + (examPath ? " — susține examenul la Instructor"
-                                : " — depune cererea de avansare la Secretară")
-                    + " (blocuri de serviciu: " + state.serviceBlocks
-                    + (view.requiredBlocks() != null ? "/" + view.requiredBlocks() : "") + ").");
+            player.tell(Tr.t("Următorul rang: %s%s (blocuri de serviciu: %s%s).", ctx.policies().rankName(view.nextRank()), (examPath ? Tr.t(" — susține examenul la "
+                    + "Instructor")
+                                : Tr.t(" — depune cererea de avansare la Secretară")), state.serviceBlocks, (view.requiredBlocks() != null ? "/" + view.requiredBlocks() : "")));
         }
     }
 
@@ -923,10 +927,9 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         state.examCorrect = 0;
         state.examCooldownAt = null;
         players.save(player.uuid(), state);
-        player.tell("Examen de avansare " + ctx.policies().rankName(target) + " — "
-                + bank.size() + " întrebări; promovezi cu cel puțin "
-                + examPassThreshold(bank.size()) + " răspunsuri corecte.");
-        player.tell("Întrebarea 1/" + bank.size() + ": " + bank.get(0).question());
+        player.tell(Tr.t("Examen de avansare %s — %s întrebări; promovezi cu cel puțin %s răspunsuri "
+                + "corecte.", ctx.policies().rankName(target), bank.size(), examPassThreshold(bank.size())));
+        player.tell(Tr.t("Întrebarea 1/%s: %s", bank.size(), bank.get(0).question()));
     }
 
     private List<StrajaPolicies.QuizQuestion> examBank(
@@ -973,8 +976,8 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         }
         players.save(player.uuid(), state);
         var item = bank.get(state.examIndex);
-        return Optional.of(new QuizPrompt(item.id(), "Examen de avansare "
-                + ctx.policies().rankName(target), item.question(), QUIZ_PROMPT_MAX_LENGTH));
+        return Optional.of(new QuizPrompt(item.id(), Tr.t("Examen de avansare %s",
+                ctx.policies().rankName(target)), item.question(), QUIZ_PROMPT_MAX_LENGTH));
     }
 
     private boolean answerExam(PlayerGateway player, GuardState state,
@@ -1000,16 +1003,16 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         }
         if (answer == null || answer.isBlank()) {
             players.save(player.uuid(), state);
-            player.tell("Examen " + item.id() + ": " + item.question());
+            player.tell(Tr.t("Examen %s: %s", item.id(), item.question()));
             return true;
         }
         int total = bank.size();
         if (item.accepts(answer)) {
             state.examCorrect += 1;
-            player.tell("Răspuns corect (" + state.examCorrect + "/" + total + ").");
+            player.tell(Tr.t("Răspuns corect (%s/%s).", state.examCorrect, total));
         } else {
-            player.tell("Răspuns greșit — răspunsul corect era: " + item.answers().get(0)
-                    + " (" + state.examCorrect + "/" + total + ").");
+            player.tell(Tr.t("Răspuns greșit — răspunsul corect era: %s (%s/%s).", item.answers().get(0),
+                    state.examCorrect, total));
         }
         state.examIndex += 1;
         int need = examPassThreshold(total);
@@ -1026,16 +1029,16 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
             state.examIndex = 0;
             state.examCorrect = 0;
             players.save(player.uuid(), state);
-            player.tell("Examen picat: " + score + "/" + total + " corecte, ai nevoie de " + need
-                    + ". Poți reîncepe peste " + ctx.policies().quizCooldownMinutes + " minute.");
+            player.tell(Tr.t("Examen picat: %s/%s corecte, ai nevoie de %s. Poți reîncepe peste %s minute.",
+                    score, total, need, ctx.policies().quizCooldownMinutes));
             audit.record(AuditActions.TRAINING_QUIZ, player.name(), player.uuid().toString(),
                     player.name(), player.uuid().toString(), AuditResults.REFUSED,
                     "exam=" + target + " score=" + score + "/" + total);
             return true;
         }
         players.save(player.uuid(), state);
-        player.tell("Întrebarea " + (state.examIndex + 1) + "/" + total + ": "
-                + bank.get(state.examIndex).question());
+        player.tell(Tr.t("Întrebarea %s/%s: %s", (state.examIndex + 1), total,
+                bank.get(state.examIndex).question()));
         return true;
     }
 
@@ -1062,8 +1065,8 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         audit.record(AuditActions.TRAINING_QUIZ, player.name(), player.uuid().toString(),
                 player.name(), player.uuid().toString(), AuditResults.SUCCESS,
                 "exam_pass=" + target + " score=" + score);
-        player.tell("Examen promovat: " + score + " răspunsuri corecte. Ai devenit "
-                + ctx.policies().rankName(target) + ".");
+        player.tell(Tr.t("Examen promovat: %s răspunsuri corecte. Ai devenit %s.", score,
+                ctx.policies().rankName(target)));
     }
 
     /**
@@ -1119,8 +1122,8 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
             audit.record(AuditActions.PROMOTION_PETITION, player.name(), player.uuid().toString(),
                     player.name(), player.uuid().toString(), AuditResults.SUCCESS,
                     "target=" + target + " app=" + application.applicationId);
-            player.tell("Cererea de avansare " + application.applicationId + " ("
-                    + ctx.policies().rankName(target) + ") a ajuns la Comisar pentru decizie.");
+            player.tell(Tr.t("Cererea de avansare %s (%s) a ajuns la Comisar pentru decizie.",
+                    application.applicationId, ctx.policies().rankName(target)));
         } catch (IllegalStateException error) {
             if ("DENIED_XP".equals(error.getMessage())) {
                 player.refuse("straja.duty.promotion_xp", "straja.remedy.earn_blocks",
@@ -1155,7 +1158,7 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         }
         audit.record(AuditActions.TRAINING_MANUAL, player.name(), player.uuid().toString(),
                 player.name(), player.uuid().toString(), AuditResults.SUCCESS, "manual_issued");
-        player.tell("Ai primit Manualul de instruire. Deschide-l pentru regulament.");
+        player.tell(Tr.t("Ai primit Manualul de instruire. Deschide-l pentru regulament."));
     }
 
     // ------------------------------------------------------------ admin rank ops
@@ -1172,8 +1175,8 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
                 v2PromotionService.approveOpen(actor.uuid().toString(), target.uuid().toString(), targetGrade);
                 audit.record(AuditActions.PROMOTE, actor.name(), actor.uuid().toString(),
                         target.name(), target.uuid().toString(), AuditResults.SUCCESS, "grade=" + targetGrade);
-                actor.tell(target.name() + " a fost promovat prin fluxul V2.");
-                target.tell("Promovarea ta a fost aprobată de Comisar.");
+                actor.tell(Tr.t("%s a fost promovat prin fluxul V2.", target.name()));
+                target.tell(Tr.t("Promovarea ta a fost aprobată de Comisar."));
             } catch (RuntimeException error) {
                 actor.refuse("straja.duty.v2_promotion_refused", "straja.remedy.ask_comisar", error.getMessage());
             }
@@ -1183,7 +1186,7 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         // petition pipeline is the only way a rank moves up. (Production
         // always wires it; this fallback only surfaces in unwired tests.)
         actor.refuse("straja.duty.v2_promotion_refused", "straja.remedy.ask_comisar",
-                "fluxul V2 de promovare nu este activ");
+                Tr.t("fluxul V2 de promovare nu este activ"));
     }
 
     public void demote(PlayerGateway actor, PlayerGateway target) {
@@ -1214,15 +1217,15 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         int docked = Math.min(Math.max(0, ctx.policies().demotionServiceBlockCost), (int) state.serviceBlocks);
         if (docked > 0) {
             state.serviceBlocks -= docked;
-            target.tell("S-au retras " + docked + " puncte de serviciu în urma retrogradării.");
+            target.tell(Tr.t("S-au retras %s puncte de serviciu în urma retrogradării.", docked));
         }
         players.save(target.uuid(), state);
-        if (nextRank < Rank.STAGIAR.level()) fireStatusChange(target, "demotat la Civil");
+        if (nextRank < Rank.STAGIAR.level()) fireStatusChange(target, Tr.t("demotat la Civil"));
         audit.record(AuditActions.DEMOTE, actor.name(), actor.uuid().toString(),
                 target.name(), target.uuid().toString(), AuditResults.SUCCESS,
                 "rank_changed,serviceBlocksDocked=" + docked);
-        target.tell("Retrogradare: " + ctx.policies().rankName(state.rank) + ".");
-        actor.tell(target.name() + " a fost retrogradat.");
+        target.tell(Tr.t("Retrogradare: %s.", ctx.policies().rankName(state.rank)));
+        actor.tell(Tr.t("%s a fost retrogradat.", target.name()));
     }
 
     private enum PersonnelDelegate { NO_RECORD, APPLIED, REFUSED }
@@ -1242,13 +1245,13 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
                 return PersonnelDelegate.NO_RECORD;
             switch (op) {
                 case "suspend" -> v2PersonnelService.suspend(
-                        actor.uuid().toString(), target.uuid().toString(), "comisar discipline");
+                        actor.uuid().toString(), target.uuid().toString(), Tr.t("comisar discipline"));
                 case "fire" -> v2PersonnelService.terminate(
-                        actor.uuid().toString(), target.uuid().toString(), "comisar discipline");
+                        actor.uuid().toString(), target.uuid().toString(), Tr.t("comisar discipline"));
                 case "reinstate" -> v2PersonnelService.reinstate(
                         actor.uuid().toString(), target.uuid().toString());
                 case "demote" -> v2PersonnelService.demote(
-                        actor.uuid().toString(), target.uuid().toString(), "comisar discipline");
+                        actor.uuid().toString(), target.uuid().toString(), Tr.t("comisar discipline"));
                 default -> { }
             }
             return PersonnelDelegate.APPLIED;
@@ -1291,15 +1294,15 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         long docked = Math.min(Math.max(0, ctx.policies().suspensionRequisitionCost), state.requisitionPoints);
         if (docked > 0) {
             state.requisitionPoints -= docked;
-            target.tell("S-au retras " + docked + " puncte de rechiziție în urma suspendării.");
+            target.tell(Tr.t("S-au retras %s puncte de rechiziție în urma suspendării.", docked));
         }
         players.save(target.uuid(), state);
-        fireStatusChange(target, "suspendat din Strajă");
+        fireStatusChange(target, Tr.t("suspendat din Strajă"));
         audit.record(AuditActions.SUSPEND, actor.name(), actor.uuid().toString(),
                 target.name(), target.uuid().toString(), AuditResults.SUCCESS,
                 "suspended,requisitionDocked=" + docked);
-        target.tell("Ai fost suspendat din Strajă.");
-        actor.tell(target.name() + " a fost suspendat.");
+        target.tell(Tr.t("Ai fost suspendat din Strajă."));
+        actor.tell(Tr.t("%s a fost suspendat.", target.name()));
     }
 
     /**
@@ -1339,9 +1342,8 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         grantRankUp(target, state, rank);
         audit.record(AuditActions.PERSONNEL_AUTHORIZE, actor.name(), actor.uuid().toString(),
                 target.name(), target.uuid().toString(), AuditResults.SUCCESS, "rank=" + rank);
-        target.tell("Comisarul te-a autorizat direct în Strajă ca "
-                + ctx.policies().rankName(rank) + ".");
-        actor.tell(target.name() + " autorizat direct ca " + ctx.policies().rankName(rank) + ".");
+        target.tell(Tr.t("Comisarul te-a autorizat direct în Strajă ca %s.", ctx.policies().rankName(rank)));
+        actor.tell(Tr.t("%s autorizat direct ca %s.", target.name(), ctx.policies().rankName(rank)));
         return true;
     }
 
@@ -1369,8 +1371,8 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         roomAutoAssign.onPromotedToGuard(target);
         audit.record(AuditActions.REINSTATE, actor.name(), actor.uuid().toString(),
                 target.name(), target.uuid().toString(), AuditResults.SUCCESS, "reinstated");
-        target.tell("Ai fost reintegrat în Strajă ca " + ctx.policies().rankName(state.rank) + ".");
-        actor.tell(target.name() + " a fost reintegrat.");
+        target.tell(Tr.t("Ai fost reintegrat în Strajă ca %s.", ctx.policies().rankName(state.rank)));
+        actor.tell(Tr.t("%s a fost reintegrat.", target.name()));
         return true;
     }
 
@@ -1402,11 +1404,11 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         state.examCorrect = 0;
         state.examCooldownAt = null;
         players.save(target.uuid(), state);
-        fireStatusChange(target, "îndepărtat din Strajă");
+        fireStatusChange(target, Tr.t("îndepărtat din Strajă"));
         audit.record(AuditActions.FIRE, actor.name(), actor.uuid().toString(),
                 target.name(), target.uuid().toString(), AuditResults.SUCCESS, "fired");
-        target.tell("Ai fost îndepărtat din Strajă.");
-        actor.tell(target.name() + " a fost îndepărtat din Strajă.");
+        target.tell(Tr.t("Ai fost îndepărtat din Strajă."));
+        actor.tell(Tr.t("%s a fost îndepărtat din Strajă.", target.name()));
     }
 
     // ------------------------------------------------------------ duty
@@ -1488,8 +1490,8 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
                 players.save(player.uuid(), state);
                 audit.record(AuditActions.DUTY_START, player.name(), player.uuid().toString(),
                         player.name(), player.uuid().toString(), AuditResults.SUCCESS, "free_shift");
-                player.tell("Tură liberă începută. Ești plătit pe oră; "
-                        + "termini tura când dorești de la secretară sau cu /straja stop.");
+                player.tell(Tr.t("Tură liberă începută. Ești plătit pe oră; termini tura când dorești de "
+                        + "la secretară sau cu /straja stop."));
             }
             return;
         }
@@ -1513,16 +1515,16 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
             var emergency = ctx.emergency().read();
             if (emergency.active) {
                 state.requiredRounds = emergency.requiredRounds;
-                player.tell("Stare de urgență activă: această tură cere "
-                        + state.requiredRounds + " runde complete de patrulare.");
+                player.tell(Tr.t("Stare de urgență activă: această tură cere %s runde complete de "
+                        + "patrulare.", state.requiredRounds));
             }
             players.save(player.uuid(), state);
             audit.record(AuditActions.DUTY_START, player.name(), player.uuid().toString(),
                     player.name(), player.uuid().toString(), AuditResults.SUCCESS, "started");
             player.tell(DutyEngine.freeBeat(ctx.policies())
-                    ? "Serviciu început. Primul beat: " + state.route.get(0) + "."
-                    : "Serviciu început. Primul checkpoint: " + state.route.get(0) + ". Ai "
-                    + state.missionMinutes.get(state.route.get(0)) + " minute.");
+                    ? Tr.t("Serviciu început. Primul beat: %s.", state.route.get(0))
+                    : Tr.t("Serviciu început. Primul checkpoint: %s. Ai %s minute.", state.route.get(0),
+                            state.missionMinutes.get(state.route.get(0))));
         }
     }
 
@@ -1589,16 +1591,16 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
             }
         }
         if (nearby.isEmpty() && openElsewhere == 0 && activeBolos == 0) {
-            player.tell("Sectorul este liniștit — nimic activ.");
+            player.tell(Tr.t("Sectorul este liniștit — nimic activ."));
             return;
         }
         if (!nearby.isEmpty())
-            player.tell("În zonă: " + String.join("; ", nearby.subList(0, Math.min(3, nearby.size()))));
+            player.tell(Tr.t("În zonă: %s", String.join("; ", nearby.subList(0, Math.min(3, nearby.size())))));
         if (openElsewhere > 0)
-            player.tell("Alte " + openElsewhere + " incidente active în alte sectoare.");
+            player.tell(Tr.t("Alte %s incidente active în alte sectoare.", openElsewhere));
         if (activeBolos > 0)
-            player.tell(activeBolos + " BOLO active.");
-        for (String who : wantedNearby) player.tell("[BOLO] " + who + " a fost semnalat în apropiere.");
+            player.tell(Tr.t("%s BOLO active.", activeBolos));
+        for (String who : wantedNearby) player.tell(Tr.t("[BOLO] %s a fost semnalat în apropiere.", who));
     }
 
     private static double sq(double dx, double dy, double dz) { return dx * dx + dy * dy + dz * dz; }
@@ -1632,8 +1634,8 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
             players.save(player.uuid(), state);
             audit.record(AuditActions.DUTY_START, player.name(), player.uuid().toString(),
                     player.name(), player.uuid().toString(), AuditResults.SUCCESS, "work_shift");
-            player.tell("Tură de lucru începută. Ești plătit pe oră ca meșteșugar al Străjii; "
-                    + "termini cu /straja stop sau de la secretară.");
+            player.tell(Tr.t("Tură de lucru începută. Ești plătit pe oră ca meșteșugar al Străjii; termini "
+                    + "cu /straja stop sau de la secretară."));
         }
     }
 
@@ -1708,9 +1710,8 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
             notifyEvents(player, result.events());
             audit.record(AuditActions.DUTY_STOP, player.name(), player.uuid().toString(),
                     player.name(), player.uuid().toString(), AuditResults.SUCCESS, "offline_auto_end");
-            player.tell("Tura s-a încheiat automat: ai lipsit mai mult de "
-                    + ctx.policies().dutyAutoEndOfflineMinutes + " minute. "
-                    + "Salariul acumulat rămâne de încasat.");
+            player.tell(Tr.t("Tura s-a încheiat automat: ai lipsit mai mult de %s minute. Salariul "
+                    + "acumulat rămâne de încasat.", ctx.policies().dutyAutoEndOfflineMinutes));
         }
         // Announced weekly minimum: a login is the activity stamp.
         if (v2PersonnelService != null) {
@@ -1774,7 +1775,7 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         }
         Result result = DutyEngine.startSpecial(targetState, actor.name(), now(), salaryFor(target, targetState), ctx.policies());
         if (applyCoreResult(target, targetState, result)) {
-            actor.tell("Special Duty pornit pentru " + target.name() + ".");
+            actor.tell(Tr.t("Special Duty pornit pentru %s.", target.name()));
         }
     }
 
@@ -1790,7 +1791,7 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         }
         Result result = DutyEngine.resumeSpecial(targetState, now(), salaryFor(target, targetState), ctx.policies());
         if (applyCoreResult(target, targetState, result)) {
-            actor.tell("Patrula lui " + target.name() + " a fost reluată.");
+            actor.tell(Tr.t("Patrula lui %s a fost reluată.", target.name()));
         }
     }
 
@@ -1806,7 +1807,7 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         }
         Result result = DutyEngine.completeSpecial(targetState, now(), salaryFor(target, targetState), ctx.policies());
         if (applyCoreResult(target, targetState, result)) {
-            actor.tell("Special Duty al lui " + target.name() + " a fost închis.");
+            actor.tell(Tr.t("Special Duty al lui %s a fost închis.", target.name()));
         }
     }
 
@@ -1826,7 +1827,7 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
                 players.save(player.uuid(), state);
                 audit.record(AuditActions.RESIGNATION_CANCEL, player.name(), player.uuid().toString(),
                         player.name(), player.uuid().toString(), AuditResults.SUCCESS, "cancelled");
-                player.tell("Cererea de demisie a fost anulată.");
+                player.tell(Tr.t("Cererea de demisie a fost anulată."));
             }
             return;
         }
@@ -1841,16 +1842,17 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
                 return;
             }
             players.save(player.uuid(), state);
-            fireStatusChange(player, "demisie în preaviz");
+            fireStatusChange(player, Tr.t("demisie în preaviz"));
             audit.record(AuditActions.RESIGNATION_START, player.name(), player.uuid().toString(),
                     player.name(), player.uuid().toString(), AuditResults.SUCCESS, "notice_started");
-            player.tell("Demisia intră în preaviz pentru " + ctx.policies().resignationNoticeMinutes
-                    + " minute. Camera rămâne a ta în acest interval ca să-ți strângi lucrurile. După expirare semnează la Comisaru' sau cere anularea.");
+            player.tell(Tr.t("Demisia intră în preaviz pentru %s minute. Camera rămâne a ta în acest "
+                    + "interval ca să-ți strângi lucrurile. După expirare semnează la Comisaru' sau cere "
+                    + "anularea.", ctx.policies().resignationNoticeMinutes));
             return;
         }
         if (!normalized.equals("confirm")) {
-            player.tell("Demisia este în așteptare. Mai sunt " + prettyTime(state.resignationDeadlineAt)
-                    + ". Confirmă la Comisaru' sau cere anularea.");
+            player.tell(Tr.t("Demisia este în așteptare. Mai sunt %s. Confirmă la Comisaru' sau cere "
+                    + "anularea.", prettyTime(state.resignationDeadlineAt)));
             return;
         }
         long cooldownMs = ctx.policies().resignationCooldownDays * 24L * 60 * 60 * 1000;
@@ -1860,11 +1862,11 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
             return;
         }
         players.save(player.uuid(), state);
-        fireStatusChange(player, "demisie semnată");
+        fireStatusChange(player, Tr.t("demisie semnată"));
         audit.record(AuditActions.RESIGNATION_COMPLETE, player.name(), player.uuid().toString(),
                 player.name(), player.uuid().toString(), AuditResults.SUCCESS, "completed");
-        player.tell("Demisie semnată. Camera a fost eliberată, iar cooldown-ul este de "
-                + ctx.policies().resignationCooldownDays + " zile. Soldul acumulat rămâne disponibil.");
+        player.tell(Tr.t("Demisie semnată. Camera a fost eliberată, iar cooldown-ul este de %s zile. "
+                + "Soldul acumulat rămâne disponibil.", ctx.policies().resignationCooldownDays));
     }
 
     @Override
@@ -1913,14 +1915,86 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         audit.record(AuditActions.REJOIN, player.name(), player.uuid().toString(),
                 player.name(), player.uuid().toString(), AuditResults.SUCCESS, "rejoined");
         roomAutoAssign.onPromotedToGuard(player);
-        player.tell("Reîncadrare aprobată automat: " + ctx.policies().rankName(restored)
-                + ". Ofițerii revin cel mult ca Locotenent.");
+        player.tell(Tr.t("Reîncadrare aprobată automat: %s. Ofițerii revin cel mult ca Locotenent.",
+                ctx.policies().rankName(restored)));
     }
 
     // ------------------------------------------------------------ economy/equipment
 
+    /**
+     * Moves the earned salary into the durable payout queue and returns the
+     * amount moved. The balance and the entitlement never hold the same money,
+     * so a payout that is retried later cannot pay it twice.
+     */
+    public long bankSalary(UUID playerId) {
+        GuardState state = players.state(playerId);
+        if (v2SettlementService == null || salaryLocked(state)) return 0;
+        if (state.unpaidSalary <= 0 && state.salaryPayoutId == null) return 0;
+        dropSupersededPayout(state);
+        long amount = Math.max(0, state.unpaidSalary);
+        if (amount > 0) {
+            v2SettlementService.create(playerId.toString(),
+                    com.dwurdy.straja.domain.model.Settlement.SettlementCategory.LEGACY_SALARY, amount,
+                    "SALARY:" + playerId + ":" + ctx.ids().token(), "salary");
+            state.unpaidSalary = 0;
+            state.salaryPaymentStatus = "PENDING";
+        }
+        state.salaryPaymentError = null;
+        state.salaryPayoutId = null;
+        players.save(playerId, state);
+        return amount;
+    }
+
+    /**
+     * Versions before 1.0 kept the balance while its settlement waited. Void
+     * that settlement, or take off what it already paid at a later login.
+     */
+    private void dropSupersededPayout(GuardState state) {
+        if (state.salaryPayoutId == null || !"PENDING".equals(state.salaryPaymentStatus)) return;
+        var old = v2SettlementService.find(state.salaryPayoutId);
+        if (old == null) return;
+        if (old.status == com.dwurdy.straja.domain.model.Settlement.SettlementStatus.PAID) {
+            state.unpaidSalary = (int) Math.max(0, state.unpaidSalary - old.amount);
+        } else {
+            v2SettlementService.voidSettlement(old.settlementId, "superseded");
+        }
+    }
+
+    /** An unconfirmed direct payout waits for a review before any new one. */
+    private static boolean salaryLocked(GuardState state) {
+        return "IN_PROGRESS".equals(state.salaryPaymentStatus) || "REVIEW".equals(state.salaryPaymentStatus);
+    }
+
+    private void payQueuedSalary(PlayerGateway player) {
+        if (!ctx.currency().available()) {
+            player.refuse("straja.duty.no_currency", "straja.remedy.ask_comisar");
+            return;
+        }
+        bankSalary(player.uuid());
+        var due = v2SettlementService.pendingFor(player.uuid().toString());
+        GuardState state = players.state(player);
+        boolean waiting = false;
+        boolean review = false;
+        for (var settlement : due) {
+            var status = v2SettlementService.payout(settlement, player).status;
+            review |= status == com.dwurdy.straja.domain.model.Settlement.SettlementStatus.REVIEW;
+            waiting |= status != com.dwurdy.straja.domain.model.Settlement.SettlementStatus.PAID
+                    && status != com.dwurdy.straja.domain.model.Settlement.SettlementStatus.REVIEW;
+        }
+        state.salaryPaymentStatus = waiting ? "PENDING" : due.isEmpty() ? "NONE" : "PAID";
+        players.save(player.uuid(), state);
+        if (due.isEmpty()) player.refuse("straja.duty.no_salary", "straja.remedy.duty");
+        else if (review) player.tell(Tr.t("Plata salariului este blocată pentru verificarea Comisarului."));
+        else if (waiting) player.tell(Tr.t("Plata salariului rămâne în coada de decontare."));
+        else player.tell(Tr.t("Salariu plătit în monede fizice."));
+    }
+
     public void salary(PlayerGateway player) {
         GuardState state = players.state(player);
+        if (v2SettlementService != null && !salaryLocked(state)) {
+            payQueuedSalary(player);
+            return;
+        }
         int amount = Math.max(0, state.unpaidSalary);
         if (amount <= 0) {
             player.refuse("straja.duty.no_salary", "straja.remedy.duty");
@@ -1928,31 +2002,6 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         }
         if (!ctx.currency().available()) {
             player.refuse("straja.duty.no_currency", "straja.remedy.ask_comisar");
-            return;
-        }
-        if (v2SettlementService != null && !"IN_PROGRESS".equals(state.salaryPaymentStatus)
-                && !"REVIEW".equals(state.salaryPaymentStatus)) {
-            String window = state.salaryWindowKey == null ? "legacy" : String.valueOf(state.salaryWindowKey);
-            String settlementKey = "LEGACY_SALARY:" + player.uuid() + ":window=" + window + ":amount=" + amount;
-            var settlement = v2SettlementService.create(player.uuid().toString(),
-                    com.dwurdy.straja.domain.model.Settlement.SettlementCategory.LEGACY_SALARY,
-                    amount, settlementKey, window);
-            var paid = v2SettlementService.payout(settlement, player);
-            if (paid.status == com.dwurdy.straja.domain.model.Settlement.SettlementStatus.PAID) {
-                state.unpaidSalary = 0; state.salaryPaymentStatus = "PAID";
-                state.salaryPaymentError = null; state.salaryPayoutId = null;
-                players.save(player.uuid(), state);
-                player.tell("Salariu plătit în monede fizice.");
-            } else {
-                state.salaryPaymentStatus = paid.status == com.dwurdy.straja.domain.model.Settlement.SettlementStatus.REVIEW
-                        ? "REVIEW" : "PENDING";
-                state.salaryPaymentError = "settlement_" + paid.status;
-                state.salaryPayoutId = paid.settlementId;
-                players.save(player.uuid(), state);
-                player.tell(state.salaryPaymentStatus.equals("REVIEW")
-                        ? "Plata salariului este blocată pentru verificarea Comisarului."
-                        : "Plata salariului rămâne în coada de decontare.");
-            }
             return;
         }
         String payoutId = state.salaryPayoutId != null ? state.salaryPayoutId
@@ -1976,7 +2025,7 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
                 players.save(player.uuid(), state);
                 audit.record(AuditActions.SALARY_PAYOUT, player.name(), player.uuid().toString(),
                         player.name(), player.uuid().toString(), AuditResults.SUCCESS, "recovered_receipt");
-                player.tell("Salariu plătit în monede fizice.");
+                player.tell(Tr.t("Salariu plătit în monede fizice."));
             } else {
                 state.salaryPaymentStatus = "REVIEW";
                 state.salaryPaymentError = "unconfirmed_previous_attempt";
@@ -1998,8 +2047,8 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
             state.salaryDeliveredDenominations = payout.delivered();
             players.save(player.uuid(), state);
             player.tell(payout.delivered() > 0
-                    ? "Salariul a fost livrat parțial; plata este blocată pentru verificare."
-                    : "Plata nu a putut fi pregătită. Soldul a fost păstrat.");
+                    ? Tr.t("Salariul a fost livrat parțial; plata este blocată pentru verificare.")
+                    : Tr.t("Plata nu a putut fi pregătită. Soldul a fost păstrat."));
             return;
         }
         boolean recovered = ctx.currency().hasReceipt(player, payoutId);
@@ -2011,12 +2060,13 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         players.save(player.uuid(), state);
         audit.record(AuditActions.SALARY_PAYOUT, player.name(), player.uuid().toString(),
                 player.name(), player.uuid().toString(), AuditResults.SUCCESS, recovered ? "recovered_receipt" : "paid");
-        player.tell("Salariu plătit în monede fizice.");
+        player.tell(Tr.t("Salariu plătit în monede fizice."));
     }
 
     public void coins(PlayerGateway player) {
         int balance = ctx.currency().available() ? ctx.currency().balanceOf(player) : 0;
-        player.tell("Monede în inventar: " + balance + " (sold Straja: " + players.state(player).unpaidSalary + ").");
+        player.tell(Tr.t("Monede în inventar: %s (sold Straja: %s).", balance,
+                players.state(player).unpaidSalary));
     }
 
     public void food(PlayerGateway player) {
@@ -2045,7 +2095,7 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         players.save(player.uuid(), state);
         audit.record(AuditActions.FOOD_CLAIM, player.name(), player.uuid().toString(),
                 player.name(), player.uuid().toString(), AuditResults.SUCCESS, "claimed");
-        player.tell("Ai primit " + ctx.policies().foodAmount + " pâini.");
+        player.tell(Tr.t("Ai primit %s pâini.", ctx.policies().foodAmount));
     }
 
     public void kit(PlayerGateway player) {
@@ -2085,19 +2135,19 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         players.save(target.uuid(), state);
         audit.record(AuditActions.MERIT_DOCK, actor.name(), actor.uuid().toString(),
                 target.name(), target.uuid().toString(), AuditResults.SUCCESS,
-                "requisition-" + docked + " (rămas " + state.requisitionPoints + ")");
-        target.tell("Comisaru' ți-a retras " + docked + " puncte de rechiziție. Sold: "
-                + state.requisitionPoints + ".");
-        actor.tell(target.name() + ": -" + docked + " puncte de rechiziție (sold "
-                + state.requisitionPoints + ").");
+                Tr.t("requisition-%s (rămas %s)", docked, state.requisitionPoints));
+        target.tell(Tr.t("Comisaru' ți-a retras %s puncte de rechiziție. Sold: %s.", docked,
+                state.requisitionPoints));
+        actor.tell(Tr.t("%s: -%s puncte de rechiziție (sold %s).", target.name(), docked,
+                state.requisitionPoints));
         return true;
     }
 
     /** Read-only merit balance for {@code /straja merit} and status surfaces. */
     public void showMerit(PlayerGateway player) {
         GuardState state = players.state(player);
-        player.tell("Puncte de serviciu (promovare): " + state.serviceBlocks
-                + " | puncte de rechiziție (cheltuibile la Armurier): " + state.requisitionPoints + ".");
+        player.tell(Tr.t("Puncte de serviciu (promovare): %s | puncte de rechiziție (cheltuibile la "
+                + "Armurier): %s.", state.serviceBlocks, state.requisitionPoints));
     }
 
     // ------------------------------------------------------------ setup
@@ -2124,8 +2174,8 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         point.y = Math.floor(y);
         point.z = Math.floor(z);
         ctx.setup().write(setup);
-        player.tell(id + " salvat la " + point.x.intValue() + ", " + point.y.intValue() + ", "
-                + point.z.intValue() + " (" + point.dimension + ").");
+        player.tell(Tr.t("%s salvat la %s, %s, %s (%s).", id, point.x.intValue(), point.y.intValue(),
+                point.z.intValue(), point.dimension));
     }
 
     /**
@@ -2147,8 +2197,8 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         String id = setup.nextCheckpointId();
         setup.checkpoints.add(SetupData.newCheckpoint(id));
         ctx.setup().write(setup);
-        player.tell("Checkpoint nou: " + id + " (total " + setup.checkpoints.size()
-                + "). Marchează poziția cu /straja set-checkpoint " + id + ".");
+        player.tell(Tr.t("Checkpoint nou: %s (total %s). Marchează poziția cu /straja set-checkpoint %s.", id,
+                setup.checkpoints.size(), id));
         return id;
     }
 
@@ -2169,7 +2219,7 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         }
         setup.missionMinutes.remove(id);
         ctx.setup().write(setup);
-        player.tell(id + " eliminat. Ruta are acum " + setup.checkpoints.size() + " checkpoint-uri.");
+        player.tell(Tr.t("%s eliminat. Ruta are acum %s checkpoint-uri.", id, setup.checkpoints.size()));
         return true;
     }
 
@@ -2204,7 +2254,7 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         setup.missionMinutes.keySet().retainAll(
                 setup.checkpoints.stream().map(c -> c.id).collect(java.util.stream.Collectors.toSet()));
         ctx.setup().write(setup);
-        player.tell("Traseul de patrulare a fost salvat (" + n + " checkpoint-uri).");
+        player.tell(Tr.t("Traseul de patrulare a fost salvat (%s checkpoint-uri).", n));
         return true;
     }
 
@@ -2222,7 +2272,7 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         }
         setup.missionMinutes.put(id, minutes);
         ctx.setup().write(setup);
-        player.tell(id + " are acum timp de misiune: " + minutes + " minute.");
+        player.tell(Tr.t("%s are acum timp de misiune: %s minute.", id, minutes));
     }
 
     public void setLocation(PlayerGateway player, String name) {
@@ -2285,7 +2335,8 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         location.z = Math.floor(z);
         setup.locations.put(key, location);
         ctx.setup().write(setup);
-        player.tell(key + " salvat la " + (int) location.x + ", " + (int) location.y + ", " + (int) location.z + ".");
+        player.tell(Tr.t("%s salvat la %s, %s, %s.", key, (int) location.x, (int) location.y,
+                (int) location.z));
     }
 
     public void showSetup(PlayerGateway player, SetupChecklist.Probes probes) {
@@ -2295,42 +2346,36 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         var missingPoints = SetupChecklist.unplacedCheckpoints(setup);
         var missingNpcs = SetupChecklist.missingNpcRoles(registry, NpcAdminService.ROLE_ORDER);
         boolean commissioner = SetupChecklist.commissionerAppointed(probes);
-        player.tell(Text.STRAJA_PREFIX + "Checklist de configurare:");
-        player.tell(check(commissioner)
-                + " Comisar: " + (commissioner
+        player.tell(Tr.t("%sChecklist de configurare:", Text.STRAJA_PREFIX));
+        player.tell(Tr.t("%s Comisar: %s", check(commissioner), (commissioner
                         ? commissionerLabel(probes,
                                 v2PersonnelService == null ? null : v2PersonnelService.commissioner())
-                                + (players.isCommissioner(player) ? " (tu)" : "")
-                        : "nesetat — /straja setup commissioner <jucător>"));
-        player.tell(check(missingLocations.isEmpty())
-                + " Locații administrative: " + (SetupData.LOCATION_KEYS.length - missingLocations.size())
-                + "/" + SetupData.LOCATION_KEYS.length
-                + (missingLocations.isEmpty() ? "" : " — lipsesc: " + String.join(", ", missingLocations)));
-        player.tell(check(missingPoints.isEmpty())
-                + " Checkpoint-uri patrulare: " + (setup.checkpoints.size() - missingPoints.size())
-                + "/" + setup.checkpoints.size()
-                + (missingPoints.isEmpty() ? "" : " — lipsesc: " + String.join(", ", missingPoints)));
-        player.tell(check(missingNpcs.isEmpty())
-                + " NPC-uri: " + (NpcAdminService.ROLE_ORDER.size() - missingNpcs.size())
-                + "/" + NpcAdminService.ROLE_ORDER.size()
-                + (missingNpcs.isEmpty() ? "" : " — lipsesc: " + String.join(", ", missingNpcs)));
-        player.tell(check(SetupChecklist.prisonCellsConfigured(probes))
-                + " Celule de detenție: " + probes.prisonCells()
-                + (probes.prisonCells() > 0 ? "" : " — marchează colțurile cu prison_marker"));
+                                + (players.isCommissioner(player) ? Tr.t(" (tu)") : "")
+                        : Tr.t("nesetat — /straja setup commissioner <jucător>"))));
+        player.tell(Tr.t("%s Locații administrative: %s/%s%s", check(missingLocations.isEmpty()),
+                (SetupData.LOCATION_KEYS.length - missingLocations.size()), SetupData.LOCATION_KEYS.length,
+                (missingLocations.isEmpty() ? "" : Tr.t(" — lipsesc: %s", String.join(", ", missingLocations)))));
+        player.tell(Tr.t("%s Checkpoint-uri patrulare: %s/%s%s", check(missingPoints.isEmpty()),
+                (setup.checkpoints.size() - missingPoints.size()), setup.checkpoints.size(),
+                (missingPoints.isEmpty() ? "" : Tr.t(" — lipsesc: %s", String.join(", ", missingPoints)))));
+        player.tell(Tr.t("%s NPC-uri: %s/%s%s", check(missingNpcs.isEmpty()),
+                (NpcAdminService.ROLE_ORDER.size() - missingNpcs.size()), NpcAdminService.ROLE_ORDER.size(),
+                (missingNpcs.isEmpty() ? "" : Tr.t(" — lipsesc: %s", String.join(", ", missingNpcs)))));
+        player.tell(Tr.t("%s Celule de detenție: %s%s", check(SetupChecklist.prisonCellsConfigured(probes)),
+                probes.prisonCells(),
+                (probes.prisonCells() > 0 ? "" : Tr.t(" — marchează colțurile cu prison_marker"))));
         boolean currency = SetupChecklist.currencyConfigured(probes);
-        player.tell(check(currency)
-                + " Economie (itemi monedă): " + (currency
-                        ? probes.policies().coinItemIds.size() + " paliere"
-                        : "neconfigurată — coinItemIds în straja-server.toml"));
-        player.tell(check(SetupChecklist.stationsReady(probes))
-                + " Stații: " + (probes.stationErrors().isEmpty()
-                        ? "lanț de fallback valid"
-                        : "erori: " + String.join(", ", probes.stationErrors())));
+        player.tell(Tr.t("%s Economie (itemi monedă): %s", check(currency), (currency
+                        ? Tr.t("%s paliere", probes.policies().coinItemIds.size())
+                        : Tr.t("neconfigurată — coinItemIds în straja-server.toml"))));
+        player.tell(Tr.t("%s Stații: %s", check(SetupChecklist.stationsReady(probes)), (probes.stationErrors().isEmpty()
+                        ? Tr.t("lanț de fallback valid")
+                        : Tr.t("erori: %s", String.join(", ", probes.stationErrors())))));
         String next = SetupChecklist.nextStep(setup, registry, NpcAdminService.ROLE_ORDER, probes);
         player.tell(next == null
-                ? "Configurare completă — confirmă cu /straja setup verify. "
-                        + "Rafinează punctele cu /straja set-location / set-checkpoint."
-                : "Următorul pas: " + next);
+                ? Tr.t("Configurare completă — confirmă cu /straja setup verify. Rafinează punctele cu "
+                        + "/straja set-location / set-checkpoint.")
+                : Tr.t("Următorul pas: %s", next));
     }
 
     /**
@@ -2344,17 +2389,18 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         var registry = ctx.npcs().read();
         boolean complete = SetupChecklist.isComplete(setup, registry, NpcAdminService.ROLE_ORDER, probes);
         var issues = consistencyIssues == null ? java.util.List.<String>of() : consistencyIssues;
-        player.tell(Text.STRAJA_PREFIX + "Verificare post-instalare (read-only):");
-        player.tell(check(complete) + " Checklist configurare: " + (complete
+        player.tell(Tr.t("%sVerificare post-instalare (read-only):", Text.STRAJA_PREFIX));
+        player.tell(Tr.t("%s Checklist configurare: %s", check(complete), (complete
                 ? "complet"
-                : "incomplet — " + SetupChecklist.nextStep(setup, registry, NpcAdminService.ROLE_ORDER, probes)));
-        player.tell(check(probes.stationErrors().isEmpty()) + " Validare stații: "
-                + (probes.stationErrors().isEmpty() ? "OK" : String.join(", ", probes.stationErrors())));
-        player.tell(check(issues.isEmpty()) + " Consistență (doctor): "
-                + (issues.isEmpty() ? "OK" : issues.size() + " probleme — " + issues.get(0)));
+                : Tr.t("incomplet — %s",
+                        SetupChecklist.nextStep(setup, registry, NpcAdminService.ROLE_ORDER, probes)))));
+        player.tell(Tr.t("%s Validare stații: %s", check(probes.stationErrors().isEmpty()),
+                (probes.stationErrors().isEmpty() ? "OK" : String.join(", ", probes.stationErrors()))));
+        player.tell(Tr.t("%s Consistență (doctor): %s", check(issues.isEmpty()),
+                (issues.isEmpty() ? "OK" : Tr.t("%s probleme — %s", issues.size(), issues.get(0)))));
         player.tell(complete && issues.isEmpty()
-                ? "Instalare funcțională — gata pentru jucători."
-                : "Instalarea NU este gata — rezolvă elementele marcate cu ✗ din /straja setup.");
+                ? Tr.t("Instalare funcțională — gata pentru jucători.")
+                : Tr.t("Instalarea NU este gata — rezolvă elementele marcate cu ✗ din /straja setup."));
     }
 
     /**
@@ -2408,10 +2454,10 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         audit.record(AuditActions.PERSONNEL_AUTHORIZE, actor.name(), actor.uuid().toString(),
                 players.displayName(subjectUuid), subjectUuid, AuditResults.SUCCESS,
                 "appointment=COMMISSIONER");
-        actor.tell("Comisar numit: " + players.displayName(subjectUuid)
-                + (revoked > 0 ? " — " + revoked + " mandat(e) anterioare revocate." : ".")
-                + " Mandatul e salvat în personal — funcționează fără repornire."
-                + (reshaped ? " Fișa de personal a fost aliniată la rangul de comisar." : ""));
+        actor.tell(Tr.t("Comisar numit: %s%s Mandatul e salvat în personal — funcționează fără repornire.%s",
+                players.displayName(subjectUuid),
+                (revoked > 0 ? Tr.t(" — %s mandat(e) anterioare revocate.", revoked) : "."),
+                (reshaped ? Tr.t(" Fișa de personal a fost aliniată la rangul de comisar.") : "")));
     }
 
     /** Accepts a player name/uuid (online or virtual) or a bare UUID. */
@@ -2429,7 +2475,7 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
     private static String commissionerLabel(SetupChecklist.Probes probes,
                                             com.dwurdy.straja.domain.model.PersonnelRecord appointed) {
         if (appointed != null && appointed.playerUuid != null && !appointed.playerUuid.isBlank()) {
-            return "numit · " + appointed.playerUuid.substring(0, 8);
+            return Tr.t("numit · %s", appointed.playerUuid.substring(0, 8));
         }
         var policies = probes.policies();
         if (policies == null) return "";
@@ -2463,8 +2509,8 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
             setup.locations.put(key, location);
         }
         ctx.setup().write(setup);
-        player.tell("Toate cele " + SetupData.LOCATION_KEYS.length
-                + " locații administrative au fost salvate aici. Mută-le individual cu /straja set-location <nume>.");
+        player.tell(Tr.t("Toate cele %s locații administrative au fost salvate aici. Mută-le individual cu "
+                + "/straja set-location <nume>.", SetupData.LOCATION_KEYS.length));
     }
 
     /**
@@ -2497,8 +2543,8 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
             setup.missionMinutes.putIfAbsent(point.id, defaultMissionMinutes());
         }
         ctx.setup().write(setup);
-        player.tell("Traseu circular cu raza de " + radius + " blocuri creat în jurul tău ("
-                + n + " checkpoint-uri). Mută-le cu /straja set-checkpoint <id>.");
+        player.tell(Tr.t("Traseu circular cu raza de %s blocuri creat în jurul tău (%s checkpoint-uri). "
+                + "Mută-le cu /straja set-checkpoint <id>.", radius, n));
     }
 
     private int defaultMissionMinutes() {
@@ -2510,30 +2556,31 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
     @Override
     public void showStatus(PlayerGateway player) {
         GuardState state = players.state(player);
-        player.tell(ctx.policies().rankName(state.rank) + " | lifecycle: " + state.lifecycle
-                + " | perm: " + players.permissionLevel(player, state)
-                + " | serviciu: " + (state.duty ? "DA (" + state.mode + ")" : "NU")
-                + " | blocuri: " + state.serviceBlocks + " | sold: " + state.unpaidSalary
-                + " | rechiziție: " + state.requisitionPoints);
+        player.tell(Tr.t("%s | lifecycle: %s | perm: %s | serviciu: %s | blocuri: %s | sold: %s | "
+                + "rechiziție: %s", ctx.policies().rankName(state.rank), state.lifecycle,
+                players.permissionLevel(player, state), (state.duty ? Tr.t("DA (%s)", state.mode) : "NU"),
+                state.serviceBlocks, state.unpaidSalary, state.requisitionPoints));
         if (state.nativeFaction != null && !state.nativeFaction.isBlank()) {
-            player.tell("Facțiune nativă: " + state.nativeFaction
-                    + (state.duty ? " — în timpul turei ești Străjer al Castelului." : "."));
+            player.tell(Tr.t("Facțiune nativă: %s%s", state.nativeFaction,
+                    (state.duty ? Tr.t(" — în timpul turei ești Străjer al Castelului.") : ".")));
         }
         if (state.specializations != null && !state.specializations.isEmpty()) {
-            player.tell("Funcții: " + String.join(", ", state.specializations) + ".");
+            player.tell(Tr.t("Funcții: %s.", String.join(", ", state.specializations)));
         }
         if (state.resignationPending) {
-            player.tell("Demisie în așteptare. Semnarea este disponibilă peste " + prettyTime(state.resignationDeadlineAt) + ".");
+            player.tell(Tr.t("Demisie în așteptare. Semnarea este disponibilă peste %s.",
+                    prettyTime(state.resignationDeadlineAt)));
         }
         if (state.resigned) {
-            player.tell("Demisie semnată. Reîncadrarea este disponibilă " + prettyTime(state.rejoinAvailableAt)
-                    + ". Rang la revenire: maximum Locotenent.");
+            player.tell(Tr.t("Demisie semnată. Reîncadrarea este disponibilă %s. Rang la revenire: maximum "
+                    + "Locotenent.", prettyTime(state.rejoinAvailableAt)));
             return;
         }
         if (state.duty) {
-            player.tell("Checkpoint activ: " + (state.patrolIndex < state.route.size() ? state.route.get(state.patrolIndex) : "—")
-                    + " | stare: " + state.patrolState
-                    + " | timp: " + prettyTime(state.deadlineAt != null ? state.deadlineAt : state.waitingUntil));
+            player.tell(Tr.t("Checkpoint activ: %s | stare: %s | timp: %s",
+                    (state.patrolIndex < state.route.size() ? state.route.get(state.patrolIndex) : "—"),
+                    state.patrolState,
+                    prettyTime(state.deadlineAt != null ? state.deadlineAt : state.waitingUntil)));
         }
     }
 
@@ -2541,36 +2588,40 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
     public void showRules(PlayerGateway player) {
         GuardState state = players.state(player);
         String title = players.isCommissioner(player) ? ctx.policies().commissionerTitle : ctx.policies().rankName(state.rank);
-        player.tell("Ranguri: " + ctx.policies().rankNames.entrySet().stream()
+        player.tell(Tr.t("Ranguri: %s; meseriași: %s; tu ești %s.", ctx.policies().rankNames.entrySet().stream()
                 .sorted(java.util.Map.Entry.comparingByKey())
                 .map(java.util.Map.Entry::getValue)
-                .collect(java.util.stream.Collectors.joining(" → "))
-                + "; meseriași: " + ctx.policies().meseriasRankNames.entrySet().stream()
+                .collect(java.util.stream.Collectors.joining(" → ")), ctx.policies().meseriasRankNames.entrySet().stream()
                 .sorted(java.util.Map.Entry.comparingByKey())
                 .map(java.util.Map.Entry::getValue)
-                .collect(java.util.stream.Collectors.joining(" → "))
-                + "; tu ești " + title + ".");
-        player.tell("Te înscrii la Recepție: soldat (examen de 6 întrebări la Instructor, minimum 5 corecte) "
-                + "sau meseriaș (depui cerere de muncă, o aprobă Comisarul).");
-        player.tell("Avansarea se depune la Secretară ca petiție cu motiv scris — Comisarul citește și aprobă sau respinge.");
-        player.tell("Ofițerii (Locotenent, Căpitan, Colonel) sunt cu normă întreagă și împart aceleași drepturi: "
-                + "misiuni, documente, plângeri, recompense. Comisarul numește și aprobă cererile.");
+                .collect(java.util.stream.Collectors.joining(" → ")), title));
+        player.tell(Tr.t("Te înscrii la Recepție: soldat (examen de 6 întrebări la Instructor, minimum 5 "
+                + "corecte) sau meseriaș (depui cerere de muncă, o aprobă Comisarul)."));
+        player.tell(Tr.t("Avansarea se depune la Secretară ca petiție cu motiv scris — Comisarul citește "
+                + "și aprobă sau respinge."));
+        player.tell(Tr.t("Ofițerii (Locotenent, Căpitan, Colonel) sunt cu normă întreagă și împart "
+                + "aceleași drepturi: misiuni, documente, plângeri, recompense. Comisarul numește și aprobă "
+                + "cererile."));
         player.tell(DutyEngine.freeBeat(ctx.policies())
-                ? "Patrulă: " + ctx.setup().read().checkpoints.size() + " beat-uri de prezență; "
-                + "tura rămâne deschisă cât ești în serviciu — prezența plătește baza, răspunsurile plătesc "
-                + ctx.policies().dutyResponseMultiplier + "×."
-                : "Patrulă: " + ctx.setup().read().checkpoints.size() + " checkpoint-uri; "
-                + ctx.policies().checkpointUnlockMinutes + " minute pauză între puncte; tura durează maximum "
-                + ctx.policies().patrolMaxMinutes + " minute reale.");
-        player.tell("Salariu: plată orară, acumulată continuu. Monede: 1 / 64 / 4096 / 262144 Bronz.");
-        player.tell("Echipamentul de rang este al tău definitiv; avansarea aduce kit nou + bonus de "
-                + ctx.policies().promotionBonusHours + "h salariu. Rezervele se iau de la Armurier cu puncte de rechiziție.");
-        player.tell("Special Duty suspendă temporar checkpoint-urile și cere autorizare. Rapoartele merg la Comisaru'.");
-        player.tell("Semnarea demisiei se face la Comisaru'. Revenirea este posibilă după cooldown și este limitată la Locotenent.");
+                ? Tr.t("Patrulă: %s beat-uri de prezență; tura rămâne deschisă cât ești în serviciu — "
+                        + "prezența plătește baza, răspunsurile plătesc %s×.",
+                        ctx.setup().read().checkpoints.size(), ctx.policies().dutyResponseMultiplier)
+                : Tr.t("Patrulă: %s checkpoint-uri; %s minute pauză între puncte; tura durează maximum %s "
+                        + "minute reale.", ctx.setup().read().checkpoints.size(),
+                        ctx.policies().checkpointUnlockMinutes, ctx.policies().patrolMaxMinutes));
+        player.tell(Tr.t("Salariu: plată orară, acumulată continuu. Monede: 1 / 64 / 4096 / 262144 Bronz."));
+        player.tell(Tr.t("Echipamentul de rang este al tău definitiv; avansarea aduce kit nou + bonus de "
+                + "%sh salariu. Rezervele se iau de la Armurier cu puncte de rechiziție.",
+                ctx.policies().promotionBonusHours));
+        player.tell(Tr.t("Special Duty suspendă temporar checkpoint-urile și cere autorizare. Rapoartele "
+                + "merg la Comisaru'."));
+        player.tell(Tr.t("Semnarea demisiei se face la Comisaru'. Revenirea este posibilă după cooldown și "
+                + "este limitată la Locotenent."));
         var training = pendingModules(state);
         player.tell(!training.isEmpty()
-                ? "Instruire disponibilă: " + training.size() + " module. Vorbește cu Instructorul pentru următoarea întrebare."
-                : "Instruirea disponibilă pentru rangul tău este finalizată.");
+                ? Tr.t("Instruire disponibilă: %s module. Vorbește cu Instructorul pentru următoarea "
+                        + "întrebare.", training.size())
+                : Tr.t("Instruirea disponibilă pentru rangul tău este finalizată."));
     }
 
     public void addInbox(String type, String sender, String text) {
@@ -2590,7 +2641,7 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
             return;
         }
         addInbox("REPORT", player.name(), text.trim());
-        player.tell("Raportul a fost trimis la Comisaru'.");
+        player.tell(Tr.t("Raportul a fost trimis la Comisaru'."));
     }
 
     public void message(PlayerGateway player, String text) {
@@ -2599,7 +2650,7 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
             return;
         }
         addInbox("MESSAGE", player.name(), text.trim());
-        player.tell("Mesajul a fost trimis la Comisaru'.");
+        player.tell(Tr.t("Mesajul a fost trimis la Comisaru'."));
     }
 
     public void request(PlayerGateway player, String text) {
@@ -2608,7 +2659,7 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
             return;
         }
         addInbox("REQUEST", player.name(), text.trim());
-        player.tell("Cererea a fost trimisă la Comisaru'.");
+        player.tell(Tr.t("Cererea a fost trimisă la Comisaru'."));
     }
 
     /**
@@ -2632,9 +2683,8 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
             audit.record(AuditActions.PERSONNEL_ABSENCE, player.name(), player.uuid().toString(),
                     player.name(), player.uuid().toString(), AuditResults.SUCCESS,
                     "until=" + until + (reason == null || reason.isBlank() ? "" : " reason=" + reason));
-            player.tell("Absență înregistrată pentru " + days + " zile"
-                    + (record.absenceReason.isBlank() ? "." : " — motiv: " + record.absenceReason)
-                    + " Comandamentul a fost anunțat.");
+            player.tell(Tr.t("Absență înregistrată pentru %s zile%s Comandamentul a fost anunțat.", days,
+                    (record.absenceReason.isBlank() ? "." : Tr.t(" — motiv: %s", record.absenceReason))));
         } catch (IllegalStateException | IllegalArgumentException e) {
             player.refuse("straja.absence.not_member", "straja.remedy.reception");
         }
@@ -2659,8 +2709,8 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         }
         if (activity.pausing) {
             state.salaryActivityPaused = true;
-            player.tell("Acumularea salariului s-a oprit: nicio mișcare de "
-                    + ctx.policies().salaryActivityGraceSeconds + "s. Mișcă-te pentru a relua.");
+            player.tell(Tr.t("Acumularea salariului s-a oprit: nicio mișcare de %ss. Mișcă-te pentru a "
+                    + "relua.", ctx.policies().salaryActivityGraceSeconds));
         }
         players.save(player.uuid(), state);
         notifyEvents(player, result.events());

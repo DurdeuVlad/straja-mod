@@ -10,6 +10,7 @@ import com.dwurdy.straja.domain.model.PrisonerStatus;
 import com.dwurdy.straja.domain.model.PrisonStore;
 import com.dwurdy.straja.domain.model.Sentence;
 import com.dwurdy.straja.domain.model.SetupData;
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -66,7 +67,7 @@ public class PrisonService implements PrisonRoleplayUseCase {
         audit.record(AuditActions.PRISON_CELL_CREATE, admin == null ? "" : admin.name(),
                 admin == null ? "" : uuidOf(admin), cell.id, "", AuditResults.SUCCESS,
                 "locktier=" + t);
-        if (admin != null) admin.tell("Celula " + cell.id + " are broască " + t + ".");
+        if (admin != null) admin.tell(Tr.t("Celula %s are broască %s.", cell.id, t));
         return true;
     }
 
@@ -189,7 +190,7 @@ public class PrisonService implements PrisonRoleplayUseCase {
         data.cells.removeIf(c -> c.id.equalsIgnoreCase(id));
         data.cells.add(cell);
         ctx.prison().write(data);
-        actor.tell("Celula " + id + " a fost creată.");
+        actor.tell(Tr.t("Celula %s a fost creată.", id));
         audit.record(AuditActions.PRISON_CELL_CREATE, actor.name(), uuidOf(actor),
                 "", "", AuditResults.SUCCESS, "cellId=" + id);
         processWaitlist();
@@ -260,7 +261,7 @@ public class PrisonService implements PrisonRoleplayUseCase {
             var assignment = data.assignments.get(c.id);
             actor.tell(c.id + " [" + c.dimension + "] (" + c.minX + "," + c.minY + "," + c.minZ
                     + "→" + c.maxX + "," + c.maxY + "," + c.maxZ + ")"
-                    + (assignment == null ? " liberă" : " ocupată: " + assignment.target));
+                    + (assignment == null ? Tr.t(" liberă") : Tr.t(" ocupată: %s", assignment.target)));
         }
     }
 
@@ -327,7 +328,7 @@ public class PrisonService implements PrisonRoleplayUseCase {
             if (target != null && custody.enterJail(target, "prison")) {
                 teleportToCell(target, cell);
                 target.setGameMode("adventure");
-                target.tell("Ai fost repartizat într-o celulă pentru executarea sentinței.");
+                target.tell(Tr.t("Ai fost repartizat într-o celulă pentru executarea sentinței."));
             }
         }
         if (changed) ctx.prison().write(data);
@@ -527,8 +528,8 @@ public class PrisonService implements PrisonRoleplayUseCase {
                     com.dwurdy.straja.domain.model.BoloStatus.RESOLVED, "arrested");
         }
         if (online != null) {
-            online.tell("Ai fost arestat pentru " + sentence.sentenceDays
-                    + " zi(e) de Minecraft. Timpul se consumă doar când ești online și activ.");
+            online.tell(Tr.t("Ai fost arestat pentru %s zi(e) de Minecraft. Timpul se consumă doar când "
+                    + "ești online și activ.", sentence.sentenceDays));
         }
         audit.record(AuditActions.PRISON_ARREST, actor == null ? "" : actor.name(),
                 actor == null ? "" : uuidOf(actor), sentence.target, sentence.targetUuid,
@@ -585,10 +586,10 @@ public class PrisonService implements PrisonRoleplayUseCase {
                 sentence.remainingActiveMs = stored.remainingActiveMs;
             }
             manhunts.runnerCaptured(uuid);
-            target.tell("Vânătoarea s-a încheiat pentru tine — sentința a fost prelungită.");
+            target.tell(Tr.t("Vânătoarea s-a încheiat pentru tine — sentința a fost prelungită."));
         }
         if (wasHunted) {
-            target.tell("Ai fost readus în custodie.");
+            target.tell(Tr.t("Ai fost readus în custodie."));
             audit.record(AuditActions.PRISON_RECAPTURE, "", "", sentence.target, uuid,
                     AuditResults.SUCCESS, "sentenceId=" + sentence.id);
         }
@@ -627,7 +628,7 @@ public class PrisonService implements PrisonRoleplayUseCase {
             return true;
         }
         if (cell.brokenUntil > now()) {
-            breaker.tell("Broasca celulei " + cell.id + " a fost spartă — intră liber.");
+            breaker.tell(Tr.t("Broasca celulei %s a fost spartă — intră liber.", cell.id));
             return true;
         }
         if (crowbar && !"WEAK".equalsIgnoreCase(cell.lockTier)) {
@@ -640,7 +641,7 @@ public class PrisonService implements PrisonRoleplayUseCase {
         if (active != null) {
             if (active.breakerUuid.equals(key)) {
                 long left = Math.max(0, active.completesAt - now()) / 1_000L;
-                breaker.tell("Lucrezi la broască… încă " + left + "s. Nu te mișca.");
+                breaker.tell(Tr.t("Lucrezi la broască… încă %ss. Nu te mișca.", left));
             } else {
                 breaker.refuse("straja.cell.tamper_busy", "straja.remedy.wait");
             }
@@ -665,8 +666,8 @@ public class PrisonService implements PrisonRoleplayUseCase {
                 cell.doorX + 0.5, cell.doorY + 0.5, cell.doorZ + 0.5, tool));
         audit.record(AuditActions.PRISON_BREAK, key, key, cell.id, "",
                 AuditResults.SUCCESS, "tamper_start:" + tool);
-        breaker.tell("§6Începi să forțezi celula " + cell.id + " — "
-                + Math.max(1, seconds) + "s. Stai aproape și stai jos de strajă.");
+        breaker.tell(Tr.t("§6Începi să forțezi celula %s — %ss. Stai aproape și stai jos de strajă.", cell.id,
+                Math.max(1, seconds)));
         return true;
     }
 
@@ -719,17 +720,17 @@ public class PrisonService implements PrisonRoleplayUseCase {
                     || "straja:lockpick".equals(toolNow)
                     || ("straja:crowbar".equals(toolNow) && "WEAK".equalsIgnoreCase(cell.lockTier));
             if (!toolOk) {
-                breaker.tell("Ai scăpat unealta din mână — forțarea a eșuat.");
+                breaker.tell(Tr.t("Ai scăpat unealta din mână — forțarea a eșuat."));
                 continue;
             }
             double dx = breaker.x() - t.x, dy = breaker.y() - t.y, dz = breaker.z() - t.z;
             double range = Math.max(1.0, ctx.policies().cellTamperRange);
             if (dx * dx + dy * dy + dz * dz > range * range) {
-                breaker.tell("Te-ai depărtat de ușă — forțarea a eșuat.");
+                breaker.tell(Tr.t("Te-ai depărtat de ușă — forțarea a eșuat."));
                 continue;
             }
             if (guardNear(cell)) {
-                breaker.tell("Un străjer s-a apropiat — forțarea a eșuat.");
+                breaker.tell(Tr.t("Un străjer s-a apropiat — forțarea a eșuat."));
                 continue;
             }
             if ("straja:lockpick".equals(t.tool)
@@ -744,12 +745,12 @@ public class PrisonService implements PrisonRoleplayUseCase {
                 ctx.prison().write(data);
                 audit.record(AuditActions.PRISON_BREAK, t.breakerName, t.breakerUuid,
                         cell.id, "", AuditResults.SUCCESS, "pick_jammed");
-                breaker.tell("§cBroasca s-a gripat — uneltul a rămas în mecanism.");
+                breaker.tell(Tr.t("§cBroasca s-a gripat — uneltul a rămas în mecanism."));
                 if (escapes != null) escapes.notice("jam:" + cell.id + ":" + t.breakerUuid,
-                        "Broască blocată la celula " + cell.id,
-                        "o tentativă de pichiat a lăsat urme",
+                        Tr.t("Broască blocată la celula %s", cell.id),
+                        Tr.t("o tentativă de pichiat a lăsat urme"),
                         cell.dimension, cell.doorX + 0.5, cell.doorY + 0.5, cell.doorZ + 0.5,
-                        "celula " + cell.id, t.breakerUuid, t.breakerName);
+                        Tr.t("celula %s", cell.id), t.breakerUuid, t.breakerName);
                 continue;
             }
             long openMinutes = "straja:lockpick".equals(t.tool)
@@ -762,7 +763,7 @@ public class PrisonService implements PrisonRoleplayUseCase {
             audit.record(AuditActions.PRISON_BREAK, t.breakerName, t.breakerUuid,
                     cell.id, "", AuditResults.SUCCESS,
                     "straja:lockpick".equals(t.tool) ? "pick_complete" : "tamper_complete");
-            breaker.tell("§cBroasca a cedat — celula " + cell.id + " e deschisă. Fugi!");
+            breaker.tell(Tr.t("§cBroasca a cedat — celula %s e deschisă. Fugi!", cell.id));
             openManhunt(breaker, cell, data);
         }
     }
@@ -792,7 +793,7 @@ public class PrisonService implements PrisonRoleplayUseCase {
         }
         manhunts.begin(runners, cell.dimension,
                 cell.doorX + 0.5, cell.doorY + 0.5, cell.doorZ + 0.5,
-                "celula " + cell.id, "cell:" + cell.id);
+                Tr.t("celula %s", cell.id), "cell:" + cell.id);
     }
 
     /** Resolves the arrest site from an explicit site id or a {@code checkpoint:<id>} mission tag. */
@@ -914,11 +915,11 @@ public class PrisonService implements PrisonRoleplayUseCase {
                 teleportToRelease(target);
             }
             if (laborCamp != null) {
-                target.tell("Ți-ai plătit libertatea prin muncă. Ești eliberat din lagăr.");
+                target.tell(Tr.t("Ți-ai plătit libertatea prin muncă. Ești eliberat din lagăr."));
             } else {
                 target.tell("FORCED_RELEASE".equals(sentence.status)
-                        ? "Ai fost eliberat administrativ din celulă."
-                        : "Ți-ai executat sentința. Ești eliberat din celulă.");
+                        ? Tr.t("Ai fost eliberat administrativ din celulă.")
+                        : Tr.t("Ți-ai executat sentința. Ești eliberat din celulă."));
             }
         }
         return true;
@@ -1022,8 +1023,8 @@ public class PrisonService implements PrisonRoleplayUseCase {
         // FUN-8: a rideable transfer orders an escorted ride instead of a
         // teleport — the prisoner waits for a real escort.
         if (tryRideOrder(actor, target, camp, sentence, "manual_order")) {
-            actor.tell("Transfer ordonat: " + target.name() + " → " + camp.id
-                    + ". Apelul de escortă e pe tabloul de dispatch.");
+            actor.tell(Tr.t("Transfer ordonat: %s → %s. Apelul de escortă e pe tabloul de dispatch.",
+                    target.name(), camp.id));
             return true;
         }
         // DEBT-2: the levy sweeps custody coins before the prisoner boards.
@@ -1204,9 +1205,9 @@ public class PrisonService implements PrisonRoleplayUseCase {
             return false; // same-station hops stay instant
         }
         if (!anyMemberAwake(target)) return false;
-        String origin = sentence.cellId.isBlank() ? rec.assignedCampId : "celula " + sentence.cellId;
+        String origin = sentence.cellId.isBlank() ? rec.assignedCampId : Tr.t("celula %s", sentence.cellId);
         return transfers.order(actor, target, camp, sentence.id,
-                origin == null || origin.isBlank() ? "custodie" : origin, reason) != null;
+                origin == null || origin.isBlank() ? Tr.t("custodie") : origin, reason) != null;
     }
 
     /** Zero online members → the instant fallback keeps custody moves atomic. */
@@ -1517,7 +1518,7 @@ public class PrisonService implements PrisonRoleplayUseCase {
             if (camp != null) {
                 if (custody.enterJail(player, "prison")) {
                     deliverToCamp(player, camp, false);
-                    player.tell("Te-ai trezit în lagăr — detenția continuă.");
+                    player.tell(Tr.t("Te-ai trezit în lagăr — detenția continuă."));
                 }
                 return;
             }
@@ -1527,7 +1528,7 @@ public class PrisonService implements PrisonRoleplayUseCase {
         if (custody.enterJail(player, "prison")) {
             teleportToCell(player, cell);
             player.setGameMode("adventure");
-            player.tell("Ai fost întors în celulă — detenția continuă.");
+            player.tell(Tr.t("Ai fost întors în celulă — detenția continuă."));
         }
     }
 
@@ -1554,17 +1555,16 @@ public class PrisonService implements PrisonRoleplayUseCase {
             player.refuse("straja.prison.self_no_sentence", "straja.remedy.jailer");
             return;
         }
-        player.tell("Detenție: " + sentence.status + " | celulă: "
-                + (sentence.cellId.isEmpty() ? "așteptare" : sentence.cellId)
-                + " | timp activ rămas: " + Math.ceil(sentence.remainingActiveMs / 60000.0) + " minute.");
+        player.tell(Tr.t("Detenție: %s | celulă: %s | timp activ rămas: %s minute.", sentence.status,
+                (sentence.cellId.isEmpty() ? Tr.t("așteptare") : sentence.cellId),
+                Math.ceil(sentence.remainingActiveMs / 60000.0)));
         // FUN-10: the prisoner sees the account and the standing parole reads.
         var rec = ctx.prisonerRegister().read().prisoner(sentence.targetUuid);
         if (rec != null) {
             int doneJobs = ctx.jobs() == null ? 0
                     : ctx.jobs().read().completedCount(sentence.targetUuid);
-            player.tell("Cont de muncă: " + rec.laborAccount
-                    + " | reputație: " + rec.standing
-                    + " | cote încheiate: " + doneJobs);
+            player.tell(Tr.t("Cont de muncă: %s | reputație: %s | cote încheiate: %s", rec.laborAccount,
+                    rec.standing, doneJobs));
         }
     }
 
@@ -1588,16 +1588,10 @@ public class PrisonService implements PrisonRoleplayUseCase {
                         && rec.detaineeUuid.equalsIgnoreCase(filter);
                 if (!nameMatch && !uuidMatch) continue;
             }
-            lines.add((blank(rec.detaineeName) ? rec.detaineeUuid : rec.detaineeName)
-                    + " — " + rec.status
-                    + (rec.detentionReason == null || rec.detentionReason.isBlank()
-                            ? "" : " (" + rec.detentionReason + ")")
-                    + (rec.assignedCellId == null || rec.assignedCellId.isBlank()
-                            ? "" : " celulă=" + rec.assignedCellId)
-                    + (rec.assignedCampId == null || rec.assignedCampId.isBlank()
-                            ? "" : " lagăr=" + rec.assignedCampId)
-                    + " amenzi=" + rec.outstandingFines
-                    + " areste=" + rec.arrestCount);
+            lines.add(Tr.t("%s — %s%s%s%s amenzi=%s areste=%s", (blank(rec.detaineeName) ? rec.detaineeUuid : rec.detaineeName), rec.status, (rec.detentionReason == null || rec.detentionReason.isBlank()
+                            ? "" : " (" + rec.detentionReason + ")"), (rec.assignedCellId == null || rec.assignedCellId.isBlank()
+                            ? "" : Tr.t(" celulă=%s", rec.assignedCellId)), (rec.assignedCampId == null || rec.assignedCampId.isBlank()
+                            ? "" : Tr.t(" lagăr=%s", rec.assignedCampId)), rec.outstandingFines, rec.arrestCount));
         }
         return lines;
     }
@@ -1902,8 +1896,8 @@ public class PrisonService implements PrisonRoleplayUseCase {
                 sentence.remainingActiveMs = Math.max(0, sentence.remainingActiveMs - elapsed);
             } else if (now() - sentence.lastActivityNoticeAt > grace) {
                 sentence.lastActivityNoticeAt = now();
-                target.tell("Timpul de detenție este pus pe pauză cât timp ești AFK. "
-                        + "Mișcă-te sau interacționează periodic.");
+                target.tell(Tr.t("Timpul de detenție este pus pe pauză cât timp ești AFK. Mișcă-te sau "
+                        + "interacționează periodic."));
             }
             changed = true;
             if (sentence.remainingActiveMs <= 0) {
@@ -1960,13 +1954,13 @@ public class PrisonService implements PrisonRoleplayUseCase {
         rec.lastEscapeAt = now();
         ctx.prisonerRegister().write(reg);
         if (bolos != null) {
-            bolos.markFugitive(uuid, sentence.target, "evadare din custodie", sentence.id);
+            bolos.markFugitive(uuid, sentence.target, Tr.t("evadare din custodie"), sentence.id);
         }
         if (target != null) {
             String prior = rec.priorGameMode == null || rec.priorGameMode.isBlank()
                     ? "survival" : rec.priorGameMode;
             target.setGameMode(prior);
-            target.tell("Ai evadat din custodie. Ești căutat — gardienii te vor prinde din nou.");
+            target.tell(Tr.t("Ai evadat din custodie. Ești căutat — gardienii te vor prinde din nou."));
         }
         audit.record(AuditActions.PRISON_FUGITIVE, "", "", sentence.target, uuid,
                 AuditResults.SUCCESS, "escape sentenceId=" + sentence.id
@@ -2077,7 +2071,7 @@ public class PrisonService implements PrisonRoleplayUseCase {
             if (point == null) continue;
             String canon = ctx.containers().canonicalKey(
                     point.dimension(), point.x(), point.y(), point.z());
-            String owner = "liber";
+            String owner = Tr.t("liber");
             for (var rec : reg.prisoners().values()) {
                 if (rec != null && rec.personalLocker != null
                         && rec.personalLocker.stream().anyMatch(p -> p != null

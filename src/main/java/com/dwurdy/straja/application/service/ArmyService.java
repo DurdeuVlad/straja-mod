@@ -8,6 +8,7 @@ import com.dwurdy.straja.domain.model.ArmyOperation;
 import com.dwurdy.straja.domain.model.ArmyStore;
 import com.dwurdy.straja.domain.model.ArmyUnit;
 import com.dwurdy.straja.domain.model.PersonnelRecord;
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -88,8 +89,8 @@ public final class ArmyService {
         if (unit == null) {
             unit = new ArmyUnit();
             unit.unitId = ids.newId("UNI");
-            unit.name = "Garda " + (person.homeStationId == null || person.homeStationId.isBlank()
-                    ? "hq" : person.homeStationId);
+            unit.name = Tr.t("Garda %s", (person.homeStationId == null || person.homeStationId.isBlank()
+                    ? "hq" : person.homeStationId));
             unit.stationId = person.homeStationId == null || person.homeStationId.isBlank()
                     ? "hq" : person.homeStationId;
             unit.createdAt = clock.nowMillis();
@@ -331,7 +332,7 @@ public final class ArmyService {
         }
         if (turnout == 0) {
             op.status = ArmyOperation.Status.FAILED;
-            op.resultNote = "Nicio prezentare — operație eșuată";
+            op.resultNote = Tr.t("Nicio prezentare — operație eșuată");
             if (unit != null) {
                 unit.readiness = clamp(unit.readiness - READINESS_FAIL_DROP);
                 unit.operationsFailed++;
@@ -340,7 +341,7 @@ public final class ArmyService {
         } else {
             op.status = ArmyOperation.Status.COMPLETED;
             op.awardedBlocks = op.kind.rewardBlocks;
-            op.resultNote = turnout + "/" + Math.max(turnout, signed) + " prezenți";
+            op.resultNote = Tr.t("%s/%s prezenți", turnout, Math.max(turnout, signed));
             if (unit != null) {
                 int gain = Math.min(READINESS_MAX_GAIN,
                         READINESS_BASE_GAIN + turnout * READINESS_PER_PARTICIPANT);

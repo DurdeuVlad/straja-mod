@@ -7,6 +7,7 @@ import com.dwurdy.straja.domain.model.GuardState;
 import com.dwurdy.straja.domain.model.ItemSpec;
 import com.dwurdy.straja.domain.model.Rank;
 import com.dwurdy.straja.domain.model.StrajaPolicies;
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.ArrayList;
 import java.util.List;
 import com.dwurdy.straja.domain.model.AuditActions;
@@ -98,8 +99,7 @@ public class ArmoryService implements com.dwurdy.straja.application.port.in.Armo
         audit.record(AuditActions.ARMORY_BUY, player.name(), player.uuid().toString(),
                 player.name(), player.uuid().toString(), AuditResults.SUCCESS,
                 key + ",price=" + item.cost());
-        player.tell("Ai cumpărat " + item.count() + "× " + item.itemId()
-                + " pentru " + item.cost() + " monede.");
+        player.tell(Tr.t("Ai cumpărat %s× %s pentru %s monede.", item.count(), item.itemId(), item.cost()));
         return true;
     }
 
@@ -138,9 +138,8 @@ public class ArmoryService implements com.dwurdy.straja.application.port.in.Armo
         audit.record(AuditActions.ARMORY_RESERVE, player.name(), player.uuid().toString(),
                 player.name(), player.uuid().toString(), AuditResults.SUCCESS,
                 key + ",points=" + item.cost());
-        player.tell("Ai ridicat " + item.count() + "× " + item.itemId()
-                + " pentru " + item.cost() + " puncte de rechiziție. Sold: "
-                + state.requisitionPoints + ".");
+        player.tell(Tr.t("Ai ridicat %s× %s pentru %s puncte de rechiziție. Sold: %s.", item.count(),
+                item.itemId(), item.cost(), state.requisitionPoints));
         return true;
     }
 

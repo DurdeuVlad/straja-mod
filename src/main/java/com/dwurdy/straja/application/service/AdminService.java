@@ -9,6 +9,7 @@ import com.dwurdy.straja.domain.model.CareerGrade;
 import com.dwurdy.straja.domain.model.EmploymentMode;
 import com.dwurdy.straja.domain.model.GuardState;
 import com.dwurdy.straja.domain.model.Rank;
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -95,7 +96,7 @@ public class AdminService implements AdminRoleplayUseCase {
             actor.refuse("straja.admin.no_sheets", "straja.remedy.reception");
             return;
         }
-        actor.tell(Text.STRAJA_PREFIX + "Personal înregistrat (" + rows.size() + "):");
+        actor.tell(Tr.t("%sPersonal înregistrat (%s):", Text.STRAJA_PREFIX, rows.size()));
         for (UUID id : rows) {
             actor.tell("  " + dossierLine(id));
         }
@@ -109,8 +110,8 @@ public class AdminService implements AdminRoleplayUseCase {
             GuardState state = players.state(id);
             if (state.duty) lines.add(dossierLine(id));
         }
-        actor.tell(lines.isEmpty() ? Text.STRAJA_PREFIX + "Nimeni în serviciu acum."
-                : Text.STRAJA_PREFIX + "În serviciu (" + lines.size() + "):");
+        actor.tell(lines.isEmpty() ? Tr.t("%sNimeni în serviciu acum.", Text.STRAJA_PREFIX)
+                : Tr.t("%sÎn serviciu (%s):", Text.STRAJA_PREFIX, lines.size()));
         lines.forEach(l -> actor.tell("  " + l));
     }
 
@@ -121,15 +122,11 @@ public class AdminService implements AdminRoleplayUseCase {
         if (id == null) return;
         GuardState state = players.state(id);
         state.refreshLifecycle();
-        actor.tell(Text.STRAJA_PREFIX + "Dosar " + displayName(state, id) + ":");
-        actor.tell("  Rang: " + (state.rank > 0 ? ctx.policies().rankName(state.rank) : "civil")
-                + " · Stare: " + state.lifecycle
-                + " · Fracțiune: " + (state.nativeFaction != null ? state.nativeFaction : "—")
-                + (state.specializations != null && !state.specializations.isEmpty()
-                        ? " · Spec.: " + String.join(", ", state.specializations) : ""));
-        actor.tell("  Blocuri serviciu: " + state.serviceBlocks
-                + " · Sold: " + state.unpaidSalary + " B"
-                + (state.duty ? " · ÎN SERVICIU (" + state.mode + ")" : ""));
+        actor.tell(Tr.t("%sDosar %s:", Text.STRAJA_PREFIX, displayName(state, id)));
+        actor.tell(Tr.t("  Rang: %s · Stare: %s · Fracțiune: %s%s", (state.rank > 0 ? ctx.policies().rankName(state.rank) : "civil"), state.lifecycle, (state.nativeFaction != null ? state.nativeFaction : "—"), (state.specializations != null && !state.specializations.isEmpty()
+                        ? " · Spec.: " + String.join(", ", state.specializations) : "")));
+        actor.tell(Tr.t("  Blocuri serviciu: %s · Sold: %s B%s", state.serviceBlocks, state.unpaidSalary,
+                (state.duty ? Tr.t(" · ÎN SERVICIU (%s)", state.mode) : "")));
     }
 
     // ------------------------------------------------------------ mutations
@@ -160,7 +157,7 @@ public class AdminService implements AdminRoleplayUseCase {
             v2Personnel.authorize(actor.uuid().toString(), target.uuid().toString(), grade,
                     grade.fullTimeRequired() ? EmploymentMode.FULL_TIME : EmploymentMode.PART_TIME,
                     "COMMISSIONER_DIRECT", "hq", "authorize:" + target.uuid());
-            actor.tell(name + " autorizat la gradul " + ctx.policies().rankName(grade) + ".");
+            actor.tell(Tr.t("%s autorizat la gradul %s.", name, ctx.policies().rankName(grade)));
         } catch (RuntimeException error) {
             actor.refuse("straja.admin.auth_refused", "straja.remedy.retry", error.getMessage());
         }
@@ -265,7 +262,7 @@ public class AdminService implements AdminRoleplayUseCase {
         state.refreshLifecycle();
         return displayName(state, id) + " — "
                 + (state.rank > 0 ? ctx.policies().rankName(state.rank) : "civil")
-                + " · " + state.lifecycle + (state.duty ? " · în serviciu" : "");
+                + " · " + state.lifecycle + (state.duty ? Tr.t(" · în serviciu") : "");
     }
 
     private String displayName(GuardState state, UUID id) {
