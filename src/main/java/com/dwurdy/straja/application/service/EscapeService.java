@@ -588,7 +588,7 @@ public final class EscapeService {
                         t.diggerUuid, t.diggerName);
             }
             guard.tell(Tr.t("§cSăpături la %s (x:%s y:%s z:%s) — %s/%s%s", cell.id, t.x, t.y, t.z, t.progress,
-                    t.required, (t.progress >= t.required ? " DESCHIS" : "")));
+                    t.required, (t.progress >= t.required ? Tr.t(" DESCHIS") : "")));
         }
         if (cell.jammedUntil > now()) {
             found = true;

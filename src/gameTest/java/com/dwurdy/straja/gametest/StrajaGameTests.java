@@ -393,6 +393,17 @@ public final class StrajaGameTests {
     /** DROP-1 smoke: a fallen officer pays its own bounty — brass coins and experience. */
     @GameTest(template = "empty")
     public static void soldierDropsCoinsAndXp(GameTestHelper helper) {
+        var level = helper.getLevel();
+        long chunk = new net.minecraft.world.level.ChunkPos(helper.absolutePos(new BlockPos(1, 1, 1))).toLong();
+        // The drops exist but no search finds them until the chunk's entities have loaded.
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(level.areEntitiesLoaded(chunk),
+                        "the chunk's entities must load"))
+                .thenExecute(() -> soldierDropsCoinsAndXpWithTestCoin(helper))
+                .thenSucceed();
+    }
+
+    private static void soldierDropsCoinsAndXpWithTestCoin(GameTestHelper helper) {
         var runtime = runtime(helper);
         var policies = runtime.context().policies();
         // The pack's currency comes from adys_decorations, which the bare
@@ -437,7 +448,6 @@ public final class StrajaGameTests {
         boolean orb = !level.getEntitiesOfClass(
                 net.minecraft.world.entity.ExperienceOrb.class, area).isEmpty();
         helper.assertTrue(orb, "the fallen officer must drop experience");
-        helper.succeed();
     }
 
     /** Damage-boundary semantics: deny unauthorized, cap non-lethal, down on lethal, pass vanilla hits. */
@@ -611,11 +621,10 @@ public final class StrajaGameTests {
      * rc.4 regression (physical-items journey): reset-all must leave real
      * players inventory-empty as well — an arrest's proces-verbal used to
      * survive into the next scenario's held slot and block the give check.
-     * Other batch tests hold items across ticks, so their inventories are
-     * snapshotted and restored around the command — the suite never observes
-     * the global clear.
+     * The command also wipes every Straja store, so the test has a batch of its
+     * own: beside others it removed their cuffs, cells and sentences mid-test.
      */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "resetAll")
     public static void resetAllClearsOnlineInventories(GameTestHelper helper) {
         var runtime = runtime(helper);
         var server = helper.getLevel().getServer();
@@ -1647,7 +1656,13 @@ public final class StrajaGameTests {
             String real = registry.register(licensed, traveler, "minecraft:bow");
             helper.assertTrue(real != null, "registration must allocate a serial");
             long next = registry.nextSerialNumber();
-            String nearMiss = "RC-0" + (next + 2); // inside the near-miss band
+            // Inside the near-miss band, but not a serial that another test's
+            // random forgery already claimed: anyone recognises a known fake.
+            String nearMiss = java.util.stream.LongStream.rangeClosed(next + 1,
+                            next + com.dwurdy.straja.application.service.ForgeryDetectionService.NEAR_MISS_BAND)
+                    .mapToObj(number -> "RC-0" + number)
+                    .filter(serial -> !registry.hasShadowForClaim(serial))
+                    .findFirst().orElseThrow();
             var near = new com.dwurdy.straja.domain.model.SnapshotItem("main:4", card, 1, "", "");
             near.data.put(com.dwurdy.straja.application.service.ArtifactRegistryService.SERIAL_KEY, nearMiss);
             near.data.put(com.dwurdy.straja.application.service.ArtifactRegistryService.MARK_KEY, "#" + nearMiss);

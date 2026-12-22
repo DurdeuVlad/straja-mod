@@ -30,11 +30,11 @@ final class AdminCommandHelp {
     private record RootEntry(String syntax, String description, int permission, String section) {}
 
     private static final List<RootEntry> ROOT_ENTRIES = List.of(
-            new RootEntry("/straja status", Tr.n("Afișează starea și rangul tău Straja."), 0, "INFORMARE"),
-            new RootEntry("/straja rules | regulament", Tr.n("Afișează regulamentul operațional."), 0, "INFORMARE"),
-            new RootEntry("/straja stop", Tr.n("Încheie serviciul când regulile rangului permit asta."), 0, "INFORMARE"),
+            new RootEntry("/straja status", Tr.n("Afișează starea și rangul tău Straja."), 0, Tr.n("INFORMARE")),
+            new RootEntry("/straja rules | regulament", Tr.n("Afișează regulamentul operațional."), 0, Tr.n("INFORMARE")),
+            new RootEntry("/straja stop", Tr.n("Încheie serviciul când regulile rangului permit asta."), 0, Tr.n("INFORMARE")),
             new RootEntry("/straja help | ajutor", Tr.n("Afișează orientarea (jucători) sau acest index "
-                    + "(admini)."), 0, "INFORMARE"),
+                    + "(admini)."), 0, Tr.n("INFORMARE")),
             new RootEntry("/straja backup", Tr.n("Creează un snapshot persistent și bounded al datelor "
                     + "Straja."), ADMIN_PERMISSION, "ADMIN — OP 3"),
             new RootEntry("/straja personnel ...", Tr.n("Inspectează personalul V2 server-authoritative."), ADMIN_PERMISSION, "V2 — OP 3"),
@@ -116,9 +116,9 @@ final class AdminCommandHelp {
                     + "checkpoint-uri."), SETUP_PERMISSION, Tr.n("SETUP ȘI OPERARE — OP 4")),
             new RootEntry("/straja set-checkpoint <id>", Tr.n("Salvează checkpoint-ul indicat la poziția "
                     + "curentă."), SETUP_PERMISSION, Tr.n("SETUP ȘI OPERARE — OP 4")),
-            new RootEntry("/straja set-mission-time <id> <minute>", Tr.n("Setează durata implicită a unei "
+            new RootEntry(Tr.n("/straja set-mission-time <id> <minute>"), Tr.n("Setează durata implicită a unei "
                     + "misiuni."), SETUP_PERMISSION, Tr.n("SETUP ȘI OPERARE — OP 4")),
-            new RootEntry("/straja set-location <nume>", Tr.n("Salvează poziția și dimensiunea pentru o "
+            new RootEntry(Tr.n("/straja set-location <nume>"), Tr.n("Salvează poziția și dimensiunea pentru o "
                     + "locație Straja."), SETUP_PERMISSION, Tr.n("SETUP ȘI OPERARE — OP 4")),
             new RootEntry("/straja setup ...", Tr.n("Arată checklist-ul sau aplică setup-ul ghidat al "
                     + "sediului."), SETUP_PERMISSION, Tr.n("SETUP ȘI OPERARE — OP 4")),
@@ -542,7 +542,7 @@ final class AdminCommandHelp {
                 lines.add("");
                 lines.add("§l" + Tr.t(section));
             }
-            lines.add(entry.syntax() + " — " + Tr.t(entry.description()));
+            lines.add(Tr.t(entry.syntax()) + " — " + Tr.t(entry.description()));
         }
         return lines;
     }

@@ -106,6 +106,27 @@ class ServerTextTest {
         assertTrue(unmarked.isEmpty(), () -> "Pass this text through Tr.t:\n" + String.join("\n", unmarked));
     }
 
+    /** Romanian without diacritics slips past the check above, such as "INFORMARE" or "<nume>". */
+    @Test
+    void adminHelpMarksEveryRomanianWord() throws IOException {
+        var romanian = new TreeSet<String>();
+        StrajaLanguage.english().keySet().forEach(message -> romanian.addAll(words(message)));
+        StrajaLanguage.english().values().forEach(message -> romanian.removeAll(words(message)));
+        // Romanian command names that work beside the English ones.
+        romanian.removeAll(List.of("regulament", "ajutor", "recrute", "demisie"));
+
+        var unmarked = new TreeSet<String>();
+        Path help = SOURCES.resolve("adapter/in/command/AdminCommandHelp.java");
+        String code = stripComments(Files.readString(help));
+        Matcher literal = ANY_LITERAL.matcher(MARKED.matcher(code).replaceAll("Tr("));
+        while (literal.find()) {
+            if (literal.group(1).startsWith("straja.")) continue; // keys of the language files
+            if (words(literal.group(1)).stream().anyMatch(romanian::contains)) unmarked.add(literal.group(1));
+        }
+        assertTrue(unmarked.isEmpty(), () -> "Mark this text with Tr.n:\n" + String.join("\n", unmarked));
+        assertTrue(code.contains("Tr.t(entry.syntax())"), "the command line itself is translated");
+    }
+
     /** Words that are compared or stored, never shown as they stand. */
     private static final List<String> NOT_SHOWN = List.of(
             "ArchiveStore.java: NOTĂ", "GuardService.java: niciună",
@@ -182,6 +203,11 @@ class ServerTextTest {
         while (found.find()) result.add(found.group().replaceAll("^%\\d\\$s$", "%s"));
         result.sort(null);
         return result;
+    }
+
+    private static List<String> words(String text) {
+        return Pattern.compile("\\p{L}{4,}").matcher(text.toLowerCase(java.util.Locale.ROOT)).results()
+                .map(java.util.regex.MatchResult::group).toList();
     }
 
     private static String unquote(String literals) {
