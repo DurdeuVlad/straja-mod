@@ -226,7 +226,7 @@ public final class NpcFaqSurface {
         String key = (topic == null ? "" : topic) + ":" + (question == null ? "" : question);
         return switch (key) {
             case "about:what" ->
-                    Tr.t("Straja is the garrison's police and army: it protects the Castle, patrols, answers "
+                    Tr.t("Straja, Romanian for “the watch”, is the garrison's police and army: it protects the Castle, patrols, answers "
                             + "incidents, keeps the official records and runs the units' military operations.");
             case "about:ranks" ->
                     Tr.t("The path is Civilian → Trainee → Guard → Lieutenant → Captain → Colonel; "

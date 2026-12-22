@@ -1,5 +1,49 @@
 # Changelog
 
+## 1.2.0 - 2026-12-22
+
+Straja is now written in English first. Romanian stays complete, as one
+translation among any number of others.
+
+### Added
+
+- **Every player sees menus in their own language.** Desks, forms, the FAQ and
+  status answers follow the language of each player's game, so English and
+  Romanian players can share a server. Chat announcements, books and records
+  use the server's language. `[general] playerLanguage = false` gives everyone
+  the server's language.
+- **Any language is one file.** Put `config/straja/lang/<language>.json` on the
+  server to add a language or to reword Straja's English. Players with that game
+  language get it by themselves. See `docs/translating.md`.
+- `/straja npc spawn`, `assign` and the `bind` commands suggest the NPC roles.
+- "What is Straja?" at any NPC now says what the word means.
+
+### Changed
+
+- **English command names come first**: `/straja frisk`, `/straja surrender` and
+  `/straja denounce` stand in the help. The Romanian names (`verificare`,
+  `predare`, `denunt`, `regulament`, `recrute`, `demisie`, `ajutor`) still work.
+- NPC roles are called `commander` and `patrol_guard`. `comandant` and
+  `patrulier` still work.
+- The policy keys `rank.meseriasNames` and `rank.comisarTitle` are now
+  `rank.tradeRankNames` and `rank.commissionerTitle`. Old commands and saved
+  overrides still work.
+- The comments and examples in `straja-server.toml` are in English.
+- Menus and messages no longer say "V2".
+
+### Fixed
+
+- The confirm page of every desk said DA and NU instead of YES and NO in English.
+- The exam accepts a written answer in any language Straja has, not only the
+  server's.
+- Player records showed raw names such as `MILITARY_STAGIAR`.
+- `/straja policy get` failed for the list of masks.
+- On a computer set to Turkish, some commands and ids were not recognized.
+
+Worlds and configs of older versions open unchanged. A shipped name in either
+language, such as "Stagiar" or "Trainee" in your config, shows in the reader's
+language. Names you chose yourself stay as you wrote them.
+
 ## 1.1.2 - 2026-12-22
 
 ### Changed

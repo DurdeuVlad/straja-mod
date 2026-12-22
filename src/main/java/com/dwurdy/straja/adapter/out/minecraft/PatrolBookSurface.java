@@ -84,7 +84,7 @@ public final class PatrolBookSurface {
         }
         book.set(DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(
                 Filterable.passThrough(Tr.t("Patrol guide: day %s", Math.max(0, worldDay))),
-                Tr.t("Straja Commissariat"), 0, pages, true));
+                Tr.t("Straja Headquarters"), 0, pages, true));
         CompoundTag tag = new CompoundTag();
         tag.putString(PatrolGuideService.PATROL_DAY_KEY, guide.edition(worldDay));
         book.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));

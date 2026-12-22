@@ -15,12 +15,18 @@ the game, the fix is here.
 
 Settings are in `config/straja-server.toml`. Start the server once to create it.
 
-**Language.** Straja speaks English. For Romanian, set this and restart:
+**Language.** Desks, forms and items show in the language of each player's game,
+English or Romanian today. Chat announcements, books and records are read by
+everyone, so they use the server's language, English unless you change it:
 
 ```toml
 [general]
-language = "ro_ro"
+language = "en_us"      # or "ro_ro", or a language you add yourself
+playerLanguage = true   # false: everyone sees the server's language
 ```
+
+You can add a language or reword a message with one file, without a new version
+of the mod: see [translating.md](translating.md).
 
 **Coins.** Straja has its own bronze, brass, silver and gold coins, each worth
 64 of the one before. To pay in another mod's coins or in vanilla items, set

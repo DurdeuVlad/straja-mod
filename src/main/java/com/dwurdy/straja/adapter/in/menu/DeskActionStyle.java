@@ -270,7 +270,7 @@ public final class DeskActionStyle {
 
     /** What an immediate action does, by id or, with a trailing separator, by prefix. */
     private static final Map<String, String> EFFECTS = Map.ofEntries(
-            Map.entry("application-submit", Tr.n("Ask to join the Straja.")),
+            Map.entry("application-submit", Tr.n("Ask to join Straja.")),
             Map.entry("duty-start", Tr.n("Start your shift, paid by the hour.")),
             Map.entry("duty-stop", Tr.n("End your shift; your wages stay on record.")),
             Map.entry("duty-checkpoint:", Tr.n("Also registers by itself when you are there.")),
@@ -282,10 +282,10 @@ public final class DeskActionStyle {
             Map.entry("mission-carnet", Tr.n("Get a book for writing orders.")),
             Map.entry("training-manual", Tr.n("Get the guard's manual.")),
             Map.entry("cuffs-item", Tr.n("Get a pair of handcuffs.")),
-            Map.entry("rejoin", Tr.n("Come back to the Straja after resigning.")),
-            Map.entry("resignation-start", Tr.n("Say that you are leaving the Straja.")),
-            Map.entry("resignation-cancel", Tr.n("Stay in the Straja.")),
-            Map.entry("resignation-confirm", Tr.n("Leave the Straja for good.")),
+            Map.entry("rejoin", Tr.n("Come back to Straja after resigning.")),
+            Map.entry("resignation-start", Tr.n("Say that you are leaving Straja.")),
+            Map.entry("resignation-cancel", Tr.n("Stay in Straja.")),
+            Map.entry("resignation-confirm", Tr.n("Leave Straja for good.")),
             Map.entry("army-enlist", Tr.n("Join the military unit.")),
             Map.entry("army-signup:", Tr.n("Sign up for this operation.")),
             Map.entry("army-report:", Tr.n("Confirm that you are at the muster.")),

@@ -175,7 +175,7 @@ class AdminServiceTest {
         assertEquals(3, st.rank);
         assertEquals("AUTHORIZED", st.applicationState);
         assertTrue(st.invited);
-        assertTrue(recruit.told("authorized you directly"));
+        assertTrue(recruit.told("took you straight into Straja"));
         assertTrue(audited("personnel_authorize"), "authorization must be audited");
     }
 

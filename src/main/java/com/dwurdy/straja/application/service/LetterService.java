@@ -31,21 +31,21 @@ public final class LetterService {
     public record Template(String key, String legacyKey, String title, String purpose, String body) {}
 
     private static final List<Template> TEMPLATES = List.of(
-            new Template("summons", "comisariat", Tr.n("Straja Summons"), Tr.n("summons to the commissariat"),
-                    Tr.n("You are hereby summoned to the Straja Commissariat as soon as possible.\n\nBring your "
+            new Template("summons", "comisariat", Tr.n("Straja Summons"), Tr.n("summons to headquarters"),
+                    Tr.n("You are hereby summoned to Straja headquarters as soon as possible.\n\nBring your "
                             + "papers and be ready to answer questions.")),
             new Template("project", "proiect", Tr.n("Straja Notice"), Tr.n("we have a project for you"),
-                    Tr.n("The Straja Commissariat has a project for you.\n\nCome to the commissariat for the "
+                    Tr.n("Straja headquarters has a project for you.\n\nCome to headquarters for the "
                             + "details and your assignment.")),
             new Template("request", "cerere", Tr.n("Straja Notice"),
                     Tr.n("we have a request for you"),
-                    Tr.n("The Straja Commissariat has a request for you.\n\nPlease come to the commissariat.")),
+                    Tr.n("Straja headquarters has a request for you.\n\nPlease come to headquarters.")),
             new Template("questioning", "interogatoriu", Tr.n("Straja Summons"),
                     Tr.n("report for questioning"),
-                    Tr.n("You are ordered to appear at the Straja Commissariat for questioning.\n\nFailure to "
+                    Tr.n("You are ordered to appear at Straja headquarters for questioning.\n\nFailure to "
                             + "appear is recorded and may lead to further action.")),
             new Template("order", "prezentare", Tr.n("Straja Summons"), Tr.n("order to report"),
-                    Tr.n("By order of the Commissioner: report to the Straja Commissariat.\n\nWithout delay. "
+                    Tr.n("By order of the Commissioner: report to Straja headquarters.\n\nWithout delay. "
                             + "This is an order.")));
 
     private final LetterRepository repository;
@@ -79,9 +79,9 @@ public final class LetterService {
         }
         String title = Tr.t(template.title());
         Letter letter = newLetter(sender, recipient, title);
-        letter.pages.add(Tr.t("%s\n\nStraja Commissariat\nTo: %s\nDate: %s", title, recipient, stamp()));
+        letter.pages.add(Tr.t("%s\n\nStraja Headquarters\nTo: %s\nDate: %s", title, recipient, stamp()));
         letter.pages.add(Tr.t(template.body()));
-        letter.pages.add(Tr.t("Issued by: %s\nStraja Commissariat\n\nOfficial document. Please keep it.",
+        letter.pages.add(Tr.t("Issued by: %s\nStraja Headquarters\n\nOfficial document. Please keep it.",
                 sender.name()));
         confirm(sender, letter, send(letter));
         return true;

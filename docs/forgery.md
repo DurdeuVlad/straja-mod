@@ -1,100 +1,94 @@
-# Falsificarea — Piața Neagră a Marcilor (#247)
+# Forgery: the black market in marks
 
-Motorul de fals "Papers, Please": orice jucător poate încerca să bată o marcă
-autentică, dar fără licența de Inspector rezultatul trece prin piramida de
-calitate — și fiecare fals poartă defectul lui pe marca fizică.
+Anyone can try to strike an authentic mark. Without an Inspector license the
+result goes through the quality pyramid below, and every fake shows its flaw in
+the mark on the item.
 
-## Cele două stații de lucru
+## Where forging happens
 
-### Nicovala — arme și artefacte reglementate
+### Anvil: weapons and regulated items
 
-`seal_stamp` (slot dreapta) + obiect din `artifactRegistry.regulatedItemIds`
-(slot stânga):
+Put a `seal_stamp` in the right slot and an item from
+`artifactRegistry.regulatedItemIds` in the left one.
 
-- **Inspector licențiat** → marcă autentică `#RC-<n>` + înregistrare PENDING
-  în registru (maturare 24h). Cost: `forgery.anvilXpLicensed` niveluri XP.
-- **Oricine altcineva** → se lansează piramida. Cost:
-  `forgery.anvilXpUnlicensed` niveluri XP + 1 `seal_stamp` consumat per lovitură.
+- **A licensed Inspector** gets an authentic `#RC-<n>` mark and a pending record
+  in the registry (24 hours until it is legal). Cost: `forgery.anvilXpLicensed`
+  levels.
+- **Anyone else** gets a roll of the pyramid. Cost: `forgery.anvilXpUnlicensed`
+  levels and one `seal_stamp` per strike.
 
-Fiecare lovitură produce **exact 1** obiect marcat (o stivă de intrare nu se
-multiplică), iar costul efectiv este minim 1 nivel — nicovala vanilla refuză
-ridicarea rezultatului la cost zero. Un obiect care poartă deja
-`ArtifactSerial` nu poate fi re-bătut — rezultatul nu apare deloc în
-nicovală. Zarul se aruncă DOAR în momentul în care jucătorul ia rezultatul;
-previzualizarea nu dezvăluie nimic.
+Each strike makes exactly one marked item, however many are in the stack, and
+costs at least one level: a vanilla anvil does not hand out a result for free.
+An item that already carries `ArtifactSerial` cannot be struck again, so the
+anvil shows no result. The dice are rolled only when the player takes the
+result. The preview gives nothing away.
 
-### Masa de faurire — documente și cărți
+### Smithing table: documents and books
 
-Rețeta copiatorului (trei rețete: card, document, instrument):
+There are three copying recipes: card, document and instrument.
 
-| Slot | Conținut |
+| Slot | What goes in |
 |---|---|
-| Template | **Exemplarul** — un document real, cu date de emitere (`IdentityCardId`, `DocumentId`, `InstrumentId` sau `ArtifactSerial`) |
-| Bază | Stoc gol — `archive_document` pentru cărți, `official_envelope` pentru documente/instrumente |
-| Adițiune | `carbon_paper` — consumat per încercare |
+| Template | **The exemplar**: a real, issued document (it carries `IdentityCardId`, `DocumentId`, `InstrumentId` or `ArtifactSerial`) |
+| Base | Blank stock: `archive_document` for books, `official_envelope` for documents and instruments |
+| Addition | `carbon_paper`, used up by each attempt |
 
-Exemplarul **nu se consumă** — o referință autentică inspiră oricâte copii.
-Regula exemplarului este fizică: nu poți falsifica o clasă de document pe
-care n-ai ținut-o niciodată în mână. Se dezactivează cu
-`forgery.exemplarRequired = false` (doar pentru scenarii admin).
+The exemplar is **not used up**: one real reference can inspire any number of
+copies. The rule behind it is physical: you cannot forge a kind of document you
+have never held. `forgery.exemplarRequired = false` turns the rule off, for
+staged admin scenes.
 
-Rezultatul asamblat poartă un marcaj *în așteptare*; zarul se rezolvă în
-momentul în care obiectul ajunge real în inventar — clic, shift-clic sau
-orice altă cale de livrare — iar exemplarul se întoarce intact din copia de
-rezervă inclusă în marcaj. O mișcare greșită a mouse-ului nu arde referința.
+The assembled result is marked as waiting. The dice are rolled when the item
+really reaches the inventory, by click, shift-click or any other way, and the
+exemplar comes back untouched. A slip of the mouse does not burn the reference.
 
-Pe traseul de faurire și inspectorii licențiați produc copii — dar copia lor
-poartă datele de emitere ale exemplarului (nu e "fals", e o copie autorizată,
-încă vizibil distinctă de original prin registrul din spate).
+Licensed inspectors make copies here too. Their copy carries the exemplar's
+issue data: it is an authorized copy, not a fake, and the registry can still
+tell it from the original.
 
-## Piramida calității (locked)
+## The quality pyramid
 
-```
-      ▲
-   N1 3%   Aproape perfect — fură o serie reală alocată; perfectă la format,
-           trădată doar de nepotrivirea obiect↔înregistrare la cross-check
-   N2 7%   Fin — format perfect, serie puțin peste alocare (tipar ușor deschis)
-   N3 15%  Acceptabil — serie cu format valid dar număr fantastic, absent
-           din orice registru
-   N4 30%  Grosolan — erori vizibile de format (`#RC-15_`, `#RC--15`, `#rc15`)
-   N5 45%  Caraghios — marci absurde (`#RUSTY-GUN-99`); mașinile le prind
-           din mers
-```
+| Tier | Chance | Quality | What gives it away |
+|---|---|---|---|
+| N1 | 3% | Near perfect | It steals a serial that really exists. The format is flawless; only the registry shows that item or holder do not match |
+| N2 | 7% | Fine | Flawless format, with a serial slightly above the last one issued |
+| N3 | 15% | Passable | A valid format with a fantasy number that is in no registry |
+| N4 | 30% | Crude | Visible format mistakes (`#RC-15_`, `#RC--15`, `#rc15`) |
+| N5 | 45% | Absurd | Marks like `#RUSTY-GUN-99`, caught by any machine at once |
 
-~75% din falsuri mor la mașini (N4+N5), ~22% cer un ochi antrenat, iar cei 3%
-din vârf sunt hârtie aproape reală — doar registrul le arde.
+About 75% of fakes die at the machines (N4 and N5), about 22% need a trained
+eye, and the top 3% are almost real paper: only the registry burns them.
 
-Greutățile sunt configurabile: `forgery.tierWeights = [3,7,15,30,45]`.
-Orice valoare nevalidă revine la piramidă — configurația proastă nu poate
-produce falsuri de calitate superioară.
+The weights are `forgery.tierWeights = [3, 7, 15, 30, 45]`. An invalid value
+falls back to the pyramid above, so a bad config cannot make better fakes.
 
-## Adevărul fizic vs. adevărul registru
+## What the item says and what the registry knows
 
-Un obiect falsificat **minte în NBT**: `ArtifactSerial` poartă seria
-pretinsă (furată sau inventată), `ArtifactMark` poartă marca vizibilă
-(defectă după nivel), iar `ArtifactForgery` reține nivelul intern.
+A forged item **lies in its data**. `ArtifactSerial` holds the claimed serial,
+stolen or invented. `ArtifactMark` holds the visible mark, flawed according to
+its tier. `ArtifactForgery` keeps the internal tier.
 
-Registrul ține adevărul separat: fiecare încercare scrie o **înregistrare
-umbră** `FRG-n` cu `status=FORGED` — niciodată legală, niciodată în spațiul
-seriilor autentice, dar păstrată ca pistă de audit: cine a falsificat, ce
-marcă a produs, când. Fiecare serie pretinsă este indexată: un claim care
-nu rezolvă spre o înregistrare autentică dar a fost prezentat de umbre este
-`KNOWN_FORGED`, nu `ABSENT`. Fiecare lovitură emite și `artifact_forge` în
-audit.
+The registry keeps the truth apart. Every attempt writes a **shadow record**
+`FRG-n` with `status=FORGED`. It is never legal and never among the authentic
+serials, but it stays as a trail: who forged, which mark came out, and when.
+Every claimed serial is indexed, so a claim that matches no authentic record but
+was shown by a fake before is `KNOWN_FORGED`, not `ABSENT`. Every strike also
+writes `artifact_forge` to the audit log.
 
-La cross-check (`checkClaim`): `AUTHENTIC` = claimul și înregistrarea se
-potrivesc; `CONFLICT` = înregistrarea există dar descrie alt obiect **sau
-alt deținător** — exact nepotrivirea care arde falsurile N1 (seria e reală,
-proprietarul nu); `KNOWN_FORGED` = doar umbre au prezentat seria;
-`ABSENT` = nimeni n-a pretins-o vreodată.
+A cross-check gives one of four answers:
 
-## Staging pentru administratori
+- `AUTHENTIC`: claim and record match.
+- `CONFLICT`: the record exists but describes another item **or another
+  holder**. This is what burns N1 fakes: the serial is real, the owner is not.
+- `KNOWN_FORGED`: only fakes have shown this serial.
+- `ABSENT`: nobody has ever claimed it.
 
-`/straja identity forge <player> [N1..N5]` — creează un buletin contrafăcut
-cu indiciu calibrat pe nivel (`card.forgeryTier` păstrat pentru bookkeeping).
-Fără argument → comportamentul legacy cu indicii rotative.
+## Staging a scene
 
-## Configurație
+`/straja identity forge <player> [N1..N5]` makes a forged ID card with a hint
+that fits the tier. Without a tier the hints rotate.
+
+## Configuration
 
 ```toml
 [forgery]
@@ -105,78 +99,74 @@ anvilXpUnlicensed = 5
 exemplarRequired = true
 ```
 
-Notă: `artifactRegistry.serialPrefix` nu poate fi `FRG-` — prefixul este
-rezervat înregistrărilor umbră, iar configurația care l-ar folosi este
-respinsă la încărcare.
+`artifactRegistry.serialPrefix` cannot be `FRG-`: that prefix belongs to the
+shadow records, and a config that uses it is rejected on load.
 
-## Detectarea — scannerul de poartă (#248)
+## Detection at the gate
 
-Poarta (checkpoint) citește **doar marca fizică** — un scanner, nu un
-arhivist:
+A checkpoint reads **only the mark on the item**. It is a scanner, not an
+archivist.
 
-- **fără marcă** pe obiect reglementat → `UNREGISTERED` → confiscare + flag
-- **marcă absurdă** (`#GUNS4U-13`) → `CRUDE` → **arest la linia de arest**
-- **marcă malformată** (`#RC-15_`, `#rc-15`, `#RC--15`) → `FLAGGED` →
-  confiscare + BOLO
-- **format plauzibil** (`#RC-<cifre>`) → **trece** — mașina nu vede N1–N3,
-  exact cum e gândită piramida
+- **No mark** on a regulated item: `UNREGISTERED`. The item is confiscated and
+  the traveler flagged.
+- **An absurd mark** (`#GUNS4U-13`): `CRUDE`. **Arrest at the arrest line.**
+- **A malformed mark** (`#RC-15_`, `#rc-15`, `#RC--15`): `FLAGGED`. The item is
+  confiscated and a BOLO goes out.
+- **A plausible format** (`#RC-<digits>`): it **passes**. The machine does not
+  see N1 to N3, exactly as the pyramid intends.
 
-Obiectele marcate pe sloturi nereglementate sunt ele înseși probe — marca
-nu există decât prin registru sau prin făurărie.
+A marked item that is not regulated is evidence in itself: a mark can only come
+from the registry or from a forger.
 
-Flag-urile pun în mișcare pipeline-ul complet: confiscare țintită pe
-slotul exact — inclusiv gridul de crafting 2×2, itemul de pe cursor și
-sloturile Curios — (evidence bag + chain), înregistrarea ofensei
-`document_forgery`/`artifact_forgery`, intrarea de audit `forgery_detected`
-(detector + verdict + item + seria reclamată), și un BOLO de sistem
-`ARREST_AUTHORIZED` care vânează purtătorul. Flag-ul e idempotent — o
-a doua lovire nu stivuiește BOLO-uri (dar falsul încă ajunge pe motivul
-mandatului existent). Scanarea rulează pe toate suprafețele de control:
-stage-1, stage-2, deny, îmbarcare, sosirea pe poarta legată, sensul
-interzis și ieșirea escortată din lagăr. Poarta se poate opri prin
-`artifactScanAtGates` / `forgery.scanAtGates` (override de policy).
+A flag sets off the whole procedure: the exact slot is confiscated (the 2×2
+crafting grid, the item on the cursor and Curios slots included) into an
+evidence bag with a chain of custody. The offense is recorded as
+`document_forgery` or `artifact_forgery`, the audit log gets
+`forgery_detected`, and a system BOLO with authority to arrest hunts the bearer.
+A second hit does not stack BOLOs, but the forgery is added to the reason of the
+warrant that is already out. Every control surface scans: both checkpoint
+stages, refusals, boarding, arrival at the linked gate, the wrong way through,
+and an escorted exit from a camp. `artifactScanAtGates` (policy
+`forgery.scanAtGates`) turns gate scanning off.
 
-Două excepții la regula „fără marcă = neînregistrat”: lada militară
-sigilată (sigiliul Transportatorului **este** înregistrarea ei — dar doar
-pe `straja:sealed_military_crate`, nu pe orice item cu un tag SealBy
-aruncat peste) și rândurile `>deep` din stocări străine care nu își
-expun datele (lipsa probei ≠ proba lipsei — scannerul nu confiscă ce
-nu poate citi).
+Two things are exempt from "no mark means unregistered". A sealed military crate
+is one, because the Transporter's seal **is** its registration; this holds only
+for `straja:sealed_military_crate`, not for any item with a SealBy tag. The
+other is content of foreign storage that does not expose its data: the scanner
+does not confiscate what it cannot read.
 
-## Inspectorul NPC
+## The Inspector
 
-Rol nou `inspector` — staționat ca orice NPC (`/straja npc assign` +
-`bind-*`), cu plafon de expertiză propriu:
+The `inspector` role is placed like any other NPC (`/straja npc assign` and the
+`bind-*` commands) and has its own level of expertise:
 
 ```text
 /straja npc expertise <npc> <junior|veteran|expert>
 ```
 
-Jucătorul apasă **„Prezint documentele la control”** în interfața NPC-ului;
-inspectorul nararează indiciul văzut la fiecare obiect prins, confiscă,
-înregistrează ofensa și ridică BOLO-ul. Curatul primește „Totul e în regulă”.
+The player chooses to present their documents at the Inspector's desk. The
+Inspector describes the clue on every item caught, confiscates it, records the
+offense and raises the BOLO. Someone clean is told that everything is in order.
 
-**Paritatea ofițerilor:** `/straja inspect <player>` — aceeași logică, dar
-plafonul vine din rangul ofițerului jucător (permis 0, serviciul refuză
-civilii și ofițerii care nu sunt în serviciu). Inspecția e hands-on:
-ofițerul trebuie să stea lângă călător (~8 blocuri), iar Comisarul citește
-la nivel EXPERT indiferent de starea de serviciu.
+**Officers can do the same** with `/straja inspect <player>`. The officer's rank
+decides how much they see. Civilians and officers off duty are refused. The
+officer must stand next to the traveler (about 8 blocks). The Commissioner
+always checks at expert level, on duty or not.
 
-| Cine | Plafon | Ce prinde |
-|------|--------|-----------|
-| NPC junior / Străjer în serviciu | JUNIOR | claim-uri absurde de serie + falsuri cunoscute |
-| NPC veteran / Străjer cu quiz trecut (sau ofițer) | VETERAN | + serii „aproape emise” (următoarele 9 deasupra alocării, inclusiv chiar următorul număr) |
-| NPC expert / Comisar | EXPERT | + conflicte de registru (serie reală, obiect/deținător greșit) |
+| Who | Level | What they catch |
+|---|---|---|
+| Junior NPC, guard on duty | JUNIOR | Absurd serials and known fakes |
+| Veteran NPC, guard who passed the training quiz, officer | VETERAN | Also serials that are "almost issued" (the next 9 above the last one, the very next included) |
+| Expert NPC, Commissioner | EXPERT | Also conflicts with the registry (real serial, wrong item or holder) |
 
-## Ghidul de patrulă
+## The patrol guide
 
 ```text
 /straja book give [player]
 ```
 
-Emite cartea zilei: tiparul autentic `#<PREFIX>-NNN`, semnele sigure de
-fals, și **3 exemplare de defect rotativ pe zi** (determinist — aceeași zi
-arată aceleași exemple peste tot). Cartea e ștampilată `StrajaPatrolDay`;
-edițiile vechi rămân lizibile dar datate — nu se actualizează niciodată.
-Reemiterea aceleiași ediții e refuzată. Ghidul descrie indicii vizibile,
-niciodată nume de trepte sau ponderi.
+This hands out the book of the day: the authentic pattern `#<PREFIX>-NNN`, the
+sure signs of a fake and **three example flaws that change every day**. The same
+day shows the same examples everywhere. Older editions stay readable but dated;
+they are never updated, and the same edition is not issued twice. The guide
+describes visible clues, never tiers or chances.

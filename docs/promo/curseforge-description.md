@@ -4,7 +4,9 @@
 
 Most police mods add handcuffs and a `/jail` command. Straja adds everything around them: the careers, the paperwork, the money, the prison and the consequences.
 
-> **Language:** English. Romanian is one server setting away (`language = "ro_ro"`).
+> **Languages:** English and Romanian. Menus and forms follow each player's own game language, so both can play on one server. Any other language is one file, no mod update needed: [how to translate](https://github.com/DurdeuVlad/straja-mod/blob/main/docs/translating.md).
+>
+> *Straja* (say STRAH-zhah) is Romanian for "the watch". It is the name of the force in the game.
 
 ## What players do
 
@@ -68,7 +70,5 @@ Straja is not affiliated with Mojang or Microsoft.
 ***
 
 Found a bug, or have an idea for this mod? Tell us in the [Dwurdy Workshop Discord](https://discord.gg/JEEffxDDMW), where we maintain it. Developers, testers, 3D modellers and 2D artists are welcome, and any help is appreciated.
-
-We also maintain: [Create: Contour](https://www.curseforge.com/minecraft/mc-mods/create-contour), [Dawnmine](https://www.curseforge.com/minecraft/mc-mods/dawnmine), [Dungeon World](https://www.curseforge.com/minecraft/mc-mods/dungeon-world), [Dwurdy Sharks](https://www.curseforge.com/minecraft/mc-mods/dwurdy-sharks), [Gatehouse](https://www.curseforge.com/minecraft/mc-mods/gatehousemc), [HeapHammer](https://www.curseforge.com/minecraft/mc-mods/heaphammer), [ItemGraph](https://www.curseforge.com/minecraft/mc-mods/itemgraph), [Lifepath](https://www.curseforge.com/minecraft/mc-mods/lifepath).
 
 We also maintain: [Create: Contour](https://www.curseforge.com/minecraft/mc-mods/create-contour), [Dawnmine](https://www.curseforge.com/minecraft/mc-mods/dawnmine), [Dungeon World](https://www.curseforge.com/minecraft/mc-mods/dungeon-world), [Dwurdy Sharks](https://www.curseforge.com/minecraft/mc-mods/dwurdy-sharks), [Gatehouse](https://www.curseforge.com/minecraft/mc-mods/gatehousemc), [HeapHammer](https://www.curseforge.com/minecraft/mc-mods/heaphammer), [ItemGraph](https://www.curseforge.com/minecraft/mc-mods/itemgraph), [Lifepath](https://www.curseforge.com/minecraft/mc-mods/lifepath).

@@ -648,7 +648,7 @@ public final class SeizureService {
             inventoryPage.append("\n\n").append(String.join("\n", rec.confiscatedSummary));
         }
         pages.add(inventoryPage.toString());
-        pages.add(Tr.t("The Straja keeps your personal goods and returns them to you on release. Contraband "
+        pages.add(Tr.t("Straja keeps your personal goods and returns them to you on release. Contraband "
                 + "is kept as evidence."));
         try {
             target.giveWrittenBook(Tr.t("Straja Report"), "Straja", pages);

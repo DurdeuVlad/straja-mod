@@ -389,7 +389,7 @@ public final class ProtocolService {
         fine.id = data.nextFineId();
         fine.target = targetName;
         fine.targetUuid = targetUuid;
-        fine.issuer = Tr.t("Commissariat (protocol)");
+        fine.issuer = Tr.t("Headquarters (protocol)");
         fine.issuerUuid = uuid(issuer);
         fine.law = Tr.t("Test protocol");
         fine.description = Tr.t("Fine issued by the test protocol.");
@@ -578,8 +578,8 @@ public final class ProtocolService {
         pages.add(Tr.t("PREPARATION\n\nAt the start the protocol builds what your dimension is missing: the "
                 + "civil gate, the arrest gate, the cell and the camp; a few blocks away from you.\n\n"
                 + "Only requirement: OP (cheats on in singleplayer) or protocol.enabled on the "
-                + "server.\n\nProgress survives a relog.\n\nSigned,\nThe Straja Commissariat"));
-        tester.giveWrittenBook(Tr.t("Test record: Straja"), Tr.t("Straja Commissariat"), pages);
+                + "server.\n\nProgress survives a relog.\n\nSigned,\nStraja Headquarters"));
+        tester.giveWrittenBook(Tr.t("Test record: Straja"), Tr.t("Straja Headquarters"), pages);
     }
 
     private void issueChapterBook(PlayerGateway tester, int chapterIndex) {
@@ -599,7 +599,7 @@ public final class ProtocolService {
                 resolved = resolved.replace("{intake}", siteDesc(tester, true));
             pages.add(resolved);
         }
-        tester.giveWrittenBook(Tr.t("Protocol: %s", Tr.t(chapter.title)), Tr.t("Straja Commissariat"), pages);
+        tester.giveWrittenBook(Tr.t("Protocol: %s", Tr.t(chapter.title)), Tr.t("Straja Headquarters"), pages);
     }
 
     private void finish(PlayerGateway tester, ProtocolStore.Entry entry,
@@ -612,11 +612,11 @@ public final class ProtocolService {
                 "completed in " + (now() - entry.startedAt) + "ms");
         List<String> pages = new ArrayList<>();
         pages.add(Tr.t("STRAJA PROTOCOL\n══════════════\n\nRECORD CLOSED\n\nAll 9 chapters are done. The seal of "
-                + "the Commissariat confirms the full run."));
+                + "headquarters confirms the full run."));
         pages.add(Tr.t("Send your report with:\n• the chapters that gave the expected results\n• the "
                 + "deviations you saw (command + exact message)\n• any missing book or notice\n\nThank "
-                + "you for testing.\n\nThe Straja Commissariat"));
-        tester.giveWrittenBook(Tr.t("Record closed: Straja"), Tr.t("Straja Commissariat"), pages);
+                + "you for testing.\n\nStraja Headquarters"));
+        tester.giveWrittenBook(Tr.t("Record closed: Straja"), Tr.t("Straja Headquarters"), pages);
         tell(tester, "straja.protocol.finished");
     }
 

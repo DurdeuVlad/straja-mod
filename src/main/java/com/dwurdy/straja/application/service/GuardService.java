@@ -1392,7 +1392,7 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         grantRankUp(target, state, rank);
         audit.record(AuditActions.PERSONNEL_AUTHORIZE, actor.name(), actor.uuid().toString(),
                 target.name(), target.uuid().toString(), AuditResults.SUCCESS, "rank=" + rank);
-        target.tell(Tr.t("The Commissioner authorized you directly into Straja as %s.", ctx.policies().rankName(rank)));
+        target.tell(Tr.t("The Commissioner took you straight into Straja as %s.", ctx.policies().rankName(rank)));
         actor.tell(Tr.t("%s authorized directly as %s.", target.name(), ctx.policies().rankName(rank)));
         return true;
     }
@@ -1421,7 +1421,7 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         roomAutoAssign.onPromotedToGuard(target);
         audit.record(AuditActions.REINSTATE, actor.name(), actor.uuid().toString(),
                 target.name(), target.uuid().toString(), AuditResults.SUCCESS, "reinstated");
-        target.tell(Tr.t("You were reinstated into Straja as %s.", ctx.policies().rankName(state.rank)));
+        target.tell(Tr.t("You were reinstated in Straja as %s.", ctx.policies().rankName(state.rank)));
         actor.tell(Tr.t("%s was reinstated.", target.name()));
         return true;
     }

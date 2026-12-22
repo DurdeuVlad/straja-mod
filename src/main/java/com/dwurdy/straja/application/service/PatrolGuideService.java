@@ -63,7 +63,7 @@ public final class PatrolGuideService {
                 || policies.artifactSerialPrefix.isBlank()
                 ? "RC-" : policies.artifactSerialPrefix;
         List<String> pages = new ArrayList<>();
-        pages.add(Tr.t("Patrol guide: edition %s\n\nStraja Commissariat: internal use. Do not show this "
+        pages.add(Tr.t("Patrol guide: edition %s\n\nStraja Headquarters: internal use. Do not show this "
                 + "manual to civilians.", day));
         pages.add(Tr.t("The authentic mark\n\nA regulated item carries the mark \"#%sNNN\"; hash, prefix %s and "
                 + "the serial number, no lowercase, no spaces, no suffixes.\n\nIn doubt? Check the "

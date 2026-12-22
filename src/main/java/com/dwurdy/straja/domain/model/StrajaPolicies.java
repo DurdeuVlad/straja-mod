@@ -579,7 +579,7 @@ public class StrajaPolicies {
     public int quizPassThreshold = 5;
     public List<QuizQuestion> quiz = new ArrayList<>(List.of(
             new QuizQuestion("comisar", 0,
-                    "Who leads the Straja? a) the secretary b) the commissioner c) the jailer",
+                    "Who leads Straja? a) the secretary b) the commissioner c) the jailer",
                     List.of("the commissioner", "commissioner", "b")),
             new QuizQuestion("tura", 0,
                     "Who do you report to when you start your shift? a) the armorer b) the jailer c) the secretary",
