@@ -61,7 +61,8 @@ final class NpcCommands {
                 String displayName = record.displayName == null ? "" : record.displayName;
                 String skin = record.skin == null ? "" : record.skin;
                 ctx.getSource().sendSystemMessage(Component.literal(
-                        Tr.t("%s | role: %s%s%s", record.entityUuid, (record.role == null ? "" : record.role),
+                        Tr.t("%s | role: %s%s%s", record.entityUuid, (record.role == null ? ""
+                                        : com.dwurdy.straja.application.service.NpcAdminService.roleName(record.role)),
                                 (displayName.isEmpty() ? "" : Tr.t(" | name: %s", displayName)),
                                 (skin.isEmpty() ? "" : " | skin: " + skin))));
             }

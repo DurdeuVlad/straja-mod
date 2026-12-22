@@ -85,7 +85,7 @@
       "timeout": 30,
       "expect": [
         {
-          "rawRegex": "registrat"
+          "rawRegex": "registered"
         }
       ]
     },
