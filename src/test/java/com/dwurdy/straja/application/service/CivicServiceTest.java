@@ -49,8 +49,8 @@ class CivicServiceTest {
         senior = server.add("senior1");
         guard = server.add("guard1");
         civ = server.add("civ1");
-        setRank(lt, Rank.CAPITAN);
-        setRank(senior, Rank.LOCOTENENT);
+        setRank(lt, Rank.CAPTAIN);
+        setRank(senior, Rank.LIEUTENANT);
         setRank(guard, Rank.GUARD);
         setDuty(guard, true);
         setDuty(lt, true);
@@ -95,7 +95,7 @@ class CivicServiceTest {
     @Test
     void fineWriteRequiresBookAndCapability() {
         assertFalse(fines.writeDraft(guard, civ, 25, "lege", "descriere"));
-        assertTrue(guard.told("Registrul de Amenzi"));
+        assertTrue(guard.told("Fine"));
         giveItem(guard, "straja:fine_book", 1);
         assertTrue(fines.writeDraft(guard, civ, 25, "lege", "descriere"));
         assertTrue(fines.draftText(guard).contains("civ1"));
@@ -138,7 +138,7 @@ class CivicServiceTest {
         assertTrue(fines.writeDraft(guard, civ, 25, "lege", "descriere"));
         assertTrue(fines.issueFromDraft(guard, civ));
         assertEquals(1, ctx.fines().read().fines.size());
-        assertTrue(guard.told("există deja"));
+        assertTrue(guard.told("already exists"));
     }
 
     @Test
@@ -162,7 +162,7 @@ class CivicServiceTest {
         assertTrue(fines.pay(civ, "F1"));
         assertEquals("PAID", fine("F1").status);
         assertEquals(75, currency.balance);
-        assertTrue(civ.told("plătită"));
+        assertTrue(civ.told("paid"));
     }
 
     @Test
@@ -197,7 +197,7 @@ class CivicServiceTest {
         var task = ctx.fines().read().findTask("FM-F1");
         assertNotNull(task);
         assertEquals("OPEN", task.status);
-        assertTrue(civ.told("escaladată"));
+        assertTrue(civ.told("escalated"));
     }
 
     @Test
@@ -247,13 +247,13 @@ class CivicServiceTest {
         fines.acceptTask(guard, "FM-F1");
         fines.completeTask(guard, "FM-F1");
         assertFalse(fines.arrest(guard, "FM-F1", null));
-        assertTrue(guard.told("refuzul explicit"));
+        assertTrue(guard.told("explicit refusal"));
     }
 
     @Test
     void hearingWarrantRequiresAuthorityAndDedupes() {
         assertFalse(fines.issueHearingWarrant(guard, civ, "motiv"));      // guard rank too low
-        assertTrue(guard.told("ofițer"));
+        assertTrue(guard.told("officer"));
         assertTrue(fines.issueHearingWarrant(lt, civ, "motiv audiere"));  // active lt ok
         var task = ctx.fines().read().tasks.get(0);
         assertEquals("HEARING_WARRANT", task.kind);
@@ -261,7 +261,7 @@ class CivicServiceTest {
         assertEquals("commissionerOffice", task.destination);
         assertFalse(fines.issueHearingWarrant(boss, civ, "alt motiv"));   // active warrant exists
         assertFalse(fines.issueHearingWarrant(boss, boss, "motiv"));      // can't target commissioner
-        assertTrue(civ.told("mandat de audiere"));
+        assertTrue(civ.told("hearing warrant"));
     }
 
     @Test
@@ -276,7 +276,7 @@ class CivicServiceTest {
         assertEquals(task.id, upgraded.id);
         assertEquals("KILLED", upgraded.jailerOutcome);
         assertEquals(500, upgraded.injuryAmount);
-        assertTrue(civ.told("mandat de arest"));
+        assertTrue(civ.told("arrest warrant"));
     }
 
     @Test
@@ -289,7 +289,7 @@ class CivicServiceTest {
         assertEquals("ARRESTED", ctx.fines().read().findTask(task.id).status);
         // 250 base × aliveMultiplier 4 = 1000 (at the maximum clamp)
         assertEquals(before + 1000, currency.balance);
-        assertTrue(guard.told("Recompensă"));
+        assertTrue(guard.told("Arrest reward"));
     }
 
     @Test
@@ -472,7 +472,7 @@ class CivicServiceTest {
         fines.writeDraft(guard, civ, 25, "lege", "d6");
         fines.issueFromDraft(guard, civ);
         assertFalse(fines.appeal(civ, "F6", "motiv"));
-        assertTrue(civ.told("blocate temporar"));
+        assertTrue(civ.told("temporarily blocked"));
     }
 
     // ------------------------------------------------------------ complaints
@@ -493,15 +493,15 @@ class CivicServiceTest {
         assertEquals("RESOLVED", complaint.resolution);
         assertEquals("PAID", complaint.rewardStatus);
         // reward split: lead(senior) + joined(guard) = 50 each
-        assertTrue(senior.told("50 monede"));
-        assertTrue(guard.told("50 monede"));
+        assertTrue(senior.told("50 coins"));
+        assertTrue(guard.told("50 coins"));
     }
 
     @Test
     void complaintRequiresReceptionistToSubmit() {
         civ.x = 100;
         assertFalse(complaints.submit(civ, "x", "furt", "descriere"));
-        assertTrue(civ.told("recepționistă"));
+        assertTrue(civ.told("the receptionist"));
     }
 
     @Test
@@ -911,7 +911,7 @@ class CivicServiceTest {
         assertTrue(room.hasDoor);
         assertFalse(world.signs.isEmpty());
         // junior+ eligible gets the room
-        setRank(civ, Rank.STAGIAR);
+        setRank(civ, Rank.TRAINEE);
         String result = rooms.assignAutomatically(civ);
         assertTrue(result.startsWith("ASSIGNED"));
         assertNotNull(rooms.assignedRoom(civ));
@@ -927,7 +927,7 @@ class CivicServiceTest {
         world.room("minecraft:overworld", 10, 60, 10, 14, 64, 14, 10, 61, 12);
         boss.x = 12; boss.y = 61; boss.z = 12;
         assertNotNull(rooms.discover(boss, "camera_protected"));
-        setRank(civ, Rank.STAGIAR);
+        setRank(civ, Rank.TRAINEE);
         assertTrue(rooms.assignAutomatically(civ).startsWith("ASSIGNED"));
 
         var stranger = server.add("container_griefer");
@@ -944,9 +944,9 @@ class CivicServiceTest {
         rooms.discover(boss, "camera_1");
         var civ2 = server.add("civ2");
         var civ3 = server.add("civ3");
-        setRank(civ, Rank.STAGIAR);
-        setRank(civ2, Rank.STAGIAR);
-        setRank(civ3, Rank.STAGIAR);
+        setRank(civ, Rank.TRAINEE);
+        setRank(civ2, Rank.TRAINEE);
+        setRank(civ3, Rank.TRAINEE);
         // civ takes the only room; civ2 and civ3 queue
         assertTrue(rooms.assignAutomatically(civ).startsWith("ASSIGNED"));
         assertTrue(rooms.assignAutomatically(civ2).startsWith("WAITING:1"));
@@ -958,7 +958,7 @@ class CivicServiceTest {
         // FIFO: an offline first entry keeps the next free room reserved
         civ3.online = false;
         var civ4 = server.add("civ4");
-        setRank(civ4, Rank.STAGIAR);
+        setRank(civ4, Rank.TRAINEE);
         assertTrue(rooms.assignAutomatically(civ4).startsWith("WAITING:2"));
         rooms.releaseFor(civ2);
         rooms.processWaitlist();
@@ -976,8 +976,8 @@ class CivicServiceTest {
         boss.x = 12; boss.y = 61; boss.z = 12;
         rooms.discover(boss, "camera_1");
         var civ2 = server.add("civ2");
-        setRank(civ, Rank.STAGIAR);
-        setRank(civ2, Rank.STAGIAR);
+        setRank(civ, Rank.TRAINEE);
+        setRank(civ2, Rank.TRAINEE);
         civ2.online = false;
         // civ takes the only room; offline civ2 queues first
         assertTrue(rooms.assignAutomatically(civ).startsWith("ASSIGNED"));
@@ -999,8 +999,8 @@ class CivicServiceTest {
         boss.x = 12; boss.y = 61; boss.z = 12;
         rooms.discover(boss, "camera_1");
         var civ2 = server.add("civ2");
-        setRank(civ, Rank.STAGIAR);
-        setRank(civ2, Rank.STAGIAR);
+        setRank(civ, Rank.TRAINEE);
+        setRank(civ2, Rank.TRAINEE);
         assertTrue(rooms.assignAutomatically(civ).startsWith("ASSIGNED"));
         // repeated waits stay a single entry
         assertTrue(rooms.assignAutomatically(civ2).startsWith("WAITING:1"));
@@ -1016,7 +1016,7 @@ class CivicServiceTest {
     @Test
     void roomMarkerSelectionIsCommissionerOnly() {
         rooms.markerSelect(civ, "minecraft:overworld", 1, 60, 1);
-        assertTrue(civ.told("Comisaru'"));
+        assertTrue(civ.told("Commissioner"));
         assertTrue(ctx.rooms().read().selections.isEmpty());
         rooms.markerSelect(boss, "minecraft:overworld", 1, 60, 1);
         assertTrue(ctx.rooms().read().selections.containsKey(boss.uuid().toString()));
@@ -1037,7 +1037,7 @@ class CivicServiceTest {
         boss.x = 12; boss.y = 61; boss.z = 12;
         var room = rooms.discover(boss, "camera_open");
         assertNull(room);
-        assertTrue(boss.told("depășește")); // flood fill escapes → TOO_LARGE
+        assertTrue(boss.told("exceeds")); // flood fill escapes → TOO_LARGE
     }
 
     // ------------------------------------------------------------ archive
@@ -1045,16 +1045,16 @@ class CivicServiceTest {
     @Test
     void archiveFolderSheetSignFlow() {
         assertTrue(archive.grantArchivist(boss, guard, true));
-        assertTrue(archive.createFolder(guard, "Dosar Test", "Straja"));
+        assertTrue(archive.createFolder(guard, "Case Test", "Straja"));
         assertTrue(archive.newSheet(guard, "D-1", "PROCES", "Prima foaie"));
         assertTrue(archive.editSheet(guard, "A-1", "conținut act"));
         assertTrue(archive.setRecipients(guard, "A-1", "civ1, civ2"));
         assertTrue(archive.submitSheet(guard, "A-1"));
         assertEquals("PENDING_SIGNATURE", ctx.archive().read().sheets.get("A-1").status);
         // junior guard can't sign; lt can — but only while carrying the stamp
-        assertFalse(archive.signSheet(guard, "A-1", "verificat"));
+        assertFalse(archive.signSheet(guard, "A-1", "verified"));
         giveItem(lt, "straja:archive_stamp", 1);
-        assertTrue(archive.signSheet(lt, "A-1", "verificat"));
+        assertTrue(archive.signSheet(lt, "A-1", "verified"));
         var sheet = ctx.archive().read().sheets.get("A-1");
         assertEquals("SIGNED", sheet.status);
         assertEquals("lt1", sheet.signedBy.name);
@@ -1064,7 +1064,7 @@ class CivicServiceTest {
     @Test
     void archiveCopyConsumesCarbonAndNumbersCopies() {
         archive.grantArchivist(boss, guard, true);
-        archive.createFolder(guard, "Dosar", null);
+        archive.createFolder(guard, "Record", null);
         archive.newSheet(guard, "D-1", "PROCES", "Foaie");
         archive.editSheet(guard, "A-1", "conținut");
         archive.submitSheet(guard, "A-1");
@@ -1085,7 +1085,7 @@ class CivicServiceTest {
     @Test
     void archiveCopyAbortsWhenCarbonMissing() {
         archive.grantArchivist(boss, guard, true);
-        archive.createFolder(guard, "Dosar", null);
+        archive.createFolder(guard, "Record", null);
         archive.newSheet(guard, "D-1", "PROCES", "Foaie");
         archive.editSheet(guard, "A-1", "conținut");
         archive.submitSheet(guard, "A-1");
@@ -1098,7 +1098,7 @@ class CivicServiceTest {
     @Test
     void archiveEnvelopeConsumesSourceOnlyAfterCapacityCheck() {
         archive.grantArchivist(boss, guard, true);
-        archive.createFolder(guard, "Dosar", null);
+        archive.createFolder(guard, "Record", null);
         archive.newSheet(guard, "D-1", "PROCES", "Foaie");
         archive.editSheet(guard, "A-1", "conținut");
         archive.submitSheet(guard, "A-1");
@@ -1115,7 +1115,7 @@ class CivicServiceTest {
     @Test
     void archiveRevokeMarksSheet() {
         archive.grantArchivist(boss, guard, true);
-        archive.createFolder(guard, "Dosar", null);
+        archive.createFolder(guard, "Record", null);
         archive.newSheet(guard, "D-1", "PROCES", "Foaie");
         archive.editSheet(guard, "A-1", "conținut");
         archive.submitSheet(guard, "A-1");
@@ -1128,25 +1128,25 @@ class CivicServiceTest {
     @Test
     void archiveSignRequiresStampAndRejectsOversizedReason() {
         archive.grantArchivist(boss, guard, true);
-        archive.createFolder(guard, "Dosar", null);
+        archive.createFolder(guard, "Record", null);
         archive.newSheet(guard, "D-1", "PROCES", "Foaie");
         archive.editSheet(guard, "A-1", "conținut");
         archive.submitSheet(guard, "A-1");
         // a signer without the physical stamp cannot sign
-        assertFalse(archive.signSheet(lt, "A-1", "verificat"));
+        assertFalse(archive.signSheet(lt, "A-1", "verified"));
         assertEquals("PENDING_SIGNATURE", ctx.archive().read().sheets.get("A-1").status);
         giveItem(lt, "straja:archive_stamp", 1);
         assertFalse(archive.signSheet(lt, "A-1", "x".repeat(241)),
                 "oversized reason is rejected, not truncated");
         assertEquals("PENDING_SIGNATURE", ctx.archive().read().sheets.get("A-1").status);
-        assertTrue(archive.signSheet(lt, "A-1", "verificat"));
+        assertTrue(archive.signSheet(lt, "A-1", "verified"));
         assertEquals(1, lt.inventory().countOf("straja:archive_stamp"));
     }
 
     @Test
     void archiveSetRecipientsPinsUuidAndDedupes() {
         archive.grantArchivist(boss, guard, true);
-        archive.createFolder(guard, "Dosar", null);
+        archive.createFolder(guard, "Record", null);
         archive.newSheet(guard, "D-1", "PROCES", "Foaie");
         assertTrue(archive.setRecipients(guard, "A-1", "civ1, CIV1, ghost"));
         var sheet = ctx.archive().read().sheets.get("A-1");
@@ -1163,7 +1163,7 @@ class CivicServiceTest {
     @Test
     void archiveIssueFolderGrantsPersistedReaderAndDeliversItem() {
         archive.grantArchivist(boss, guard, true);
-        archive.createFolder(guard, "Dosar", null);
+        archive.createFolder(guard, "Record", null);
         // self / offline / unknown targets rejected
         assertFalse(archive.issueFolder(guard, "D-1", "guard1"));
         var offline = server.add("civ9");
@@ -1183,21 +1183,21 @@ class CivicServiceTest {
     @Test
     void archiveItemMetadataAloneCannotAuthorizeReads() {
         archive.grantArchivist(boss, guard, true);
-        archive.createFolder(guard, "Dosar", null);
+        archive.createFolder(guard, "Record", null);
         archive.newSheet(guard, "D-1", "PROCES", "Foaie");
         // civ holds a forged folder/document reference but has no persisted grant
         civ.give(ItemSpec.of("straja:archive_folder", 1).withData("ArchiveFolderId", "D-1"));
         civ.give(ItemSpec.of("straja:archive_document", 1).withData("ArchiveDocumentId", "A-1"));
         archive.readFolder(civ, "D-1");
-        assertTrue(civ.told("nu ai acces"));
+        assertTrue(civ.told("you have no access"));
         archive.readSheet(civ, "A-1");
-        assertTrue(civ.told("nu există sau nu ai acces"));
+        assertTrue(civ.told("does not exist or you have no access"));
     }
 
     @Test
     void archiveIssueDocumentDeliversOnceAndPinsRecipient() {
         archive.grantArchivist(boss, guard, true);
-        archive.createFolder(guard, "Dosar", null);
+        archive.createFolder(guard, "Record", null);
         archive.newSheet(guard, "D-1", "PROCES", "Foaie");
         archive.editSheet(guard, "A-1", "conținut");
         archive.submitSheet(guard, "A-1");
@@ -1225,7 +1225,7 @@ class CivicServiceTest {
     @Test
     void archivePendingDeliveryIsUuidBoundIdempotentAndMalformedSafe() {
         archive.grantArchivist(boss, guard, true);
-        archive.createFolder(guard, "Dosar", null);
+        archive.createFolder(guard, "Record", null);
         archive.newSheet(guard, "D-1", "PROCES", "Foaie");
         archive.editSheet(guard, "A-1", "conținut");
         archive.submitSheet(guard, "A-1");
@@ -1274,7 +1274,7 @@ class CivicServiceTest {
     @Test
     void archivePendingDeliveryNeverDeliversRevokedSheet() {
         archive.grantArchivist(boss, guard, true);
-        archive.createFolder(guard, "Dosar", null);
+        archive.createFolder(guard, "Record", null);
         archive.newSheet(guard, "D-1", "PROCES", "Foaie");
         archive.editSheet(guard, "A-1", "conținut");
         archive.submitSheet(guard, "A-1");
@@ -1304,7 +1304,7 @@ class CivicServiceTest {
         var create = archive.availableActions(guard);
         assertTrue(create.stream().anyMatch(a -> a.action() ==
                 com.dwurdy.straja.application.port.in.ArchiveRoleplayUseCase.Action.CREATE_FOLDER));
-        archive.createFolder(guard, "Dosar", null);
+        archive.createFolder(guard, "Record", null);
         var afterFolder = archive.availableActions(guard);
         assertTrue(afterFolder.stream().anyMatch(a -> a.action() ==
                         com.dwurdy.straja.application.port.in.ArchiveRoleplayUseCase.Action.READ_FOLDER

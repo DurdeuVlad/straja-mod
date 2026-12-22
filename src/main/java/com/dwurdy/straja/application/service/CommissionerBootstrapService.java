@@ -40,16 +40,16 @@ public class CommissionerBootstrapService {
         }
         StrajaPolicies p = ctx.policies();
         boolean pinned = p.commissionerUuid != null && !p.commissionerUuid.isBlank();
-        actor.tell(Tr.t("Comisar: %s", (pinned
+        actor.tell(Tr.t("Commissioner: %s", (pinned
                 ? p.commissionerName + " — uuid " + p.commissionerUuid
-                : Tr.t("nesetat (rol nealocat)"))));
-        actor.tell(Tr.t("Mediu: %s | pin de uuid cerut: %s | fallback pe nume: %s", p.environment,
+                : Tr.t("not set (role unassigned)"))));
+        actor.tell(Tr.t("Environment: %s | uuid pin required: %s | name fallback: %s", p.environment,
                 pinRequired(p), p.allowNameFallback));
         // Readback distinguishes a durable pin from a session-only (failed save) one.
         String onDisk = persistedUuid.get();
         actor.tell("Config: " + (pinned && pinnedUuid(onDisk, p.commissionerUuid)
-                ? Tr.t("uuid salvat în straja-server.toml")
-                : Tr.t("uuid absent din config (volatil până la restart)")));
+                ? Tr.t("uuid saved in straja-server.toml")
+                : Tr.t("uuid missing from the config (lost on restart)")));
     }
 
     private static boolean pinnedUuid(String persisted, String live) {
@@ -82,9 +82,9 @@ public class CommissionerBootstrapService {
                 name, uuid, persisted ? AuditResults.SUCCESS : AuditResults.PERSIST_FAILED,
                 "commissionerUuid");
         actor.tell(persisted
-                ? Tr.t("Comisar setat: %s — uuid salvat în config (persistent).", name)
-                : Tr.t("Comisar setat: %s — ATENȚIE: salvarea în config a eșuat; selecția se pierde la "
-                        + "restart.", name));
+                ? Tr.t("Commissioner set: %s: uuid saved in the config (persistent).", name)
+                : Tr.t("Commissioner set: %s: WARNING: saving to the config failed; the selection is lost "
+                        + "on restart.", name));
     }
 
     private boolean pinRequired(StrajaPolicies p) {

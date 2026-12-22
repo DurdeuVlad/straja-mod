@@ -116,11 +116,11 @@ public class ArtifactRegistryService {
     public boolean grantLicense(PlayerGateway actor, PlayerGateway target, String typeName) {
         if (actor == null || target == null) return false;
         if (!enabled()) {
-            actor.refuse("straja.artifact.disabled", "straja.remedy.ask_comisar");
+            actor.refuse("straja.artifact.disabled", "straja.remedy.ask_commissioner");
             return false;
         }
         if (!administrator(actor)) {
-            actor.refuse("straja.license.auth", "straja.remedy.ask_comisar");
+            actor.refuse("straja.license.auth", "straja.remedy.ask_commissioner");
             return false;
         }
         ArtifactLicenseType type = ArtifactLicenseType.parse(typeName);
@@ -151,9 +151,9 @@ public class ArtifactRegistryService {
         audit.record(AuditActions.LICENSE_GRANT, actor.name(), uuid(actor),
                 target.name(), uuid(target), AuditResults.SUCCESS,
                 "licenseId=" + license.licenseId + " type=" + type.name());
-        target.tell(Tr.t("Ai primit licența de %s (%s).", licenseLabel(type), license.licenseId));
+        target.tell(Tr.t("You received the %s license (%s).", licenseLabel(type), license.licenseId));
         if (!uuid(actor).equalsIgnoreCase(uuid(target))) {
-            actor.tell(Tr.t("Licența %s (%s) a fost emisă pentru %s.", license.licenseId, licenseLabel(type),
+            actor.tell(Tr.t("License %s (%s) was issued to %s.", license.licenseId, licenseLabel(type),
                     safeName(target)));
         }
         return true;
@@ -162,11 +162,11 @@ public class ArtifactRegistryService {
     public boolean revokeLicense(PlayerGateway actor, PlayerGateway target, String typeName) {
         if (actor == null || target == null) return false;
         if (!enabled()) {
-            actor.refuse("straja.artifact.disabled", "straja.remedy.ask_comisar");
+            actor.refuse("straja.artifact.disabled", "straja.remedy.ask_commissioner");
             return false;
         }
         if (!administrator(actor)) {
-            actor.refuse("straja.license.auth", "straja.remedy.ask_comisar");
+            actor.refuse("straja.license.auth", "straja.remedy.ask_commissioner");
             return false;
         }
         ArtifactLicenseType type = ArtifactLicenseType.parse(typeName);
@@ -187,8 +187,8 @@ public class ArtifactRegistryService {
         audit.record(AuditActions.LICENSE_REVOKE, actor.name(), uuid(actor),
                 target.name(), uuid(target), AuditResults.SUCCESS,
                 "licenseId=" + license.licenseId + " type=" + type.name());
-        target.tell(Tr.t("Licența ta de %s (%s) a fost revocată.", licenseLabel(type), license.licenseId));
-        actor.tell(Tr.t("Licența %s a fost revocată.", license.licenseId));
+        target.tell(Tr.t("Your %s license (%s) was revoked.", licenseLabel(type), license.licenseId));
+        actor.tell(Tr.t("License %s was revoked.", license.licenseId));
         return true;
     }
 
@@ -196,15 +196,15 @@ public class ArtifactRegistryService {
     public void listLicenses(PlayerGateway actor) {
         if (actor == null) return;
         if (!administrator(actor)) {
-            actor.refuse("straja.license.auth", "straja.remedy.ask_comisar");
+            actor.refuse("straja.license.auth", "straja.remedy.ask_commissioner");
             return;
         }
         List<ArtifactLicense> active = activeLicenses(normalized(repository.read()));
         if (active.isEmpty()) {
-            actor.refuse("straja.license.none", "straja.remedy.ask_comisar");
+            actor.refuse("straja.license.none", "straja.remedy.ask_commissioner");
             return;
         }
-        actor.tell(Tr.t("Licențe active (%s):", active.size()));
+        actor.tell(Tr.t("Active licenses (%s):", active.size()));
         for (ArtifactLicense license : active) {
             actor.tell("  " + license.licenseId + " — " + licenseLabel(
                     ArtifactLicenseType.parse(license.type)) + " — " + license.holderName);
@@ -219,10 +219,10 @@ public class ArtifactRegistryService {
             if (license.holderUuid.equalsIgnoreCase(uuid(player))) mine.add(license);
         }
         if (mine.isEmpty()) {
-            player.refuse("straja.license.none_own", "straja.remedy.ask_comisar");
+            player.refuse("straja.license.none_own", "straja.remedy.ask_commissioner");
             return;
         }
-        player.tell(Tr.t("Licențele tale:"));
+        player.tell(Tr.t("Your licenses:"));
         for (ArtifactLicense license : mine) {
             player.tell("  " + license.licenseId + " — " + licenseLabel(
                     ArtifactLicenseType.parse(license.type)));
@@ -238,10 +238,10 @@ public class ArtifactRegistryService {
     }
 
     private static String licenseLabel(ArtifactLicenseType type) {
-        if (type == null) return Tr.t("necunoscută");
+        if (type == null) return Tr.t("unknown");
         return switch (type) {
-            case INSPECTOR -> "Inspector";
-            case TRANSPORTER -> Tr.t("Transportator");
+            case INSPECTOR -> Tr.t("Inspector");
+            case TRANSPORTER -> Tr.t("Transporter");
         };
     }
 
@@ -256,7 +256,7 @@ public class ArtifactRegistryService {
     public String register(PlayerGateway actor, PlayerGateway holder, String itemId) {
         if (actor == null || holder == null) return null;
         if (!enabled()) {
-            actor.refuse("straja.artifact.disabled", "straja.remedy.ask_comisar");
+            actor.refuse("straja.artifact.disabled", "straja.remedy.ask_commissioner");
             return null;
         }
         if (itemId == null || itemId.isBlank()) {
@@ -303,7 +303,7 @@ public class ArtifactRegistryService {
                 holder.name(), uuid(holder), AuditResults.SUCCESS,
                 "serial=" + serial + " item=" + record.itemId
                         + " pendingUntil=" + record.pendingUntil);
-        actor.tell(Tr.t("Marca %s înregistrată pentru %s — devine legală peste %sh.", record.marking,
+        actor.tell(Tr.t("Mark %s registered for %s; it becomes legal in %sh.", record.marking,
                 record.holderName, policies.artifactPendingHours));
         return serial;
     }
@@ -444,10 +444,10 @@ public class ArtifactRegistryService {
             return;
         }
         String state = record.statusAt(now());
-        String line = Tr.t("Marca %s — %s; tip: %s; titular: %s; emisă de: %s", record.marking, state,
+        String line = Tr.t("Mark %s: %s; type: %s; holder: %s; issued by: %s", record.marking, state,
                 record.artifactKind, record.holderName, record.issuerName);
         if (ArtifactStatus.PENDING.name().equals(state)) {
-            line += Tr.t("; legală peste %s", prettyTime(record.pendingUntil - now()));
+            line += Tr.t("; legal in %s", prettyTime(record.pendingUntil - now()));
         }
         viewer.tell(line + ".");
     }
@@ -467,11 +467,11 @@ public class ArtifactRegistryService {
     public boolean revokeArtifact(PlayerGateway actor, String serial) {
         if (actor == null || serial == null) return false;
         if (!enabled()) {
-            actor.refuse("straja.artifact.disabled", "straja.remedy.ask_comisar");
+            actor.refuse("straja.artifact.disabled", "straja.remedy.ask_commissioner");
             return false;
         }
         if (!administrator(actor)) {
-            actor.refuse("straja.license.auth", "straja.remedy.ask_comisar");
+            actor.refuse("straja.license.auth", "straja.remedy.ask_commissioner");
             return false;
         }
         ArtifactRegistryStore store = normalized(repository.read());
@@ -489,7 +489,7 @@ public class ArtifactRegistryService {
         repository.write(store);
         audit.record(AuditActions.ARTIFACT_REVOKE, actor.name(), uuid(actor),
                 record.holderName, record.holderUuid, AuditResults.SUCCESS, "serial=" + record.serial);
-        actor.tell(Tr.t("Marca %s a fost revocată.", record.marking));
+        actor.tell(Tr.t("Mark %s was revoked.", record.marking));
         return true;
     }
 
@@ -515,7 +515,7 @@ public class ArtifactRegistryService {
     public boolean sealHeld(PlayerGateway actor) {
         if (actor == null) return false;
         if (!enabled()) {
-            actor.refuse("straja.artifact.disabled", "straja.remedy.ask_comisar");
+            actor.refuse("straja.artifact.disabled", "straja.remedy.ask_commissioner");
             return false;
         }
         if (!administrator(actor) && !isLicensed(actor, ArtifactLicenseType.TRANSPORTER)) {
@@ -543,7 +543,7 @@ public class ArtifactRegistryService {
         }
         audit.record(AuditActions.CRATE_SEAL, actor.name(), uuid(actor),
                 actor.name(), uuid(actor), AuditResults.SUCCESS, "sealId=" + data.get(SEAL_ID));
-        actor.tell(Tr.t("Lada militară a fost sigilată pe numele tău."));
+        actor.tell(Tr.t("The military crate was sealed in your name."));
         return true;
     }
 
@@ -551,7 +551,7 @@ public class ArtifactRegistryService {
     public boolean unsealHeld(PlayerGateway actor) {
         if (actor == null) return false;
         if (!enabled()) {
-            actor.refuse("straja.artifact.disabled", "straja.remedy.ask_comisar");
+            actor.refuse("straja.artifact.disabled", "straja.remedy.ask_commissioner");
             return false;
         }
         ItemView held = actor.mainHand();
@@ -581,7 +581,7 @@ public class ArtifactRegistryService {
         }
         audit.record(AuditActions.CRATE_UNSEAL, actor.name(), uuid(actor),
                 actor.name(), uuid(actor), AuditResults.SUCCESS, "sealedBy=" + sealedBy);
-        actor.tell(Tr.t("Sigiliul lăzii a fost rupt."));
+        actor.tell(Tr.t("The crate's seal was broken."));
         return true;
     }
 

@@ -19,23 +19,23 @@ class NpcSurfaceOrderingTest {
             NpcRoles.ARCHIVIST, NpcRoles.TRAINER, NpcRoles.ARMORER);
 
     private static NpcFaqSurface.Context civil() {
-        return NpcFaqSurface.Context.from(new GuardState(), false, "Civil");
+        return NpcFaqSurface.Context.from(new GuardState(), false, "Civilian");
     }
 
     private static NpcFaqSurface.Context applicant() {
         var state = new GuardState();
         state.applicationState = "APPLIED";
-        return NpcFaqSurface.Context.from(state, false, "Civil");
+        return NpcFaqSurface.Context.from(state, false, "Civilian");
     }
 
     private static NpcFaqSurface.Context member() {
         var state = new GuardState();
-        state.rank = Rank.STAGIAR.level();
-        return NpcFaqSurface.Context.from(state, false, "Stagiar");
+        state.rank = Rank.TRAINEE.level();
+        return NpcFaqSurface.Context.from(state, false, "Trainee");
     }
 
     private static NpcFaqSurface.Context commissioner() {
-        return NpcFaqSurface.Context.from(new GuardState(), true, "Comisar");
+        return NpcFaqSurface.Context.from(new GuardState(), true, "Commissioner");
     }
 
     static Stream<Arguments> roleAndPhase() {
@@ -230,9 +230,9 @@ class NpcSurfaceOrderingTest {
     void consentAnswersLeadEvenForCivilians() {
         var extras = List.of(
                 new NpcPlayerSurface.ChatAction("Reguli", "rules"),
-                new NpcPlayerSurface.ChatAction("Acceptă mita", "bribe-accept"),
-                new NpcPlayerSurface.ChatAction("Refuză mita", "bribe-decline"),
-                new NpcPlayerSurface.ChatAction("Acceptă schimbul", "trade-accept"));
+                new NpcPlayerSurface.ChatAction("Accept the bribe", "bribe-accept"),
+                new NpcPlayerSurface.ChatAction("Refuse the bribe", "bribe-decline"),
+                new NpcPlayerSurface.ChatAction("Accept the trade", "trade-accept"));
         var ordered = NpcPlayerSurface.orderedFor(NpcRoles.JAILER, extras, civil());
         var primary = primaryIds(ordered);
         assertEquals(List.of("bribe-accept", "bribe-decline"),
@@ -249,7 +249,7 @@ class NpcSurfaceOrderingTest {
     void jailerLeadsEveryLiveRowRegardlessOfPhase() {
         var extras = List.of(
                 new NpcPlayerSurface.ChatAction("Munca ta", "job-status"),
-                new NpcPlayerSurface.ChatAction("Datoriile tale", "debt-status"));
+                new NpcPlayerSurface.ChatAction("Your debts", "debt-status"));
         var ordered = NpcPlayerSurface.orderedFor(NpcRoles.JAILER, extras, civil());
         assertEquals(List.of("job-status", "debt-status"),
                 primaryIds(ordered).subList(0, 2),

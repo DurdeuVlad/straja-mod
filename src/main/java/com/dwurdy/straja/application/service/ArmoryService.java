@@ -39,7 +39,7 @@ public class ArmoryService implements com.dwurdy.straja.application.port.in.Armo
 
     /** Eligibility gate for both shelves: an active guard in good standing. */
     private boolean eligible(GuardState state) {
-        return state.rank >= Rank.STAGIAR.level()
+        return state.rank >= Rank.TRAINEE.level()
                 && !state.suspended && !state.fired && !state.resigned;
     }
 
@@ -76,7 +76,7 @@ public class ArmoryService implements com.dwurdy.straja.application.port.in.Armo
             return refused(AuditActions.ARMORY_BUY, player, key, "unavailable");
         }
         if (!ctx.currency().available()) {
-            player.refuse("straja.armory.no_currency", "straja.remedy.ask_comisar");
+            player.refuse("straja.armory.no_currency", "straja.remedy.ask_commissioner");
             return refused(AuditActions.ARMORY_BUY, player, key, "currency_unavailable");
         }
         CurrencyProvider.Withdrawal withdrawal = ctx.currency().withdraw(player, item.cost());
@@ -93,13 +93,13 @@ public class ArmoryService implements com.dwurdy.straja.application.port.in.Armo
                     key + ",delivery_failed,refund=" + (refund.ok() ? "ok" : "failed"));
             player.refuse(refund.ok()
                     ? "straja.armory.delivery_failed_refunded"
-                    : "straja.armory.delivery_failed", "straja.remedy.ask_comisar");
+                    : "straja.armory.delivery_failed", "straja.remedy.ask_commissioner");
             return false;
         }
         audit.record(AuditActions.ARMORY_BUY, player.name(), player.uuid().toString(),
                 player.name(), player.uuid().toString(), AuditResults.SUCCESS,
                 key + ",price=" + item.cost());
-        player.tell(Tr.t("Ai cumpărat %s× %s pentru %s monede.", item.count(), item.itemId(), item.cost()));
+        player.tell(Tr.t("You bought %s× %s for %s coins.", item.count(), item.itemId(), item.cost()));
         return true;
     }
 
@@ -138,7 +138,7 @@ public class ArmoryService implements com.dwurdy.straja.application.port.in.Armo
         audit.record(AuditActions.ARMORY_RESERVE, player.name(), player.uuid().toString(),
                 player.name(), player.uuid().toString(), AuditResults.SUCCESS,
                 key + ",points=" + item.cost());
-        player.tell(Tr.t("Ai ridicat %s× %s pentru %s puncte de rechiziție. Sold: %s.", item.count(),
+        player.tell(Tr.t("You collected %s× %s for %s requisition points. Balance: %s.", item.count(),
                 item.itemId(), item.cost(), state.requisitionPoints));
         return true;
     }

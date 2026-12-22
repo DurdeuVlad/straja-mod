@@ -274,18 +274,18 @@ public final class CheckpointService {
         // audit rows stand, and the BOLO marker resolves with custody.
         enforceArtifactFlags(p, site, artifactScan, found);
         if (jailed) {
-            arrest(p, site, Tr.t("fugitiv prins la punctul de control"), snapshot, found, dir);
+            arrest(p, site, Tr.t("fugitive caught at the checkpoint"), snapshot, found, dir);
             return true;
         }
         if (hunted) {
             // AT6: wanted on-sight at ANY arresting gate — clean pockets don't protect.
-            arrest(p, site, Tr.t("vânat de Straja prins la frontieră"), snapshot, found, dir);
+            arrest(p, site, Tr.t("wanted by Straja, caught at the border"), snapshot, found, dir);
             return true;
         }
         // A crude mark arrests on sight at this lane — a forger pushed
         // back walks free with the evidence still in hand.
         if (artifactScan.worst() == com.dwurdy.straja.application.service.ForgeryDetectionService.Verdict.CRUDE) {
-            arrest(p, site, Tr.t("fals grosolan prins la frontieră"), snapshot, found, dir);
+            arrest(p, site, Tr.t("crude forgery caught at the border"), snapshot, found, dir);
             return true;
         }
         if (isBanned(p, site, store) || roleBan != null) {
@@ -293,15 +293,15 @@ public final class CheckpointService {
                     roleBan != null ? "straja.checkpoint.role_ban_sub" : "straja.checkpoint.banned_sub");
             pushback(p, site);
             ledger(site, p, dir, CrossingOutcome.DENY, snapshot, found,
-                    roleBan != null ? Tr.t("rol interzis: %s", roleBan) : Tr.t("interzis (ban)"));
+                    roleBan != null ? Tr.t("banned role: %s", roleBan) : Tr.t("banned"));
             return true;
         }
         if (found.isEmpty()) {
-            ledger(site, p, dir, CrossingOutcome.PASS, snapshot, found, Tr.t("curat"));
+            ledger(site, p, dir, CrossingOutcome.PASS, snapshot, found, Tr.t("clean"));
             p.tellKey("straja.checkpoint.clean");
             return false;
         }
-        ledger(site, p, dir, CrossingOutcome.WARN, snapshot, found, Tr.t("contraband la etapa 1"));
+        ledger(site, p, dir, CrossingOutcome.WARN, snapshot, found, Tr.t("contraband at stage 1"));
         p.title("straja.checkpoint.warn_title", "straja.checkpoint.warn_sub");
         playSound(p, WARN_SOUND);
         p.tellKey("straja.checkpoint.contraband_header");
@@ -328,17 +328,17 @@ public final class CheckpointService {
         if (!banned && roleBan == null && !jailed && !hunted && found.isEmpty()
                 && artifactScan.worst()
                         != com.dwurdy.straja.application.service.ForgeryDetectionService.Verdict.CRUDE) {
-            ledger(site, p, dir, CrossingOutcome.PASS, snapshot, found, Tr.t("curat — a trecut frontiera"));
+            ledger(site, p, dir, CrossingOutcome.PASS, snapshot, found, Tr.t("clean: crossed the border"));
             return false;
         }
-        String reason = jailed ? Tr.t("fugitiv prins la punctul de control")
-                : hunted ? Tr.t("vânat de Straja prins la frontieră")
+        String reason = jailed ? Tr.t("fugitive caught at the checkpoint")
+                : hunted ? Tr.t("wanted by Straja, caught at the border")
                 : artifactScan.worst()
                         == com.dwurdy.straja.application.service.ForgeryDetectionService.Verdict.CRUDE
-                        ? Tr.t("fals grosolan prins la frontieră")
-                : banned ? Tr.t("interdicție la punctul de control (ban activ)")
-                : roleBan != null ? Tr.t("rol interzis la frontieră: %s", roleBan)
-                : Tr.t("marfă interzisă la frontieră");
+                        ? Tr.t("crude forgery caught at the border")
+                : banned ? Tr.t("barred at the checkpoint (active ban)")
+                : roleBan != null ? Tr.t("role not allowed at the border: %s", roleBan)
+                : Tr.t("goods not allowed at the border");
         return arrest(p, site, reason, snapshot, found, dir);
     }
 
@@ -356,16 +356,16 @@ public final class CheckpointService {
         enforceArtifactFlags(p, site, artifactScan, found);
         String roleBan = bannedRole(roles, site);
         String violation = null;
-        if (isBanned(p, site, store)) violation = Tr.t("interzis (ban)");
-        else if (roleBan != null) violation = Tr.t("rol interzis: %s", roleBan);
-        else if (inCustody(p)) violation = Tr.t("deținut la poartă");
+        if (isBanned(p, site, store)) violation = Tr.t("banned");
+        else if (roleBan != null) violation = Tr.t("banned role: %s", roleBan);
+        else if (inCustody(p)) violation = Tr.t("prisoner at the gate");
         else if (!found.isEmpty()) violation = carry.isEmpty()
                 ? (artifactScan.worst() == com.dwurdy.straja.application.service.ForgeryDetectionService.Verdict.CRUDE
-                        ? Tr.t("fals grosolan reperat la poartă") : Tr.t("marfă interzisă"))
-                : Tr.t("restricție rol — marfă de vândut");
-        else if (isHunted(p)) violation = Tr.t("vânat reperat la poartă");
+                        ? Tr.t("crude forgery spotted at the gate") : Tr.t("banned goods"))
+                : Tr.t("role restriction: goods for sale");
+        else if (isHunted(p)) violation = Tr.t("wanted person spotted at the gate");
         if (violation == null) {
-            ledger(site, p, dir, CrossingOutcome.PASS, snapshot, found, Tr.t("curat"));
+            ledger(site, p, dir, CrossingOutcome.PASS, snapshot, found, Tr.t("clean"));
             return false;
         }
         p.title("straja.checkpoint.deny_title",
@@ -483,7 +483,7 @@ public final class CheckpointService {
         p.tellKey("straja.checkpoint.wrongway");
         playSound(p, DENY_SOUND);
         ledger(site, p, CrossingDirection.INCOMING, CrossingOutcome.DENY,
-                snapshot, found, Tr.t("sens interzis la poartă"));
+                snapshot, found, Tr.t("wrong direction at the gate"));
         audit.record(AuditActions.CHECKPOINT_DENY, "checkpoint", "", p.name(), p.uuid().toString(),
                 AuditResults.DENY, "wrong-way " + site.id);
     }
@@ -497,7 +497,7 @@ public final class CheckpointService {
             boardStamps.remove(p.uuid());
             ledger(site, p, CrossingDirection.OUTGOING, CrossingOutcome.PASS,
                     ctx.deepScan().deepScan(p.uuid()), List.of(),
-                    Tr.t("controlat la îmbarcare (%s)", stamp.siteId()));
+                    Tr.t("checked at boarding (%s)", stamp.siteId()));
             p.tellKey("straja.checkpoint.stamp_ok", site.linkedCheckpointId);
             return false;
         }
@@ -520,11 +520,11 @@ public final class CheckpointService {
         enforceArtifactFlags(p, site, artifactScan, found);
         // Custody/hunted before bans — arrest on sight beats repelling a fugitive.
         if (jailed) {
-            return arrest(p, site, Tr.t("fugitiv prins la punctul de control"),
+            return arrest(p, site, Tr.t("fugitive caught at the checkpoint"),
                     snapshot, found, CrossingDirection.OUTGOING);
         }
         if (hunted) {
-            return arrest(p, site, Tr.t("vânat de Straja prins la frontieră"),
+            return arrest(p, site, Tr.t("wanted by Straja, caught at the border"),
                     snapshot, found, CrossingDirection.OUTGOING);
         }
         if (isBanned(p, site, store) || roleBan != null) {
@@ -532,15 +532,15 @@ public final class CheckpointService {
                     roleBan != null ? "straja.checkpoint.role_ban_sub" : "straja.checkpoint.banned_sub");
             pushback(p, site);
             ledger(site, p, CrossingDirection.OUTGOING, CrossingOutcome.DENY,
-                    snapshot, found, roleBan != null ? Tr.t("rol interzis: %s", roleBan) : Tr.t("interzis (ban)"));
+                    snapshot, found, roleBan != null ? Tr.t("banned role: %s", roleBan) : Tr.t("banned"));
             return true;
         }
         if (!found.isEmpty()) {
-            return arrest(p, site, Tr.t("marfă interzisă — control ocolit la îmbarcare"),
+            return arrest(p, site, Tr.t("banned goods: dodged the boarding check"),
                     snapshot, found, CrossingDirection.OUTGOING);
         }
         ledger(site, p, CrossingDirection.OUTGOING, CrossingOutcome.PASS,
-                snapshot, found, Tr.t("curat — trecere fără îmbarcare"));
+                snapshot, found, Tr.t("clean: passed without boarding"));
         return false;
     }
 
@@ -563,20 +563,20 @@ public final class CheckpointService {
         if (!found.isEmpty() || banned || roleBan != null || jailed || hunted
                 || artifactScan.worst()
                         == com.dwurdy.straja.application.service.ForgeryDetectionService.Verdict.CRUDE) {
-            String reason = jailed ? Tr.t("fugitiv la îmbarcare")
+            String reason = jailed ? Tr.t("fugitive at boarding")
                     : artifactScan.worst()
                             == com.dwurdy.straja.application.service.ForgeryDetectionService.Verdict.CRUDE
-                            ? Tr.t("fals grosolan la îmbarcare")
-                    : banned ? Tr.t("interzis la îmbarcare (ban activ)")
-                    : roleBan != null ? Tr.t("rol interzis la îmbarcare: %s", roleBan)
-                    : hunted ? Tr.t("vânat la îmbarcare")
-                    : Tr.t("marfă interzisă la îmbarcare");
+                            ? Tr.t("crude forgery at boarding")
+                    : banned ? Tr.t("barred at boarding (active ban)")
+                    : roleBan != null ? Tr.t("role not allowed at boarding: %s", roleBan)
+                    : hunted ? Tr.t("wanted person at boarding")
+                    : Tr.t("banned goods at boarding");
             return arrest(p, site, reason, snapshot, found, CrossingDirection.INCOMING);
         }
         boardStamps.put(p.uuid(), new BoardingStamp(site.id, ctx.clock().nowMillis() + BOARD_STAMP_MS));
         p.tellKey("straja.checkpoint.board_ok", BOARD_STAMP_MS / 60000);
         ledger(site, p, CrossingDirection.INCOMING, CrossingOutcome.PASS,
-                snapshot, found, Tr.t("boarded curat"));
+                snapshot, found, Tr.t("boarded clean"));
         return false;
     }
 
@@ -595,6 +595,7 @@ public final class CheckpointService {
         if (rec != null && rec.active()) {
             if (rec.careerGrade != null) {
                 roles.add(rec.careerGrade.name());
+                roles.add(rec.careerGrade.savedName());
                 // Rank remodel: keep answering pre-remodel role names so
                 // existing role bans still catch migrated members. Officers
                 // sat on the MILITARY track before the remodel.
@@ -642,7 +643,7 @@ public final class CheckpointService {
                     counts.merge(item.itemId, item.count, Integer::sum);
                 }
             }
-            counts.forEach((id, count) -> out.add(Tr.t("%s x %s (rol: %s)", count, id, role)));
+            counts.forEach((id, count) -> out.add(Tr.t("%s x %s (role: %s)", count, id, role)));
         }
         return out;
     }
@@ -763,7 +764,7 @@ public final class CheckpointService {
                             + (claim.isBlank() ? "" : " claim=" + claim));
         }
         bolos.flagForgery(p.uuid().toString(), p.name(),
-                Tr.t("falsificare la %s: %s", site.id, offenses.toString().trim()));
+                Tr.t("forgery at %s: %s", site.id, offenses.toString().trim()));
         found.addAll(artifactClues(scan));
     }
 
@@ -799,7 +800,7 @@ public final class CheckpointService {
             p.title("straja.checkpoint.deny_title", "straja.checkpoint.deny_sub");
             pushback(p, site);
             ledger(site, p, dir, CrossingOutcome.DENY, snapshot, found,
-                    Tr.t("arest indisponibil — prison oprit"));
+                    Tr.t("arrest unavailable: prison switched off"));
             return true;
         }
         // PrisonService owns booking (register, seizure, report); the
@@ -1145,7 +1146,7 @@ public final class CheckpointService {
     public boolean legacyAggressive(PlayerGateway target) {
         if (target == null || target.uuid() == null) return false;
         boolean flagged = bolos.flagSystem(target.uuid().toString(), target.name(),
-                Tr.t("marcat agresiv la punctul de control")) != null;
+                Tr.t("marked aggressive at the checkpoint")) != null;
         audit.record(AuditActions.CHECKPOINT_AGGRESSIVE, "checkpoint", "", target.name(),
                 target.uuid().toString(), flagged ? AuditResults.WANTED : AuditResults.REFUSED, "legacy aggressive");
         return flagged;

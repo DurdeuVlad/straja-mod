@@ -38,7 +38,7 @@ class NpcDeskMenuStyleTest {
     void unknownActionFallsBackToPaperAndGenericLore() {
         var icon = DeskActionStyle.icon("X", "totally-unknown-action");
         assertEquals("minecraft:paper", icon.itemId());
-        assertTrue(icon.lore().contains("Se execută imediat."));
+        assertTrue(icon.lore().contains("Runs immediately."));
     }
 
     @Test
@@ -46,7 +46,7 @@ class NpcDeskMenuStyleTest {
         for (String id : new String[]{"incident-report", "complaint-submit",
                 "fine-appeal:F-1", "join-review:JR-1", "trades-enroll:FIERAR",
                 "complaint-withdraw:C-1"}) {
-            assertTrue(DeskActionStyle.lore(id).contains("Deschide formularul."),
+            assertTrue(DeskActionStyle.lore(id).contains("Opens the form."),
                     id + " must announce the native form");
         }
     }
@@ -70,26 +70,26 @@ class NpcDeskMenuStyleTest {
         for (String id : new String[]{"trades-list", "dispatch-board",
                 "army-status", "army-history", "v2-professional-work",
                 "parole-status", "parole-docket", "parole-review:PAR-1"}) {
-            assertTrue(DeskActionStyle.lore(id).contains("Deschide pagina."),
+            assertTrue(DeskActionStyle.lore(id).contains("Opens the page."),
                     id + " must announce the desk page");
         }
     }
 
     /**
      * Parole verbs: filing and advocacy open forms, bail + hearing verbs
-     * gate behind DA/NU, the civil answers execute immediately.
+     * gate behind YES/NO, the civil answers execute immediately.
      */
     @Test
     void paroleActionsClassifyHonesty() {
         for (String id : new String[]{"parole-file", "parole-appeal", "parole-advocate"}) {
-            assertTrue(DeskActionStyle.lore(id).contains("Deschide formularul."),
+            assertTrue(DeskActionStyle.lore(id).contains("Opens the form."),
                     id + " must announce the native form");
         }
         for (String id : new String[]{"parole-settle", "parole-open:PAR-1",
                 "parole-decide-paroled:PAR-1", "parole-decide-denied:PAR-1",
                 "parole-decide-conditional:PAR-1"}) {
             assertTrue(DeskActionStyle.needsConfirm(id),
-                    id + " must gate behind the DA/NU page");
+                    id + " must gate behind the YES/NO page");
         }
         assertFalse(DeskActionStyle.needsConfirm("parole-object:PAR-1"));
         assertFalse(DeskActionStyle.needsConfirm("parole-advocate-answer:accept"));
@@ -111,7 +111,7 @@ class NpcDeskMenuStyleTest {
                 DeskActionStyle.confirmExecId("army-status"),
                 "ordinary actions execute themselves");
         assertTrue(DeskActionStyle.consequence("army-leave").stream()
-                .anyMatch(line -> line.contains("anulează")));
+                .anyMatch(line -> line.contains("cancel")));
     }
 
     @ParameterizedTest
@@ -123,23 +123,23 @@ class NpcDeskMenuStyleTest {
             "archive-sheet-submit:A-1", "archive-sheet-revoke:A-1"})
     void immediateMutationsRequireTheConfirmPage(String actionId) {
         assertTrue(DeskActionStyle.needsConfirm(actionId));
-        assertTrue(DeskActionStyle.lore(actionId).contains("Cere confirmare."));
+        assertTrue(DeskActionStyle.lore(actionId).contains("Asks for confirmation."));
         assertFalse(DeskActionStyle.consequence(actionId).isEmpty());
     }
 
     /**
      * Custody accept/refuse are immediate authority actions — accept cuffs the
      * clicker on the spot and refusing a surrender downs them — so both gate
-     * behind the DA/NU page and spell out the consequence.
+     * behind the YES/NO page and spell out the consequence.
      */
     @Test
     void custodyDecisionsExplainTheConsequence() {
         assertTrue(DeskActionStyle.consequence("custody-accept:C7").stream()
-                .anyMatch(line -> line.contains("încătușat")));
+                .anyMatch(line -> line.contains("cuffed")));
         assertTrue(DeskActionStyle.consequence("custody-refuse:S2").stream()
-                .anyMatch(line -> line.contains("doboară")));
+                .anyMatch(line -> line.contains("knocks you down")));
         assertTrue(DeskActionStyle.consequence("custody-release:uuid-1").stream()
-                .anyMatch(line -> line.contains("eliberată")));
+                .anyMatch(line -> line.contains("freed")));
     }
 
     @ParameterizedTest
@@ -199,7 +199,7 @@ class NpcDeskMenuStyleTest {
                 actionId + " deserves a themed icon: " + icon.itemId());
     }
 
-    /** Issue-4 desk: no Secretary/Comisar button renders bare paper. */
+    /** Issue-4 desk: no Secretary/Commissioner button renders bare paper. */
     @ParameterizedTest
     @ValueSource(strings = {
             "mission-list", "mission-carnet", "mission-draft-write",
@@ -279,25 +279,25 @@ class NpcDeskMenuStyleTest {
     @Test
     void issueThreeConsequencesSpellTheOutcome() {
         assertTrue(DeskActionStyle.consequence("archive-sheet-submit:A-1").stream()
-                .anyMatch(line -> line.contains("semnat")));
+                .anyMatch(line -> line.contains("sign")));
         assertTrue(DeskActionStyle.consequence("archive-sheet-revoke:A-1").stream()
-                .anyMatch(line -> line.contains("revocat")));
+                .anyMatch(line -> line.contains("revoked")));
         assertTrue(DeskActionStyle.consequence("evidence-deposit:E-1").stream()
-                .anyMatch(line -> line.contains("depozitul")));
+                .anyMatch(line -> line.contains("Archive")));
         assertTrue(DeskActionStyle.consequence("evidence-return:E-1").stream()
-                .anyMatch(line -> line.contains("proprietarului")));
+                .anyMatch(line -> line.contains("owner")));
         assertTrue(DeskActionStyle.consequence("armory-buy:baton").stream()
-                .anyMatch(line -> line.contains("monede")));
+                .anyMatch(line -> line.contains("coins")));
         assertTrue(DeskActionStyle.consequence("armory-reserve:sword").stream()
-                .anyMatch(line -> line.contains("rechiziție")));
+                .anyMatch(line -> line.contains("requisition points")));
     }
 
     @Test
     void issueThreeRoleHeadersUseTheGuiThemeFallbackChain() {
         assertEquals("straja:archive_folder",
-                DeskActionStyle.header("archivist", "Arhivă", "x").itemId());
+                DeskActionStyle.header("archivist", "Archive", "x").itemId());
         assertEquals("straja:baton",
-                DeskActionStyle.header("armorer", "Armurier", "x").itemId());
+                DeskActionStyle.header("armorer", "Armorer", "x").itemId());
     }
 
     @Test
@@ -330,10 +330,10 @@ class NpcDeskMenuStyleTest {
                             .anyMatch(line -> line.contains("chat")),
                     id + " must say the result goes to chat");
         }
-        assertTrue(DeskActionStyle.lore("quiz-answer").contains("Deschide formularul."));
-        assertTrue(DeskActionStyle.lore("arrest-handoff").contains("Deschide formularul."));
-        assertTrue(DeskActionStyle.lore("cuffs-item").contains("Primești o pereche de cătușe."));
-        assertTrue(DeskActionStyle.lore("training-manual").contains("Primești manualul străjerului."));
+        assertTrue(DeskActionStyle.lore("quiz-answer").contains("Opens the form."));
+        assertTrue(DeskActionStyle.lore("arrest-handoff").contains("Opens the form."));
+        assertTrue(DeskActionStyle.lore("cuffs-item").contains("Get a pair of handcuffs."));
+        assertTrue(DeskActionStyle.lore("training-manual").contains("Get the guard's manual."));
     }
 
     @Test
@@ -343,18 +343,18 @@ class NpcDeskMenuStyleTest {
         assertEquals("straja:fine_book",
                 DeskActionStyle.header("recruiter", "Instructor", "x").itemId());
         assertEquals("straja:cuffs",
-                DeskActionStyle.header("jailer", "Temniță", "x").itemId());
+                DeskActionStyle.header("jailer", "Jail", "x").itemId());
         assertEquals("straja:seal_stamp",
-                DeskActionStyle.header("inspector", "Inspector de artefacte", "x").itemId());
+                DeskActionStyle.header("inspector", "Artifact inspector", "x").itemId());
     }
 
     @Test
     void roleHeaderUsesTheGuiThemeFallbackChain() {
-        var reception = DeskActionStyle.header("receptionist", "Recepție",
+        var reception = DeskActionStyle.header("receptionist", "Reception",
                 "Depui aici cererea de admitere, alegi regulamentul Străjii, "
                         + "verifici situația, amenzile, camera sau facțiunea nativă.");
         assertEquals("straja:mission_carnet", reception.itemId());
-        assertEquals("Recepție", reception.name());
+        assertEquals("Reception", reception.name());
         assertTrue(reception.lore().size() >= 3,
                 "guidance wraps into lore lines: " + reception.lore());
         assertTrue(reception.lore().stream().allMatch(
@@ -362,7 +362,7 @@ class NpcDeskMenuStyleTest {
 
         var unknown = DeskActionStyle.header("not-a-role", "Straja", "");
         assertEquals("minecraft:paper", unknown.itemId());
-        assertTrue(unknown.lore().contains("Alege o acțiune."));
+        assertTrue(unknown.lore().contains("Choose an action."));
     }
 
     /**
@@ -388,9 +388,9 @@ class NpcDeskMenuStyleTest {
     void toolRemovalIsConfirmGatedAndSpellsTheConsequence() {
         assertTrue(DeskActionStyle.needsConfirm("tool-npc-remove-confirm:uuid-1"));
         assertTrue(DeskActionStyle.lore("tool-npc-remove-confirm:uuid-1")
-                .contains("Cere confirmare."));
+                .contains("Asks for confirmation."));
         assertTrue(DeskActionStyle.consequence("tool-npc-remove-confirm:uuid-1").stream()
-                .anyMatch(line -> line.contains("anula")));
+                .anyMatch(line -> line.contains("undone")));
         assertEquals("minecraft:barrier",
                 DeskActionStyle.itemFor("tool-npc-remove-confirm:uuid-1"));
         assertEquals("minecraft:barrier",
@@ -413,24 +413,24 @@ class NpcDeskMenuStyleTest {
         // location stamping, and NPC reassignment all write state.
         for (String id : new String[]{"tool-cell-confirm", "tool-survey-all",
                 "tool-npc-assign:uuid-1-jailer", "tool-survey-stamp:hq"}) {
-            assertTrue(DeskActionStyle.lore(id).contains("Se execută imediat."),
+            assertTrue(DeskActionStyle.lore(id).contains("Runs immediately."),
                     id + " mutates and must say so");
         }
         // Record-scoped page rows announce the page, not an execution.
         assertTrue(DeskActionStyle.lore("parole-review:PH-1")
-                .contains("Deschide pagina."));
+                .contains("Opens the page."));
         assertTrue(DeskActionStyle.lore("tool-npc-rename:uuid-1")
-                .contains("Deschide formularul."));
+                .contains("Opens the form."));
         assertTrue(DeskActionStyle.lore("tool-npc-skin:uuid-1")
-                .contains("Deschide formularul."));
+                .contains("Opens the form."));
     }
 
     @Test
     void faqButtonsAnnounceTheirKind() {
         assertTrue(DeskActionStyle.lore("faq:menu_entry_receptionist")
-                .contains("Deschide tema."));
+                .contains("Opens the topic."));
         assertTrue(DeskActionStyle.lore("faq:answer_entry_join_receptionist")
-                .contains("Afișează răspunsul."));
+                .contains("Shows the answer."));
         assertEquals("minecraft:writable_book",
                 DeskActionStyle.itemFor("faq:menu_entry_receptionist"));
     }

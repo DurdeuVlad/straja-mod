@@ -62,7 +62,7 @@
     },
     {
       "name": "file-parole",
-      "command": "straja test parole-file par_in PAROLE Munca si linistea",
+      "command": "straja test parole-file par_in PAROLE Work and quiet",
       "expectContains": "file=true"
     },
     {

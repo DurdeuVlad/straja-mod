@@ -49,7 +49,7 @@ class PrisonJobServiceTest {
         admin = server.add("dwurdy");
         ((TestWorld) ctx.world()).room("minecraft:overworld", -1, 59, -1, 6, 66, 6,
                 -1, 61, 2);
-        assertTrue(prison.createCell(admin, "celula_1",
+        assertTrue(prison.createCell(admin, "cell_1",
                 "minecraft:overworld", 0, 60, 0, 5, 65, 5));
         inmate = server.add("inmate");
         inmate.dimension = "minecraft:overworld";

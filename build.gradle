@@ -238,17 +238,6 @@ tasks.register('generateGameTestStructures', Exec) {
             'tools/ci/gen_gametest_structure.py', outputDir.absolutePath)
 }
 tasks.named('processGameTestResources') { dependsOn 'generateGameTestStructures' }
-// The straja GameTests assert the Romanian source text; the RP suite runs on
-// the shipped English default.
-tasks.register('writeGameTestConfig') {
-    def config = file('run-straja-game-test/config/straja-server.toml')
-    outputs.upToDateWhen { false }
-    doLast {
-        config.parentFile.mkdirs()
-        config.setText('[general]\nlanguage = "ro_ro"\n', 'UTF-8')
-    }
-}
-tasks.configureEach { if (name == 'runGameTestServer') dependsOn 'writeGameTestConfig' }
 // Compile + resource-process the game-test sources in ordinary CI so breakage
 // is caught early without launching the Minecraft test server.
 tasks.named('check') { dependsOn 'gameTestClasses' }

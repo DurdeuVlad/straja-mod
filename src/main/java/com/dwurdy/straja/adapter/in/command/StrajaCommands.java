@@ -101,7 +101,7 @@ public final class StrajaCommands {
     /** Confirms a change that has nothing else to show. */
     private static int done(CommandContext<CommandSourceStack> c) {
         String input = c.getInput();
-        c.getSource().sendSuccess(() -> Component.literal(Tr.t("Executat: /%s",
+        c.getSource().sendSuccess(() -> Component.literal(Tr.t("Done: /%s",
                 input.startsWith("/") ? input.substring(1) : input)), false);
         return 1;
     }
@@ -115,10 +115,8 @@ public final class StrajaCommands {
         // Bare /straja is the universal recovery surface: players get the
         // orientation, admins get the index — dispatched on permission.
         root.executes(AdminCommandHelp::showRoot);
-        root.then(Commands.literal("ajutor").executes(AdminCommandHelp::showRoot));
         root.then(Commands.literal("status").executes(c -> player(c, StrajaRuntime.get().guards()::showStatus)));
         root.then(Commands.literal("rules").executes(c -> player(c, StrajaRuntime.get().guards()::showRules)));
-        root.then(Commands.literal("regulament").executes(c -> player(c, StrajaRuntime.get().guards()::showRules)));
         root.then(adminOnly(Commands.literal("backup").executes(StrajaCommands::backup)));
         root.then(storageCommands());
         var board = Commands.literal("board")
@@ -154,7 +152,6 @@ public final class StrajaCommands {
                 .then(Commands.argument("player", EntityArgument.player())
                         .executes(c -> StrajaRuntime.get().guards().invite(actor(c), target(c, "player")) ? 1 : 0))));
         root.then(adminOnly(Commands.literal("recruit").executes(c -> player(c, StrajaRuntime.get().guards()::recruit))));
-        root.then(adminOnly(Commands.literal("recrute").executes(c -> player(c, StrajaRuntime.get().guards()::recruit))));
         root.then(adminOnly(Commands.literal("quiz")
                 .executes(c -> player(c, p -> StrajaRuntime.get().guards().quiz(p, null)))
                 .then(Commands.argument("answer", StringArgumentType.greedyString())
@@ -382,12 +379,6 @@ public final class StrajaCommands {
                 .executes(c -> player(c, p -> StrajaRuntime.get().guards()
                         .resign(p, StringArgumentType.getString(c, "action")))));
         root.then(resign);
-        var demisie = adminOnly(Commands.literal("demisie"));
-        demisie.executes(c -> player(c, p -> StrajaRuntime.get().guards().resign(p, null)));
-        demisie.then(Commands.argument("action", StringArgumentType.word())
-                .executes(c -> player(c, p -> StrajaRuntime.get().guards()
-                        .resign(p, StringArgumentType.getString(c, "action")))));
-        root.then(demisie);
         root.then(adminOnly(Commands.literal("rejoin").executes(c -> player(c, StrajaRuntime.get().guards()::rejoin))));
 
         // economy/equipment
@@ -535,6 +526,8 @@ public final class StrajaCommands {
         bounty.then(Commands.literal("surrender")
                 .executes(c -> player(c, StrajaRuntime.get().bounties()::surrender)));
         root.then(bounty);
+        // SURR-1: a wanted player turns themselves in; the [Surrender] chat
+        // link carries the same action id.
         root.then(Commands.literal("surrender")
                 .executes(c -> player(c, requester -> {
                     var runtime = StrajaRuntime.get();
@@ -685,9 +678,9 @@ public final class StrajaCommands {
         root.then(bookNode());
         // #248 officer-parity: manual document inspection — perm-0 root, the
         // use case refuses anyone who is not an on-duty officer.
-        // INST-2 verificare corporală — consented inventory check, open to
-        // anyone; the target's Acceptă/Refuză links carry the consent.
-        var frisk = Commands.literal("verificare")
+        // INST-2 body search: a consented inventory check, open to
+        // anyone; the target's Accept/Refuse links carry the consent.
+        var frisk = Commands.literal("frisk")
                 .then(Commands.argument("player", EntityArgument.player())
                         .executes(c -> player(c, requester -> {
                             var runtime = StrajaRuntime.get();
@@ -707,27 +700,18 @@ public final class StrajaCommands {
                         .executes(c -> player(c, target ->
                                 StrajaRuntime.get().frisks().declineLatest(target))));
         root.then(frisk);
-        root.then(Commands.literal("frisk").redirect(frisk.build()));
 
-        // SURR-1 predarea voluntară — a wanted player turns themselves in;
-        // the [Predă-te] chat link carries the same action id.
-        var predare = Commands.literal("predare")
-                .executes(c -> player(c, requester -> {
-                    var runtime = StrajaRuntime.get();
-                    if (runtime != null) runtime.surrenders().surrender(requester);
-                }));
-        root.then(predare);
-
-        // COR-1 denunț — accuse a corrupt guard; the money trail decides.
+        // COR-1: accuse a corrupt guard; the money trail decides.
         // String arg (not EntityArgument) — a logged-off guard stays reportable.
-        root.then(Commands.literal("denunt")
+        var denounce = Commands.literal("denounce")
                 .then(Commands.argument("suspect", StringArgumentType.word())
                         .executes(c -> player(c, reporter -> {
                             var runtime = StrajaRuntime.get();
                             if (runtime == null) return;
                             runtime.corruptions().denunt(reporter,
                                     StringArgumentType.getString(c, "suspect"));
-                        }))));
+                        })));
+        root.then(denounce);
 
         root.then(Commands.literal("inspect")
                 .then(Commands.argument("player", EntityArgument.player())
@@ -758,7 +742,19 @@ public final class StrajaCommands {
         root.then(DebugCommands.build());
         root.then(TestCommands.build());
 
+        root.then(Commands.literal("ajutor").executes(AdminCommandHelp::showRoot));
+        CommandPermissions.ROMANIAN_NAMES.forEach((name, english) -> root.then(romanianName(root, name, english)));
         return root;
+    }
+
+    /** A second name for a command, with the same arguments, checks and actions. */
+    private static ArgumentBuilder<CommandSourceStack, ?> romanianName(
+            LiteralArgumentBuilder<CommandSourceStack> root, String name, String english) {
+        var command = root.getArguments().stream()
+                .filter(node -> node.getName().equals(english)).findFirst().orElseThrow();
+        var alias = Commands.literal(name).requires(command.getRequirement()).executes(command.getCommand());
+        command.getChildren().forEach(alias::then);
+        return alias;
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> npcActionNode() {
@@ -810,8 +806,7 @@ public final class StrajaCommands {
                             }
                         }
                         source.sendSystemMessage(Component.literal(
-                                totalErrors == 0 ? Tr.t("Migrație completă.") : Tr.t("Migrație cu %s erori — "
-                                        + "vezi audit.", totalErrors)));
+                                totalErrors == 0 ? Tr.t("Migration complete.") : Tr.t("Migration finished with %s errors; see the audit log.", totalErrors)));
                         return totalErrors == 0 ? 1 : 0;
                     } catch (java.io.IOException e) {
                         source.sendFailure(refusal("straja.cmd.migration_failed", "straja.remedy.retry", e.getMessage()));
@@ -995,11 +990,14 @@ public final class StrajaCommands {
 
     private static int missionHelp(CommandContext<CommandSourceStack> ctx) {
         String[] lines = {
-                Tr.t("/straja mission [list] | carnet | create <jucător> <min> <reward> <obiectiv>"),
-                Tr.t("/straja mission draft write <min> <start|acum> <reward> <obiectiv> | scope <rank> <max> | status | sign | package"),
-                Tr.t("/straja mission give <jucător> | invite <id> <jucător> | resend <id>"),
-                Tr.t("/straja mission board | deposit — alege cufărul care devine panou de misiuni sau depozit"),
-                Tr.t("Obiectiv numărat automat: [kill zombie 10] | [fetch bread 32] | [player <nume> 1], apoi textul"),
+                Tr.t("/straja mission [list] | carnet | create <player> <min> <reward> <objective>"),
+                Tr.t("/straja mission draft write <min> <start|now> <reward> <objective> | scope <rank> "
+                        + "<max> | status | sign | package"),
+                Tr.t("/straja mission give <player> | invite <id> <player> | resend <id>"),
+                Tr.t("/straja mission board | deposit; pick the chest that becomes a mission board or a "
+                        + "deposit"),
+                Tr.t("Counted objective: [kill zombie 10] | [fetch bread 32] | [player <name> 1], then "
+                        + "the text"),
                 "/straja mission join|accept|decline|fail|report|complete|claim|recover <id> [text]"
         };
         for (String line : lines) ctx.getSource().sendSystemMessage(Component.literal(line));
@@ -1110,7 +1108,7 @@ public final class StrajaCommands {
                                             IntegerArgumentType.getInteger(c, "days"), actor, null);
                                     if (s == null) return 0;
                                     c.getSource().sendSystemMessage(Component.literal(
-                                            Tr.t("Sentință %s (%s).", s.id, s.status)));
+                                            Tr.t("Sentence %s (%s).", s.id, s.status)));
                                     return 1;
                                 }))));
         node.then(Commands.literal("release")
@@ -1330,7 +1328,7 @@ public final class StrajaCommands {
                 return;
             }
             p.give(com.dwurdy.straja.domain.model.ItemSpec.of("straja:fine_book", 1));
-            p.tell(Tr.t("Ai primit Registrul de Amenzi. Este reutilizabil și nu se consumă."));
+            p.tell(Tr.t("You received the Fine Book. It is reusable and never used up."));
         })));
         node.then(Commands.literal("write")
                 .then(Commands.argument("player", StringArgumentType.word())
@@ -1472,21 +1470,21 @@ public final class StrajaCommands {
             String result = StrajaRuntime.get().rooms().assignAutomatically(p);
             switch (result.split(":")[0]) {
                 case "ASSIGNED" ->
-                        p.tell(Tr.t("Camera %s ți-a fost atribuită.", result.substring(9)));
+                        p.tell(Tr.t("Room %s was assigned to you.", result.substring(9)));
                 case "WAITING" ->
                         p.refuse("straja.room.no_free", "straja.remedy.wait",
                                 result.substring(8));
                 case "ALREADY_ASSIGNED" ->
                         p.refuse("straja.room.already", "straja.remedy.fix_retry");
                 case "NOT_ELIGIBLE" ->
-                        p.refuse("straja.room.not_eligible", "straja.remedy.ask_comisar");
+                        p.refuse("straja.room.not_eligible", "straja.remedy.ask_commissioner");
                 default ->
-                        p.refuse("straja.room.none_configured", "straja.remedy.ask_comisar");
+                        p.refuse("straja.room.none_configured", "straja.remedy.ask_commissioner");
             }
         })));
         node.then(Commands.literal("release").executes(c -> player(c, p -> {
             if (StrajaRuntime.get().rooms().releaseFor(p)) {
-                p.tell(Tr.t("Camera a fost eliberată."));
+                p.tell(Tr.t("The room was freed."));
             } else {
                 p.refuse("straja.room.no_room", "straja.remedy.fix_retry");
             }
@@ -1501,7 +1499,7 @@ public final class StrajaCommands {
                         .executes(c -> player(c, p -> StrajaRuntime.get().archive()
                                 .grantArchivist(p, find(c, "player"),
                                         List.of("on", "true", "da", "yes").contains(
-                                                StringArgumentType.getString(c, "enabled").toLowerCase())))))));
+                                                StringArgumentType.getString(c, "enabled").toLowerCase(java.util.Locale.ROOT))))))));
         node.then(Commands.literal("list").executes(c -> player(c, StrajaRuntime.get().archive()::listFolders)));
         var folder = Commands.literal("folder");
         folder.then(Commands.literal("create")
@@ -1725,7 +1723,7 @@ public final class StrajaCommands {
             return 0;
         }
         ctx.getSource().sendSystemMessage(Component.literal(
-                Tr.t("Ghid de patrulare (ediția zilei %s) emis către %s.", day,
+                Tr.t("Patrol guide (edition %s) issued to %s.", day,
                         target.getGameProfile().getName())));
         return 1;
     }
@@ -1791,17 +1789,17 @@ public final class StrajaCommands {
         }
         var calls = StrajaRuntime.get().dispatch().board();
         if (calls.isEmpty()) {
-            player.tell(Tr.t("Tabloul de dispecerat este gol — liniște pe teren."));
+            player.tell(Tr.t("The dispatch board is empty; all quiet out there."));
             return;
         }
-        player.tell(Tr.t("Dispecerat — %s apeluri:", calls.size()));
+        player.tell(Tr.t("Dispatch: %s calls:", calls.size()));
         for (var call : calls) {
             String state = "ACCEPTED".equals(call.status)
-                    ? Tr.t("preluat de %s", call.acceptedByName) : Tr.t("deschis (%s)", call.band);
+                    ? Tr.t("taken by %s", call.acceptedByName) : Tr.t("open (%s)", call.band);
             player.tell("  " + call.id + " [" + call.severity + "] " + call.title + " — " + state
                     + (call.subjectName.isBlank() ? "" : " — " + call.subjectName));
         }
-        player.tell(Tr.t("Răspunde: /straja dispatch accept <id>"));
+        player.tell(Tr.t("Respond: /straja dispatch accept <id>"));
     }
 
     private static int player(CommandContext<CommandSourceStack> ctx, java.util.function.Consumer<PlayerGateway> op) {
@@ -1860,12 +1858,12 @@ public final class StrajaCommands {
         if (runtime == null) return 0;
         var actor = actor(ctx);
         if (!runtime.players().isCommissioner(actor)) {
-            ctx.getSource().sendFailure(refusal("straja.cmd.inbox_comisar", "straja.remedy.ask_comisar"));
+            ctx.getSource().sendFailure(refusal("straja.cmd.inbox_commissioner", "straja.remedy.ask_commissioner"));
             return 0;
         }
         var messages = runtime.context().inbox().read();
         if (messages.isEmpty()) {
-            ctx.getSource().sendSystemMessage(Component.literal(Tr.t("Inbox gol.")));
+            ctx.getSource().sendSystemMessage(Component.literal(Tr.t("The inbox is empty.")));
             return 1;
         }
         int shown = 0;
@@ -1903,7 +1901,7 @@ public final class StrajaCommands {
         try {
             var result = StrajaDataProvider.createBackup(ctx.getSource().getServer());
             ctx.getSource().sendSuccess(() -> Component.literal(
-                    Tr.t("Backup Straja creat: %s (%s store-uri, %s snapshot-uri păstrate).", result.id(),
+                    Tr.t("Straja backup created: %s (%s stores, %s snapshots kept).", result.id(),
                             result.storeCount(), result.retainedSnapshotCount())), true);
             return 1;
         } catch (RuntimeException error) {
@@ -2061,7 +2059,7 @@ public final class StrajaCommands {
                                     .legacyInfo(t, dim, pos.x, pos.y, pos.z);
                             if (found.isEmpty()) {
                                 c.getSource().sendSystemMessage(
-                                        Component.literal(Tr.t("curat — fără contraband")));
+                                        Component.literal(Tr.t("clean: no contraband")));
                             } else {
                                 for (String line : found) {
                                     c.getSource().sendSystemMessage(
@@ -2103,7 +2101,7 @@ public final class StrajaCommands {
                 .requires(source -> source.hasPermission(2));
         var arrest = Commands.literal("arrest")
                 .then(Commands.argument("player", EntityArgument.player())
-                        .executes(c -> legacyPrisonArrest(c, Tr.t("arest strajaprison")))
+                        .executes(c -> legacyPrisonArrest(c, Tr.t("strajaprison arrest")))
                         .then(Commands.argument("reason", StringArgumentType.greedyString())
                                 .executes(c -> legacyPrisonArrest(c,
                                         StringArgumentType.getString(c, "reason")))));
@@ -2139,10 +2137,10 @@ public final class StrajaCommands {
             return 0;
         }
         var sentence = StrajaRuntime.get().prison().arrest(t, null, 0, actor(c), null,
-                reason == null || reason.isBlank() ? Tr.t("arest strajaprison") : reason, null);
+                reason == null || reason.isBlank() ? Tr.t("strajaprison arrest") : reason, null);
         if (sentence == null) return 0;
         c.getSource().sendSystemMessage(Component.literal(
-                Tr.t("Sentință %s (%s).", sentence.id, sentence.status)));
+                Tr.t("Sentence %s (%s).", sentence.id, sentence.status)));
         return 1;
     }
 
@@ -2154,10 +2152,10 @@ public final class StrajaCommands {
             var target = runtime.playerQueries().findPlayer(name);
             if (target == null) {
                 c.getSource().sendSystemMessage(Component.literal(
-                        Tr.t("Eliberat — amenda de %s a rămas neemisă (jucător deconectat).", fine)));
+                        Tr.t("Released: the %s fine was not issued (player offline).", fine)));
             } else {
-                runtime.fines().issueSystem(actor(c), target, fine, Tr.t("custodie"),
-                        Tr.t("amendă la eliberare"));
+                runtime.fines().issueSystem(actor(c), target, fine, Tr.t("custody"),
+                        Tr.t("release fine"));
             }
         }
         return 1;
@@ -2167,7 +2165,7 @@ public final class StrajaCommands {
         var lines = StrajaRuntime.get().prison().registerLines(name);
         if (lines.isEmpty()) {
             c.getSource().sendSystemMessage(Component.literal(
-                    Tr.t("Registrul e gol%s", (name == null ? "." : Tr.t(" pentru '%s'.", name)))));
+                    Tr.t("The register is empty%s", (name == null ? "." : Tr.t(" for '%s'.", name)))));
             return 1;
         }
         for (String line : lines) c.getSource().sendSystemMessage(Component.literal(line));
@@ -2306,8 +2304,7 @@ public final class StrajaCommands {
                 .executes(c -> player(c, StrajaRuntime.get().guards()::showStatus)));
         node.then(Commands.literal("help").executes(c -> {
             for (String line : List.of(
-                    Tr.t("/strajasalary rank | member | members | payday | pay | ledger | book — "
-                            + "administrarea salariilor [OP 2]"),
+                    Tr.t("/strajasalary rank | member | members | payday | pay | ledger | book; manage pay [OP 2]"),
                     "/strajasalary claim — collect your pay · /strajasalary status — your record")) {
                 c.getSource().sendSystemMessage(Component.literal(line));
             }
@@ -2379,7 +2376,7 @@ public final class StrajaCommands {
                                                     StringArgumentType.getString(c, "jurisdiction"),
                                                     StringArgumentType.getString(c, "title"), null);
                                             c.getSource().sendSuccess(() -> Component.literal(
-                                                    Tr.t("Postare %s înregistrată.",
+                                                    Tr.t("Assignment %s recorded.",
                                                             appointment.appointmentId)), false);
                                             return 1;
                                         }))))));
@@ -2416,7 +2413,7 @@ public final class StrajaCommands {
                 .then(enumArgument("grade", com.dwurdy.straja.domain.model.CareerGrade.values()).executes(c -> {
                     var result = StrajaRuntime.get().v2Promotions().submit(
                             target(c, "player").uuid().toString(), parseGrade(c, "grade"));
-                    c.getSource().sendSuccess(() -> Component.literal(Tr.t("Promotion %s creată.",
+                    c.getSource().sendSuccess(() -> Component.literal(Tr.t("Promotion %s created.",
                             result.applicationId)), false);
                     return 1;
                 }))));
@@ -2429,7 +2426,7 @@ public final class StrajaCommands {
                                     StringArgumentType.getString(c, "result"), null,
                                     "command:" + actor(c).uuid() + ":" + StringArgumentType.getString(c, "id")
                                             + ":" + StringArgumentType.getString(c, "kind"));
-                            c.getSource().sendSuccess(() -> Component.literal(Tr.t("Dovadă %s atașată.",
+                            c.getSource().sendSuccess(() -> Component.literal(Tr.t("Evidence %s attached.",
                                     evidence.evidenceId)), false);
                             return 1;
                         })))));
@@ -2495,7 +2492,7 @@ public final class StrajaCommands {
                                             parseDocumentType(c, "type"), IntegerArgumentType.getInteger(c, "quantity"),
                                             "equipment", "hq", null, "command:" + actor(c).uuid() + ":" + target(c, "holder").uuid()
                                                     + ":" + StringArgumentType.getString(c, "type"));
-                                    c.getSource().sendSuccess(() -> Component.literal(Tr.t("Instrument %s emis.",
+                                    c.getSource().sendSuccess(() -> Component.literal(Tr.t("Instrument %s issued.",
                                             instrument.instrumentId)), false);
                                     return 1;
                                 }))))));
@@ -2534,7 +2531,7 @@ public final class StrajaCommands {
                                                             java.util.List.of(new com.dwurdy.straja.application.service.EquipmentLedgerService.RequestedLine(
                                                                     StringArgumentType.getString(c, "item"), IntegerArgumentType.getInteger(c, "quantity"))),
                                                             StringArgumentType.getString(c, "operation"));
-                                                    c.getSource().sendSuccess(() -> Component.literal(Tr.t("Echipament %s rezervat.",
+                                                    c.getSource().sendSuccess(() -> Component.literal(Tr.t("Equipment %s reserved.",
                                                             issue.issueId)), false);
                                                     return 1;
                                                 })))))));
@@ -2578,11 +2575,11 @@ public final class StrajaCommands {
                     var obligation = StrajaRuntime.get().v2EquipmentLedger().obligationsFor(actor(c).uuid().toString()).stream()
                             .filter(value -> value.obligationId.equals(StringArgumentType.getString(c, "id"))).findFirst().orElse(null);
                     if (obligation == null) { c.getSource().sendFailure(refusal("straja.cmd.obligation_unknown", "straja.remedy.fix_retry")); return 0; }
-                    c.getSource().sendSystemMessage(Component.literal(Tr.t("Datorie: %s, stare: %s", obligation.debtAmount, obligation.status))); return 1;
+                    c.getSource().sendSystemMessage(Component.literal(Tr.t("Debt: %s, status: %s", obligation.debtAmount, obligation.status))); return 1;
                 })));
         node.then(Commands.literal("reconcile").executes(c -> {
             int changed = StrajaRuntime.get().v2EquipmentLedger().reconcile();
-            c.getSource().sendSystemMessage(Component.literal(Tr.t("Obligații reconciliate: %s", changed))); return 1;
+            c.getSource().sendSystemMessage(Component.literal(Tr.t("Obligations reconciled: %s", changed))); return 1;
         }));
         return node;
     }
@@ -2597,12 +2594,11 @@ public final class StrajaCommands {
         node.then(Commands.literal("list").executes(c -> {
             var units = StrajaRuntime.get().army().all();
             if (units.isEmpty()) {
-                c.getSource().sendSystemMessage(Component.literal(Tr.t("Unități militare: lista e goală.")));
+                c.getSource().sendSystemMessage(Component.literal(Tr.t("Military units: the list is empty.")));
                 return 1;
             }
             for (var unit : units)
-                c.getSource().sendSystemMessage(Component.literal(Tr.t("%s \"%s\" stația %s | membri %s | "
-                        + "pregătire %s/100 | operații %sR/%sE", unit.unitId, unit.name, unit.stationId,
+                c.getSource().sendSystemMessage(Component.literal(Tr.t("%s \"%s\" station %s | members %s | training %s/100 | operations %sW/%sL", unit.unitId, unit.name, unit.stationId,
                         unit.ensureMembers().size(), unit.readiness, unit.operationsCompleted,
                         unit.operationsFailed)));
             return 1;
@@ -2614,13 +2610,12 @@ public final class StrajaCommands {
                         c.getSource().sendFailure(refusal("straja.cmd.unit_unknown", "straja.remedy.fix_retry"));
                         return 0;
                     }
-                    c.getSource().sendSystemMessage(Component.literal(Tr.t("%s \"%s\" stația %s | "
-                            + "comandant %s | membri %s | pregătire %s/100", unit.unitId, unit.name,
+                    c.getSource().sendSystemMessage(Component.literal(Tr.t("%s \"%s\" station %s | commander %s | members %s | training %s/100", unit.unitId, unit.name,
                             unit.stationId, unit.commanderUuid, unit.ensureMembers().keySet(), unit.readiness)));
                     var op = StrajaRuntime.get().army().nextOpFor(unit.unitId);
                     c.getSource().sendSystemMessage(Component.literal(op == null
-                            ? Tr.t("Fără operații deschise.")
-                            : Tr.t("Operație %s %s %s start %s end %s înscriși %s prezenți %s",
+                            ? Tr.t("No open operations.")
+                            : Tr.t("Operation %s %s %s start %s end %s signed up %s present %s",
                                     op.operationId, op.kind, op.status, op.scheduledStart, op.scheduledEnd,
                                     op.ensureSignups().size(), op.ensureParticipants().size())));
                     return 1;
@@ -2635,7 +2630,7 @@ public final class StrajaCommands {
                                             if (kind == null) {
                                                 c.getSource().sendFailure(refusal("straja.cmd.unit_kind",
                                                         "straja.remedy.fix_retry",
-                                                        "instructie|patrula|exercitiu"));
+                                                        "training|patrol|exercise"));
                                                 return 0;
                                             }
                                             if (StrajaRuntime.get().army().findUnit(
@@ -2650,7 +2645,7 @@ public final class StrajaCommands {
                                                     IntegerArgumentType.getInteger(c, "durationSec") * 1_000L,
                                                     ArmyService.COMMAND_SOURCE);
                                             c.getSource().sendSuccess(() -> Component.literal(
-                                                    Tr.t("Operație %s %s programată (start %s).",
+                                                    Tr.t("Operation %s %s scheduled (start %s).",
                                                             op.operationId, op.kind, op.scheduledStart)), false);
                                             return 1;
                                         }))))));
@@ -2672,7 +2667,7 @@ public final class StrajaCommands {
                     var cancelled = StrajaRuntime.get().army().cancel(
                             StringArgumentType.getString(c, "op"));
                     c.getSource().sendSuccess(() -> Component.literal(
-                            Tr.t("Operație %s → %s", cancelled.operationId, cancelled.status)), false);
+                            Tr.t("Operation %s → %s", cancelled.operationId, cancelled.status)), false);
                     return 1;
                 })));
         node.then(Commands.literal("disband").then(Commands.argument("unit", StringArgumentType.word())
@@ -2683,7 +2678,7 @@ public final class StrajaCommands {
                         c.getSource().sendFailure(refusal("straja.cmd.unit_unknown", "straja.remedy.fix_retry"));
                         return 0;
                     }
-                    c.getSource().sendSuccess(() -> Component.literal(Tr.t("Unitate desființată.")), false);
+                    c.getSource().sendSuccess(() -> Component.literal(Tr.t("Unit disbanded.")), false);
                     return 1;
                 })));
         return node;
@@ -2714,7 +2709,7 @@ public final class StrajaCommands {
                                                     IntegerArgumentType.getInteger(c, "hours") * 3_600_000L,
                                                     "", "", AUDIT_SOURCE_COMMAND);
                                             c.getSource().sendSuccess(() -> Component.literal(
-                                                    Tr.t("Mobilizare %s autorizată.", order.mobilizationId)), false);
+                                                    Tr.t("Mobilization %s authorized.", order.mobilizationId)), false);
                                             return 1;
                                         }))))));
         node.then(Commands.literal("muster").then(Commands.argument("id", StringArgumentType.word())
@@ -2742,7 +2737,7 @@ public final class StrajaCommands {
                                                             "hq", "", StringArgumentType.getString(c, "type"),
                                                             LongArgumentType.getLong(c, "deadline"),
                                                             IntegerArgumentType.getInteger(c, "max"));
-                                                    c.getSource().sendSuccess(() -> Component.literal(Tr.t("Misiune V2 %s publicată.",
+                                                    c.getSource().sendSuccess(() -> Component.literal(Tr.t("Mission %s published.",
                                                             mission.id)), false);
                                                     return 1;
                                                 }))))));
@@ -2790,7 +2785,7 @@ public final class StrajaCommands {
                                             StringArgumentType.getString(c, "profession"), target(c, "beneficiary").uuid().toString(),
                                             "hq", "", StrajaRuntime.get().nowMillis(), StringArgumentType.getString(c, "offer"),
                                             StrajaRuntime.get().v2Missions());
-                                    c.getSource().sendSuccess(() -> Component.literal(Tr.t("Ofertă %s publicată.",
+                                    c.getSource().sendSuccess(() -> Component.literal(Tr.t("Offer %s published.",
                                             mission.id)), false); return 1;
                                 }))))));
         node.then(Commands.literal("pool").executes(c -> {
@@ -2815,7 +2810,7 @@ public final class StrajaCommands {
                                                             now + IntegerArgumentType.getInteger(c, "hours") * 3_600_000L,
                                                             LongArgumentType.getLong(c, "quota"));
                                                     c.getSource().sendSuccess(() -> Component.literal(
-                                                            Tr.t("Campanie %s creată.", campaign.campaignId)), false);
+                                                            Tr.t("Campaign %s created.", campaign.campaignId)), false);
                                                     return 1;
                                                 })))))));
         node.then(Commands.literal("list").executes(c -> {
@@ -2868,7 +2863,7 @@ public final class StrajaCommands {
                                                         throw error;
                                                     }
                                                     c.getSource().sendSuccess(() -> Component.literal(
-                                                            Tr.t("Rezervare %s creată.",
+                                                            Tr.t("Reservation %s created.",
                                                                     reservation.reservationId)), false);
                                                     return 1;
                                                 })))))));
@@ -2881,7 +2876,7 @@ public final class StrajaCommands {
                                             LongArgumentType.getLong(c, "quantity"),
                                             StringArgumentType.getString(c, "operation"));
                                     c.getSource().sendSuccess(() -> Component.literal(
-                                            Tr.t("Livrare quota %s %s/%s", reservation.reservationId,
+                                            Tr.t("Quota delivery %s %s/%s", reservation.reservationId,
                                                     reservation.fulfilledQuantity,
                                                     reservation.reservedQuantity)), false);
                                     return 1;
@@ -2891,7 +2886,7 @@ public final class StrajaCommands {
                     var reservation = StrajaRuntime.get().v2Campaigns().release(
                             StringArgumentType.getString(c, "reservation"));
                     c.getSource().sendSuccess(() -> Component.literal(
-                            Tr.t("Rezervare %s eliberată.", reservation.reservationId)), false);
+                            Tr.t("Reservation %s released.", reservation.reservationId)), false);
                     return 1;
                 })));
         node.then(Commands.literal("reservations").then(Commands.argument("id", StringArgumentType.word())
@@ -2938,7 +2933,7 @@ public final class StrajaCommands {
                 }))));
         node.then(Commands.literal("reconcile").executes(c -> {
             int changed = StrajaRuntime.get().v2Settlements().reconcile();
-            c.getSource().sendSystemMessage(Component.literal(Tr.t("Decontări reconciliate: %s", changed)));
+            c.getSource().sendSystemMessage(Component.literal(Tr.t("Settlements reconciled: %s", changed)));
             return 1;
         }));
         return node;
@@ -2948,14 +2943,14 @@ public final class StrajaCommands {
         var grade = com.dwurdy.straja.domain.model.CareerGrade.of(
                 StringArgumentType.getString(c, name).toUpperCase(java.util.Locale.ROOT));
         if (grade == null) throw new IllegalArgumentException(
-                Tr.t("Grad necunoscut. Grade: %s", names(com.dwurdy.straja.domain.model.CareerGrade.values())));
+                Tr.t("Unknown career grade. Grades: %s", names(com.dwurdy.straja.domain.model.CareerGrade.values())));
         return grade;
     }
 
     private static com.dwurdy.straja.domain.model.DocumentType parseDocumentType(CommandContext<CommandSourceStack> c, String name) {
         try { return com.dwurdy.straja.domain.model.DocumentType.valueOf(StringArgumentType.getString(c, name).toUpperCase(java.util.Locale.ROOT)); }
         catch (IllegalArgumentException error) { throw new IllegalArgumentException(
-                Tr.t("Tip de document necunoscut. Tipuri: %s",
+                Tr.t("Unknown document type. Types: %s",
                         names(com.dwurdy.straja.domain.model.DocumentType.values()))); }
     }
 
@@ -2965,7 +2960,7 @@ public final class StrajaCommands {
             return com.dwurdy.straja.domain.model.AppointmentType.valueOf(
                     StringArgumentType.getString(c, name).toUpperCase(java.util.Locale.ROOT));
         } catch (IllegalArgumentException error) {
-            throw new IllegalArgumentException(Tr.t("Numire necunoscută. Tipuri: %s",
+            throw new IllegalArgumentException(Tr.t("Unknown appointment. Types: %s",
                     names(com.dwurdy.straja.domain.model.AppointmentType.values())));
         }
     }
@@ -2995,28 +2990,28 @@ public final class StrajaCommands {
         node.then(Commands.literal("status").executes(c -> {
             var resolution = StrajaRuntime.get().v2Stations().resolve("hq", "", "");
             c.getSource().sendSystemMessage(Component.literal(resolution.available()
-                    ? Tr.t("Stație activă: %s", resolution.station().stationId)
-                    : Tr.t("Stațiile nu au putut fi rezolvate: %s", resolution.reason()))); return resolution.available() ? 1 : 0;
+                    ? Tr.t("Active station: %s", resolution.station().stationId)
+                    : Tr.t("Stations could not be resolved: %s", resolution.reason()))); return resolution.available() ? 1 : 0;
         }));
         node.then(Commands.literal("inventory").executes(c -> {
             var station = StrajaRuntime.get().v2Stations().get("hq");
             if (station == null) return 0;
-            c.getSource().sendSystemMessage(Component.literal(Tr.t("Inventar stație %s: %s",
+            c.getSource().sendSystemMessage(Component.literal(Tr.t("Station %s inventory: %s",
                     station.stationId,
-                    (station.inventoryAccounts.isEmpty() ? "gol" : station.inventoryAccounts.toString()))));
+                    (station.inventoryAccounts.isEmpty() ? Tr.t("empty") : station.inventoryAccounts.toString()))));
             return 1;
         }));
         node.then(Commands.literal("budget").executes(c -> {
             var station = StrajaRuntime.get().v2Stations().get("hq");
             if (station == null) return 0;
-            c.getSource().sendSystemMessage(Component.literal(Tr.t("Buget stație %s: %s", station.stationId,
-                    (station.budgetAccounts.isEmpty() ? "gol" : station.budgetAccounts.toString()))));
+            c.getSource().sendSystemMessage(Component.literal(Tr.t("Station %s budget: %s", station.stationId,
+                    (station.budgetAccounts.isEmpty() ? Tr.t("empty") : station.budgetAccounts.toString()))));
             return 1;
         }));
         node.then(Commands.literal("validate").requires(source -> source.hasPermission(CommandPermissions.SETUP))
                 .executes(c -> {
                     var errors = StrajaRuntime.get().v2Stations().validateFallbacks();
-                    c.getSource().sendSystemMessage(Component.literal(errors.isEmpty() ? Tr.t("Stațiile sunt valide.") : String.join(", ", errors)));
+                    c.getSource().sendSystemMessage(Component.literal(errors.isEmpty() ? Tr.t("The stations are valid.") : String.join(", ", errors)));
                     return errors.isEmpty() ? 1 : 0;
                 }));
         node.then(Commands.literal("create").requires(source -> source.hasPermission(CommandPermissions.SETUP))
@@ -3139,14 +3134,11 @@ public final class StrajaCommands {
         private static final List<PlayerHelpEntry> PLAYER_HELP_ENTRIES = List.of(
                 new PlayerHelpEntry("/straja status", "straja.help.player.cmd.status"),
                 new PlayerHelpEntry("/straja rules", "straja.help.player.cmd.rules"),
-                new PlayerHelpEntry("/straja regulament", "straja.help.player.cmd.regulament"),
                 new PlayerHelpEntry("/straja license", "straja.help.player.cmd.license"),
                 new PlayerHelpEntry("/straja inspect", "straja.help.player.cmd.inspect"),
-                new PlayerHelpEntry("/straja verificare", "straja.help.player.cmd.verificare"),
                 new PlayerHelpEntry("/straja frisk", "straja.help.player.cmd.frisk"),
-                new PlayerHelpEntry("/straja predare", "straja.help.player.cmd.predare"),
                 new PlayerHelpEntry("/straja surrender", "straja.help.player.cmd.surrender"),
-                new PlayerHelpEntry("/straja denunt", "straja.help.player.cmd.denunt"),
+                new PlayerHelpEntry("/straja denounce", "straja.help.player.cmd.denounce"),
                 new PlayerHelpEntry("/straja dispatch", "straja.help.player.cmd.dispatch"),
                 new PlayerHelpEntry("/straja manhunt", "straja.help.player.cmd.manhunt"),
                 new PlayerHelpEntry("/straja transfer", "straja.help.player.cmd.transfer"),
@@ -3181,20 +3173,20 @@ public final class StrajaCommands {
         static List<String> helpLines(boolean admin) {
             if (!admin) {
                 return List.of(
-                        Tr.t("/straja help | ajutor — orientare pentru jucători"),
-                        Tr.t("/straja status — starea și rangul tău"),
-                        Tr.t("/straja rules | regulament — regulamentul"),
-                        Tr.t("/straja stop — încheierea serviciului"));
+                        Tr.t("/straja help: guide for players"),
+                        Tr.t("/straja status: your status and rank"),
+                        Tr.t("/straja rules: the rules"),
+                        Tr.t("/straja stop: end your shift"));
             }
             return List.of(
-                    Tr.t("§lStraja — help administrativ"),
-                    Tr.t("Detalii: /straja <comandă> help"),
-                    Tr.t("OP 3: backup, recrutare, personal, operațiuni și arhivă"),
-                    Tr.t("OP 4: setup, policy, migrare, NPC, debug și test"),
-                    "/straja status | rules | regulament | stop",
-                    Tr.t("/straja help — acest index; /straja <comandă> help — detalii"),
-                    "/straja invite|recruit|recrute|quiz | promote|demote|suspend|fire|reinstate",
-                    "/straja start|special|resign|demisie|rejoin | salary|coins|food|kit|merit",
+                    Tr.t("§lStraja: admin help"),
+                    Tr.t("Details: /straja <command> help"),
+                    Tr.t("OP 3: backup, recruitment, personnel, operations and archive"),
+                    Tr.t("OP 4: setup, policy, migration, NPCs, debug and test"),
+                    "/straja status | rules | stop",
+                    Tr.t("/straja help | this index; /straja <command> help | details"),
+                    "/straja invite|recruit|quiz | promote|demote|suspend|fire|reinstate",
+                    "/straja start|special|resign|rejoin | salary|coins|food|kit|merit",
                     "/straja report|message|request <text> | inbox",
                     "/straja mission|cuffs|prison|fine|complaint|room|archive|identity",
                     "/straja inspector|transporter grant|revoke|list | artifact check|revoke [OP 3]",

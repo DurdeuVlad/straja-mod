@@ -30,7 +30,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * The purpose-built desk screen. Renders the server's {@link DeskWire.View}
  * as a readable menu — one full-width labeled row per action (icon, name,
  * one-line hint), the same row treatment for footer nav («Înapoi», page
- * arrows), and DA/NU confirm buttons on confirm pages. A press sends only
+ * arrows), and YES/NO confirm buttons on confirm pages. A press sends only
  * the row's slot back; the server resolves the action against the page it
  * rendered, so this screen never sees an action id.
  */
@@ -61,7 +61,7 @@ public class StrajaDeskScreen extends AbstractContainerScreen<DeskGuiMenu> {
         // viewports and dense pages so the footer rows stay on screen.
         this.imageWidth = PANEL_W;
         // Size the panel to the page: list pages hug the last used content
-        // row; confirm/info pages reserve the body block (and the DA/NU row
+        // row; confirm/info pages reserve the body block (and the YES/NO row
         // on confirms); footer rows exist only when nav tiles are present.
         int contentRows = 0;
         int footerRows = 0;
@@ -378,7 +378,7 @@ public class StrajaDeskScreen extends AbstractContainerScreen<DeskGuiMenu> {
         }
     }
 
-    /** A labeled DA/NU button — text on the theme frame, centered under the body. */
+    /** A labeled YES/NO button — text on the theme frame, centered under the body. */
     private final class DeskButton extends AbstractWidget {
         private final DeskWire.Tile data;
 

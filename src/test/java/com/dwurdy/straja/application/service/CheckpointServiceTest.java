@@ -167,7 +167,7 @@ class CheckpointServiceTest {
         var arrest = lastEntry();
         assertNotNull(arrest);
         assertEquals(CrossingOutcome.ARREST, arrest.outcome);
-        assertEquals("marfă interzisă la frontieră", arrest.detail);
+        assertEquals("goods not allowed at the border", arrest.detail);
         assertTrue(inCell());
         assertNotNull(prison.activeSentence(player));
         var rec = ctx.prisonerRegister().read().prisoner(player.uuid.toString());
@@ -244,7 +244,7 @@ class CheckpointServiceTest {
 
         var entry = lastEntry();
         assertEquals(CrossingOutcome.ARREST, entry.outcome);
-        assertEquals("vânat de Straja prins la frontieră", entry.detail);
+        assertEquals("wanted by Straja, caught at the border", entry.detail);
         assertTrue(inCell());
         assertFalse(storage.isThief(player.uuid)); // custody consumed the hunt
     }
@@ -281,7 +281,7 @@ class CheckpointServiceTest {
 
         var entry = lastEntry();
         assertEquals(CrossingOutcome.DENY, entry.outcome);
-        assertEquals("vânat reperat la poartă", entry.detail);
+        assertEquals("wanted person spotted at the gate", entry.detail);
         assertFalse(inCell());
         assertEquals(-10, player.z, 1e-6); // repelled
     }
@@ -322,7 +322,7 @@ class CheckpointServiceTest {
 
         var entry = lastEntry();
         assertEquals(CrossingOutcome.DENY, entry.outcome);
-        assertEquals("sens interzis la poartă", entry.detail);
+        assertEquals("wrong direction at the gate", entry.detail);
         assertEquals(2, player.z, 1e-6); // back at the crossing origin
         assertTrue(player.told("straja.checkpoint.wrongway"));
         assertFalse(inCell());
@@ -344,7 +344,7 @@ class CheckpointServiceTest {
         move(5, 60, 2);   // right-way crossing, no stamp → full assessment
 
         assertEquals(CrossingOutcome.ARREST, lastEntry().outcome);
-        assertEquals("marfă interzisă — control ocolit la îmbarcare", lastEntry().detail);
+        assertEquals("banned goods: dodged the boarding check", lastEntry().detail);
         assertTrue(inCell());
     }
 
@@ -360,7 +360,7 @@ class CheckpointServiceTest {
 
         var entry = lastEntry();
         assertEquals(CrossingOutcome.PASS, entry.outcome);
-        assertEquals("curat — trecere fără îmbarcare", entry.detail);
+        assertEquals("clean: passed without boarding", entry.detail);
         assertFalse(inCell());
     }
 
@@ -416,7 +416,7 @@ class CheckpointServiceTest {
 
         var boarded = lastEntry();
         assertEquals(CrossingOutcome.PASS, boarded.outcome);
-        assertEquals("boarded curat", boarded.detail);
+        assertEquals("boarded clean", boarded.detail);
         assertTrue(player.told("straja.checkpoint.board_ok"));
 
         player.ridingBoat = false;
@@ -425,7 +425,7 @@ class CheckpointServiceTest {
 
         var entry = lastEntry();
         assertEquals(CrossingOutcome.PASS, entry.outcome);
-        assertTrue(entry.detail.contains("controlat la îmbarcare"));
+        assertTrue(entry.detail.contains("checked at boarding"));
         assertTrue(player.told("straja.checkpoint.stamp_ok"));
     }
 
@@ -496,7 +496,7 @@ class CheckpointServiceTest {
 
         var entry = lastEntry();
         assertEquals(CrossingOutcome.DENY, entry.outcome);
-        assertEquals("arest indisponibil — prison oprit", entry.detail);
+        assertEquals("arrest unavailable: prison switched off", entry.detail);
         assertFalse(inCell()); // no phantom IN_CELL booking
         assertNull(prison.activeSentence(player));
         assertEquals(-10, player.z, 1e-6); // repelled to the deny point
@@ -553,7 +553,7 @@ class CheckpointServiceTest {
 
         var entry = lastEntry();
         assertEquals(CrossingOutcome.DENY, entry.outcome);
-        assertEquals("interzis (ban)", entry.detail);
+        assertEquals("banned", entry.detail);
         assertFalse(inCell());
     }
 
@@ -606,7 +606,7 @@ class CheckpointServiceTest {
 
         player.ridingBoat = true;
         move(5, 60, 0); // boarded clean at dockA
-        assertEquals("boarded curat", lastEntry().detail);
+        assertEquals("boarded clean", lastEntry().detail);
 
         player.ridingBoat = false;
         move(5, 60, 15);
@@ -614,7 +614,7 @@ class CheckpointServiceTest {
 
         var entry = lastEntry();
         assertEquals(CrossingOutcome.PASS, entry.outcome);
-        assertEquals("curat — trecere fără îmbarcare", entry.detail);
+        assertEquals("clean: passed without boarding", entry.detail);
         assertFalse(player.told("straja.checkpoint.stamp_ok"));
     }
 
@@ -660,7 +660,7 @@ class CheckpointServiceTest {
 
         var entry = lastEntry();
         assertEquals(CrossingOutcome.DENY, entry.outcome);
-        assertEquals("restricție rol — marfă de vândut", entry.detail);
+        assertEquals("role restriction: goods for sale", entry.detail);
         assertTrue(entry.contrabandSummary.stream().anyMatch(l -> l.contains("MINER")));
         assertTrue(player.told("straja.checkpoint.quartermaster"));
         assertEquals(-10, player.z, 1e-6); // pushback point, not through
@@ -700,7 +700,7 @@ class CheckpointServiceTest {
 
         var entry = lastEntry();
         assertEquals(CrossingOutcome.DENY, entry.outcome);
-        assertEquals("rol interzis: PRISONER", entry.detail);
+        assertEquals("banned role: PRISONER", entry.detail);
         assertTrue(entry.contrabandSummary.isEmpty()); // clean pockets — repelled anyway
         assertEquals(-10, player.z, 1e-6);
     }

@@ -4,29 +4,29 @@ NPCs are brokers, not security principals. Every clickable action is a short-
 lived, player-bound token and is revalidated by the target use case.
 
 ```text
-Recepție
-├─ admitere / regulament / statut
-├─ acte, amenzi, cameră, facțiune nativă
-└─ incidente și plângeri
+Reception
+├─ applying, rules, status
+├─ papers, fines, room, native faction
+└─ incidents and complaints
 
 Instructor
-├─ examen de admitere
-├─ instruire și progres
-└─ cererea de promovare V2
+├─ admission exam
+├─ training and progress
+└─ promotion petition
 
-Secretariat
-├─ misiuni, carnet, incident și BOLO
-├─ serviciu și roster
-├─ dosar V2 și campanii active
-└─ suprafață Comisar, doar când central authorization permite
+Secretary
+├─ missions, order book, incidents and BOLOs
+├─ duty and roster
+├─ personnel file and active campaigns
+└─ the Commissioner's desk, only for whom central authorization allows
 
-Arhivă
-├─ dosare și probe
-└─ acte V2 ale jucătorului
+Archive
+├─ case files and evidence
+└─ the player's own documents
 
-Armurier
-├─ oferte legacy compatibile
-└─ registrul V2 de echipament
+Armorer
+├─ equipment offers
+└─ equipment register
 ```
 
 Forms carry only bounded input. Identity, status, authorization, document

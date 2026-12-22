@@ -49,7 +49,7 @@ class PolicyServiceTest {
         policies.set(c, "timers.quizCooldownMinutes", "25");
         assertEquals(25, ctx.policies().quizCooldownMinutes, "live policies updated without restart");
         assertEquals("25", store.map.get("timers.quizCooldownMinutes"), "override persisted");
-        assertTrue(c.told("aplicat imediat"));
+        assertTrue(c.told("applied now"));
     }
 
     @Test
@@ -58,7 +58,7 @@ class PolicyServiceTest {
         policies.set(c, "timers.quizCooldownMinutes", "zece");
         assertEquals(10, ctx.policies().quizCooldownMinutes, "malformed value leaves live value untouched");
         assertFalse(store.map.containsKey("timers.quizCooldownMinutes"));
-        assertTrue(c.told("Valoare invalidă"));
+        assertTrue(c.told("Invalid value"));
 
         policies.set(c, "fines.allowedAmounts", "10;abc;50");
         assertEquals(List.of(10, 25, 50, 100, 250, 500), ctx.policies().fineAllowedAmounts,
@@ -71,7 +71,7 @@ class PolicyServiceTest {
         policies.set(c, "identity.commissionerName", "mallory");
         assertEquals("dwurdy", ctx.policies().commissionerName,
                 "identity fields are not runtime-overridable");
-        assertTrue(c.told("Cheie necunoscută"));
+        assertTrue(c.told("Unknown key"));
     }
 
     @Test
@@ -81,7 +81,7 @@ class PolicyServiceTest {
         policies.reset(c, "timers.quizCooldownMinutes");
         assertEquals(10, ctx.policies().quizCooldownMinutes, "baseline value restored");
         assertFalse(store.map.containsKey("timers.quizCooldownMinutes"));
-        assertTrue(c.told("resetat la valoarea configurată: 10"));
+        assertTrue(c.told("reset to the configured value: 10"));
     }
 
     @Test
@@ -106,37 +106,53 @@ class PolicyServiceTest {
         assertEquals(List.of("timers.quizCooldownMinutes"), failed);
     }
 
+    /** An override saved by 1.1.2 is found, replaced and reset under the new name. */
+    @Test
+    void renamedKeysReplaceTheirOldOverride() {
+        TestPlayer c = commissioner();
+        store.map.put("rank.comisarTitle", "Marshal");
+        assertEquals(List.of(), policies.applyPersistedOverrides());
+        assertEquals("Marshal", ctx.policies().commissionerPrefix);
+        policies.get(c, "rank.commissionerTitle");
+        assertTrue(c.told("overridden in test-policies.yaml"));
+        policies.set(c, "rank.commissionerTitle", "Sheriff");
+        assertEquals(Map.of("rank.commissionerTitle", "Sheriff"), store.map);
+        policies.reset(c, "rank.comisarTitle");
+        assertEquals(Map.of(), store.map);
+        assertEquals(baseline.commissionerPrefix, ctx.policies().commissionerPrefix);
+    }
+
     @Test
     void onlyCommissionerOrOpMayEdit() {
         TestPlayer stranger = server.add("visitor");
         policies.set(stranger, "timers.quizCooldownMinutes", "25");
         assertEquals(10, ctx.policies().quizCooldownMinutes);
-        assertTrue(stranger.told("Doar Comisaru'"));
+        assertTrue(stranger.told("Only the Commissioner"));
     }
 
     @Test
     void getShowsOverrideMarker() {
         TestPlayer c = commissioner();
         policies.get(c, "timers.quizCooldownMinutes");
-        assertTrue(c.told("(implicit)"));
+        assertTrue(c.told("(default)"));
         policies.set(c, "timers.quizCooldownMinutes", "25");
         policies.get(c, "timers.quizCooldownMinutes");
-        assertTrue(c.told("suprascris în test-policies.yaml"));
+        assertTrue(c.told("overridden in test-policies.yaml"));
     }
 
     @Test
     void rankNamesRoundTripAndApply() {
-        assertEquals("Stagiar", ctx.policies().rankName(1));
-        assertEquals("Căpitan", ctx.policies().rankName(4));
-        assertEquals("Civil", ctx.policies().rankName(0), "unlisted levels fall back to the enum name");
+        assertEquals("Trainee", ctx.policies().rankName(1));
+        assertEquals("Captain", ctx.policies().rankName(4));
+        assertEquals("Civilian", ctx.policies().rankName(0), "unlisted levels fall back to the enum name");
 
         TestPlayer c = commissioner();
-        policies.set(c, "rank.names", "1=Novice;2=Străjer;3=Sergent Major;4=Inspector");
+        policies.set(c, "rank.names", "1=Novice;2=Guard;3=Sergeant Major;4=Inspector");
         assertEquals("Novice", ctx.policies().rankName(1), "display override applied live");
-        assertEquals("Sergent Major", ctx.policies().rankName(3));
-        assertEquals("1=Novice;2=Străjer;3=Sergent Major;4=Inspector", store.map.get("rank.names"));
+        assertEquals("Sergeant Major", ctx.policies().rankName(3));
+        assertEquals("1=Novice;2=Guard;3=Sergeant Major;4=Inspector", store.map.get("rank.names"));
 
         policies.reset(c, "rank.names");
-        assertEquals("Stagiar", ctx.policies().rankName(1), "reset restores TOML baseline");
+        assertEquals("Trainee", ctx.policies().rankName(1), "reset restores TOML baseline");
     }
 }

@@ -162,7 +162,7 @@ public final class DutyEngine {
         if (state.resignationPending) return Result.fail("resignation_pending");
         if (state.resigned) return Result.fail("resigned");
         if (state.fired) return Result.fail("fired");
-        if (state.rank < Rank.STAGIAR.level()) return Result.fail("rank_required");
+        if (state.rank < Rank.TRAINEE.level()) return Result.fail("rank_required");
         if (state.duty) return Result.fail("already_on_duty");
         if (state.suspended) return Result.fail("suspended");
         if (!uniqueRoute(route)) return Result.fail("route_invalid");
@@ -215,7 +215,7 @@ public final class DutyEngine {
         if (state.fired) return Result.fail("fired");
         if (state.duty) return Result.fail("already_on_duty");
         if (state.suspended) return Result.fail("suspended");
-        int minRank = policies != null ? policies.freeDutyMinRank : Rank.LOCOTENENT.level();
+        int minRank = policies != null ? policies.freeDutyMinRank : Rank.LIEUTENANT.level();
         if (!commissioner && state.rank < minRank) return Result.fail("free_duty_rank_required");
 
         state.duty = true;
@@ -424,7 +424,7 @@ public final class DutyEngine {
     }
 
     public static Result beginResignation(GuardState state, long now, int noticeMinutes) {
-        if (state.rank < Rank.STAGIAR.level()) return Result.fail("rank_required");
+        if (state.rank < Rank.TRAINEE.level()) return Result.fail("rank_required");
         if (state.resigned) return Result.fail("already_resigned");
         if (state.resignationPending) return Result.fail("resignation_pending");
         state.resignationPending = true;
@@ -532,7 +532,7 @@ public final class DutyEngine {
         if (commissioner) return true;
         if ("special_duty".equals(action) || "resume_special".equals(action)
                 || "complete_special".equals(action)) {
-            return actorRank >= Rank.LOCOTENENT.level()
+            return actorRank >= Rank.LIEUTENANT.level()
                     && !canon(targetName).equals(canon(actorName))
                     && targetRank < actorRank;
         }
@@ -540,7 +540,7 @@ public final class DutyEngine {
     }
 
     private static String canon(String value) {
-        return value == null ? "" : value.trim().toLowerCase();
+        return value == null ? "" : value.trim().toLowerCase(java.util.Locale.ROOT);
     }
 
     public record TickResult(List<DomainEvent> events) {}

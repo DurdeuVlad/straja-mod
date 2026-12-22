@@ -24,8 +24,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Rank remodel (RANK-1): two part-time ladders — enlisted
- * STAGIAR→STRAJER, trades ZILIER→MESTER — feeding a shared full-time
- * officer corps LOCOTENENT→CAPITAN→COLONEL. Old enum names migrate on
+ * TRAINEE→STRAJER, trades ZILIER→MESTER — feeding a shared full-time
+ * officer corps LIEUTENANT→CAPTAIN→COLONEL. Old enum names migrate on
  * store read; approving an officer petition upgrades to FULL_TIME from
  * either origin track.
  */
@@ -84,10 +84,10 @@ class CareerRemodelTest {
                         + "}}");
 
         var store = people.read();
-        assertEquals(CareerGrade.OFFICER_LOCOTENENT, store.get("s").careerGrade);
-        assertEquals(CareerGrade.OFFICER_CAPITAN, store.get("i").careerGrade);
-        assertEquals(CareerGrade.PROFESSIONAL_ZILIER, store.get("z").careerGrade);
-        assertEquals(CareerGrade.PROFESSIONAL_MESTER, store.get("m").careerGrade);
+        assertEquals(CareerGrade.OFFICER_LIEUTENANT, store.get("s").careerGrade);
+        assertEquals(CareerGrade.OFFICER_CAPTAIN, store.get("i").careerGrade);
+        assertEquals(CareerGrade.PROFESSIONAL_DAY_LABORER, store.get("z").careerGrade);
+        assertEquals(CareerGrade.PROFESSIONAL_MASTER, store.get("m").careerGrade);
         // Track coherence: migrated records read back on their grade's
         // track while origin keeps the entry path (military vs professional).
         assertEquals(CareerTrack.OFFICER, store.get("s").careerTrack);
@@ -103,8 +103,8 @@ class CareerRemodelTest {
                         + "\"fromGrade\":\"PROFESSIONAL_SPECIALIST\",\"targetGrade\":\"PROFESSIONAL_MAISTRU\","
                         + "\"status\":\"SUBMITTED\"}},\"evidence\":{}}");
         var store = new SavedStores.Promotions(access).read();
-        assertEquals(CareerGrade.PROFESSIONAL_MESTER, store.applications.get("a1").fromGrade);
-        assertEquals(CareerGrade.PROFESSIONAL_MESTER, store.applications.get("a1").targetGrade);
+        assertEquals(CareerGrade.PROFESSIONAL_MASTER, store.applications.get("a1").fromGrade);
+        assertEquals(CareerGrade.PROFESSIONAL_MASTER, store.applications.get("a1").targetGrade);
     }
 
     @Test
@@ -119,9 +119,9 @@ class CareerRemodelTest {
 
     @Test
     void gradeParserAcceptsCurrentAndLegacyNames() {
-        assertEquals(CareerGrade.PROFESSIONAL_ZILIER, CareerGrade.of("PROFESSIONAL_ZILIER"));
-        assertEquals(CareerGrade.PROFESSIONAL_ZILIER, CareerGrade.of("PROFESSIONAL_STAGIAR_SPECIALIST"));
-        assertEquals(CareerGrade.OFFICER_LOCOTENENT, CareerGrade.of("MILITARY_SERGENT"));
+        assertEquals(CareerGrade.PROFESSIONAL_DAY_LABORER, CareerGrade.of("PROFESSIONAL_ZILIER"));
+        assertEquals(CareerGrade.PROFESSIONAL_DAY_LABORER, CareerGrade.of("PROFESSIONAL_STAGIAR_SPECIALIST"));
+        assertEquals(CareerGrade.OFFICER_LIEUTENANT, CareerGrade.of("MILITARY_SERGENT"));
         assertNull(CareerGrade.of("CIVIL"));
         assertNull(CareerGrade.of(null));
     }
@@ -132,17 +132,17 @@ class CareerRemodelTest {
     void ladderShapeHoldsPartTimeEnlistedTradesAndFullTimeOfficers() {
         assertEquals(10, CareerGrade.values().length);
         assertEquals(6, Rank.values().length);
-        assertFalse(CareerGrade.MILITARY_STAGIAR.fullTimeRequired());
-        assertFalse(CareerGrade.MILITARY_STRAJER.fullTimeRequired());
+        assertFalse(CareerGrade.MILITARY_TRAINEE.fullTimeRequired());
+        assertFalse(CareerGrade.MILITARY_GUARD.fullTimeRequired());
         assertFalse(CareerGrade.MILITARY_SERGEANT.fullTimeRequired());
-        assertFalse(CareerGrade.PROFESSIONAL_ZILIER.fullTimeRequired());
-        assertFalse(CareerGrade.PROFESSIONAL_MESERIAS.fullTimeRequired());
-        assertFalse(CareerGrade.PROFESSIONAL_MESTER.fullTimeRequired());
-        assertTrue(CareerGrade.PROFESSIONAL_ZILIER.isProfessional());
-        assertTrue(CareerGrade.PROFESSIONAL_MESERIAS.isProfessional());
-        assertTrue(CareerGrade.PROFESSIONAL_MESTER.isProfessional());
-        for (var officer : new CareerGrade[]{CareerGrade.OFFICER_LOCOTENENT,
-                CareerGrade.OFFICER_CAPITAN, CareerGrade.OFFICER_MAIOR,
+        assertFalse(CareerGrade.PROFESSIONAL_DAY_LABORER.fullTimeRequired());
+        assertFalse(CareerGrade.PROFESSIONAL_TRADESMAN.fullTimeRequired());
+        assertFalse(CareerGrade.PROFESSIONAL_MASTER.fullTimeRequired());
+        assertTrue(CareerGrade.PROFESSIONAL_DAY_LABORER.isProfessional());
+        assertTrue(CareerGrade.PROFESSIONAL_TRADESMAN.isProfessional());
+        assertTrue(CareerGrade.PROFESSIONAL_MASTER.isProfessional());
+        for (var officer : new CareerGrade[]{CareerGrade.OFFICER_LIEUTENANT,
+                CareerGrade.OFFICER_CAPTAIN, CareerGrade.OFFICER_MAJOR,
                 CareerGrade.OFFICER_COLONEL}) {
             assertTrue(officer.fullTimeRequired());
             assertTrue(officer.isOfficer());
@@ -152,40 +152,40 @@ class CareerRemodelTest {
 
     @Test
     void transitionMatrixFollowsTheTwoTrackLadder() {
-        authorize("stagiar", CareerGrade.MILITARY_STAGIAR, EmploymentMode.PART_TIME);
-        authorize("strajer", CareerGrade.MILITARY_STRAJER, EmploymentMode.PART_TIME);
+        authorize("stagiar", CareerGrade.MILITARY_TRAINEE, EmploymentMode.PART_TIME);
+        authorize("strajer", CareerGrade.MILITARY_GUARD, EmploymentMode.PART_TIME);
         authorize("sergent", CareerGrade.MILITARY_SERGEANT, EmploymentMode.PART_TIME);
-        authorize("zilier", CareerGrade.PROFESSIONAL_ZILIER, EmploymentMode.PART_TIME);
-        authorize("meserias", CareerGrade.PROFESSIONAL_MESERIAS, EmploymentMode.PART_TIME);
-        authorize("mester", CareerGrade.PROFESSIONAL_MESTER, EmploymentMode.PART_TIME);
-        authorize("lt", CareerGrade.OFFICER_LOCOTENENT, EmploymentMode.FULL_TIME);
-        authorize("cpt", CareerGrade.OFFICER_CAPITAN, EmploymentMode.FULL_TIME);
-        authorize("maior", CareerGrade.OFFICER_MAIOR, EmploymentMode.FULL_TIME);
+        authorize("zilier", CareerGrade.PROFESSIONAL_DAY_LABORER, EmploymentMode.PART_TIME);
+        authorize("meserias", CareerGrade.PROFESSIONAL_TRADESMAN, EmploymentMode.PART_TIME);
+        authorize("mester", CareerGrade.PROFESSIONAL_MASTER, EmploymentMode.PART_TIME);
+        authorize("lt", CareerGrade.OFFICER_LIEUTENANT, EmploymentMode.FULL_TIME);
+        authorize("cpt", CareerGrade.OFFICER_CAPTAIN, EmploymentMode.FULL_TIME);
+        authorize("maior", CareerGrade.OFFICER_MAJOR, EmploymentMode.FULL_TIME);
 
-        assertDoesNotThrow(() -> promotions.submit("stagiar", CareerGrade.MILITARY_STRAJER));
+        assertDoesNotThrow(() -> promotions.submit("stagiar", CareerGrade.MILITARY_GUARD));
         assertDoesNotThrow(() -> promotions.submit("strajer", CareerGrade.MILITARY_SERGEANT));
-        assertDoesNotThrow(() -> promotions.submit("sergent", CareerGrade.OFFICER_LOCOTENENT));
-        assertDoesNotThrow(() -> promotions.submit("zilier", CareerGrade.PROFESSIONAL_MESERIAS));
-        assertDoesNotThrow(() -> promotions.submit("meserias", CareerGrade.PROFESSIONAL_MESTER));
-        assertDoesNotThrow(() -> promotions.submit("mester", CareerGrade.OFFICER_LOCOTENENT));
-        assertDoesNotThrow(() -> promotions.submit("lt", CareerGrade.OFFICER_CAPITAN));
-        assertDoesNotThrow(() -> promotions.submit("cpt", CareerGrade.OFFICER_MAIOR));
+        assertDoesNotThrow(() -> promotions.submit("sergent", CareerGrade.OFFICER_LIEUTENANT));
+        assertDoesNotThrow(() -> promotions.submit("zilier", CareerGrade.PROFESSIONAL_TRADESMAN));
+        assertDoesNotThrow(() -> promotions.submit("meserias", CareerGrade.PROFESSIONAL_MASTER));
+        assertDoesNotThrow(() -> promotions.submit("mester", CareerGrade.OFFICER_LIEUTENANT));
+        assertDoesNotThrow(() -> promotions.submit("lt", CareerGrade.OFFICER_CAPTAIN));
+        assertDoesNotThrow(() -> promotions.submit("cpt", CareerGrade.OFFICER_MAJOR));
         assertDoesNotThrow(() -> promotions.submit("maior", CareerGrade.OFFICER_COLONEL));
 
         // No skipping rungs, no cross-track enlisted hops, officers are terminal.
         assertThrows(IllegalArgumentException.class,
                 () -> promotions.submit("stagiar", CareerGrade.MILITARY_SERGEANT));
         assertThrows(IllegalArgumentException.class,
-                () -> promotions.submit("strajer", CareerGrade.OFFICER_LOCOTENENT));
+                () -> promotions.submit("strajer", CareerGrade.OFFICER_LIEUTENANT));
         assertThrows(IllegalArgumentException.class,
-                () -> promotions.submit("zilier", CareerGrade.PROFESSIONAL_MESTER));
+                () -> promotions.submit("zilier", CareerGrade.PROFESSIONAL_MASTER));
         assertThrows(IllegalArgumentException.class,
-                () -> promotions.submit("zilier", CareerGrade.MILITARY_STRAJER));
+                () -> promotions.submit("zilier", CareerGrade.MILITARY_GUARD));
         assertThrows(IllegalArgumentException.class,
-                () -> promotions.submit("mester", CareerGrade.PROFESSIONAL_ZILIER));
+                () -> promotions.submit("mester", CareerGrade.PROFESSIONAL_DAY_LABORER));
         authorize("col", CareerGrade.OFFICER_COLONEL, EmploymentMode.FULL_TIME);
         assertThrows(IllegalArgumentException.class,
-                () -> promotions.submit("col", CareerGrade.OFFICER_CAPITAN));
+                () -> promotions.submit("col", CareerGrade.OFFICER_CAPTAIN));
     }
 
     // ------------------------------------------------------------ approval
@@ -193,22 +193,22 @@ class CareerRemodelTest {
     @Test
     void officerApprovalUpgradesToFullTimeFromEitherOrigin() {
         authorize("mil", CareerGrade.MILITARY_SERGEANT, EmploymentMode.PART_TIME);
-        authorize("pro", CareerGrade.PROFESSIONAL_MESTER, EmploymentMode.PART_TIME);
+        authorize("pro", CareerGrade.PROFESSIONAL_MASTER, EmploymentMode.PART_TIME);
 
-        petitionToReady("mil", CareerGrade.OFFICER_LOCOTENENT);
-        petitionToReady("pro", CareerGrade.OFFICER_LOCOTENENT);
-        var appMil = promotions.findOpen("mil", CareerGrade.OFFICER_LOCOTENENT);
-        var appPro = promotions.findOpen("pro", CareerGrade.OFFICER_LOCOTENENT);
+        petitionToReady("mil", CareerGrade.OFFICER_LIEUTENANT);
+        petitionToReady("pro", CareerGrade.OFFICER_LIEUTENANT);
+        var appMil = promotions.findOpen("mil", CareerGrade.OFFICER_LIEUTENANT);
+        var appPro = promotions.findOpen("pro", CareerGrade.OFFICER_LIEUTENANT);
         promotions.approve("commissioner", appMil.applicationId, appMil.version);
         promotions.approve("commissioner", appPro.applicationId, appPro.version);
 
         var mil = personnel.find("mil");
         var pro = personnel.find("pro");
-        assertEquals(CareerGrade.OFFICER_LOCOTENENT, mil.careerGrade);
+        assertEquals(CareerGrade.OFFICER_LIEUTENANT, mil.careerGrade);
         assertEquals(CareerTrack.OFFICER, mil.careerTrack);
         assertEquals(CareerTrack.MILITARY, mil.careerOrigin);
         assertEquals(EmploymentMode.FULL_TIME, mil.employmentMode);
-        assertEquals(CareerGrade.OFFICER_LOCOTENENT, pro.careerGrade);
+        assertEquals(CareerGrade.OFFICER_LIEUTENANT, pro.careerGrade);
         assertEquals(CareerTrack.PROFESSIONAL, pro.careerOrigin);
         assertEquals(EmploymentMode.FULL_TIME, pro.employmentMode);
         assertEquals(PromotionStatus.APPROVED,
@@ -217,7 +217,7 @@ class CareerRemodelTest {
 
     @Test
     void petitionerCannotApproveTheirOwnPromotion() {
-        authorize("self", CareerGrade.OFFICER_MAIOR, EmploymentMode.FULL_TIME);
+        authorize("self", CareerGrade.OFFICER_MAJOR, EmploymentMode.FULL_TIME);
         personnel.appoint("bootstrap", "self", AppointmentType.COMMISSIONER, "hq", "", null);
         petitionToReady("self", CareerGrade.OFFICER_COLONEL);
         var app = promotions.findOpen("self", CareerGrade.OFFICER_COLONEL);
@@ -229,9 +229,9 @@ class CareerRemodelTest {
 
     @Test
     void everyOfficerGradeHoldsTheFullNonCommissionerCapabilitySet() {
-        authorize("lt", CareerGrade.OFFICER_LOCOTENENT, EmploymentMode.FULL_TIME);
-        authorize("cpt", CareerGrade.OFFICER_CAPITAN, EmploymentMode.FULL_TIME);
-        authorize("maior", CareerGrade.OFFICER_MAIOR, EmploymentMode.FULL_TIME);
+        authorize("lt", CareerGrade.OFFICER_LIEUTENANT, EmploymentMode.FULL_TIME);
+        authorize("cpt", CareerGrade.OFFICER_CAPTAIN, EmploymentMode.FULL_TIME);
+        authorize("maior", CareerGrade.OFFICER_MAJOR, EmploymentMode.FULL_TIME);
         authorize("col2", CareerGrade.OFFICER_COLONEL, EmploymentMode.FULL_TIME);
         var auth = new AuthorizationService(people, clock);
         for (String officer : new String[]{"lt", "cpt", "maior", "col2"}) {
@@ -248,12 +248,12 @@ class CareerRemodelTest {
 
     @Test
     void enlistedAndTradesKeepTheirReducedCaps() {
-        authorize("stagiar", CareerGrade.MILITARY_STAGIAR, EmploymentMode.PART_TIME);
-        authorize("strajer", CareerGrade.MILITARY_STRAJER, EmploymentMode.PART_TIME);
+        authorize("stagiar", CareerGrade.MILITARY_TRAINEE, EmploymentMode.PART_TIME);
+        authorize("strajer", CareerGrade.MILITARY_GUARD, EmploymentMode.PART_TIME);
         authorize("sergent", CareerGrade.MILITARY_SERGEANT, EmploymentMode.PART_TIME);
-        authorize("zilier", CareerGrade.PROFESSIONAL_ZILIER, EmploymentMode.PART_TIME);
-        authorize("meserias", CareerGrade.PROFESSIONAL_MESERIAS, EmploymentMode.PART_TIME);
-        authorize("mester", CareerGrade.PROFESSIONAL_MESTER, EmploymentMode.PART_TIME);
+        authorize("zilier", CareerGrade.PROFESSIONAL_DAY_LABORER, EmploymentMode.PART_TIME);
+        authorize("meserias", CareerGrade.PROFESSIONAL_TRADESMAN, EmploymentMode.PART_TIME);
+        authorize("mester", CareerGrade.PROFESSIONAL_MASTER, EmploymentMode.PART_TIME);
         var auth = new AuthorizationService(people, clock);
         assertFalse(auth.allowed(AuthorizationContext.of("stagiar", "USE_CUFFS")));
         assertTrue(auth.allowed(AuthorizationContext.of("strajer", "USE_CUFFS")));
@@ -272,15 +272,15 @@ class CareerRemodelTest {
 
     @Test
     void legacyRoleNamesKeepCheckpointBansWorkingAfterMigration() {
-        assertTrue(CareerGrade.OFFICER_CAPITAN.legacyRoleNames().contains("INSPECTOR"));
-        assertTrue(CareerGrade.OFFICER_LOCOTENENT.legacyRoleNames().contains("MILITARY_SERGENT"));
-        assertTrue(CareerGrade.PROFESSIONAL_MESTER.legacyRoleNames().containsAll(
+        assertTrue(CareerGrade.OFFICER_CAPTAIN.legacyRoleNames().contains("INSPECTOR"));
+        assertTrue(CareerGrade.OFFICER_LIEUTENANT.legacyRoleNames().contains("MILITARY_SERGENT"));
+        assertTrue(CareerGrade.PROFESSIONAL_MASTER.legacyRoleNames().containsAll(
                 java.util.Set.of("PROFESSIONAL_SPECIALIST", "PROFESSIONAL_MAISTRU")));
-        assertTrue(CareerGrade.PROFESSIONAL_ZILIER.legacyRoleNames().contains("PROFESSIONAL_STAGIAR_SPECIALIST"));
-        assertTrue(CareerGrade.MILITARY_STRAJER.legacyRoleNames().isEmpty());
+        assertTrue(CareerGrade.PROFESSIONAL_DAY_LABORER.legacyRoleNames().contains("PROFESSIONAL_STAGIAR_SPECIALIST"));
+        assertTrue(CareerGrade.MILITARY_GUARD.legacyRoleNames().isEmpty());
         assertTrue(CareerGrade.MILITARY_SERGEANT.legacyRoleNames().isEmpty());
-        assertTrue(CareerGrade.PROFESSIONAL_MESERIAS.legacyRoleNames().isEmpty());
-        assertTrue(CareerGrade.OFFICER_MAIOR.legacyRoleNames().isEmpty());
+        assertTrue(CareerGrade.PROFESSIONAL_TRADESMAN.legacyRoleNames().isEmpty());
+        assertTrue(CareerGrade.OFFICER_MAJOR.legacyRoleNames().isEmpty());
         assertTrue(CareerGrade.OFFICER_COLONEL.legacyRoleNames().isEmpty());
     }
 
@@ -295,7 +295,7 @@ class CareerRemodelTest {
     @Test
     void tradesEnrollmentLandsOnZilier() {
         var record = personnel.enrollProfessional("worker", "miner");
-        assertEquals(CareerGrade.PROFESSIONAL_ZILIER, record.careerGrade);
+        assertEquals(CareerGrade.PROFESSIONAL_DAY_LABORER, record.careerGrade);
         assertEquals(EmploymentMode.PART_TIME, record.employmentMode);
     }
 
@@ -304,10 +304,10 @@ class CareerRemodelTest {
     @Test
     void petitionLandsReadyForApprovalSkippingEvidence() {
         authorize("mil", CareerGrade.MILITARY_SERGEANT, EmploymentMode.PART_TIME);
-        var application = promotions.submitPetition("mil", CareerGrade.OFFICER_LOCOTENENT,
-                "vreau în corpul ofițeresc");
+        var application = promotions.submitPetition("mil", CareerGrade.OFFICER_LIEUTENANT,
+                "I want to join the officer corps");
         assertEquals(PromotionStatus.READY_FOR_APPROVAL, application.status);
-        assertEquals("vreau în corpul ofițeresc", application.petitionReason);
+        assertEquals("I want to join the officer corps", application.petitionReason);
         assertEquals(java.util.List.of(application.applicationId),
                 promotions.pendingPetitions().stream().map(a -> a.applicationId).toList());
     }
@@ -315,8 +315,8 @@ class CareerRemodelTest {
     @Test
     void petitionResubmissionUpdatesOpenReasonAndBumpsVersion() {
         authorize("mil", CareerGrade.MILITARY_SERGEANT, EmploymentMode.PART_TIME);
-        var first = promotions.submitPetition("mil", CareerGrade.OFFICER_LOCOTENENT, "motiv vechi");
-        var second = promotions.submitPetition("mil", CareerGrade.OFFICER_LOCOTENENT, "motiv nou");
+        var first = promotions.submitPetition("mil", CareerGrade.OFFICER_LIEUTENANT, "motiv vechi");
+        var second = promotions.submitPetition("mil", CareerGrade.OFFICER_LIEUTENANT, "motiv nou");
         assertEquals(first.applicationId, second.applicationId);
         assertEquals("motiv nou", second.petitionReason);
         // The version bump invalidates any review opened against the old text.
@@ -326,23 +326,23 @@ class CareerRemodelTest {
 
     @Test
     void petitionResubmissionAfterRecordChangeRepinsAndStaysApprovable() {
-        authorize("zilier", CareerGrade.PROFESSIONAL_ZILIER, EmploymentMode.PART_TIME);
-        var first = promotions.submitPetition("zilier", CareerGrade.PROFESSIONAL_MESERIAS, "motiv");
+        authorize("zilier", CareerGrade.PROFESSIONAL_DAY_LABORER, EmploymentMode.PART_TIME);
+        var first = promotions.submitPetition("zilier", CareerGrade.PROFESSIONAL_TRADESMAN, "motiv");
         // A routine record write — e.g. a second profession approved through a
         // join petition while this one awaited review — bumps the member's
         // personnel version and must not wedge the open petition.
         personnel.assignProfession("commissioner", "zilier", "FIERAR");
-        var refiled = promotions.submitPetition("zilier", CareerGrade.PROFESSIONAL_MESERIAS, "motiv");
+        var refiled = promotions.submitPetition("zilier", CareerGrade.PROFESSIONAL_TRADESMAN, "motiv");
         assertEquals(first.applicationId, refiled.applicationId);
         assertTrue(refiled.version > first.version);
         promotions.approve("commissioner", refiled.applicationId, refiled.version);
-        assertEquals(CareerGrade.PROFESSIONAL_MESERIAS, personnel.find("zilier").careerGrade);
+        assertEquals(CareerGrade.PROFESSIONAL_TRADESMAN, personnel.find("zilier").careerGrade);
     }
 
     @Test
     void stalePetitionWithoutResubmissionStillFailsClosed() {
-        authorize("zilier", CareerGrade.PROFESSIONAL_ZILIER, EmploymentMode.PART_TIME);
-        var application = promotions.submitPetition("zilier", CareerGrade.PROFESSIONAL_MESERIAS, "motiv");
+        authorize("zilier", CareerGrade.PROFESSIONAL_DAY_LABORER, EmploymentMode.PART_TIME);
+        var application = promotions.submitPetition("zilier", CareerGrade.PROFESSIONAL_TRADESMAN, "motiv");
         personnel.assignProfession("commissioner", "zilier", "FIERAR");
         assertThrows(IllegalStateException.class,
                 () -> promotions.approve("commissioner", application.applicationId, application.version));
@@ -352,33 +352,33 @@ class CareerRemodelTest {
 
     @Test
     void recordChangeAfterRefilingStillBlocksApproval() {
-        authorize("zilier", CareerGrade.PROFESSIONAL_ZILIER, EmploymentMode.PART_TIME);
-        promotions.submitPetition("zilier", CareerGrade.PROFESSIONAL_MESERIAS, "motiv");
+        authorize("zilier", CareerGrade.PROFESSIONAL_DAY_LABORER, EmploymentMode.PART_TIME);
+        promotions.submitPetition("zilier", CareerGrade.PROFESSIONAL_TRADESMAN, "motiv");
         personnel.assignProfession("commissioner", "zilier", "FIERAR");
-        var refiled = promotions.submitPetition("zilier", CareerGrade.PROFESSIONAL_MESERIAS, "motiv");
+        var refiled = promotions.submitPetition("zilier", CareerGrade.PROFESSIONAL_TRADESMAN, "motiv");
         // Re-pinning does not weaken the pin: a change after the last filing
         // still fails the optimistic-concurrency check at decision time.
         personnel.assignProfession("commissioner", "zilier", "TESLAR");
         assertThrows(IllegalStateException.class,
                 () -> promotions.approve("commissioner", refiled.applicationId, refiled.version));
-        assertEquals(CareerGrade.PROFESSIONAL_ZILIER, personnel.find("zilier").careerGrade);
+        assertEquals(CareerGrade.PROFESSIONAL_DAY_LABORER, personnel.find("zilier").careerGrade);
     }
 
     @Test
     void anyOfficerStampsPartTimePetition() {
-        authorize("zilier", CareerGrade.PROFESSIONAL_ZILIER, EmploymentMode.PART_TIME);
-        authorize("lt", CareerGrade.OFFICER_LOCOTENENT, EmploymentMode.FULL_TIME);
-        var application = promotions.submitPetition("zilier", CareerGrade.PROFESSIONAL_MESERIAS, "motiv");
+        authorize("zilier", CareerGrade.PROFESSIONAL_DAY_LABORER, EmploymentMode.PART_TIME);
+        authorize("lt", CareerGrade.OFFICER_LIEUTENANT, EmploymentMode.FULL_TIME);
+        var application = promotions.submitPetition("zilier", CareerGrade.PROFESSIONAL_TRADESMAN, "motiv");
         var decided = promotions.approve("lt", application.applicationId, application.version);
         assertEquals(PromotionStatus.APPROVED, decided.status);
-        assertEquals(CareerGrade.PROFESSIONAL_MESERIAS, personnel.find("zilier").careerGrade);
+        assertEquals(CareerGrade.PROFESSIONAL_TRADESMAN, personnel.find("zilier").careerGrade);
     }
 
     @Test
     void officerCannotStampOfficerTrackPetition() {
-        authorize("mester", CareerGrade.PROFESSIONAL_MESTER, EmploymentMode.PART_TIME);
-        authorize("lt", CareerGrade.OFFICER_LOCOTENENT, EmploymentMode.FULL_TIME);
-        var application = promotions.submitPetition("mester", CareerGrade.OFFICER_LOCOTENENT, "motiv");
+        authorize("mester", CareerGrade.PROFESSIONAL_MASTER, EmploymentMode.PART_TIME);
+        authorize("lt", CareerGrade.OFFICER_LIEUTENANT, EmploymentMode.FULL_TIME);
+        var application = promotions.submitPetition("mester", CareerGrade.OFFICER_LIEUTENANT, "motiv");
         // Full-time asks still carry the Comisar's seal — officer grade alone
         // does not reach them.
         assertThrows(IllegalStateException.class,
@@ -387,30 +387,30 @@ class CareerRemodelTest {
 
     @Test
     void plainMemberCannotStampPartTimePetition() {
-        authorize("zilier", CareerGrade.PROFESSIONAL_ZILIER, EmploymentMode.PART_TIME);
-        authorize("strajer", CareerGrade.MILITARY_STRAJER, EmploymentMode.PART_TIME);
-        var application = promotions.submitPetition("zilier", CareerGrade.PROFESSIONAL_MESERIAS, "motiv");
+        authorize("zilier", CareerGrade.PROFESSIONAL_DAY_LABORER, EmploymentMode.PART_TIME);
+        authorize("strajer", CareerGrade.MILITARY_GUARD, EmploymentMode.PART_TIME);
+        var application = promotions.submitPetition("zilier", CareerGrade.PROFESSIONAL_TRADESMAN, "motiv");
         assertThrows(IllegalStateException.class,
                 () -> promotions.approve("strajer", application.applicationId, application.version));
     }
 
     @Test
     void examPassPromotesThroughTheSameDurableFlow() {
-        authorize("stagiar", CareerGrade.MILITARY_STAGIAR, EmploymentMode.PART_TIME);
-        var decided = promotions.examPassPromote("stagiar", CareerGrade.MILITARY_STRAJER);
+        authorize("stagiar", CareerGrade.MILITARY_TRAINEE, EmploymentMode.PART_TIME);
+        var decided = promotions.examPassPromote("stagiar", CareerGrade.MILITARY_GUARD);
         assertEquals(PromotionStatus.APPROVED, decided.status);
         assertEquals("EXAM", decided.reviewedBy);
         assertEquals("COMPLETE", decided.personnelSyncState);
         var record = personnel.find("stagiar");
-        assertEquals(CareerGrade.MILITARY_STRAJER, record.careerGrade);
+        assertEquals(CareerGrade.MILITARY_GUARD, record.careerGrade);
         assertEquals(CareerTrack.MILITARY, record.careerTrack);
     }
 
     @Test
     void identicalPetitionResubmissionWithoutRecordChangeStaysIdempotent() {
         authorize("mil", CareerGrade.MILITARY_SERGEANT, EmploymentMode.PART_TIME);
-        var first = promotions.submitPetition("mil", CareerGrade.OFFICER_LOCOTENENT, "motiv");
-        var second = promotions.submitPetition("mil", CareerGrade.OFFICER_LOCOTENENT, "motiv");
+        var first = promotions.submitPetition("mil", CareerGrade.OFFICER_LIEUTENANT, "motiv");
+        var second = promotions.submitPetition("mil", CareerGrade.OFFICER_LIEUTENANT, "motiv");
         assertEquals(first.applicationId, second.applicationId);
         assertEquals(first.version, second.version);
     }
@@ -418,7 +418,7 @@ class CareerRemodelTest {
     @Test
     void petitionReasonIsCappedAtServiceLimit() {
         authorize("mil", CareerGrade.MILITARY_SERGEANT, EmploymentMode.PART_TIME);
-        var application = promotions.submitPetition("mil", CareerGrade.OFFICER_LOCOTENENT,
+        var application = promotions.submitPetition("mil", CareerGrade.OFFICER_LIEUTENANT,
                 "x".repeat(700));
         assertEquals(500, application.petitionReason.length());
         assertEquals(500, promotions.find(application.applicationId).petitionReason.length());
@@ -429,10 +429,10 @@ class CareerRemodelTest {
         var audit = new AuditService(Fakes.context(new Fakes.TestServer(), clock));
         promotions.useAuditService(audit);
         authorize("mil", CareerGrade.MILITARY_SERGEANT, EmploymentMode.PART_TIME);
-        authorize("zilier", CareerGrade.PROFESSIONAL_ZILIER, EmploymentMode.PART_TIME);
-        var approved = promotions.submitPetition("mil", CareerGrade.OFFICER_LOCOTENENT, "motiv");
+        authorize("zilier", CareerGrade.PROFESSIONAL_DAY_LABORER, EmploymentMode.PART_TIME);
+        var approved = promotions.submitPetition("mil", CareerGrade.OFFICER_LIEUTENANT, "motiv");
         promotions.approve("commissioner", approved.applicationId, approved.version);
-        var denied = promotions.submitPetition("zilier", CareerGrade.PROFESSIONAL_MESERIAS, "motiv");
+        var denied = promotions.submitPetition("zilier", CareerGrade.PROFESSIONAL_TRADESMAN, "motiv");
         promotions.reject("commissioner", denied.applicationId, "nu acum");
 
         var reviews = audit.tail(50).stream()
@@ -440,38 +440,38 @@ class CareerRemodelTest {
         assertEquals(2, reviews.size());
         assertTrue(reviews.stream().anyMatch(entry -> "APPROVED".equals(entry.result)
                 && approved.applicationId.equals(entry.target) && "mil".equals(entry.targetUuid)
-                && entry.details.contains("to=OFFICER_LOCOTENENT")));
+                && entry.details.contains("to=OFFICER_LIEUTENANT")));
         assertTrue(reviews.stream().anyMatch(entry -> "REJECTED".equals(entry.result)
                 && denied.applicationId.equals(entry.target) && "nu acum".equals(entry.details)));
     }
 
     @Test
     void petitionApproveFlipsGradeWithoutEvidence() {
-        authorize("zilier", CareerGrade.PROFESSIONAL_ZILIER, EmploymentMode.PART_TIME);
-        var application = promotions.submitPetition("zilier", CareerGrade.PROFESSIONAL_MESERIAS,
+        authorize("zilier", CareerGrade.PROFESSIONAL_DAY_LABORER, EmploymentMode.PART_TIME);
+        var application = promotions.submitPetition("zilier", CareerGrade.PROFESSIONAL_TRADESMAN,
                 "pricep meseria");
         promotions.approve("commissioner", application.applicationId, application.version);
-        assertEquals(CareerGrade.PROFESSIONAL_MESERIAS, personnel.find("zilier").careerGrade);
+        assertEquals(CareerGrade.PROFESSIONAL_TRADESMAN, personnel.find("zilier").careerGrade);
     }
 
     @Test
     void petitionOfficerApprovalConfersFullTime() {
-        authorize("pro", CareerGrade.PROFESSIONAL_MESTER, EmploymentMode.PART_TIME);
-        var application = promotions.submitPetition("pro", CareerGrade.OFFICER_LOCOTENENT, "");
+        authorize("pro", CareerGrade.PROFESSIONAL_MASTER, EmploymentMode.PART_TIME);
+        var application = promotions.submitPetition("pro", CareerGrade.OFFICER_LIEUTENANT, "");
         promotions.approve("commissioner", application.applicationId, application.version);
         var record = personnel.find("pro");
-        assertEquals(CareerGrade.OFFICER_LOCOTENENT, record.careerGrade);
+        assertEquals(CareerGrade.OFFICER_LIEUTENANT, record.careerGrade);
         assertEquals(EmploymentMode.FULL_TIME, record.employmentMode);
     }
 
     @Test
     void petitionDenyRecordsReasonAndLocksTheDecision() {
-        authorize("stagiar", CareerGrade.MILITARY_STAGIAR, EmploymentMode.PART_TIME);
-        var application = promotions.submitPetition("stagiar", CareerGrade.MILITARY_STRAJER, "");
-        promotions.reject("commissioner", application.applicationId, "mai exersează");
+        authorize("stagiar", CareerGrade.MILITARY_TRAINEE, EmploymentMode.PART_TIME);
+        var application = promotions.submitPetition("stagiar", CareerGrade.MILITARY_GUARD, "");
+        promotions.reject("commissioner", application.applicationId, "practice some more");
         var persisted = promotions.find(application.applicationId);
         assertEquals(PromotionStatus.REJECTED, persisted.status);
-        assertEquals("mai exersează", persisted.decisionReason);
+        assertEquals("practice some more", persisted.decisionReason);
         // A decided application must not be silently flipped back either way.
         assertThrows(IllegalStateException.class,
                 () -> promotions.reject("commissioner", application.applicationId, "din nou"));
@@ -484,13 +484,13 @@ class CareerRemodelTest {
         // TestPlayer derives uuid = nameUUIDFromBytes(name) — the subject id.
         var gateway = new Fakes.TestPlayer("zilier", 1);
         String zilier = gateway.uuid().toString();
-        authorize(zilier, CareerGrade.PROFESSIONAL_ZILIER, EmploymentMode.PART_TIME);
-        var application = promotions.submitPetition(zilier, CareerGrade.PROFESSIONAL_MESERIAS, "");
+        authorize(zilier, CareerGrade.PROFESSIONAL_DAY_LABORER, EmploymentMode.PART_TIME);
+        var application = promotions.submitPetition(zilier, CareerGrade.PROFESSIONAL_TRADESMAN, "");
         promotions.reject("commissioner", application.applicationId, "insuficient");
 
         promotions.deliverOutcome(gateway);
         assertEquals(1, gateway.messages.size());
-        assertTrue(gateway.messages.get(0).contains("respinsă"));
+        assertTrue(gateway.messages.get(0).contains("rejected"));
         assertTrue(gateway.messages.get(0).contains("insuficient"));
         // Delivered once — a second sweep stays silent.
         promotions.deliverOutcome(gateway);
@@ -501,7 +501,7 @@ class CareerRemodelTest {
 
     @Test
     void activityStampMarksPresenceAndThrottlesWrites() {
-        authorize("worker", CareerGrade.PROFESSIONAL_ZILIER, EmploymentMode.PART_TIME);
+        authorize("worker", CareerGrade.PROFESSIONAL_DAY_LABORER, EmploymentMode.PART_TIME);
         long now = clock.nowMillis();
         personnel.noteActivity("worker", now);
         assertEquals(now, personnel.find("worker").lastActiveAt);
@@ -518,7 +518,7 @@ class CareerRemodelTest {
 
     @Test
     void weeklyMinimumFlagsSilenceButHonorsNotice() {
-        authorize("soldier", CareerGrade.MILITARY_STRAJER, EmploymentMode.PART_TIME);
+        authorize("soldier", CareerGrade.MILITARY_GUARD, EmploymentMode.PART_TIME);
         var record = personnel.find("soldier");
         long now = clock.nowMillis();
         long window = 7L * 86_400_000L;
@@ -548,7 +548,7 @@ class CareerRemodelTest {
 
     @Test
     void presenceClearsAnEarlyReturnFromNotice() {
-        authorize("guard", CareerGrade.MILITARY_STRAJER, EmploymentMode.PART_TIME);
+        authorize("guard", CareerGrade.MILITARY_GUARD, EmploymentMode.PART_TIME);
         long now = clock.nowMillis();
         personnel.declareAbsence("guard", now + 10L * 86_400_000L, "drum");
         personnel.noteActivity("guard", now + 86_400_000L);
@@ -560,7 +560,7 @@ class CareerRemodelTest {
 
     @Test
     void absenceDeclarationValidatesMembershipAndHorizon() {
-        authorize("member", CareerGrade.MILITARY_STAGIAR, EmploymentMode.PART_TIME);
+        authorize("member", CareerGrade.MILITARY_TRAINEE, EmploymentMode.PART_TIME);
         long now = clock.nowMillis();
         assertThrows(IllegalArgumentException.class,
                 () -> personnel.declareAbsence("member", now - 1, "trecut"));
@@ -574,13 +574,13 @@ class CareerRemodelTest {
     @Test
     void postingsAssignSectionsAndDesksToOfficersOnly() {
         authorize("colonel", CareerGrade.OFFICER_COLONEL, EmploymentMode.FULL_TIME);
-        authorize("lt", CareerGrade.OFFICER_LOCOTENENT, EmploymentMode.FULL_TIME);
-        authorize("maistru", CareerGrade.PROFESSIONAL_MESTER, EmploymentMode.PART_TIME);
+        authorize("lt", CareerGrade.OFFICER_LIEUTENANT, EmploymentMode.FULL_TIME);
+        authorize("maistru", CareerGrade.PROFESSIONAL_MASTER, EmploymentMode.PART_TIME);
 
         var post = personnel.post("colonel", "lt", "fortaleta-palida",
-                "garnizoana", "Șef garnizoană", null);
+                "garnizoana", "Head of garrison", null);
         assertEquals(com.dwurdy.straja.domain.model.AppointmentType.POSTING, post.type);
-        assertEquals("Șef garnizoană", post.postTitle);
+        assertEquals("Head of garrison", post.postTitle);
         assertEquals("fortaleta-palida", post.stationId);
         assertTrue(post.activeAt(clock.nowMillis()));
 

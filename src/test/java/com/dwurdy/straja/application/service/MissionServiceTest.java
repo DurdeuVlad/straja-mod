@@ -38,9 +38,9 @@ class MissionServiceTest {
         lt = server.add("lt1");
         g1 = server.add("g1");
         g2 = server.add("g2");
-        setRank(lt, Rank.CAPITAN);
+        setRank(lt, Rank.CAPTAIN);
         setRank(g1, Rank.GUARD);
-        setRank(g2, Rank.STAGIAR);
+        setRank(g2, Rank.TRAINEE);
     }
 
     private void setRank(TestPlayer p, Rank rank) {
@@ -66,7 +66,7 @@ class MissionServiceTest {
 
     private Mission issueTeamMission(int maxAssignees) {
         holdCarnet(commissar);
-        missions.draftWrite(commissar, 60, "acum", 30, -1, "Escortează transportul");
+        missions.draftWrite(commissar, 60, "now", 30, -1, "Escortează transportul");
         missions.draftScope(commissar, "junior", maxAssignees, false);
         missions.draftSign(commissar);
         missions.draftPackage(commissar);
@@ -84,21 +84,21 @@ class MissionServiceTest {
         assertEquals("g1", m.target);
         assertEquals(20, m.issuerBudgetAmount);
         assertEquals("RESERVED", m.issuerBudgetStatus);
-        assertTrue(g1.told("misiunea #"));
+        assertTrue(g1.told("mission #"));
     }
 
     @Test
     void createRejectsPeerTarget() {
         TestPlayer lt2 = server.add("lt2");
-        setRank(lt2, Rank.CAPITAN);
+        setRank(lt2, Rank.CAPTAIN);
         missions.createMission(lt, lt2, 30, "x", 10);
-        assertTrue(lt.told("rang inferior"));
+        assertTrue(lt.told("below the issuer's"));
     }
 
     @Test
     void createRejectsGuardIssuer() {
         missions.createMission(g1, g2, 30, "x", 10);
-        assertTrue(g1.told("ofițer sau Comisaru"));
+        assertTrue(g1.told("officer or the Commissioner"));
     }
 
     @Test
@@ -108,7 +108,7 @@ class MissionServiceTest {
         int size = ctx.missions().read().missions.size();
         missions.createMission(commissar, g1, 30, "over", 10);
         assertEquals(size, ctx.missions().read().missions.size());
-        assertTrue(commissar.told("prea multe misiuni active"));
+        assertTrue(commissar.told("too many active missions"));
     }
 
     @Test
@@ -116,7 +116,7 @@ class MissionServiceTest {
         ctx.policies().missionQuickCreateEnabled = false;
         missions.createMission(lt, g1, 30, "m", 20);
         assertTrue(ctx.missions().read().missions.isEmpty());
-        assertTrue(lt.told("dezactivată"));
+        assertTrue(lt.told("disabled"));
         ctx.policies().missionQuickCreateEnabled = true;
         ctx.policies().environment = "production";
         missions.createMission(lt, g1, 30, "m", 20);
@@ -148,7 +148,7 @@ class MissionServiceTest {
         int calls = currency.depositCalls;
         missions.claimReward(g1, m.id);
         assertEquals(calls, currency.depositCalls, "second claim must not re-pay");
-        assertTrue(g1.told("deja plătită"));
+        assertTrue(g1.told("already paid"));
     }
 
     @Test
@@ -222,13 +222,13 @@ class MissionServiceTest {
         // widen scope then invite g2 — single-target create has maxAssignees 1, so use carnet flow instead
         // instead: verify invite guard on full mission
         assertFalse(missions.invite(commissar, m.id, g2));
-        assertTrue(commissar.told("limita de"));
+        assertTrue(commissar.told("limit of"));
     }
 
     @Test
     void carnetDraftFlowDeliversSealedOrder() {
         holdCarnet(commissar);
-        missions.draftWrite(commissar, 60, "acum", 30, -1, "Escortează transportul");
+        missions.draftWrite(commissar, 60, "now", 30, -1, "Escortează transportul");
         missions.draftScope(commissar, "junior", 2, false);
         missions.draftSign(commissar);
         missions.draftPackage(commissar);
@@ -258,16 +258,16 @@ class MissionServiceTest {
     @Test
     void draftGiveFailsWithoutSealedPackage() {
         holdCarnet(commissar);
-        missions.draftWrite(commissar, 60, "acum", 30, -1, "x");
+        missions.draftWrite(commissar, 60, "now", 30, -1, "x");
         missions.draftSign(commissar); // not packaged
         assertFalse(missions.give(commissar, g1));
-        assertTrue(commissar.told("ordin complet"));
+        assertTrue(commissar.told("no complete order"));
     }
 
     @Test
     void giveFailsWhenInventoryCannotReceive() {
         holdCarnet(commissar);
-        missions.draftWrite(commissar, 60, "acum", 30, -1, "x");
+        missions.draftWrite(commissar, 60, "now", 30, -1, "x");
         missions.draftSign(commissar);
         missions.draftPackage(commissar);
         // fill g1's inventory completely
@@ -288,11 +288,11 @@ class MissionServiceTest {
     void giveChecksBudgetBeforeSendingPackage() {
         ctx.policies().missionMaxRewardPerIssuerPerDay = 10;
         holdCarnet(commissar);
-        missions.draftWrite(commissar, 60, "acum", 30, -1, "x");
+        missions.draftWrite(commissar, 60, "now", 30, -1, "x");
         missions.draftSign(commissar);
         missions.draftPackage(commissar);
         assertFalse(missions.give(commissar, g1));
-        assertTrue(commissar.told("Bugetul zilnic"));
+        assertTrue(commissar.told("daily"));
         assertTrue(((TestDelivery) ctx.delivery()).sent.isEmpty(),
                 "budget exhaustion must not send the Envelope package");
         assertTrue(ctx.missions().read().missions.isEmpty(),
@@ -304,7 +304,7 @@ class MissionServiceTest {
     @Test
     void givePackageFailureKeepsIssuedMissionWithPendingPackage() {
         holdCarnet(commissar);
-        missions.draftWrite(commissar, 60, "acum", 30, -1, "x");
+        missions.draftWrite(commissar, 60, "now", 30, -1, "x");
         missions.draftSign(commissar);
         missions.draftPackage(commissar);
         ((TestDelivery) ctx.delivery()).available = false;
@@ -318,7 +318,7 @@ class MissionServiceTest {
         assertTrue(g1.inventory.slots.stream().anyMatch(s -> !s.isEmpty()
                 && s.id().equals(MissionService.ORDER_BOOK)),
                 "the sealed order item must reach the target before the package is attempted");
-        assertTrue(commissar.told("Anunță Comisaru' pentru retrimiterea pachetului."));
+        assertTrue(commissar.told("the mailed copy could not be sent"));
         // only the issuer (or commissioner) may retry the package
         assertFalse(missions.resendPackage(g1, m.id));
         // once the provider recovers the resend completes the delivery
@@ -368,7 +368,7 @@ class MissionServiceTest {
                 new EquipmentService(ctx));
         guards.onStatusChange((p, r) -> missions.cancelOpenFor(p, r));
         var state = players.state(g1.uuid());
-        state.rank = Rank.STAGIAR.level();
+        state.rank = Rank.TRAINEE.level();
         players.save(g1.uuid(), state);
         missions.createMission(commissar, g1, 30, "m", 20);
 
@@ -389,7 +389,7 @@ class MissionServiceTest {
         guards.suspend(commissar, g1);
         assertEquals("CANCELLED_ROLE_CHANGE", latest().status,
                 "registering a second listener must not disable mission cancellation");
-        assertEquals(java.util.List.of(g1.uuid() + ":suspendat din Strajă"), released);
+        assertEquals(java.util.List.of(g1.uuid() + ":suspended from Straja"), released);
     }
 
     @Test
@@ -402,7 +402,7 @@ class MissionServiceTest {
         clock.advance(ctx.policies().resignationNoticeMinutes * 60_000L + 1);
         guards.resign(g1, "confirm");
         assertEquals("CANCELLED_ROLE_CHANGE", latest().status);
-        assertTrue(g1.told("Demisie semnată"));
+        assertTrue(g1.told("Resignation signed"));
     }
 
     @Test
@@ -438,10 +438,10 @@ class MissionServiceTest {
         ctx.policies().missionMaxRewardPerIssuerPerDay = 30;
         missions.createMission(commissar, g1, 30, "a", 20);
         missions.createMission(commissar, g2, 30, "b", 20); // 20+20 > 30 → blocked
-        assertTrue(commissar.told("Bugetul zilnic"));
+        assertTrue(commissar.told("daily"));
         // fail the first mission → budget released → second create succeeds
         Mission first = ctx.missions().read().missions.get(0);
-        missions.fail(g1, first.id, "renunțare");
+        missions.fail(g1, first.id, "gave up");
         missions.createMission(commissar, g2, 30, "b", 20);
         assertEquals(2, ctx.missions().read().missions.size());
     }
@@ -601,14 +601,14 @@ class MissionServiceTest {
         missions.createMission(lt, g1, 30, "m", 20);
         Mission m = latest();
         missions.accept(g1, m.id);
-        missions.report(g1, m.id, "patrula fără incidente");
+        missions.report(g1, m.id, "patrol without incidents");
         assertTrue(hasAction(lt, MissionRoleplayUseCase.Action.COMPLETE, m.id));
         assertTrue(hasAction(commissar, MissionRoleplayUseCase.Action.COMPLETE, m.id),
                 "the commissioner can close any reported mission");
         assertFalse(hasAction(g1, MissionRoleplayUseCase.Action.COMPLETE, m.id),
                 "the participant cannot close their own mission");
         missions.list(lt);
-        assertTrue(lt.told("patrula fără incidente"),
+        assertTrue(lt.told("patrol without incidents"),
                 "the issuer must see the submitted report excerpt in the mission list");
         assertTrue(missions.complete(lt, m.id));
         assertFalse(hasAction(lt, MissionRoleplayUseCase.Action.COMPLETE, m.id));
@@ -635,7 +635,7 @@ class MissionServiceTest {
         missions.createMission(lt, g1, 30, "m", 20);
         Mission m = latest();
         assertTrue(hasAction(g1, MissionRoleplayUseCase.Action.ACCEPT, m.id));
-        assertTrue(missions.fail(g1, m.id, "renunțare"));
+        assertTrue(missions.fail(g1, m.id, "gave up"));
         assertFalse(hasAction(g1, MissionRoleplayUseCase.Action.ACCEPT, m.id));
         assertFalse(hasAction(g1, MissionRoleplayUseCase.Action.DECLINE, m.id));
         assertFalse(hasAction(g1, MissionRoleplayUseCase.Action.REPORT, m.id));
@@ -650,7 +650,7 @@ class MissionServiceTest {
         holdCarnet(commissar);
         assertTrue(hasAction(commissar, MissionRoleplayUseCase.Action.DRAFT_WRITE, ""));
         assertFalse(hasAction(commissar, MissionRoleplayUseCase.Action.DRAFT_STATUS, ""));
-        missions.draftWrite(commissar, 60, "acum", 30, -1, "Escortează transportul");
+        missions.draftWrite(commissar, 60, "now", 30, -1, "Escortează transportul");
         assertTrue(hasAction(commissar, MissionRoleplayUseCase.Action.DRAFT_STATUS, ""));
         assertTrue(hasAction(commissar, MissionRoleplayUseCase.Action.DRAFT_SCOPE, ""));
         assertTrue(hasAction(commissar, MissionRoleplayUseCase.Action.DRAFT_SIGN, ""));
@@ -738,7 +738,7 @@ class MissionServiceTest {
         holdCarnet(lt);
         missions.draftFromTemplate(lt, "T4");
         assertNull(draftOf(lt));
-        assertTrue(lt.told("dezactivat"));
+        assertTrue(lt.told("disabled"));
     }
 
     @Test
@@ -746,7 +746,7 @@ class MissionServiceTest {
         missions.templateCreate(lt, "X", 1, 1.0, 1.0, 1, 60, "Obj", false);
         assertNull(ctx.missionTemplates().read().get("T4"),
                 "a non-commissioner must not create templates");
-        assertTrue(lt.told("Comisaru"));
+        assertTrue(lt.told("Commissioner"));
     }
 
     @Test
@@ -755,7 +755,7 @@ class MissionServiceTest {
         var copy = ctx.missionTemplates().read().get("T4");
         assertNotNull(copy);
         assertFalse(copy.enabled, "duplicates start disabled until reviewed");
-        assertEquals("Patrulare suplimentară (copie)", copy.name);
+        assertEquals("Extra patrol (copy)", copy.name);
     }
 
     @Test
@@ -767,10 +767,10 @@ class MissionServiceTest {
         missions.draftAdjust(lt, "2", "1.5", "500", "");
         assertEquals(384, draftOf(lt).reward,
                 "an over-limit override without a reason must not apply");
-        assertTrue(lt.told("Precizează un motiv"));
-        missions.draftAdjust(lt, "2", "1.5", "500", "amenințare iminentă");
+        assertTrue(lt.told("Give a reason"));
+        missions.draftAdjust(lt, "2", "1.5", "500", "imminent threat");
         assertEquals(500, draftOf(lt).reward);
-        assertEquals("amenințare iminentă", draftOf(lt).overrideReason);
+        assertEquals("imminent threat", draftOf(lt).overrideReason);
         assertTrue(audit.tail(30).stream().anyMatch(e ->
                 "mission_reward_override".equals(e.action) && e.details.contains("requested=500")),
                 "the over-limit override must be audited");
@@ -833,15 +833,15 @@ class MissionServiceTest {
         assertEquals(6, m.xpReward);
 
         holdCarnet(lt);
-        missions.draftWrite(lt, 60, "acum", 30, 8, "x");
+        missions.draftWrite(lt, 60, "now", 30, 8, "x");
         var drafts = ctx.missions().read().drafts;
         assertEquals(8, drafts.get(lt.uuid().toString()).xpReward, "explicit xp is kept");
 
         lt.messages.clear();
-        missions.draftWrite(lt, 60, "acum", 30, 999, "x");
+        missions.draftWrite(lt, 60, "now", 30, 999, "x");
         assertEquals(8, drafts.get(lt.uuid().toString()).xpReward,
                 "over-cap xp refuses and leaves the previous draft untouched");
-        assertTrue(lt.told("între 0 și 12"), "the xp-cap refusal reaches the officer");
+        assertTrue(lt.told("between 0 and 12"), "the xp-cap refusal reaches the officer");
     }
 
     @Test
@@ -860,7 +860,7 @@ class MissionServiceTest {
         assertFalse(missions.complete(commissar, m.id), "completed latch blocks a second grant");
         assertEquals(before1 + 6, players.state(g1.uuid()).serviceBlocks,
                 "xp must not double-grant on repeated completion attempts");
-        assertTrue(g2.told("puncte de serviciu"));
+        assertTrue(g2.told("service points"));
     }
 
     @Test
@@ -875,14 +875,14 @@ class MissionServiceTest {
         assertTrue(missions.inviteByName(commissar, m.id, "g2"));
         assertTrue(hasAction(g2, MissionRoleplayUseCase.Action.JOIN, m.id),
                 "an assigned member accepts via the normal join action");
-        assertTrue(g2.told("invitat în misiunea"));
+        assertTrue(g2.told("invited to mission"));
     }
 
     @Test
     void inviteByNameRefusesOfflineTargetsAndNonAuthority() {
         Mission m = issueTeamMission(2);
         assertFalse(missions.inviteByName(commissar, m.id, "ghost-player"));
-        assertTrue(commissar.told("nu este conectat") || commissar.told("online"));
+        assertTrue(commissar.told("not connected") || commissar.told("online"));
         assertFalse(missions.inviteByName(g2, m.id, "g1"),
                 "non-issuers with no mission authority cannot assign");
     }
@@ -890,7 +890,7 @@ class MissionServiceTest {
     @Test
     void openRecruitmentLetsAnyEligibleMemberJoinWithoutInvite() {
         holdCarnet(commissar);
-        missions.draftWrite(commissar, 60, "acum", 30, -1, "Lucrări la zid");
+        missions.draftWrite(commissar, 60, "now", 30, -1, "Lucrări la zid");
         missions.draftScope(commissar, "junior", 2, true);
         missions.draftSign(commissar);
         missions.draftPackage(commissar);
@@ -907,7 +907,7 @@ class MissionServiceTest {
     @Test
     void issuerCannotJoinOwnOpenMission() {
         holdCarnet(commissar);
-        missions.draftWrite(commissar, 60, "acum", 30, -1, "Rond deschis");
+        missions.draftWrite(commissar, 60, "now", 30, -1, "Rond deschis");
         missions.draftScope(commissar, "junior", 2, true);
         missions.draftSign(commissar);
         missions.draftPackage(commissar);
@@ -927,20 +927,20 @@ class MissionServiceTest {
         missions.accept(g1, first.id);
         // a second open mission for g2 — g1 is at the cap
         holdCarnet(commissar);
-        missions.draftWrite(commissar, 60, "acum", 30, -1, "Al doilea ordin");
+        missions.draftWrite(commissar, 60, "now", 30, -1, "Al doilea ordin");
         missions.draftScope(commissar, "junior", 2, true);
         missions.draftSign(commissar);
         missions.draftPackage(commissar);
         assertTrue(missions.issueDraft(commissar, g2));
         Mission second = latest();
         assertFalse(missions.join(g1, second.id), "join must respect missionMaxActivePerPlayer");
-        assertTrue(g1.told("ocupat") || g1.told("prea multe"));
+        assertTrue(g1.told("occupied") || g1.told("too many"));
     }
 
     @Test
     void demotedIssuerCannotInviteThroughTheServiceGate() {
         holdCarnet(lt);
-        missions.draftWrite(lt, 60, "acum", 30, -1, "x");
+        missions.draftWrite(lt, 60, "now", 30, -1, "x");
         missions.draftScope(lt, "junior", 2, false);
         missions.draftSign(lt);
         missions.draftPackage(lt);
@@ -950,13 +950,13 @@ class MissionServiceTest {
         assertFalse(missions.invite(lt, m.id, g2),
                 "a demoted issuer loses mission authority even on his own order");
         assertFalse(missions.inviteByName(lt, m.id, "g2"));
-        setRank(lt, Rank.CAPITAN);
+        setRank(lt, Rank.CAPTAIN);
     }
 
     @Test
     void openRecruitmentStillEnforcesMinimumRank() {
         holdCarnet(commissar);
-        missions.draftWrite(commissar, 60, "acum", 30, -1, "Escortă riscantă");
+        missions.draftWrite(commissar, 60, "now", 30, -1, "Escortă riscantă");
         missions.draftScope(commissar, "guard", 2, true);
         missions.draftSign(commissar);
         missions.draftPackage(commissar);
@@ -966,7 +966,7 @@ class MissionServiceTest {
         assertFalse(hasAction(g2, MissionRoleplayUseCase.Action.JOIN, m.id),
                 "Stagiar is below the 'guard' minimum rank");
         assertFalse(missions.join(g2, m.id));
-        assertTrue(g2.told("rang"));
+        assertTrue(g2.told("rank"));
     }
 
     @Test

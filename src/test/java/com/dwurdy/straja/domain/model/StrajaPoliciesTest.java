@@ -83,16 +83,16 @@ class StrajaPoliciesTest {
     void salaryPerGradeCarriesTheAnnouncedRates() {
         var p = new StrajaPolicies();
         // Part-time branches: 1/2/4 Brass = 64/128/256 Bronze.
-        assertEquals(64, p.salaryPerHour(com.dwurdy.straja.domain.model.CareerGrade.MILITARY_STAGIAR));
-        assertEquals(128, p.salaryPerHour(com.dwurdy.straja.domain.model.CareerGrade.MILITARY_STRAJER));
+        assertEquals(64, p.salaryPerHour(com.dwurdy.straja.domain.model.CareerGrade.MILITARY_TRAINEE));
+        assertEquals(128, p.salaryPerHour(com.dwurdy.straja.domain.model.CareerGrade.MILITARY_GUARD));
         assertEquals(256, p.salaryPerHour(com.dwurdy.straja.domain.model.CareerGrade.MILITARY_SERGEANT));
-        assertEquals(64, p.salaryPerHour(com.dwurdy.straja.domain.model.CareerGrade.PROFESSIONAL_ZILIER));
-        assertEquals(128, p.salaryPerHour(com.dwurdy.straja.domain.model.CareerGrade.PROFESSIONAL_MESERIAS));
-        assertEquals(256, p.salaryPerHour(com.dwurdy.straja.domain.model.CareerGrade.PROFESSIONAL_MESTER));
+        assertEquals(64, p.salaryPerHour(com.dwurdy.straja.domain.model.CareerGrade.PROFESSIONAL_DAY_LABORER));
+        assertEquals(128, p.salaryPerHour(com.dwurdy.straja.domain.model.CareerGrade.PROFESSIONAL_TRADESMAN));
+        assertEquals(256, p.salaryPerHour(com.dwurdy.straja.domain.model.CareerGrade.PROFESSIONAL_MASTER));
         // Officer corps: 8/16/24/32 Brass = 512/1024/1536/2048 Bronze.
-        assertEquals(512, p.salaryPerHour(com.dwurdy.straja.domain.model.CareerGrade.OFFICER_LOCOTENENT));
-        assertEquals(1024, p.salaryPerHour(com.dwurdy.straja.domain.model.CareerGrade.OFFICER_CAPITAN));
-        assertEquals(1536, p.salaryPerHour(com.dwurdy.straja.domain.model.CareerGrade.OFFICER_MAIOR));
+        assertEquals(512, p.salaryPerHour(com.dwurdy.straja.domain.model.CareerGrade.OFFICER_LIEUTENANT));
+        assertEquals(1024, p.salaryPerHour(com.dwurdy.straja.domain.model.CareerGrade.OFFICER_CAPTAIN));
+        assertEquals(1536, p.salaryPerHour(com.dwurdy.straja.domain.model.CareerGrade.OFFICER_MAJOR));
         assertEquals(2048, p.salaryPerHour(com.dwurdy.straja.domain.model.CareerGrade.OFFICER_COLONEL));
         // An unmapped rung earns its conservative legacy projection, not zero.
         p.salaryPerGrade.remove("MILITARY_SERGEANT");
@@ -140,8 +140,8 @@ class StrajaPoliciesTest {
         var parsed = StrajaPolicies.parseQuiz(StrajaPolicies.formatQuiz(defaults.quiz));
         assertEquals(defaults.quiz.size(), parsed.size());
         var oath = parsed.stream().filter(q -> q.id().equals("comisar")).findFirst().orElseThrow();
-        assertTrue(oath.accepts("comisarul"));
-        assertTrue(oath.accepts("COMISARUL"), "answers normalize case");
+        assertTrue(oath.accepts("the commissioner"));
+        assertTrue(oath.accepts("THE COMMISSIONER"), "answers normalize case");
         assertFalse(oath.accepts("onoare"));
 
         // malformed entries are skipped, not fatal

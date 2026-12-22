@@ -155,18 +155,18 @@ public final class NpcCivicSurfaceService {
                 if (profession == null) continue;
                 String normalized = Text.normalize(profession);
                 add(actions, parameterized("join-request", normalized),
-                        Tr.t("Depune cerere de muncă — %s", Text.displayLower(normalized)),
-                        List.of(field(FormField.REASON, Tr.t("Motiv (opțional)"), Text.REASON_LIMIT, false)));
+                        Tr.t("File a job request: %s", Text.displayLower(normalized)),
+                        List.of(field(FormField.REASON, Tr.t("Reason (optional)"), Text.REASON_LIMIT, false)));
             }
         }
         if (joinRequests != null) {
             for (JoinEntry request : joinRequests) {
                 if (request == null) continue;
                 add(actions, parameterized("join-read", request.requestId()),
-                        Tr.t("Citește cererea %s (%s)", request.requestId(),
+                        Tr.t("Read request %s (%s)", request.requestId(),
                                 bounded(request.subjectName(), 40)), List.of());
                 add(actions, parameterized("join-review", request.requestId()),
-                        Tr.t("Decide %s — %s", request.requestId(), Text.displayLower(request.profession())),
+                        Tr.t("Decide %s: %s", request.requestId(), Text.displayLower(request.profession())),
                         ReviewForm.decisionFields());
             }
         }

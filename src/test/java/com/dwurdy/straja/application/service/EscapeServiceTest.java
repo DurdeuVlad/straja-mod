@@ -70,7 +70,7 @@ class EscapeServiceTest {
         admin = server.add("dwurdy");
         ((TestWorld) ctx.world()).room("minecraft:overworld", -1, 59, -1, 6, 66, 6,
                 -1, 61, 2);
-        assertTrue(prison.createCell(admin, "celula_1",
+        assertTrue(prison.createCell(admin, "cell_1",
                 "minecraft:overworld", 0, 60, 0, 5, 65, 5));
         inmate = server.add("inmate");
         inmate.dimension = "minecraft:overworld";
@@ -202,15 +202,15 @@ class EscapeServiceTest {
     @Test
     void reinforcedLockAlsoJamsAPick() {
         var data = ctx.prison().read();
-        data.cell("celula_1").lockTier = "REINFORCED";
+        data.cell("cell_1").lockTier = "REINFORCED";
         ctx.prison().write(data);
         inmate.give(ItemSpec.of("straja:lockpick", 1));
         inmate.selectedSlot = 1;
-        var cell = ctx.prison().read().cell("celula_1");
+        var cell = ctx.prison().read().cell("cell_1");
         prison.onCellTamper(inmate, cell.dimension, cell.doorX, cell.doorY, cell.doorZ);
         clock.advance(ctx.policies().cellPickSeconds * 1_000L + 50);
         prison.tick();
-        cell = ctx.prison().read().cell("celula_1");
+        cell = ctx.prison().read().cell("cell_1");
         assertTrue(cell.jammedUntil > clock.nowMillis(),
                 "reinforced locks jam too — the pick never skips risk");
     }
@@ -226,16 +226,16 @@ class EscapeServiceTest {
     @Test
     void lockpickOpensTheDoorOnAWeakLock() {
         var data = ctx.prison().read();
-        data.cell("celula_1").lockTier = "WEAK";
+        data.cell("cell_1").lockTier = "WEAK";
         ctx.prison().write(data);
         inmate.give(ItemSpec.of("straja:lockpick", 1));
         inmate.selectedSlot = 1; // slot 0 holds the arrest book
-        var cell = ctx.prison().read().cell("celula_1");
+        var cell = ctx.prison().read().cell("cell_1");
         assertTrue(prison.onCellTamper(inmate, cell.dimension, cell.doorX, cell.doorY, cell.doorZ),
                 "the lockpick opens a pick channel on the door");
         clock.advance(ctx.policies().cellPickSeconds * 1_000L + 50);
         prison.tick();
-        cell = ctx.prison().read().cell("celula_1");
+        cell = ctx.prison().read().cell("cell_1");
         assertTrue(cell.brokenUntil > clock.nowMillis(), "the picked lock stands open");
         assertEquals(0, cell.jammedUntil);
     }
@@ -244,11 +244,11 @@ class EscapeServiceTest {
     void lockpickJamsAStandardLock() {
         inmate.give(ItemSpec.of("straja:lockpick", 1));
         inmate.selectedSlot = 1; // slot 0 holds the arrest book
-        var cell = ctx.prison().read().cell("celula_1");
+        var cell = ctx.prison().read().cell("cell_1");
         prison.onCellTamper(inmate, cell.dimension, cell.doorX, cell.doorY, cell.doorZ);
         clock.advance(ctx.policies().cellPickSeconds * 1_000L + 50);
         prison.tick();
-        cell = ctx.prison().read().cell("celula_1");
+        cell = ctx.prison().read().cell("cell_1");
         assertTrue(cell.jammedUntil > clock.nowMillis(), "the botched pick jams the lock");
         assertEquals(0, cell.brokenUntil, "a jam never opens the door");
         // And the jam refuses the next tool outright.
@@ -256,7 +256,7 @@ class EscapeServiceTest {
         c.give(ItemSpec.of("straja:bolt_cutters", 1));
         c.selectedSlot = 0;
         assertTrue(prison.onCellTamper(c, cell.dimension, cell.doorX, cell.doorY, cell.doorZ));
-        assertTrue(c.told("Broasca e blocată"), "the jam is flagged to the next tamperer");
+        assertTrue(c.told("The lock is jammed"), "the jam is flagged to the next tamperer");
         assertTrue(ctx.dispatch().read().calls.stream()
                 .anyMatch(c2 -> "ESCAPE".equals(c2.sourceType)), "the jam pings dispatch");
     }
@@ -268,7 +268,7 @@ class EscapeServiceTest {
         ((TestCurrency) ctx.currency()).balance = 100;
         assertTrue(escapes.bribe(inmate));
         assertEquals(75, ((TestCurrency) ctx.currency()).balance, "the post took the price");
-        var cell = ctx.prison().read().cell("celula_1");
+        var cell = ctx.prison().read().cell("cell_1");
         assertTrue(cell.brokenUntil > clock.nowMillis(), "the bribed guard opens the door");
         assertTrue(ctx.dispatch().read().calls.stream()
                 .noneMatch(c -> "ESCAPE".equals(c.sourceType)),
@@ -295,9 +295,9 @@ class EscapeServiceTest {
         assertTrue(escapes.bribe(inmate));
         assertEquals(1, escapes.pendingOffers());
         assertTrue(escapes.bribeAnswer(g, true));
-        var cell = ctx.prison().read().cell("celula_1");
+        var cell = ctx.prison().read().cell("cell_1");
         assertTrue(cell.brokenUntil > clock.nowMillis(), "the corrupt guard opens the door");
-        assertTrue(g.told("§6Ai luat") || g.told("B"), "the guard is paid");
+        assertTrue(g.told("§6You took") || g.told("B"), "the guard is paid");
         assertEquals(1, corruptions.trailFor(g.uuid().toString()).size(),
                 "a taken bribe lands once on the guard's money trail");
         assertTrue(ctx.bolos().read().records.stream()
@@ -323,7 +323,7 @@ class EscapeServiceTest {
         var g = guard("direct", inmate.x + 2, inmate.z);
         assertTrue(escapes.bribeAt(inmate, g));
         assertEquals(1, escapes.pendingOffers());
-        assertTrue(inmate.lastMessage().contains("Ai oferit mită"));
+        assertTrue(inmate.lastMessage().contains("a bribe; wait for an answer"));
     }
 
     @Test
@@ -348,7 +348,7 @@ class EscapeServiceTest {
         ((TestCurrency) ctx.currency()).balance = 100;
         var outcome = escapes.bribeNpc(inmate, "npc-1", "Străjerul Ion", true);
         assertEquals(EscapeService.NpcBribeOutcome.ACCEPTED_UNSEEN, outcome);
-        var cell = ctx.prison().read().cell("celula_1");
+        var cell = ctx.prison().read().cell("cell_1");
         assertTrue(cell.brokenUntil > clock.nowMillis(), "the corrupt officer opens the door");
         assertFalse(corruptions.trailFor("npc-1").isEmpty(),
                 "the npc's pocket is on the money trail");

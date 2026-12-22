@@ -11,7 +11,7 @@
     {"name": "pin-commissioner", "command": "straja test set-commissioner rep_com", "expectRegex": "commissioner"},
     {"name": "guard", "command": "straja test create-player rep_g1", "expectNotContains": "disabled"},
     {"name": "guard-rank", "command": "straja test set-rank rep_g1 2", "expectContains": "rank="},
-    {"name": "report-submit", "command": "straja test report-submit rep_g1 activitate_saptamanala", "expectNotContains": "disabled"},
+    {"name": "report-submit", "command": "straja test report-submit rep_g1 weekly_activity", "expectNotContains": "disabled"},
     {"name": "report-status", "command": "straja test report-status rep_g1 rep_g1", "expectNotContains": "disabled"},
     {"name": "report-list", "command": "straja test report-list rep_com rep_com", "expectNotContains": "disabled"},
     {"name": "audience-request", "command": "straja test audience-request rep_g1 audienta_test", "expectNotContains": "disabled"},

@@ -1,5 +1,6 @@
 package com.dwurdy.straja.adapter.in.menu;
 
+import com.dwurdy.straja.adapter.in.PlayerLanguage;
 import com.dwurdy.straja.adapter.in.StrajaText;
 import com.dwurdy.straja.adapter.in.npc.NpcFaqSurface;
 import com.dwurdy.straja.adapter.in.npc.NpcPlayerSurface;
@@ -103,12 +104,12 @@ final class DeskMenuSession {
      * session when the menu is replaced (e.g. a form opens) or removed.
      */
     boolean open(NpcPlayerSurface.OrderedSurface ordered) {
-        return openContainer(rolePage(ordered, 0));
+        return openContainer(PlayerLanguage.build(player, () -> rolePage(ordered, 0)));
     }
 
     /** Opens the menu on the session's own root page (tool lists, bound surfaces). */
     boolean open() {
-        return openContainer(renderPage(nav.current()));
+        return openContainer(PlayerLanguage.build(player, () -> renderPage(nav.current())));
     }
 
     private boolean openContainer(DeskPage first) {
@@ -193,7 +194,7 @@ final class DeskMenuSession {
         } else if (DeskActionStyle.needsConfirm(actionId)) {
             render(nav.open(new DeskPageSource.ConfirmPage(
                     DeskActionStyle.confirmExecId(actionId),
-                    clicked.icon() == null ? Tr.t("Acțiune") : clicked.icon().name(),
+                    clicked.icon() == null ? Tr.t("Action") : clicked.icon().name(),
                     DeskActionStyle.consequence(actionId))));
         } else {
             dispatch(actionId);
@@ -333,7 +334,7 @@ final class DeskMenuSession {
     /** Rebuilds the page for a source — recomputing live state each time. */
     private void render(DeskPageSource source) {
         if (!isAlive()) return;
-        page = renderPage(source);
+        page = PlayerLanguage.build(player, () -> renderPage(source));
         seq++;
         PacketDistributor.sendToPlayer(player,
                 new DeskPayloads.Page(DeskWire.viewOf(sessionId, seq, page)));
@@ -353,7 +354,7 @@ final class DeskMenuSession {
                         section.section(), section.page());
                 case DeskPageSource.FaqPage faq -> faqPage(faq.target());
                 case DeskPageSource.ConfirmPage confirm -> DeskLayout.confirm(
-                        Tr.t("Confirmă: %s", confirm.label()),
+                        Tr.t("Confirm: %s", confirm.label()),
                         new DeskIcon(DeskActionStyle.itemFor(confirm.actionId()),
                                 confirm.label(), confirm.detail()),
                         true);
@@ -367,8 +368,8 @@ final class DeskMenuSession {
                     com.dwurdy.straja.domain.model.Text.STRAJA_PREFIX
                             + "Desk menu render failed", renderFailed);
             return DeskLayout.info("Straja",
-                    new DeskIcon(DeskIcon.FALLBACK_ITEM, Tr.t("Eroare"),
-                            java.util.List.of(Tr.t("Reîncearcă."))),
+                    new DeskIcon(DeskIcon.FALLBACK_ITEM, Tr.t("Error"),
+                            java.util.List.of(Tr.t("Try again."))),
                     true);
         }
     }
@@ -507,8 +508,8 @@ final class DeskMenuSession {
 
     private DeskIcon toolHeader(String title) {
         var lore = new ArrayList<>(DeskLayout.wrapLore(title, DeskLayout.LORE_WRAP));
-        lore.add(Tr.t("Alege o acțiune — se execută direct."));
-        return new DeskIcon("straja:npc_wand", Tr.t("Instrumente"), List.copyOf(lore));
+        lore.add(Tr.t("Choose an action: it runs directly."));
+        return new DeskIcon("straja:npc_wand", Tr.t("Tools"), List.copyOf(lore));
     }
 
     /**
@@ -521,10 +522,10 @@ final class DeskMenuSession {
         var resolved = surfaceBridge == null ? null
                 : surfaceBridge.resolve(player.getUUID(), surface.binding());
         if (resolved == null) {
-            return DeskLayout.grid(Tr.t("Suprafață retrasă"),
-                    new DeskIcon(DeskIcon.FALLBACK_ITEM, Tr.t("Suprafață retrasă"),
-                            List.of(Tr.t("Legătura a fost retrasă sau s-a"),
-                                    Tr.t("schimbat. Închide meniul."))),
+            return DeskLayout.grid(Tr.t("Menu withdrawn"),
+                    new DeskIcon(DeskIcon.FALLBACK_ITEM, Tr.t("Menu withdrawn"),
+                            List.of(Tr.t("This link was withdrawn or"),
+                                    Tr.t("changed. Close the menu."))),
                     List.of(), 0, nav.depth() > 0);
         }
         var content = new ArrayList<DeskButton>();
@@ -537,7 +538,7 @@ final class DeskMenuSession {
         String title = resolved.title() == null || resolved.title().isBlank()
                 ? "Straja" : resolved.title();
         return DeskLayout.grid(title,
-                DeskActionStyle.header(surface.binding().roleId(), title, Tr.t("Alege o acțiune.")),
+                DeskActionStyle.header(surface.binding().roleId(), title, Tr.t("Choose an action.")),
                 content, surface.page(), nav.depth() > 0);
     }
 
@@ -581,7 +582,7 @@ final class DeskMenuSession {
         for (var action : NpcFaqSurface.menu(target.origin(), context, target.topic()).actions()) {
             if (id.equals(action.actionId())) return action.label();
         }
-        return Tr.t("Răspuns");
+        return Tr.t("Answer");
     }
 
     private int pageIndex() {
@@ -630,8 +631,8 @@ final class DeskMenuSession {
         var runtime = com.dwurdy.straja.bootstrap.StrajaRuntime.get();
         if (runtime == null) {
             return DeskLayout.info("Straja",
-                    new DeskIcon(DeskIcon.FALLBACK_ITEM, Tr.t("Indisponibil"),
-                            List.of(Tr.t("Serviciul nu rulează."))), nav.depth() > 0);
+                    new DeskIcon(DeskIcon.FALLBACK_ITEM, Tr.t("Unavailable"),
+                            List.of(Tr.t("The service is not running."))), nav.depth() > 0);
         }
         String uuid = player.getUUID().toString();
         return switch (kind) {
@@ -664,8 +665,8 @@ final class DeskMenuSession {
                     runtime.nowMillis());
             case DeskDynamicPages.V2_OFFER -> v2OfferPage(runtime, id);
             default -> DeskLayout.info("Straja",
-                    new DeskIcon(DeskIcon.FALLBACK_ITEM, Tr.t("Pagină necunoscută"),
-                            List.of(Tr.t("Reîncearcă."))), nav.depth() > 0);
+                    new DeskIcon(DeskIcon.FALLBACK_ITEM, Tr.t("Unknown page"),
+                            List.of(Tr.t("Try again."))), nav.depth() > 0);
         };
     }
 
@@ -715,11 +716,11 @@ final class DeskMenuSession {
         boolean claimed = mission != null
                 && mission.v2Status != com.dwurdy.straja.domain.model.MissionStatus.AVAILABLE;
         if (mission == null || claimed) {
-            return DeskLayout.info(Tr.t("Ofertă profesională"),
+            return DeskLayout.info(Tr.t("Professional offer"),
                     new DeskIcon("straja:mission_carnet",
-                            mission == null ? Tr.t("Ofertă dispărută") : Tr.t("Ofertă acceptată"),
+                            mission == null ? Tr.t("Offer gone") : Tr.t("Offer accepted"),
                             List.of(mission == null
-                                    ? Tr.t("Oferta nu mai există.") : Tr.t("Misiunea e deja a ta."))),
+                                    ? Tr.t("The offer no longer exists.") : Tr.t("The mission is already yours."))),
                     true);
         }
         return DeskDynamicPages.v2Offer(mission.id, mission.objective);
@@ -750,12 +751,12 @@ final class DeskMenuSession {
     }
 
     private DeskPage deniedPage() {
-        return DeskLayout.info(Tr.t("Acces restricționat"),
-                new DeskIcon("minecraft:barrier", Tr.t("Doar pentru ofițeri"),
-                        List.of(Tr.t("Dosarele de eliberare sunt"),
-                                Tr.t("lucrul ofițerilor."),
-                                Tr.t("Ajungi ofițer prin avansare —"),
-                                Tr.t("întreabă la Recepție."))),
+        return DeskLayout.info(Tr.t("Restricted access"),
+                new DeskIcon("minecraft:barrier", Tr.t("Officers only"),
+                        List.of(Tr.t("Release cases are"),
+                                Tr.t("officers' work."),
+                                Tr.t("You become an officer by promotion,"),
+                                Tr.t("ask at Reception."))),
                 true);
     }
 }

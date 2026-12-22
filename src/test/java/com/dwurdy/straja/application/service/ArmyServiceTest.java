@@ -50,10 +50,10 @@ class ArmyServiceTest {
 
     @Test
     void enlistSelfOrganizesStationUnit() {
-        enlistMilitary(P1, CareerGrade.MILITARY_STRAJER);
+        enlistMilitary(P1, CareerGrade.MILITARY_GUARD);
         var unit = army.enlist(P1);
         assertEquals("hq", unit.stationId);
-        assertEquals("Garda hq", unit.name);
+        assertEquals("Guard hq", unit.name);
         assertTrue(unit.isMember(P1));
         assertEquals(unit, army.unitFor(P1));
     }
@@ -66,15 +66,15 @@ class ArmyServiceTest {
 
     @Test
     void enlistRejectsProfessionalTrack() {
-        enlistMilitary(P1, CareerGrade.PROFESSIONAL_ZILIER);
+        enlistMilitary(P1, CareerGrade.PROFESSIONAL_DAY_LABORER);
         var error = assertThrows(IllegalStateException.class, () -> army.enlist(P1));
         assertEquals("MILITARY_TRACK_REQUIRED", error.getMessage());
     }
 
     @Test
     void firstOfficerTakesCommand() {
-        enlistMilitary(P1, CareerGrade.MILITARY_STRAJER);
-        enlistMilitary(P2, CareerGrade.OFFICER_CAPITAN);
+        enlistMilitary(P1, CareerGrade.MILITARY_GUARD);
+        enlistMilitary(P2, CareerGrade.OFFICER_CAPTAIN);
         var unit = army.enlist(P1);
         unit = army.enlist(P2);
         assertEquals(P2, unit.commanderUuid);
@@ -82,7 +82,7 @@ class ArmyServiceTest {
 
     @Test
     void secondEnlistReturnsSameUnit() {
-        enlistMilitary(P1, CareerGrade.MILITARY_STRAJER);
+        enlistMilitary(P1, CareerGrade.MILITARY_GUARD);
         var first = army.enlist(P1);
         var second = army.enlist(P1);
         assertEquals(first.unitId, second.unitId);
@@ -91,18 +91,18 @@ class ArmyServiceTest {
 
     @Test
     void tickAutoSchedulesOperationForPopulatedUnit() {
-        enlistMilitary(P1, CareerGrade.MILITARY_STRAJER);
+        enlistMilitary(P1, CareerGrade.MILITARY_GUARD);
         army.enlist(P1);
         army.tick();
         var op = army.nextOpFor(army.unitFor(P1).unitId);
         assertNotNull(op);
         assertEquals(ArmyOperation.Status.SCHEDULED, op.status);
-        assertEquals(ArmyOperation.Kind.INSTRUCTIE, op.kind);
+        assertEquals(ArmyOperation.Kind.TRAINING, op.kind);
     }
 
     @Test
     void signupReportCompleteAwardsServiceBlocks() {
-        enlistMilitary(P1, CareerGrade.MILITARY_STRAJER);
+        enlistMilitary(P1, CareerGrade.MILITARY_GUARD);
         var unit = army.enlist(P1);
         army.tick(); // auto-schedule
         var op = army.signup(P1);
@@ -118,15 +118,15 @@ class ArmyServiceTest {
 
         var finished = army.findOperation(op.operationId);
         assertEquals(ArmyOperation.Status.COMPLETED, finished.status);
-        assertEquals(ArmyOperation.Kind.INSTRUCTIE.rewardBlocks, finished.awardedBlocks);
-        assertEquals(ArmyOperation.Kind.INSTRUCTIE.rewardBlocks, awarded.get(P1).intValue());
+        assertEquals(ArmyOperation.Kind.TRAINING.rewardBlocks, finished.awardedBlocks);
+        assertEquals(ArmyOperation.Kind.TRAINING.rewardBlocks, awarded.get(P1).intValue());
         assertEquals(1, army.findUnit(unit.unitId).operationsCompleted);
         assertTrue(army.findUnit(unit.unitId).readiness > 50);
     }
 
     @Test
     void awardIsSingleFire() {
-        enlistMilitary(P1, CareerGrade.MILITARY_STRAJER);
+        enlistMilitary(P1, CareerGrade.MILITARY_GUARD);
         army.enlist(P1);
         army.tick();
         army.signup(P1);
@@ -143,7 +143,7 @@ class ArmyServiceTest {
 
     @Test
     void idleAutoOperationDropsQuietly() {
-        enlistMilitary(P1, CareerGrade.MILITARY_STRAJER);
+        enlistMilitary(P1, CareerGrade.MILITARY_GUARD);
         var unit = army.enlist(P1);
         int readinessBefore = army.findUnit(unit.unitId).readiness;
         army.tick();
@@ -159,7 +159,7 @@ class ArmyServiceTest {
 
     @Test
     void signedButNoShowFailsTheOperation() {
-        enlistMilitary(P1, CareerGrade.MILITARY_STRAJER);
+        enlistMilitary(P1, CareerGrade.MILITARY_GUARD);
         var unit = army.enlist(P1);
         army.tick();
         var op = army.nextOpFor(unit.unitId);
@@ -175,9 +175,9 @@ class ArmyServiceTest {
 
     @Test
     void officerPlannedEmptyMusterStillFails() {
-        enlistMilitary(P1, CareerGrade.OFFICER_CAPITAN);
+        enlistMilitary(P1, CareerGrade.OFFICER_CAPTAIN);
         var unit = army.enlist(P1);
-        var op = army.schedule(P1, unit.unitId, ArmyOperation.Kind.INSTRUCTIE, 0, 60_000L);
+        var op = army.schedule(P1, unit.unitId, ArmyOperation.Kind.TRAINING, 0, 60_000L);
         int readinessBefore = army.findUnit(unit.unitId).readiness;
         clock.advance(ArmyService.ACTIVE_WINDOW_MS + 62_000L);
         army.tick();
@@ -188,8 +188,8 @@ class ArmyServiceTest {
 
     @Test
     void tickDropsIdleOpMidSweepWithoutBreaking() {
-        enlistMilitary(P1, CareerGrade.MILITARY_STRAJER);
-        enlistMilitary(P2, CareerGrade.MILITARY_STRAJER);
+        enlistMilitary(P1, CareerGrade.MILITARY_GUARD);
+        enlistMilitary(P2, CareerGrade.MILITARY_GUARD);
         var unit = army.enlist(P1);
         army.enlist(P2);
         int readinessBefore = army.findUnit(unit.unitId).readiness;
@@ -221,8 +221,8 @@ class ArmyServiceTest {
 
     @Test
     void walkUpReportCountsWithoutSignup() {
-        enlistMilitary(P1, CareerGrade.MILITARY_STRAJER);
-        enlistMilitary(P2, CareerGrade.MILITARY_STRAJER);
+        enlistMilitary(P1, CareerGrade.MILITARY_GUARD);
+        enlistMilitary(P2, CareerGrade.MILITARY_GUARD);
         var unit = army.enlist(P1);
         army.enlist(P2);
         army.tick();
@@ -237,25 +237,25 @@ class ArmyServiceTest {
 
     @Test
     void scheduleRequiresOfficerMember() {
-        enlistMilitary(P1, CareerGrade.MILITARY_STRAJER);
+        enlistMilitary(P1, CareerGrade.MILITARY_GUARD);
         var unit = army.enlist(P1);
         var error = assertThrows(IllegalStateException.class, () ->
-                army.schedule(P1, unit.unitId, ArmyOperation.Kind.PATRULA, 0, 60_000L));
+                army.schedule(P1, unit.unitId, ArmyOperation.Kind.PATROL, 0, 60_000L));
         assertEquals("DENIED_ARMY_COMMAND", error.getMessage());
     }
 
     @Test
     void officerMemberSchedulesOperation() {
-        enlistMilitary(P1, CareerGrade.OFFICER_CAPITAN);
+        enlistMilitary(P1, CareerGrade.OFFICER_CAPTAIN);
         var unit = army.enlist(P1);
-        var op = army.schedule(P1, unit.unitId, ArmyOperation.Kind.EXERCITIU, 1_000L, 60_000L);
-        assertEquals(ArmyOperation.Kind.EXERCITIU, op.kind);
+        var op = army.schedule(P1, unit.unitId, ArmyOperation.Kind.EXERCISE, 1_000L, 60_000L);
+        assertEquals(ArmyOperation.Kind.EXERCISE, op.kind);
         assertEquals(ArmyOperation.Status.SCHEDULED, op.status);
     }
 
     @Test
     void leaveClearsMembershipAndSignups() {
-        enlistMilitary(P1, CareerGrade.MILITARY_STRAJER);
+        enlistMilitary(P1, CareerGrade.MILITARY_GUARD);
         var unit = army.enlist(P1);
         army.tick();
         var op = army.signup(P1);
@@ -267,8 +267,8 @@ class ArmyServiceTest {
 
     @Test
     void departedCommanderHandsOffToNextOfficer() {
-        enlistMilitary(P1, CareerGrade.OFFICER_CAPITAN);
-        enlistMilitary(P2, CareerGrade.OFFICER_LOCOTENENT);
+        enlistMilitary(P1, CareerGrade.OFFICER_CAPTAIN);
+        enlistMilitary(P2, CareerGrade.OFFICER_LIEUTENANT);
         var unit = army.enlist(P1);
         army.enlist(P2);
         assertEquals(P1, unit.commanderUuid);
@@ -278,7 +278,7 @@ class ArmyServiceTest {
 
     @Test
     void autoCycleRotatesOperationKinds() {
-        enlistMilitary(P1, CareerGrade.MILITARY_STRAJER);
+        enlistMilitary(P1, CareerGrade.MILITARY_GUARD);
         var unit = army.enlist(P1);
         army.tick();
         var first = army.nextOpFor(unit.unitId);
@@ -288,12 +288,12 @@ class ArmyServiceTest {
         army.tick();
         var second = army.nextOpFor(unit.unitId);
         assertNotEquals(first.operationId, second.operationId);
-        assertEquals(ArmyOperation.Kind.PATRULA, second.kind);
+        assertEquals(ArmyOperation.Kind.PATROL, second.kind);
     }
 
     @Test
     void historyReportsFinishedOperations() {
-        enlistMilitary(P1, CareerGrade.MILITARY_STRAJER);
+        enlistMilitary(P1, CareerGrade.MILITARY_GUARD);
         var unit = army.enlist(P1);
         army.tick();
         var op = army.nextOpFor(unit.unitId);
@@ -307,7 +307,7 @@ class ArmyServiceTest {
 
     @Test
     void disbandFreesRoster() {
-        enlistMilitary(P1, CareerGrade.MILITARY_STRAJER);
+        enlistMilitary(P1, CareerGrade.MILITARY_GUARD);
         var unit = army.enlist(P1);
         assertTrue(army.disband(unit.unitId));
         assertNull(army.unitFor(P1));
@@ -316,7 +316,7 @@ class ArmyServiceTest {
 
     @Test
     void suspendedMemberCannotSignupOrReport() {
-        enlistMilitary(P1, CareerGrade.MILITARY_STRAJER);
+        enlistMilitary(P1, CareerGrade.MILITARY_GUARD);
         army.enlist(P1);
         army.tick(); // auto-scheduled op exists
         personnel.suspend("test", P1, "TEST");
@@ -329,8 +329,8 @@ class ArmyServiceTest {
 
     @Test
     void tickSweepsSuspendedMembersOffRoster() {
-        enlistMilitary(P1, CareerGrade.OFFICER_CAPITAN);
-        enlistMilitary(P2, CareerGrade.OFFICER_LOCOTENENT);
+        enlistMilitary(P1, CareerGrade.OFFICER_CAPTAIN);
+        enlistMilitary(P2, CareerGrade.OFFICER_LIEUTENANT);
         var unit = army.enlist(P1);
         army.enlist(P2);
         assertEquals(P1, unit.commanderUuid);
@@ -345,8 +345,8 @@ class ArmyServiceTest {
 
     @Test
     void suspendedParticipantIsNotPaid() {
-        enlistMilitary(P1, CareerGrade.MILITARY_STRAJER);
-        enlistMilitary(P2, CareerGrade.MILITARY_STRAJER);
+        enlistMilitary(P1, CareerGrade.MILITARY_GUARD);
+        enlistMilitary(P2, CareerGrade.MILITARY_GUARD);
         army.enlist(P1);
         army.enlist(P2);
         army.tick();
@@ -367,7 +367,7 @@ class ArmyServiceTest {
 
     @Test
     void disbandStandsDownOpenOperations() {
-        enlistMilitary(P1, CareerGrade.MILITARY_STRAJER);
+        enlistMilitary(P1, CareerGrade.MILITARY_GUARD);
         var unit = army.enlist(P1);
         army.tick();
         var op = army.nextOpFor(unit.unitId);
@@ -381,7 +381,7 @@ class ArmyServiceTest {
 
     @Test
     void cancelRefusesFinishedOperations() {
-        enlistMilitary(P1, CareerGrade.MILITARY_STRAJER);
+        enlistMilitary(P1, CareerGrade.MILITARY_GUARD);
         army.enlist(P1);
         army.tick();
         var op = army.nextOpFor(army.unitFor(P1).unitId);
@@ -397,7 +397,7 @@ class ArmyServiceTest {
 
     @Test
     void memberUnitHealsStaleIndex() {
-        enlistMilitary(P1, CareerGrade.MILITARY_STRAJER);
+        enlistMilitary(P1, CareerGrade.MILITARY_GUARD);
         var unit = army.enlist(P1);
         unit.ensureMembers().remove(P1); // torn state: index rows survives roster loss
         int before = writes;
@@ -411,7 +411,7 @@ class ArmyServiceTest {
 
     @Test
     void enlistHealsTornIndexAndRejoinsSameUnit() {
-        enlistMilitary(P1, CareerGrade.MILITARY_STRAJER);
+        enlistMilitary(P1, CareerGrade.MILITARY_GUARD);
         var unit = army.enlist(P1);
         unit.ensureMembers().remove(P1); // index→unit but roster row missing
         var rejoined = army.enlist(P1);
@@ -422,22 +422,22 @@ class ArmyServiceTest {
 
     @Test
     void officerCannotStackOpenOperations() {
-        enlistMilitary(P1, CareerGrade.OFFICER_CAPITAN);
+        enlistMilitary(P1, CareerGrade.OFFICER_CAPTAIN);
         var unit = army.enlist(P1);
-        army.schedule(P1, unit.unitId, ArmyOperation.Kind.PATRULA, 0, 60_000L);
+        army.schedule(P1, unit.unitId, ArmyOperation.Kind.PATROL, 0, 60_000L);
         assertEquals("OP_ALREADY_OPEN",
                 assertThrows(IllegalStateException.class,
                         () -> army.schedule(P1, unit.unitId,
-                                ArmyOperation.Kind.EXERCITIU, 0, 60_000L)).getMessage());
+                                ArmyOperation.Kind.EXERCISE, 0, 60_000L)).getMessage());
         // The authority path stays permissive — the admin decides to override.
         assertNotNull(army.scheduleAsAuthority(unit.unitId,
-                ArmyOperation.Kind.INSTRUCTIE, 0, 60_000L, "TEST"));
+                ArmyOperation.Kind.TRAINING, 0, 60_000L, "TEST"));
     }
 
     @Test
     void awardHookFailureDoesNotStarveOtherPayouts() {
-        enlistMilitary(P1, CareerGrade.MILITARY_STRAJER);
-        enlistMilitary(P2, CareerGrade.MILITARY_STRAJER);
+        enlistMilitary(P1, CareerGrade.MILITARY_GUARD);
+        enlistMilitary(P2, CareerGrade.MILITARY_GUARD);
         var unit = army.enlist(P1);
         army.enlist(P2);
         army.useAwardHook((uuid, blocks) -> {
@@ -445,7 +445,7 @@ class ArmyServiceTest {
             awarded.merge(uuid, blocks, Integer::sum);
         });
         var op = army.scheduleAsAuthority(unit.unitId,
-                ArmyOperation.Kind.PATRULA, 0, 60_000L, "TEST");
+                ArmyOperation.Kind.PATROL, 0, 60_000L, "TEST");
         clock.advance(1_000L);
         army.tick();
         army.report(P1);

@@ -316,7 +316,7 @@ public final class SeizureService {
         }
         ctx.prisonerRegister().write(reg);
         if (restored > 0) {
-            target.tell(Tr.t("Bunurile tale personale au fost restituite."));
+            target.tell(Tr.t("The goods in your personal locker were returned."));
             audit.record(AuditActions.LOCKER_RELEASE, "system", "", target.name(),
                     uuidOf(target), AuditResults.SUCCESS, "pending restored=" + restored);
         }
@@ -635,23 +635,23 @@ public final class SeizureService {
     private void giveReport(PlayerGateway target, PrisonerRegisterRecord rec,
                             LawCheckpointRecord site, int contraband, int personal, int dropped) {
         List<String> pages = new ArrayList<>();
-        pages.add(Tr.t("PROCES-VERBAL DE CONFISCARE\n\nDeținut: %s\nMotiv: %s%s", target.name(),
-                (rec.detentionReason.isBlank() ? Tr.t("arest") : rec.detentionReason),
-                (site != null ? Tr.t("\nLoc: %s", site.id) : "")));
+        pages.add(Tr.t("CONFISCATION REPORT\n\nPrisoner: %s\nReason: %s%s", target.name(),
+                (rec.detentionReason.isBlank() ? Tr.t("arrest") : rec.detentionReason),
+                (site != null ? Tr.t("\nPlace: %s", site.id) : "")));
         StringBuilder inventoryPage = new StringBuilder();
-        inventoryPage.append(Tr.t("Contraband: ")).append(contraband).append(Tr.t(" obiecte\n"))
-                .append(Tr.t("Bunuri personale: ")).append(personal).append(Tr.t(" obiecte\n"));
+        inventoryPage.append(Tr.t("Contraband: ")).append(contraband).append(Tr.t(" items\n"))
+                .append(Tr.t("Personal goods: ")).append(personal).append(Tr.t(" items\n"));
         if (dropped > 0) {
-            inventoryPage.append(Tr.t("Resturi nedepozitate: ")).append(dropped);
+            inventoryPage.append(Tr.t("Items not stored: ")).append(dropped);
         }
         if (!rec.confiscatedSummary.isEmpty()) {
             inventoryPage.append("\n\n").append(String.join("\n", rec.confiscatedSummary));
         }
         pages.add(inventoryPage.toString());
-        pages.add(Tr.t("Bunurile personale sunt păstrate de Straja și îți sunt restituite la "
-                + "eliberare. Contrabandul este reținut ca probă."));
+        pages.add(Tr.t("Straja keeps your personal goods and returns them to you on release. Contraband "
+                + "is kept as evidence."));
         try {
-            target.giveWrittenBook(Tr.t("Proces-verbal Straja"), "Straja", pages);
+            target.giveWrittenBook(Tr.t("Straja Report"), "Straja", pages);
         } catch (RuntimeException ignored) {
             // A report that cannot be delivered must never undo the seizure.
         }

@@ -84,7 +84,7 @@ public class SurrenderService {
     public boolean surrender(PlayerGateway player) {
         if (player == null || player.uuid() == null) return false;
         if (!ctx.policies().surrenderEnabled) {
-            player.refuse("straja.surrender.disabled", "straja.remedy.ask_comisar");
+            player.refuse("straja.surrender.disabled", "straja.remedy.ask_commissioner");
             return false;
         }
         if (!wanted.isWanted(player.uuid())) {
@@ -112,7 +112,7 @@ public class SurrenderService {
         if (!ctx.policies().surrenderEnabled) return;
         long now = now();
         long cooldownMs = Math.max(60, ctx.policies().surrenderOfferSeconds) * 1000L;
-        var links = List.of(new PlayerGateway.ActionLink(Tr.t("Predă-te"), ACTION_ID, cooldownMs));
+        var links = List.of(new PlayerGateway.ActionLink(Tr.t("Surrender"), ACTION_ID, cooldownMs));
         var wantedSet = wanted.wantedUuids(); // one store pass, not per-player parses
         for (var player : ctx.server().onlinePlayers()) {
             if (player == null || player.uuid() == null) continue;
@@ -211,7 +211,7 @@ public class SurrenderService {
                 player.refuse("straja.surrender.insufficient", "straja.remedy.reception",
                         result.total());
             } else {
-                player.refuse("straja.surrender.failed", "straja.remedy.ask_comisar");
+                player.refuse("straja.surrender.failed", "straja.remedy.ask_commissioner");
             }
             return false;
         }
@@ -220,9 +220,9 @@ public class SurrenderService {
                 player.name(), String.valueOf(player.uuid()), AuditResults.SUCCESS,
                 "debt_settled=" + result.total() + " fines=" + result.settled());
         player.tell(result.settled() == 0
-                ? Tr.t("Te-ai predat. Cazierul tău este curat — ești liber.")
-                : Tr.t("Te-ai predat. Amenzile restante (%s monede) au fost achitate și cazierul tău a "
-                        + "fost curățat.", result.total()));
+                ? Tr.t("You surrendered. Your record is clean; you are free.")
+                : Tr.t("You surrendered. Your outstanding fines (%s coins) were paid and your record was "
+                        + "cleared.", result.total()));
         return true;
     }
 
@@ -234,7 +234,7 @@ public class SurrenderService {
      */
     private boolean prisonPath(PlayerGateway player, Assessment assessment) {
         if (!ctx.policies().prisonEnabled) {
-            player.refuse("straja.surrender.no_prison", "straja.remedy.ask_comisar");
+            player.refuse("straja.surrender.no_prison", "straja.remedy.ask_commissioner");
             return false;
         }
         var cuff = custody.applyCuffsSystem(player, "surrender");
@@ -256,7 +256,7 @@ public class SurrenderService {
         audit.record(AuditActions.SURRENDER_SELF, player.name(), String.valueOf(player.uuid()),
                 player.name(), String.valueOf(player.uuid()), AuditResults.SUCCESS,
                 "prison_days=" + sentence.sentenceDays + " discount=" + discount);
-        player.tell(Tr.t("Te-ai predat. Sentință: %s zi(e) — clemență pentru predare voluntară.",
+        player.tell(Tr.t("You surrendered. Sentence: %s day(s); leniency for turning yourself in.",
                 sentence.sentenceDays));
         return true;
     }

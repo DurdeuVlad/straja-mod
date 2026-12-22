@@ -76,7 +76,7 @@ public class ArchiveStore {
     public static class Sheet {
         public String id = "";           // A-<n>
         public String folderId = "";
-        public String type = "NOTĂ";
+        public String type = "NOTE";
         public String title = "";
         public String content = "";
         public String author = "";

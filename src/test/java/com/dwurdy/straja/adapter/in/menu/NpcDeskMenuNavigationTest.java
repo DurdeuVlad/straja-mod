@@ -52,7 +52,7 @@ class NpcDeskMenuNavigationTest {
         var nav = new DeskNavigation();
         nav.goToPage(2);
         nav.open(new DeskPageSource.ConfirmPage("fine-pay:F-9",
-                "Plătește amenda F-9", List.of("Amenda este achitată.")));
+                "Pay fine F-9", List.of("Amenda este achitată.")));
         // NU semantics — the same pop the back button performs.
         assertEquals(new DeskPageSource.RolePage(2), nav.back(),
                 "NU must return to the page the click came from");
@@ -62,7 +62,7 @@ class NpcDeskMenuNavigationTest {
     void confirmYesPopsTheGateBeforeDispatch() {
         var nav = new DeskNavigation();
         nav.open(new DeskPageSource.ConfirmPage("room-release",
-                "Eliberează camera", List.of("Camera se eliberează.")));
+                "Release camera", List.of("Camera se eliberează.")));
         assertEquals(new DeskPageSource.RolePage(0), nav.back(),
                 "after DA the origin page is current again");
     }
@@ -104,7 +104,7 @@ class NpcDeskMenuNavigationTest {
 
     /**
      * Issue-4: section drawers page like the role grid — the Comisar
-     * personnel roster can overflow 45 — while «Înapoi» and a cancelled
+     * personnel roster can overflow 45 — while the Back button and a cancelled
      * confirm return to the drawer the player came from.
      */
     @Test
@@ -116,7 +116,7 @@ class NpcDeskMenuNavigationTest {
         assertEquals(new DeskPageSource.SectionPage(DeskSections.COMISAR, 3),
                 nav.current(), "arrows re-page the drawer, keeping its section");
         nav.open(new DeskPageSource.ConfirmPage("admin-promote:uuid-1",
-                "Promovează Vlad", List.of("Schimbarea se aplică imediat.")));
+                "Promote Vlad", List.of("Schimbarea se aplică imediat.")));
         assertEquals(new DeskPageSource.SectionPage(DeskSections.COMISAR, 3),
                 nav.back(), "NU returns to the roster page the click came from");
         assertEquals(new DeskPageSource.RolePage(0), nav.back(),
@@ -134,7 +134,7 @@ class NpcDeskMenuNavigationTest {
     }
 
     /**
-     * Issue-5: admin-tool menus anchor on their own flat list — «Înapoi»
+     * Issue-5: admin-tool menus anchor on their own flat list — the Back button
      * and home must never escape into a role grid the session does not own.
      */
     @Test
@@ -147,7 +147,7 @@ class NpcDeskMenuNavigationTest {
         assertEquals(root, nav.current());
         assertEquals(0, nav.depth());
         nav.open(new DeskPageSource.ConfirmPage("tool-npc-remove-confirm:uuid-1",
-                "Elimină NPC", List.of("Eliminarea este permanentă.")));
+                "Remove NPC", List.of("Eliminarea este permanentă.")));
         assertEquals(root, nav.back(),
                 "NU on the removal gate returns to the tool list, not a role grid");
         nav.goToPage(1);

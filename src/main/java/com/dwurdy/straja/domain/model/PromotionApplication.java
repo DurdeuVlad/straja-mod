@@ -7,8 +7,8 @@ public class PromotionApplication {
     public String applicationId = "";
     public String subjectUuid = "";
     public CareerTrack careerOrigin = CareerTrack.MILITARY;
-    public CareerGrade fromGrade = CareerGrade.MILITARY_STAGIAR;
-    public CareerGrade targetGrade = CareerGrade.MILITARY_STRAJER;
+    public CareerGrade fromGrade = CareerGrade.MILITARY_TRAINEE;
+    public CareerGrade targetGrade = CareerGrade.MILITARY_GUARD;
     public PromotionStatus status = PromotionStatus.SUBMITTED;
     /** Free-text reason on petition applications; empty when none was given. */
     public String petitionReason = "";

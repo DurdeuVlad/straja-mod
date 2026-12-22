@@ -188,14 +188,14 @@ public final class NpcSurfaceProviderRegistry {
             surfaces.remove(unknown.binding().bindingId());
             unknownBindings.remove(unknown.binding().bindingId());
             return NpcProviderResult.reconciled(
-                    "provider-owned after reconciling " + unknown.operation().name().toLowerCase());
+                    "provider-owned after reconciling " + unknown.operation().name().toLowerCase(java.util.Locale.ROOT));
         }
         if (result.status() == NpcProviderResult.Status.REJECTED) {
             bindings.remove(unknown.binding().bindingId());
             surfaces.remove(unknown.binding().bindingId());
             unknownBindings.remove(unknown.binding().bindingId());
             return NpcProviderResult.reconciled(
-                    "provider-unowned after reconciling " + unknown.operation().name().toLowerCase());
+                    "provider-unowned after reconciling " + unknown.operation().name().toLowerCase(java.util.Locale.ROOT));
         }
         return result;
     }

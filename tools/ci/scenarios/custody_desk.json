@@ -33,7 +33,7 @@
     {
       "name": "appoint-confirmation-in-log",
       "command": "straja test tell-log cd_com",
-      "expectContains": "Comisar numit"
+      "expectContains": "Commissioner appointed"
     },
     {
       "name": "checklist-query",
@@ -43,7 +43,7 @@
     {
       "name": "checklist-shows-appointment",
       "command": "straja test tell-log cd_com",
-      "expectContains": "Comisar: numit"
+      "expectContains": "Commissioner: appointed"
     },
     {
       "name": "create-civilian",

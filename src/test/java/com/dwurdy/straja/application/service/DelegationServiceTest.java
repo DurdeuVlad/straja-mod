@@ -81,7 +81,7 @@ class DelegationServiceTest {
         civilian = server.add("newbie");
         member = server.add("m1");
         var memberState = ctx.players().read(member.uuid());
-        memberState.rank = com.dwurdy.straja.domain.model.Rank.STAGIAR.level();
+        memberState.rank = com.dwurdy.straja.domain.model.Rank.TRAINEE.level();
         ctx.players().write(member.uuid(), memberState);
         personnel.authorize("bootstrap", comisar.uuid().toString(),
                 CareerGrade.OFFICER_COLONEL, EmploymentMode.FULL_TIME,
@@ -128,7 +128,7 @@ class DelegationServiceTest {
         assertEquals(comisar.uuid().toString(), decided.reviewedBy);
         var record = personnel.find("newbie");
         assertNotNull(record);
-        assertEquals(CareerGrade.PROFESSIONAL_ZILIER, record.careerGrade);
+        assertEquals(CareerGrade.PROFESSIONAL_DAY_LABORER, record.careerGrade);
         // Decision ledger: the resolution names the order and its author.
         var store = delegationRepo.read();
         assertEquals(1, store.ensureDecisions().size());
@@ -179,16 +179,16 @@ class DelegationServiceTest {
     @Test
     void standingOrderApprovesPromotionPetition() {
         String officerId = "officer-" + server.add("lt").uuid();
-        personnel.authorize(comisar.uuid().toString(), officerId, CareerGrade.OFFICER_LOCOTENENT,
+        personnel.authorize(comisar.uuid().toString(), officerId, CareerGrade.OFFICER_LIEUTENANT,
                 EmploymentMode.FULL_TIME, "TEST", "hq", "auth:lt");
-        promotions.submitPetition(officerId, CareerGrade.OFFICER_CAPITAN, "rezultate bune");
+        promotions.submitPetition(officerId, CareerGrade.OFFICER_CAPTAIN, "rezultate bune");
         setMode(comisar, "PROMOTION_PETITION", DelegationMode.STANDING_ORDER);
         delegation.issueOrder(comisar, "PROMOTION_PETITION", "OFFICER_CAPITAN");
 
         delegation.tick();
 
         assertTrue(promotions.pendingPetitions().isEmpty());
-        assertEquals(CareerGrade.OFFICER_CAPITAN, personnel.find(officerId).careerGrade);
+        assertEquals(CareerGrade.OFFICER_CAPTAIN, personnel.find(officerId).careerGrade);
     }
 
     // ---------------------------------------------------------------
@@ -277,10 +277,10 @@ class DelegationServiceTest {
             }
         }
         delegation.issueOrder(comisar, "FINE_APPEAL", "ANY");
-        assertTrue(comisar.messages.stream().anyMatch(m -> m.contains("nu acceptă ordine permanente")),
+        assertTrue(comisar.messages.stream().anyMatch(m -> m.contains("does not accept standing orders")),
                 "standing orders on appeal queues are refused");
         delegation.cycleTimeout(comisar, "FINE_APPEAL");
-        assertTrue(comisar.messages.stream().anyMatch(m -> m.contains("nu acceptă decizii automate")),
+        assertTrue(comisar.messages.stream().anyMatch(m -> m.contains("does not accept timed auto-decisions")),
                 "timeouts on appeal queues are refused");
     }
 

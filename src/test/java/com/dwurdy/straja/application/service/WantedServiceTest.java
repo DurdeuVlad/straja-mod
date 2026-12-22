@@ -179,7 +179,7 @@ class WantedServiceTest {
     void arrestResolvesActiveBolos() {
         boloOn(inmate);
         ((TestWorld) ctx.world()).room(DIM, -1, 59, -1, 6, 66, 6, -1, 61, 2);
-        prison.createCell(boss, "celula_1", DIM, 0, 60, 0, 5, 65, 5);
+        prison.createCell(boss, "cell_1", DIM, 0, 60, 0, 5, 65, 5);
         prison.arrest(inmate, null, 1, boss, null);
         assertEquals(PrisonerStatus.IN_CELL, reg(inmate).status);
         assertFalse(wanted.isWanted(inmate.uuid()));

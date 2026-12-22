@@ -27,6 +27,7 @@ public abstract class JsonBackedStore {
             // A stray NaN must not stop the whole store from being saved.
             .serializeSpecialFloatingPointValues()
             .registerTypeAdapter(com.dwurdy.straja.domain.model.CareerGrade.class, new CareerGradeJson())
+            .registerTypeAdapter(com.dwurdy.straja.domain.model.ArmyOperation.Kind.class, new OperationKindJson())
             .create();
 
     /** CareerGrade renames must never reset a save: unknown-but-mappable
@@ -37,7 +38,7 @@ public abstract class JsonBackedStore {
         @Override
         public JsonElement serialize(com.dwurdy.straja.domain.model.CareerGrade value,
                                      java.lang.reflect.Type type, JsonSerializationContext ctx) {
-            return new JsonPrimitive(value.name());
+            return new JsonPrimitive(value.savedName());
         }
         @Override
         public com.dwurdy.straja.domain.model.CareerGrade deserialize(JsonElement element,
@@ -47,6 +48,22 @@ public abstract class JsonBackedStore {
             if (grade == null)
                 throw new JsonParseException("unknown career grade: " + element.getAsString());
             return grade;
+        }
+    }
+
+    /** Operations keep their saved names, so a world opens in older and newer versions alike. */
+    private static final class OperationKindJson
+            implements JsonSerializer<com.dwurdy.straja.domain.model.ArmyOperation.Kind>,
+            JsonDeserializer<com.dwurdy.straja.domain.model.ArmyOperation.Kind> {
+        @Override
+        public JsonElement serialize(com.dwurdy.straja.domain.model.ArmyOperation.Kind value,
+                                     java.lang.reflect.Type type, JsonSerializationContext ctx) {
+            return new JsonPrimitive(value.savedName);
+        }
+        @Override
+        public com.dwurdy.straja.domain.model.ArmyOperation.Kind deserialize(JsonElement element,
+                java.lang.reflect.Type type, JsonDeserializationContext ctx) {
+            return com.dwurdy.straja.domain.model.ArmyOperation.Kind.byName(element.getAsString());
         }
     }
 

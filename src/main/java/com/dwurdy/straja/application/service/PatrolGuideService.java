@@ -24,15 +24,15 @@ public final class PatrolGuideService {
      * phrased as field tells, not mechanics.
      */
     private static final List<String> DEFECTS = List.of(
-            Tr.n("Serie cu separator lipsă — citești ceva ca #RC15 în loc de #RC-15."),
-            Tr.n("Serie cu o literă în plus la coadă — #RC-15A nu există în registru."),
-            Tr.n("Serie cu cratimă dublă — #RC--15. Registrul nu emite așa ceva."),
-            Tr.n("Serie scrisă cu litere mici — #rc-15. Tiparul oficial e întotdeauna cu majuscule."),
-            Tr.n("Marcă cu caracter de umplutură la final — #RC-15_ trădează o matriță falsă."),
-            Tr.n("Serie care depășește numărul pe care registrul l-a emis vreodată — întreabă arhivistul."),
-            Tr.n("Stampilă „mărturisitoare” — marcaje ca #GUNS4U-13 sau #TOTALLY-REAL-7 sunt falși grosolan."),
-            Tr.n("Serie reală, obiect greșit — marca e curată, dar registrul spune altceva. Asta e treabă "
-                    + "de expert."));
+            Tr.n("A serial with a missing separator; you read something like #RC15 instead of #RC-15."),
+            Tr.n("A serial with an extra letter at the end; #RC-15A does not exist in the registry."),
+            Tr.n("A serial with a double dash: #RC--15. The registry never issues that."),
+            Tr.n("A serial in lowercase: #rc-15. The official pattern is always uppercase."),
+            Tr.n("A mark with a filler character at the end; #RC-15_ gives away a fake die."),
+            Tr.n("A serial above the highest number the registry ever issued; ask the archivist."),
+            Tr.n("A “confession” stamp: marks like #GUNS4U-13 or #TOTALLY-REAL-7 are crude fakes."),
+            Tr.n("A real serial on the wrong item; the mark is clean but the registry says otherwise. "
+                    + "That one is for an expert."));
 
     /** How many exemplars each edition prints. */
     public static final int DEFECTS_PER_EDITION = 3;
@@ -63,20 +63,20 @@ public final class PatrolGuideService {
                 || policies.artifactSerialPrefix.isBlank()
                 ? "RC-" : policies.artifactSerialPrefix;
         List<String> pages = new ArrayList<>();
-        pages.add(Tr.t("Ghid de patrulare — ediția zilei %s\n\nComisariatul Straja — uz intern. Nu arăta "
-                + "acest manual civililor.", day));
-        pages.add(Tr.t("Marca autentică\n\nUn obiect reglementat poartă marca «#%sNNN» — diez, prefix %s "
-                + "și numărul de serie, fără litere mici, fără spații, fără sufixe.\n\nÎndoială? Verifică "
-                + "deținătorul la fața locului cu /straja inspect <jucător> sau trimite-l la ghiseul de "
-                + "inspecție.", prefix, prefix));
-        pages.add(Tr.t("Semne sigure de fals\n\nOrice marfă reglementată FĂRĂ marcă de serie e "
-                + "neînregistrată — ridic-o.\n\nMarcile absurde și cele cu format greșit le prinde poarta "
-                + "singură; tu cauți ce trece mașina."));
+        pages.add(Tr.t("Patrol guide: edition %s\n\nStraja Headquarters: internal use. Do not show this "
+                + "manual to civilians.", day));
+        pages.add(Tr.t("The authentic mark\n\nA regulated item carries the mark \"#%sNNN\"; hash, prefix %s and "
+                + "the serial number, no lowercase, no spaces, no suffixes.\n\nIn doubt? Check the "
+                + "holder on the spot with /straja inspect <player> or send them to the inspection "
+                + "desk.", prefix, prefix));
+        pages.add(Tr.t("Sure signs of a forgery\n\nAny regulated goods WITHOUT a serial mark are "
+                + "unregistered: confiscate them.\n\nThe gate catches absurd marks and wrong formats by "
+                + "itself; you look for what slips past the machine."));
         for (String defect : rotatedDefects(day)) {
-            pages.add(Tr.t("Exemplu de fals\n\n%s", Tr.t(defect)));
+            pages.add(Tr.t("Example of a forgery\n\n%s", Tr.t(defect)));
         }
-        pages.add(Tr.t("Închidere\n\nEdiția %s expiră la miezul nopții. Ghidul de mâine arată alte exemple "
-                + "— ia ediția nouă la schimbarea gărzii.", day));
+        pages.add(Tr.t("Closing\n\nEdition %s expires at midnight. Tomorrow's guide shows other examples; "
+                + "pick up the new edition at the change of guard.", day));
         return pages;
     }
 

@@ -294,12 +294,12 @@ public final class MerchantDeskService {
             viewer.refuse("straja.desk.no_desk", "straja.remedy.fix_retry", deskId);
             return;
         }
-        String filter = sellerRef == null ? "" : sellerRef.trim().toLowerCase();
+        String filter = sellerRef == null ? "" : sellerRef.trim().toLowerCase(java.util.Locale.ROOT);
         List<TradeLedgerEntry> matches = new ArrayList<>();
         for (var e : store.trades()) {
             if (e == null || !deskId.equals(e.deskId)) continue;
             if (!filter.isEmpty() && !e.sellerUuid.equalsIgnoreCase(filter)
-                    && !e.sellerName.toLowerCase().contains(filter)) continue;
+                    && !e.sellerName.toLowerCase(java.util.Locale.ROOT).contains(filter)) continue;
             matches.add(e);
         }
         if (matches.isEmpty()) {

@@ -18,6 +18,13 @@ Hexagonal ports-and-adapters — `ArchitectureBoundaryTest` enforces it:
 - Persist state before producing external effects (payments, deliveries).
 - Economy operations must be idempotent — receipt-scoped deposits.
 
+## Text
+
+English is the source language of code, comments, commands and messages. Every
+message goes through `Tr`, and each translation file needs an entry for it; the
+unit tests name what is missing. [docs/translating.md](docs/translating.md)
+explains it, along with the Romanian names that saves still hold.
+
 ## Pull requests
 
 - Keep changes focused; describe behavior changes and the "why".

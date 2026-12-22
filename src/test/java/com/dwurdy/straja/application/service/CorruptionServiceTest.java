@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * COR-1 — corupția se plătește: a taken bribe lands on the money trail,
- * a witnessed exchange marks on the spot, and a citizen denunț checks
+ * a witnessed exchange marks on the spot, and a citizen report checks
  * the trail — evidence writes the warrant, never the accusation.
  */
 class CorruptionServiceTest {
@@ -40,7 +40,7 @@ class CorruptionServiceTest {
         bolos = new BoloService(ctx, players, audit);
         corruptions = new CorruptionService(ctx, audit, players, bolos);
         reporter = server.add("cetatean");
-        reporter2 = server.add("altul");
+        reporter2 = server.add("another");
         prisoner = server.add("detinut");
         civilian = server.add("civil");
         guard = server.add("strajerul");
@@ -113,14 +113,14 @@ class CorruptionServiceTest {
                 "one bribe = one evidence row, not two");
     }
 
-    // ------------------------------------------------------------- denunț
+    // ------------------------------------------------------------- report
 
     @Test
     void denuntFindsTrailAndMarks() {
         corruptions.recordBribe(guard, prisoner, 90, false);
         assertTrue(corruptions.denunt(reporter, guard.name()));
         assertTrue(guardMarked(), "report + money trail = warrant");
-        assertTrue(reporter.messages.stream().anyMatch(m -> m.contains("Denunț confirmat")));
+        assertTrue(reporter.messages.stream().anyMatch(m -> m.contains("Report confirmed")));
     }
 
     @Test
@@ -181,7 +181,7 @@ class CorruptionServiceTest {
     void denuntCleanGuardFilesUnproven() {
         assertTrue(corruptions.denunt(reporter, guard.name()));
         assertFalse(guardMarked(), "accusation alone convicts nothing");
-        assertTrue(reporter.lastMessage().contains("dosarul lui"));
+        assertTrue(reporter.lastMessage().contains("the record of"));
     }
 
     @Test
@@ -197,7 +197,7 @@ class CorruptionServiceTest {
     @Test
     void denuntCivilianWithNoTrailRefuses() {
         assertFalse(corruptions.denunt(reporter, civilian.name()));
-        assertTrue(reporter.lastMessage().contains("nu e angajată"));
+        assertTrue(reporter.lastMessage().contains("not Straja staff"));
     }
 
     @Test
@@ -226,7 +226,7 @@ class CorruptionServiceTest {
         assertTrue(ctx.bolos().read().records.stream()
                         .noneMatch(r -> npcId.equals(r.subjectUuid)),
                 "an NPC never carries a player BOLO");
-        assertTrue(reporter.lastMessage().contains("destituit"));
+        assertTrue(reporter.lastMessage().contains("dismissed"));
     }
 
     @Test
@@ -265,7 +265,7 @@ class CorruptionServiceTest {
         assertTrue(ctx.bolos().read().records.stream()
                         .noneMatch(r -> npcId.equals(r.subjectUuid)),
                 "an identity with no player file gets no warrant");
-        assertTrue(reporter.lastMessage().contains("Dovada rămâne"));
+        assertTrue(reporter.lastMessage().contains("The evidence stays"));
     }
 
     @Test

@@ -140,9 +140,9 @@ public final class ForgeryDetectionService {
         }
         List<SnapshotItem> snapshot = ctx.deepScan().deepScan(traveler.uuid());
         var scan = inspect(snapshot, traveler.uuid().toString(), expertise);
-        String npc = npcName == null || npcName.isBlank() ? Tr.t("Inspectorul") : npcName;
+        String npc = npcName == null || npcName.isBlank() ? Tr.t("The Inspector") : npcName;
         if (scan.findings().isEmpty()) {
-            traveler.tell(Tr.t("%s trece documentele prin lumină. „Totul e în regulă. Poți trece.”", npc));
+            traveler.tell(Tr.t("%s holds the documents up to the light. “Everything is in order. You may pass.”", npc));
             return new NpcInspectOutcome(List.of(), 0, false, "clean");
         }
         int seized = enforceFindings(traveler, scan, npc, "", seizure, bolos);
@@ -150,11 +150,11 @@ public final class ForgeryDetectionService {
         for (Finding f : scan.findings()) {
             String id = f.item() != null && f.item().name != null && !f.item().name.isBlank()
                     ? f.item().name : (f.item() == null ? "?" : f.item().itemId);
-            narration.append(npc).append(Tr.t(" ridică ")).append(id)
+            narration.append(npc).append(Tr.t(" confiscates ")).append(id)
                     .append(": „").append(f.clue()).append(".” ");
         }
         traveler.tell(narration.toString().trim());
-        traveler.tell(Tr.t("%s confiscă marfa contrasemnată. Ești în evidențele Străjii.", npc));
+        traveler.tell(Tr.t("%s confiscates the counterfeit goods. You are now on record with Straja.", npc));
         return new NpcInspectOutcome(scan.findings(), seized, true, narration.toString());
     }
 
@@ -189,22 +189,22 @@ public final class ForgeryDetectionService {
         }
         List<SnapshotItem> snapshot = ctx.deepScan().deepScan(traveler.uuid());
         var scan = inspect(snapshot, traveler.uuid().toString(), expertise);
-        String who = Tr.t("ofițerul %s", officer.name());
+        String who = Tr.t("officer %s", officer.name());
         if (scan.findings().isEmpty()) {
-            officer.tell(Tr.t("Treci inventarul lui %s prin lumină — nimic nereglementat la vedere.",
+            officer.tell(Tr.t("You inspect the inventory of %s; nothing irregular in sight.",
                     traveler.name()));
             return new NpcInspectOutcome(List.of(), 0, false, "clean");
         }
         int seized = enforceFindings(traveler, scan, who,
                 officer.uuid() == null ? "" : officer.uuid().toString(),
                 seizure, bolos);
-        officer.tell(Tr.t("Depistat la %s:", traveler.name()));
+        officer.tell(Tr.t("Found on %s:", traveler.name()));
         for (Finding f : scan.findings()) {
             String id = f.item() != null && f.item().name != null && !f.item().name.isBlank()
                     ? f.item().name : (f.item() == null ? "?" : f.item().itemId);
             officer.tell("§7- §f" + id + " — " + f.clue());
         }
-        traveler.tell(Tr.t("%s îți ridică marfa contrasemnată. Ești în evidențele Străjii.", who));
+        traveler.tell(Tr.t("%s confiscates your counterfeit goods. You are now on record with Straja.", who));
         return new NpcInspectOutcome(scan.findings(), seized, true, "officer");
     }
 
@@ -239,7 +239,7 @@ public final class ForgeryDetectionService {
         }
         if (bolos != null) {
             bolos.flagForgery(traveler.uuid().toString(), traveler.name(),
-                    Tr.t("falsificare depistată de %s: %s", detector, offenses.toString().trim()));
+                    Tr.t("forgery found by %s: %s", detector, offenses.toString().trim()));
         }
         return seized;
     }
@@ -253,7 +253,7 @@ public final class ForgeryDetectionService {
         if (!players.isOnDutyGuard(officer)) return Expertise.NONE;
         var state = players.state(officer);
         if (state != null && (state.quizPassed
-                || state.rank >= com.dwurdy.straja.domain.model.Rank.LOCOTENENT.level())) {
+                || state.rank >= com.dwurdy.straja.domain.model.Rank.LIEUTENANT.level())) {
             return Expertise.VETERAN;
         }
         return Expertise.JUNIOR;
@@ -286,15 +286,15 @@ public final class ForgeryDetectionService {
             // artifactRegulatedItemIds.
             return policies.artifactRegulatedItemIds.contains(item.itemId)
                     ? new Finding(item, Verdict.UNREGISTERED,
-                            Tr.t("obiect reglementat fără marcă de serie"))
+                            Tr.t("regulated item without a serial mark"))
                     : null;
         }
         MarkClass cls = forgery.classifyMarking(mark.isBlank() ? "#" + serial : mark);
         return switch (cls) {
             case ABSURD -> new Finding(item, Verdict.CRUDE,
-                    Tr.t("marcă grosolană — nici nu semnă cu o serie oficială"));
+                    Tr.t("crude mark: it does not even look like an official serial"));
             case MALFORMED -> new Finding(item, Verdict.FLAGGED,
-                    Tr.t("marca nu respectă tiparul oficial — format greșit"));
+                    Tr.t("the mark does not follow the official pattern: wrong format"));
             case PLAUSIBLE -> null;
         };
     }
@@ -318,17 +318,17 @@ public final class ForgeryDetectionService {
         switch (check) {
             case KNOWN_FORGED:
                 return new Finding(item, Verdict.SUSPECT_CLAIM,
-                        Tr.t("această serie a mai fost reclamată de un fals cunoscut"));
+                        Tr.t("a known forgery has already claimed this serial"));
             case CONFLICT:
                 if (expertise == Expertise.EXPERT) {
                     return new Finding(item, Verdict.SUSPECT_CLAIM,
-                            Tr.t("seria e reală — dar aparține altui obiect sau altui deținător"));
+                            Tr.t("the serial is real; but it belongs to another item or another holder"));
                 }
                 return null;
             case RETIRED:
                 if (expertise == Expertise.EXPERT) {
                     return new Finding(item, Verdict.SUSPECT_CLAIM,
-                            Tr.t("seria a fost retrasă din registru — marca e moartă"));
+                            Tr.t("the serial was withdrawn from the registry; the mark is dead"));
                 }
                 return null;
             case ABSENT:
@@ -341,18 +341,18 @@ public final class ForgeryDetectionService {
                     if (claim <= next + NEAR_MISS_BAND) {
                         if (expertise != Expertise.JUNIOR) {
                             return new Finding(item, Verdict.SUSPECT_CLAIM,
-                                    Tr.t("seria încă nu a fost emisă — stă prea aproape de alocare"));
+                                    Tr.t("the serial has not been issued yet; it sits too close to the next allocation"));
                         }
                         return null;
                     }
                     return new Finding(item, Verdict.SUSPECT_CLAIM,
-                            Tr.t("seria nu există în registrul artefactelor"));
+                            Tr.t("the serial does not exist in the artifact registry"));
                 }
                 // Claim numbers below the watermark are retired/revoked
                 // serials — only the expert reads the ledger that closely.
                 if (expertise == Expertise.EXPERT) {
                     return new Finding(item, Verdict.SUSPECT_CLAIM,
-                            Tr.t("seria nu există în registrul artefactelor"));
+                            Tr.t("the serial does not exist in the artifact registry"));
                 }
                 return null;
             default:

@@ -32,6 +32,12 @@ import net.minecraft.world.level.Level;
 final class NpcCommands {
     private NpcCommands() {}
 
+    private static com.mojang.brigadier.builder.RequiredArgumentBuilder<CommandSourceStack, String> roleArgument() {
+        return Commands.argument("role", StringArgumentType.word())
+                .suggests((ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                        com.dwurdy.straja.application.service.NpcAdminService.roleNames(), builder));
+    }
+
     static LiteralArgumentBuilder<CommandSourceStack> build() {
         var npc = StrajaCommands.adminOnly(Commands.literal("npc"));
 
@@ -48,31 +54,33 @@ final class NpcCommands {
             if (runtime == null) return 0;
             var records = runtime.npcs().list();
             if (records.isEmpty()) {
-                ctx.getSource().sendSystemMessage(Component.literal(Tr.t("Niciun NPC Straja înregistrat.")));
+                ctx.getSource().sendSystemMessage(Component.literal(Tr.t("No Straja NPC registered.")));
                 return 1;
             }
             for (var record : records) {
                 String displayName = record.displayName == null ? "" : record.displayName;
                 String skin = record.skin == null ? "" : record.skin;
                 ctx.getSource().sendSystemMessage(Component.literal(
-                        Tr.t("%s | rol: %s%s%s", record.entityUuid, (record.role == null ? "" : record.role),
-                                (displayName.isEmpty() ? "" : Tr.t(" | nume: %s", displayName)),
+                        Tr.t("%s | role: %s%s%s", record.entityUuid, (record.role == null ? ""
+                                        : com.dwurdy.straja.application.service.NpcAdminService.roleName(record.role)),
+                                (displayName.isEmpty() ? "" : Tr.t(" | name: %s", displayName)),
                                 (skin.isEmpty() ? "" : " | skin: " + skin))));
             }
             return 1;
         }));
 
         npc.then(Commands.literal("spawn")
-                .then(Commands.argument("role", StringArgumentType.word())
+                .then(roleArgument()
                         .executes(ctx -> spawn(ctx, ctx.getSource().getPosition()))
                         .then(Commands.argument("pos", Vec3Argument.vec3())
                                 .executes(ctx -> spawn(ctx, Vec3Argument.getVec3(ctx, "pos"))))));
 
         npc.then(Commands.literal("assign")
                 .then(Commands.argument("npc", StringArgumentType.word())
-                        .then(Commands.argument("role", StringArgumentType.word())
+                        .then(roleArgument()
                                 .executes(ctx -> {
-                                    String role = StringArgumentType.getString(ctx, "role");
+                                    String role = com.dwurdy.straja.application.service.NpcAdminService
+                .roleId(StringArgumentType.getString(ctx, "role"));
                                     var runtime = StrajaRuntime.get();
                                     if (runtime == null) return 0;
                                     var record = record(ctx, runtime);
@@ -85,7 +93,8 @@ final class NpcCommands {
                                     var entity = loaded(ctx, record.entityUuid);
                                     if (entity != null) entity.setRoleId(role);
                                     ctx.getSource().sendSystemMessage(Component.literal(
-                                            Tr.t("NPC %s are rolul %s.", record.entityUuid, role)));
+                                            Tr.t("NPC %s has the role %s.", record.entityUuid,
+                                                    com.dwurdy.straja.application.service.NpcAdminService.roleName(role))));
                                     return 1;
                                 }))));
 
@@ -106,13 +115,13 @@ final class NpcCommands {
                                 return 0;
                             }
                             ctx.getSource().sendSystemMessage(Component.literal(
-                                    Tr.t("NPC %s are acum expertiza %s.", record.entityUuid, level)));
+                                    Tr.t("NPC %s now has the expertise %s.", record.entityUuid, level)));
                             return 1;
                         }))));
 
         npc.then(Commands.literal("bind-custom")
                 .then(Commands.argument("host", StringArgumentType.word())
-                        .then(Commands.argument("role", StringArgumentType.word())
+                        .then(roleArgument()
                                 .executes(ctx -> bindCustom(ctx, "hq"))
                                 .then(Commands.argument("station", StringArgumentType.word())
                                         .executes(ctx -> bindCustom(ctx,
@@ -120,7 +129,7 @@ final class NpcCommands {
 
         npc.then(Commands.literal("bind-desk")
                 .then(Commands.argument("host", StringArgumentType.word())
-                        .then(Commands.argument("role", StringArgumentType.word())
+                        .then(roleArgument()
                                 .executes(ctx -> bindDesk(ctx, "hq"))
                                 .then(Commands.argument("station", StringArgumentType.word())
                                         .executes(ctx -> bindDesk(ctx,
@@ -138,7 +147,7 @@ final class NpcCommands {
                                     runtime.npcs().setName(record.entityUuid, name);
                                     var entity = loaded(ctx, record.entityUuid);
                                     if (entity != null) entity.setCustomName(Component.literal(name));
-                                    ctx.getSource().sendSystemMessage(Component.literal(Tr.t("Numele a fost salvat.")));
+                                    ctx.getSource().sendSystemMessage(Component.literal(Tr.t("The name was saved.")));
                                     return 1;
                                 }))));
 
@@ -154,7 +163,7 @@ final class NpcCommands {
                                     runtime.npcs().setSkin(record.entityUuid, skin);
                                     var entity = loaded(ctx, record.entityUuid);
                                     if (entity != null) entity.setSkin(skin);
-                                    ctx.getSource().sendSystemMessage(Component.literal(Tr.t("Skin salvat: %s",
+                                    ctx.getSource().sendSystemMessage(Component.literal(Tr.t("Skin saved: %s",
                                             skin)));
                                     return 1;
                                 }))));
@@ -169,7 +178,7 @@ final class NpcCommands {
                             runtime.npcs().remove(record.entityUuid);
                             var entity = loaded(ctx, record.entityUuid);
                             if (entity != null) entity.discard();
-                            ctx.getSource().sendSystemMessage(Component.literal(Tr.t("NPC eliminat.")));
+                            ctx.getSource().sendSystemMessage(Component.literal(Tr.t("NPC removed.")));
                             return 1;
                         })));
 
@@ -236,7 +245,7 @@ final class NpcCommands {
             var state = NpcPresentationRuntime.require();
             if (target.equals(NpcProviderId.DEBUG_TEXT) && !state.debugTextEnabled()) {
                 ctx.getSource().sendFailure(refusal(
-                        "straja.npc.debug_gated", "straja.remedy.ask_comisar"));
+                        "straja.npc.debug_gated", "straja.remedy.ask_commissioner"));
                 return 0;
             }
             var result = state.migration().migrate(target, ctx.getSource().getTextName());
@@ -257,24 +266,28 @@ final class NpcCommands {
     }
 
     private static int spawn(CommandContext<CommandSourceStack> ctx, Vec3 pos) {
-        String role = StringArgumentType.getString(ctx, "role");
+        String role = com.dwurdy.straja.application.service.NpcAdminService
+                .roleId(StringArgumentType.getString(ctx, "role"));
         var runtime = StrajaRuntime.get();
         if (runtime == null) return 0;
         if (!com.dwurdy.straja.application.service.NpcAdminService.KNOWN_ROLES.contains(role)) {
-            ctx.getSource().sendFailure(refusal("straja.npc.role_unknown_valid", "straja.remedy.fix_retry", role, com.dwurdy.straja.application.service.NpcAdminService.KNOWN_ROLES));
+            ctx.getSource().sendFailure(refusal("straja.npc.role_unknown_valid", "straja.remedy.fix_retry", role,
+                    String.join(", ", com.dwurdy.straja.application.service.NpcAdminService.roleNames())));
             return 0;
         }
         var level = ctx.getSource().getLevel();
         var entity = spawnRoleEntity(runtime, level, role, pos);
         ctx.getSource().sendSystemMessage(Component.literal(
-                Tr.t("NPC %s creat: %s la %s, %s, %s", role, entity.getStringUUID(), (int) pos.x, (int) pos.y,
+                Tr.t("NPC %s created: %s at %s, %s, %s",
+                com.dwurdy.straja.application.service.NpcAdminService.roleName(role), entity.getStringUUID(), (int) pos.x, (int) pos.y,
                         (int) pos.z)));
         return 1;
     }
 
     private static int bindCustom(CommandContext<CommandSourceStack> ctx, String station) {
         String host = StringArgumentType.getString(ctx, "host");
-        String role = StringArgumentType.getString(ctx, "role");
+        String role = com.dwurdy.straja.application.service.NpcAdminService
+                .roleId(StringArgumentType.getString(ctx, "role"));
         CommandSourceStack source = ctx.getSource();
         String playerUuid = source.getEntity() instanceof net.minecraft.server.level.ServerPlayer player
                 ? player.getUUID().toString() : "";
@@ -286,7 +299,8 @@ final class NpcCommands {
             return 0;
         }
         ctx.getSource().sendSystemMessage(Component.literal(
-                "CustomNPCs NPC bound to the Straja " + role + " admission surface."));
+                "CustomNPCs NPC bound to the Straja "
+                        + com.dwurdy.straja.application.service.NpcAdminService.roleName(role) + " admission surface."));
         return 1;
     }
 
@@ -297,7 +311,8 @@ final class NpcCommands {
      */
     private static int bindDesk(CommandContext<CommandSourceStack> ctx, String station) {
         String host = StringArgumentType.getString(ctx, "host");
-        String role = StringArgumentType.getString(ctx, "role");
+        String role = com.dwurdy.straja.application.service.NpcAdminService
+                .roleId(StringArgumentType.getString(ctx, "role"));
         CommandSourceStack source = ctx.getSource();
         String playerUuid = source.getEntity() instanceof net.minecraft.server.level.ServerPlayer player
                 ? player.getUUID().toString() : "";
@@ -309,7 +324,8 @@ final class NpcCommands {
             return 0;
         }
         ctx.getSource().sendSystemMessage(Component.literal(
-                "NPC bound to the Straja " + role + " desk-menu surface."));
+                "NPC bound to the Straja "
+                        + com.dwurdy.straja.application.service.NpcAdminService.roleName(role) + " desk-menu surface."));
         return 1;
     }
 
@@ -343,13 +359,13 @@ final class NpcCommands {
                 String dimensionName = location.dimension == null ? "" : location.dimension;
                 ResourceLocation dimensionId = ResourceLocation.tryParse(dimensionName);
                 if (dimensionId == null) {
-                    missingLocations.add(Tr.t("%s (dimensiune invalidă: %s)", role, dimensionName));
+                    missingLocations.add(Tr.t("%s (invalid dimension: %s)", role, dimensionName));
                 } else {
                     ResourceKey<Level> dimensionKey = ResourceKey.create(
                             net.minecraft.core.registries.Registries.DIMENSION, dimensionId);
                     var level = ctx.getSource().getServer().getLevel(dimensionKey);
                     if (level == null) {
-                        missingLocations.add(Tr.t("%s (dimensiune neîncărcată: %s)", role, dimensionName));
+                        missingLocations.add(Tr.t("%s (dimension not loaded: %s)", role, dimensionName));
                     } else {
                         roleLevels.put(role, level);
                     }
@@ -386,11 +402,11 @@ final class NpcCommands {
             var entity = spawnRoleEntity(runtime, level, role, pos);
             entity.face(pos.equals(center) ? ctx.getSource().getPosition() : center);
             ctx.getSource().sendSystemMessage(Component.literal(
-                    Tr.t("NPC %s creat la %s, %s, %s", role, (int) Math.floor(pos.x), (int) Math.floor(pos.y),
+                    Tr.t("NPC %s created at %s, %s, %s", role, (int) Math.floor(pos.x), (int) Math.floor(pos.y),
                             (int) Math.floor(pos.z))));
         }
         ctx.getSource().sendSystemMessage(Component.literal(
-                Tr.t("%s NPC-uri spawnate în locațiile configurate ale sediului.", missing.size())));
+                Tr.t("%s NPCs spawned at the configured headquarters locations.", missing.size())));
         return 1;
     }
 

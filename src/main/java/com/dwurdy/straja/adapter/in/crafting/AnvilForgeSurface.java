@@ -119,7 +119,7 @@ public final class AnvilForgeSurface {
         });
         ItemLore lore = stack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY);
         List<Component> lines = new java.util.ArrayList<>(lore.lines());
-        lines.add(Component.literal(Tr.t("Marca: %s", marking)));
+        lines.add(Component.literal(Tr.t("Mark: %s", marking)));
         stack.set(DataComponents.LORE, new ItemLore(lines));
     }
 

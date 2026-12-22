@@ -104,24 +104,24 @@ public final class NpcPlayerSurface {
      * see {@link #itemLabel} — so configurable offers never print raw ids.
      */
     private static final Map<String, String> ITEM_LABELS = Map.ofEntries(
-            Map.entry("straja:baton", Tr.n("baston de serviciu")),
-            Map.entry("straja:whip", Tr.n("bici de serviciu")),
-            Map.entry("straja:cuffs", Tr.n("cătușe")),
-            Map.entry("straja:cuff_key", Tr.n("cheie de cătușe")),
-            Map.entry("straja:guard_uniform", Tr.n("uniformă de străjer")),
-            Map.entry("straja:iou_note", Tr.n("bon de favoare")),
-            Map.entry("straja:evidence_bag", Tr.n("geantă de dovezi")),
-            Map.entry("straja:confiscation_receipt", Tr.n("chitanță de confiscare")),
-            Map.entry("straja:rope", Tr.n("frânghie")),
-            Map.entry("straja:head_sack", Tr.n("sac de cap")),
-            Map.entry("straja:lockpick", Tr.n("speraclă")),
-            Map.entry("straja:crowbar", Tr.n("rangă")),
-            Map.entry("straja:bolt_cutters", Tr.n("foarfecă")),
-            Map.entry("straja:alarm_whistle", Tr.n("fluier de alarmă")),
-            Map.entry("minecraft:iron_sword", Tr.n("sabie de fier")),
-            Map.entry("minecraft:diamond_sword", Tr.n("sabie de diamant")),
-            Map.entry("minecraft:diamond_chestplate", Tr.n("platoșă de diamant")),
-            Map.entry("minecraft:shield", Tr.n("scut")));
+            Map.entry("straja:baton", Tr.n("service baton")),
+            Map.entry("straja:whip", Tr.n("service whip")),
+            Map.entry("straja:cuffs", Tr.n("handcuffs")),
+            Map.entry("straja:cuff_key", Tr.n("cuff key")),
+            Map.entry("straja:guard_uniform", Tr.n("guard uniform")),
+            Map.entry("straja:iou_note", Tr.n("favor note")),
+            Map.entry("straja:evidence_bag", Tr.n("evidence bag")),
+            Map.entry("straja:confiscation_receipt", Tr.n("confiscation receipt")),
+            Map.entry("straja:rope", Tr.n("rope")),
+            Map.entry("straja:head_sack", Tr.n("head sack")),
+            Map.entry("straja:lockpick", Tr.n("lockpick")),
+            Map.entry("straja:crowbar", Tr.n("crowbar")),
+            Map.entry("straja:bolt_cutters", Tr.n("bolt cutters")),
+            Map.entry("straja:alarm_whistle", Tr.n("alarm whistle")),
+            Map.entry("minecraft:iron_sword", Tr.n("iron sword")),
+            Map.entry("minecraft:diamond_sword", Tr.n("diamond sword")),
+            Map.entry("minecraft:diamond_chestplate", Tr.n("diamond chestplate")),
+            Map.entry("minecraft:shield", Tr.n("shield")));
 
     /**
      * Registry id → player-facing noun: the mapped name, else the
@@ -129,7 +129,7 @@ public final class NpcPlayerSurface {
      * through unchanged.
      */
     static String itemLabel(String itemId) {
-        if (itemId == null || itemId.isBlank()) return Tr.t("obiect");
+        if (itemId == null || itemId.isBlank()) return Tr.t("item");
         String known = ITEM_LABELS.get(itemId.trim());
         if (known != null) return Tr.t(known);
         String path = itemId.trim();
@@ -169,102 +169,102 @@ public final class NpcPlayerSurface {
         return switch (routeFor(roleId)) {
             case RECEPTIONIST -> new RoleSurface(
                     RoleRoute.RECEPTIONIST,
-                    Tr.t("Recepție"),
-                    Tr.t("Cereri, amenzi, acte și camere. Examenul se dă la Instructor."),
+                    Tr.t("Reception"),
+                    Tr.t("Applications, fines, papers and rooms. The exam is at the Instructor."),
                     List.of(
-                            new ChatAction(Tr.t("Depune cererea"), "application-submit"),
-                            new ChatAction(Tr.t("Meseriași — înscriere"), "trades-list"),
-                            new ChatAction(Tr.t("Meseriași — avansare"), "trades-promote"),
-                            new ChatAction(Tr.t("Regulament"), "rules"),
-                            new ChatAction(Tr.t("Stare Străjer"), "guard-status"),
-                            new ChatAction(Tr.t("Amenzile mele"), "fine-list"),
-                            new ChatAction(Tr.t("Emite buletinul meu"), "identity-request"),
-                            new ChatAction(Tr.t("Verifică buletinele"), "identity-list"),
-                            new ChatAction(Tr.t("Fișa mea V2"), "v2-personnel-status"),
-                            new ChatAction(Tr.t("Promovarea mea V2"), "v2-promotion-status"),
-                            new ChatAction(Tr.t("Actele mele V2"), "v2-document-status"),
-                            new ChatAction(Tr.t("Raportează incident"), "incident-report"),
-                            new ChatAction(Tr.t("Reputația mea"), "reputation-self"),
-                            new ChatAction(Tr.t("Stare cameră"), "room-status"),
-                            new ChatAction(Tr.t("Declară facțiunea nativă"), "faction-declare"),
+                            new ChatAction(Tr.t("Apply to join"), "application-submit"),
+                            new ChatAction(Tr.t("Trades: sign up"), "trades-list"),
+                            new ChatAction(Tr.t("Trades: advancement"), "trades-promote"),
+                            new ChatAction(Tr.t("Rules"), "rules"),
+                            new ChatAction(Tr.t("Straja status"), "guard-status"),
+                            new ChatAction(Tr.t("My fines"), "fine-list"),
+                            new ChatAction(Tr.t("Issue my ID card"), "identity-request"),
+                            new ChatAction(Tr.t("Check ID cards"), "identity-list"),
+                            new ChatAction(Tr.t("My record"), "v2-personnel-status"),
+                            new ChatAction(Tr.t("My promotion"), "v2-promotion-status"),
+                            new ChatAction(Tr.t("My documents"), "v2-document-status"),
+                            new ChatAction(Tr.t("Report an incident"), "incident-report"),
+                            new ChatAction(Tr.t("My reputation"), "reputation-self"),
+                            new ChatAction(Tr.t("Room status"), "room-status"),
+                            new ChatAction(Tr.t("Declare native faction"), "faction-declare"),
                             faqEntry(RoleRoute.RECEPTIONIST)));
             case TRAINER -> new RoleSurface(
                     RoleRoute.TRAINER,
                     Tr.t("Instructor"),
-                    Tr.t("Examenul de admitere, instruirea și avansările."),
+                    Tr.t("The admission exam, training and promotions."),
                     List.of(
-                            new ChatAction(Tr.t("Progres și puncte"), "training-progress"),
-                            new ChatAction(Tr.t("Manual de instruire"), "training-manual"),
-                            new ChatAction(Tr.t("Promovarea mea V2"), "v2-promotion-status"),
+                            new ChatAction(Tr.t("Progress and points"), "training-progress"),
+                            new ChatAction(Tr.t("Training manual"), "training-manual"),
+                            new ChatAction(Tr.t("My promotion"), "v2-promotion-status"),
                             faqEntry(RoleRoute.TRAINER)));
             case RECRUITER -> surfaceFor(NpcRoles.TRAINER);
             case SECRETARY -> new RoleSurface(
                     RoleRoute.SECRETARY,
-                    Tr.t("Secretariat"),
-                    Tr.t("Începi și închei serviciul aici și îți vezi misiunile. Ții o carte în mână? Primești o copie."),
+                    Tr.t("Secretary's office"),
+                    Tr.t("Start and end your shift here and see your missions. Hold a book to get a copy."),
                     List.of(
-                            new ChatAction(Tr.t("Misiunile mele"), "mission-list"),
-                            new ChatAction(Tr.t("Carnet de ordine"), "mission-carnet"),
-                            new ChatAction(Tr.t("Stare serviciu"), "guard-status"),
-                            new ChatAction(Tr.t("Dosarul meu V2"), "v2-personnel-status"),
-                            new ChatAction(Tr.t("Campanii active"), "v2-campaign-status"),
-                            new ChatAction(Tr.t("Muncă profesională"), "v2-professional-work"),
-                            new ChatAction(Tr.t("Incidente active"), "incident-list"),
-                            new ChatAction(Tr.t("Dispecerat"), "dispatch-board"),
-                            new ChatAction(Tr.t("Roster Straja"), "duty-roster"),
-                            new ChatAction(Tr.t("BOLO-uri"), "bolo-list"),
-                            new ChatAction(Tr.t("Emite BOLO"), "bolo-create"),
+                            new ChatAction(Tr.t("My missions"), "mission-list"),
+                            new ChatAction(Tr.t("Order book"), "mission-carnet"),
+                            new ChatAction(Tr.t("Duty status"), "guard-status"),
+                            new ChatAction(Tr.t("My file"), "v2-personnel-status"),
+                            new ChatAction(Tr.t("Active campaigns"), "v2-campaign-status"),
+                            new ChatAction(Tr.t("Professional work"), "v2-professional-work"),
+                            new ChatAction(Tr.t("Active incidents"), "incident-list"),
+                            new ChatAction(Tr.t("Dispatch"), "dispatch-board"),
+                            new ChatAction(Tr.t("Straja roster"), "duty-roster"),
+                            new ChatAction(Tr.t("BOLOs"), "bolo-list"),
+                            new ChatAction(Tr.t("Issue BOLO"), "bolo-create"),
                             faqEntry(RoleRoute.SECRETARY)));
             case JAILER -> new RoleSurface(
                     RoleRoute.JAILER,
-                    Tr.t("Temniță"),
-                    Tr.t("Custodie, sentințe și predarea deținuților."),
+                    Tr.t("Jail"),
+                    Tr.t("Custody, sentences and handing over prisoners."),
                     List.of(
-                            new ChatAction(Tr.t("Stare custodie"), "cuffs-status"),
-                            new ChatAction(Tr.t("Stare sentință"), "prison-status"),
-                            new ChatAction(Tr.t("Predă deținutul Temnicerului"), "arrest-handoff"),
-                            new ChatAction(Tr.t("Dosarul meu de arest"), "arrest-record"),
-                            new ChatAction(Tr.t("Stare leșin"), "downed-status"),
-                            new ChatAction(Tr.t("Primește cătușe"), "cuffs-item"),
+                            new ChatAction(Tr.t("Custody status"), "cuffs-status"),
+                            new ChatAction(Tr.t("Sentence status"), "prison-status"),
+                            new ChatAction(Tr.t("Hand the prisoner to the Jailer"), "arrest-handoff"),
+                            new ChatAction(Tr.t("My arrest record"), "arrest-record"),
+                            new ChatAction(Tr.t("Knockout status"), "downed-status"),
+                            new ChatAction(Tr.t("Collect handcuffs"), "cuffs-item"),
                             faqEntry(RoleRoute.JAILER)));
             case ARCHIVIST -> new RoleSurface(
                     RoleRoute.ARCHIVIST,
-                    Tr.t("Arhivă"),
-                    Tr.t("Îți arăt dosarele pe care ai voie să le citești."),
-                    List.of(new ChatAction(Tr.t("Vezi dosarele"), "archive-list"),
-                            new ChatAction(Tr.t("Actele mele V2"), "v2-document-status"),
-                            new ChatAction(Tr.t("Probe în custodie"), "evidence-list"),
-                            new ChatAction(Tr.t("Probe pe dosar"), "evidence-case-view"),
+                    Tr.t("Archive"),
+                    Tr.t("I show you the folders you are allowed to read."),
+                    List.of(new ChatAction(Tr.t("View folders"), "archive-list"),
+                            new ChatAction(Tr.t("My documents"), "v2-document-status"),
+                            new ChatAction(Tr.t("Evidence in custody"), "evidence-list"),
+                            new ChatAction(Tr.t("Evidence on file"), "evidence-case-view"),
                             faqEntry(RoleRoute.ARCHIVIST)));
             case ARMORER -> new RoleSurface(
                     RoleRoute.ARMORER,
-                    Tr.t("Armurier"),
-                    Tr.t("Echipament pentru rangul tău, pe monede sau puncte de rechiziție."),
+                    Tr.t("Armorer"),
+                    Tr.t("Equipment for your rank, for coins or requisition points."),
                     List.of(
-                            new ChatAction(Tr.t("Vezi ofertele"), "armory-status"),
-                            new ChatAction(Tr.t("Registrul meu de echipament"), "v2-equipment-status"),
-                            new ChatAction(Tr.t("Muncă profesională"), "v2-professional-work"),
-                            new ChatAction(Tr.t("Kit de serviciu"), "duty-kit"),
+                            new ChatAction(Tr.t("View offers"), "armory-status"),
+                            new ChatAction(Tr.t("My equipment ledger"), "v2-equipment-status"),
+                            new ChatAction(Tr.t("Professional work"), "v2-professional-work"),
+                            new ChatAction(Tr.t("Service kit"), "duty-kit"),
                             faqEntry(RoleRoute.ARMORER)));
             case INSPECTOR -> new RoleSurface(
                     RoleRoute.INSPECTOR,
-                    Tr.t("Inspector de artefacte"),
-                    Tr.t("Verific documentele și artefactele pe care le porți."),
+                    Tr.t("Artifact inspector"),
+                    Tr.t("I check the papers and artifacts you carry."),
                     List.of(
-                            new ChatAction(Tr.t("Prezint documentele la control"), "inspect-documents"),
+                            new ChatAction(Tr.t("Present my documents for inspection"), "inspect-documents"),
                             faqEntry(RoleRoute.INSPECTOR)));
             case COMMANDER -> new RoleSurface(
                     RoleRoute.COMMANDER,
-                    Tr.t("Comandament"),
-                    Tr.t("Înscriere în unitate, operații planificate și istoric."),
+                    Tr.t("Command"),
+                    Tr.t("Join the unit, planned operations and their history."),
                     List.of(
-                            new ChatAction(Tr.t("Stare unitate"), "army-status"),
-                            new ChatAction(Tr.t("Istoric operații"), "army-history"),
+                            new ChatAction(Tr.t("Unit status"), "army-status"),
+                            new ChatAction(Tr.t("Operation history"), "army-history"),
                             faqEntry(RoleRoute.COMMANDER)));
             case UNKNOWN -> new RoleSurface(
                     RoleRoute.UNKNOWN,
                     "Straja",
-                    Tr.t("Acest NPC nu are un rol Straja configurat."),
+                    Tr.t("This NPC has no Straja role configured."),
                     List.of());
         };
     }
@@ -334,14 +334,14 @@ public final class NpcPlayerSurface {
         }
         overflow.addAll(deferred);
         if (!overflow.isEmpty()) {
-            primary.add(new ChatAction(Tr.t("Mai multe…"), "more:" + routeKey, "straja.ui.more"));
+            primary.add(new ChatAction(Tr.t("More…"), "more:" + routeKey, "straja.ui.more"));
         }
         var surface = new RoleSurface(base.route(), base.title(), base.guidance(), List.copyOf(primary));
         return new OrderedSurface(surface, List.copyOf(overflow));
     }
 
     static ChatAction backLink(String roleKey) {
-        return new ChatAction(Tr.t("« Înapoi"), "main:" + roleKey, "straja.ui.back");
+        return new ChatAction(Tr.t("« Back"), "main:" + roleKey, "straja.ui.back");
     }
 
     static String roleIdFor(RoleRoute route) {
@@ -483,41 +483,41 @@ public final class NpcPlayerSurface {
         var actions = new java.util.ArrayList<ChatAction>();
         if (view == null) return List.of();
         if (view.canStart()) {
-            actions.add(new ChatAction(Tr.t("Începe serviciul"), "duty-start"));
+            actions.add(new ChatAction(Tr.t("Start duty"), "duty-start"));
         }
         if (view.checkpointId() != null && !view.checkpointId().isEmpty()) {
             parameterizedActionId("duty-checkpoint", view.checkpointId())
-                    .ifPresent(id -> actions.add(new ChatAction(Tr.t("Activează checkpoint"), id)));
+                    .ifPresent(id -> actions.add(new ChatAction(Tr.t("Activate checkpoint"), id)));
         }
         if (view.canStop()) {
-            actions.add(new ChatAction(Tr.t("Încheie serviciul"), "duty-stop"));
+            actions.add(new ChatAction(Tr.t("End duty"), "duty-stop"));
         }
         if (view.canStartWork()) {
-            actions.add(new ChatAction(Tr.t("Începe tura de lucru"), "work-start"));
+            actions.add(new ChatAction(Tr.t("Start work shift"), "work-start"));
         }
         if (view.canClaimSalary()) {
-            actions.add(new ChatAction(Tr.t("Ridică salariul"), "duty-salary"));
+            actions.add(new ChatAction(Tr.t("Collect salary"), "duty-salary"));
         }
         if (view.canViewCoins()) {
-            actions.add(new ChatAction(Tr.t("Monede"), "duty-coins"));
+            actions.add(new ChatAction(Tr.t("Coins"), "duty-coins"));
         }
         if (view.canClaimFood()) {
-            actions.add(new ChatAction(Tr.t("Hrană de serviciu"), "duty-food"));
+            actions.add(new ChatAction(Tr.t("Service food"), "duty-food"));
         }
         if (view.canClaimKit()) {
-            actions.add(new ChatAction(Tr.t("Kit de serviciu"), "duty-kit"));
+            actions.add(new ChatAction(Tr.t("Service kit"), "duty-kit"));
         }
         if (view.canBeginResignation()) {
-            actions.add(new ChatAction(Tr.t("Începe demisia"), "resignation-start"));
+            actions.add(new ChatAction(Tr.t("Start resignation"), "resignation-start"));
         }
         if (view.canConfirmResignation()) {
-            actions.add(new ChatAction(Tr.t("Confirmă demisia"), "resignation-confirm"));
+            actions.add(new ChatAction(Tr.t("Confirm resignation"), "resignation-confirm"));
         }
         if (view.canCancelResignation()) {
-            actions.add(new ChatAction(Tr.t("Anulează demisia"), "resignation-cancel"));
+            actions.add(new ChatAction(Tr.t("Cancel resignation"), "resignation-cancel"));
         }
         if (view.canRejoin()) {
-            actions.add(new ChatAction(Tr.t("Reîntoarcere în Strajă"), "rejoin"));
+            actions.add(new ChatAction(Tr.t("Return to Straja"), "rejoin"));
         }
         return List.copyOf(actions);
     }
@@ -530,9 +530,9 @@ public final class NpcPlayerSurface {
         for (var offer : offers) {
             if (offer == null || offer.key() == null) continue;
             String label = offer.reserve()
-                    ? Tr.t("Rezervă %s× %s — %s puncte de rechiziție", offer.count(),
+                    ? Tr.t("Reserve %s× %s: %s requisition points", offer.count(),
                             itemLabel(offer.itemId()), offer.cost())
-                    : Tr.t("Cumpără %s× %s — %s monede", offer.count(), itemLabel(offer.itemId()),
+                    : Tr.t("Buy %s× %s: %s coins", offer.count(), itemLabel(offer.itemId()),
                             offer.cost());
             parameterizedActionId(offer.reserve() ? "armory-reserve" : "armory-buy", offer.key())
                     .ifPresent(id -> actions.add(new ChatAction(label, id)));
@@ -546,10 +546,10 @@ public final class NpcPlayerSurface {
         if (view == null) return List.of();
         var actions = new java.util.ArrayList<ChatAction>();
         if (view.pendingModules() > 0) {
-            actions.add(new ChatAction(Tr.t("Răspunde la modul (formular)"), "quiz-answer"));
+            actions.add(new ChatAction(Tr.t("Answer the module (form)"), "quiz-answer"));
         }
         if (view.canPromote()) {
-            actions.add(new ChatAction(Tr.t("Cere avansarea"), "training-promote"));
+            actions.add(new ChatAction(Tr.t("Request promotion"), "training-promote"));
         }
         return List.copyOf(actions);
     }
@@ -563,34 +563,34 @@ public final class NpcPlayerSurface {
             if (entry == null || entry.action() == null) continue;
             String id = entry.missionId() == null ? "" : entry.missionId();
             switch (entry.action()) {
-                case GET_CARNET -> actions.add(new ChatAction(Tr.t("Carnet de ordine"), "mission-carnet"));
-                case DRAFT_WRITE -> actions.add(new ChatAction(Tr.t("Scrie ordin nou"), "mission-draft-write"));
-                case DRAFT_STATUS -> actions.add(new ChatAction(Tr.t("Stare ordin"), "mission-draft-status"));
-                case DRAFT_SCOPE -> actions.add(new ChatAction(Tr.t("Participanți ordin"), "mission-draft-scope"));
-                case DRAFT_SIGN -> actions.add(new ChatAction(Tr.t("Semnează ordinul"), "mission-draft-sign"));
-                case DRAFT_PACKAGE -> actions.add(new ChatAction(Tr.t("Sigilează ordinul"), "mission-draft-package"));
-                case TEMPLATE_LIST -> actions.add(new ChatAction(Tr.t("Șabloane de misiune"), "mission-template-list"));
-                case ADJUST_BUDGET -> actions.add(new ChatAction(Tr.t("Ajustează bugetul ordinului"), "mission-budget-adjust"));
+                case GET_CARNET -> actions.add(new ChatAction(Tr.t("Order book"), "mission-carnet"));
+                case DRAFT_WRITE -> actions.add(new ChatAction(Tr.t("Write a new order"), "mission-draft-write"));
+                case DRAFT_STATUS -> actions.add(new ChatAction(Tr.t("Order status"), "mission-draft-status"));
+                case DRAFT_SCOPE -> actions.add(new ChatAction(Tr.t("Order participants"), "mission-draft-scope"));
+                case DRAFT_SIGN -> actions.add(new ChatAction(Tr.t("Sign the order"), "mission-draft-sign"));
+                case DRAFT_PACKAGE -> actions.add(new ChatAction(Tr.t("Seal the order"), "mission-draft-package"));
+                case TEMPLATE_LIST -> actions.add(new ChatAction(Tr.t("Mission templates"), "mission-template-list"));
+                case ADJUST_BUDGET -> actions.add(new ChatAction(Tr.t("Adjust the order budget"), "mission-budget-adjust"));
                 case ISSUE_TEMPLATE -> parameterizedActionId("mission-template-issue", id)
-                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Ordin din șablonul %s", id), a)));
+                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Order from template %s", id), a)));
                 case JOIN -> parameterizedActionId("mission-join", id)
-                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Intră în misiunea #%s", id), a)));
+                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Join mission #%s", id), a)));
                 case ACCEPT -> parameterizedActionId("mission-accept", id)
-                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Acceptă misiunea #%s", id), a)));
+                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Accept mission #%s", id), a)));
                 case DECLINE -> parameterizedActionId("mission-decline", id)
-                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Refuză misiunea #%s", id), a)));
+                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Decline mission #%s", id), a)));
                 case REPORT -> parameterizedActionId("mission-report", id)
-                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Raport #%s", id), a)));
+                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Report #%s", id), a)));
                 case FAIL -> parameterizedActionId("mission-fail", id)
-                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Renunță la misiunea #%s", id), a)));
+                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Give up mission #%s", id), a)));
                 case COMPLETE -> parameterizedActionId("mission-complete", id)
-                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Închide misiunea #%s", id), a)));
+                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Close mission #%s", id), a)));
                 case CLAIM_REWARD -> parameterizedActionId("mission-reward", id)
-                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Ridică recompensa #%s", id), a)));
+                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Collect reward #%s", id), a)));
                 case RECOVER_REWARD -> parameterizedActionId("mission-reward-recover", id)
-                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Recuperează recompensa #%s", id), a)));
+                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Recover reward #%s", id), a)));
                 case INVITE -> parameterizedActionId("mission-invite", id)
-                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Alocă jucător la #%s", id), a)));
+                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Assign a player to #%s", id), a)));
             }
         }
         return List.copyOf(actions);
@@ -608,57 +608,55 @@ public final class NpcPlayerSurface {
             switch (entry.action()) {
                 case SUBMIT -> {
                     if (role == RoleRoute.RECEPTIONIST) {
-                        actions.add(new ChatAction(Tr.t("Depune plângere"), "complaint-submit"));
+                        actions.add(new ChatAction(Tr.t("File a complaint"), "complaint-submit"));
                     }
                 }
                 case LIST -> {
                     if (role == RoleRoute.SECRETARY) {
-                        actions.add(new ChatAction(Tr.t("Registrul de plângeri"), "complaint-list"));
+                        actions.add(new ChatAction(Tr.t("Complaint register"), "complaint-list"));
                     }
                 }
                 case CLAIM -> {
                     if (role == RoleRoute.SECRETARY) {
                         parameterizedActionId("complaint-claim", id)
-                                .ifPresent(a -> actions.add(new ChatAction(Tr.t("Preia dosarul %s", id), a)));
+                                .ifPresent(a -> actions.add(new ChatAction(Tr.t("Take case %s", id), a)));
                     }
                 }
                 case JOIN -> {
                     if (role == RoleRoute.SECRETARY) {
                         parameterizedActionId("complaint-join", id)
-                                .ifPresent(a -> actions.add(new ChatAction(Tr.t("Raportează-te pe dosarul "
-                                        + "%s", id), a)));
+                                .ifPresent(a -> actions.add(new ChatAction(Tr.t("Report in on case %s", id), a)));
                     }
                 }
                 case LEAVE -> {
                     if (role == RoleRoute.SECRETARY) {
                         parameterizedActionId("complaint-leave", id)
-                                .ifPresent(a -> actions.add(new ChatAction(Tr.t("Ieși din dosarul %s", id), a)));
+                                .ifPresent(a -> actions.add(new ChatAction(Tr.t("Leave case %s", id), a)));
                     }
                 }
                 case REPORT -> {
                     if (role == RoleRoute.SECRETARY) {
                         parameterizedActionId("complaint-report", id)
-                                .ifPresent(a -> actions.add(new ChatAction(Tr.t("Depune raportul dosarului "
-                                        + "%s", id), a)));
+                                .ifPresent(a -> actions.add(new ChatAction(Tr.t("File the report for case %s", id), a)));
                     }
                 }
                 case CONFIRM -> {
                     if (role == RoleRoute.RECEPTIONIST) {
                         parameterizedActionId("complaint-confirm", id)
-                                .ifPresent(a -> actions.add(new ChatAction(Tr.t("Confirmă soluționarea %s",
+                                .ifPresent(a -> actions.add(new ChatAction(Tr.t("Confirm resolution of %s",
                                         id), a)));
                     }
                 }
                 case WITHDRAW -> {
                     if (role == RoleRoute.RECEPTIONIST) {
                         parameterizedActionId("complaint-withdraw", id)
-                                .ifPresent(a -> actions.add(new ChatAction(Tr.t("Retrage plângerea %s", id), a)));
+                                .ifPresent(a -> actions.add(new ChatAction(Tr.t("Withdraw complaint %s", id), a)));
                     }
                 }
                 case REVIEW -> {
                     if (role == RoleRoute.SECRETARY) {
                         parameterizedActionId("complaint-review", id)
-                                .ifPresent(a -> actions.add(new ChatAction(Tr.t("Verifică dosarul %s", id), a)));
+                                .ifPresent(a -> actions.add(new ChatAction(Tr.t("Review case %s", id), a)));
                     }
                 }
             }
@@ -678,75 +676,75 @@ public final class NpcPlayerSurface {
             switch (entry.action()) {
                 case DRAFT_WRITE -> {
                     if (role == RoleRoute.SECRETARY) {
-                        actions.add(new ChatAction(Tr.t("Scrie amendă nouă"), "fine-draft-write"));
+                        actions.add(new ChatAction(Tr.t("Write a new fine"), "fine-draft-write"));
                     }
                 }
                 case DRAFT_STATUS -> {
                     if (role == RoleRoute.SECRETARY) {
-                        actions.add(new ChatAction(Tr.t("Formular de amendă"), "fine-draft-status"));
+                        actions.add(new ChatAction(Tr.t("Fine form"), "fine-draft-status"));
                     }
                 }
                 case PAY -> {
                     if (role == RoleRoute.RECEPTIONIST) {
                         parameterizedActionId("fine-pay", id)
-                                .ifPresent(a -> actions.add(new ChatAction(Tr.t("Plătește amenda %s", id), a)));
+                                .ifPresent(a -> actions.add(new ChatAction(Tr.t("Pay fine %s", id), a)));
                     }
                 }
                 case REFUSE -> {
                     if (role == RoleRoute.RECEPTIONIST) {
                         parameterizedActionId("fine-refuse", id)
-                                .ifPresent(a -> actions.add(new ChatAction(Tr.t("Refuză plata %s", id), a)));
+                                .ifPresent(a -> actions.add(new ChatAction(Tr.t("Refuse to pay %s", id), a)));
                     }
                 }
                 case APPEAL -> {
                     if (role == RoleRoute.RECEPTIONIST) {
                         parameterizedActionId("fine-appeal", id)
-                                .ifPresent(a -> actions.add(new ChatAction(Tr.t("Contestează amenda %s", id), a)));
+                                .ifPresent(a -> actions.add(new ChatAction(Tr.t("Contest fine %s", id), a)));
                     }
                 }
                 case LIST_APPEALS -> {
                     if (role == RoleRoute.RECEPTIONIST) {
-                        actions.add(new ChatAction(Tr.t("Contestații în așteptare"), "fine-appeal-list"));
+                        actions.add(new ChatAction(Tr.t("Pending appeals"), "fine-appeal-list"));
                     }
                 }
                 case REVIEW_APPEAL -> {
                     if (role == RoleRoute.RECEPTIONIST) {
                         parameterizedActionId("fine-appeal-review", id)
-                                .ifPresent(a -> actions.add(new ChatAction(Tr.t("Decide contestația %s", id), a)));
+                                .ifPresent(a -> actions.add(new ChatAction(Tr.t("Decide appeal %s", id), a)));
                     }
                 }
                 case LIST_TASKS -> {
                     if (role == RoleRoute.SECRETARY) {
-                        actions.add(new ChatAction(Tr.t("Misiuni de amenzi"), "fine-task-list"));
+                        actions.add(new ChatAction(Tr.t("Fine missions"), "fine-task-list"));
                     }
                 }
                 case ACCEPT_TASK -> {
                     if (role == RoleRoute.SECRETARY) {
                         parameterizedActionId("fine-task-accept", id)
-                                .ifPresent(a -> actions.add(new ChatAction(Tr.t("Preia misiunea %s", id), a)));
+                                .ifPresent(a -> actions.add(new ChatAction(Tr.t("Take mission %s", id), a)));
                     }
                 }
                 case COMPLETE_TASK -> {
                     if (role == RoleRoute.SECRETARY) {
                         parameterizedActionId("fine-task-complete", id)
-                                .ifPresent(a -> actions.add(new ChatAction(Tr.t("Finalizează misiunea %s", id), a)));
+                                .ifPresent(a -> actions.add(new ChatAction(Tr.t("Complete mission %s", id), a)));
                     }
                 }
                 case ARREST_TASK -> {
                     if (role == RoleRoute.SECRETARY) {
                         parameterizedActionId("fine-task-arrest", id)
-                                .ifPresent(a -> actions.add(new ChatAction(Tr.t("Execută arestarea %s", id), a)));
+                                .ifPresent(a -> actions.add(new ChatAction(Tr.t("Carry out arrest %s", id), a)));
                     }
                 }
                 case CLAIM_TASK_REWARD -> {
                     if (role == RoleRoute.SECRETARY) {
                         parameterizedActionId("fine-task-reward", id)
-                                .ifPresent(a -> actions.add(new ChatAction(Tr.t("Ridică recompensa %s", id), a)));
+                                .ifPresent(a -> actions.add(new ChatAction(Tr.t("Collect reward %s", id), a)));
                     }
                 }
                 case HEARING_WARRANT -> {
                     if (role == RoleRoute.SECRETARY) {
-                        actions.add(new ChatAction(Tr.t("Mandat de audiere"), "fine-warrant"));
+                        actions.add(new ChatAction(Tr.t("Hearing warrant"), "fine-warrant"));
                     }
                 }
             }
@@ -771,25 +769,25 @@ public final class NpcPlayerSurface {
             String id = entry.recordId() == null ? "" : entry.recordId();
             switch (entry.action()) {
                 case ACCEPT_REQUEST -> parameterizedActionId("custody-accept", id)
-                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Acceptă cererea %s", id), a)));
+                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Accept request %s", id), a)));
                 case REFUSE_REQUEST -> parameterizedActionId("custody-refuse", id)
-                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Refuză cererea %s", id), a)));
+                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Refuse request %s", id), a)));
                 case RELEASE_TARGET -> {
                     if (releaseTargets.add(id)) {
                         String name = subjectName == null ? id : subjectName.apply(id);
                         String label = name == null || name.isBlank() || name.equals(id)
-                                ? Tr.t("Eliberează %s", id)
-                                : Tr.t("Eliberează pe %s", name);
+                                ? Tr.t("Release %s", id)
+                                : Tr.t("Release %s", name);
                         parameterizedActionId("custody-release", id)
                                 .ifPresent(a -> actions.add(new ChatAction(label, a)));
                     }
                 }
                 case REMOVE_HEAD_SACK -> actions.add(
-                        new ChatAction(Tr.t("Dă jos Sacul de Captiv"), "custody-remove-head-sack"));
+                        new ChatAction(Tr.t("Take off the Head Sack"), "custody-remove-head-sack"));
                 case WAKE_DOWNED -> actions.add(
-                        new ChatAction(Tr.t("Trezește-te"), "custody-wake-downed"));
+                        new ChatAction(Tr.t("Wake up"), "custody-wake-downed"));
                 case GIVE_CUFFS -> actions.add(
-                        new ChatAction(Tr.t("Primește cătușe"), "cuffs-item"));
+                        new ChatAction(Tr.t("Collect handcuffs"), "cuffs-item"));
             }
         }
         return List.copyOf(actions);
@@ -809,25 +807,25 @@ public final class NpcPlayerSurface {
         var actions = new java.util.ArrayList<ChatAction>();
         if (surface.prisoner() || surface.parolee()
                 || !surface.pendingId().isEmpty() || !surface.conditionalId().isEmpty()) {
-            actions.add(new ChatAction(Tr.t("Statutul eliberării"), "parole-status"));
+            actions.add(new ChatAction(Tr.t("Release status"), "parole-status"));
         }
         if (surface.prisoner() && surface.eligible()
                 && surface.pendingId().isEmpty() && surface.conditionalId().isEmpty()) {
-            actions.add(new ChatAction(Tr.t("Cere eliberarea condiționată"), "parole-file"));
-            actions.add(new ChatAction(Tr.t("Contează sentința"), "parole-appeal"));
+            actions.add(new ChatAction(Tr.t("Request parole"), "parole-file"));
+            actions.add(new ChatAction(Tr.t("Contest the sentence"), "parole-appeal"));
         }
         if (!surface.pendingId().isEmpty()
                 && !"AGREED".equals(surface.advocateStatus())) {
-            actions.add(new ChatAction(Tr.t("Desemnează un avocat"), "parole-advocate"));
+            actions.add(new ChatAction(Tr.t("Name an advocate"), "parole-advocate"));
         }
         if (!surface.conditionalId().isEmpty()) {
-            actions.add(new ChatAction(Tr.t("Plătește cauțiunea (%s credite)", surface.bailAmount()), "parole-settle"));
+            actions.add(new ChatAction(Tr.t("Pay bail (%s credits)", surface.bailAmount()), "parole-settle"));
         }
         if (surface.parolee()) {
-            actions.add(new ChatAction(Tr.t("Raportează-te (check-in)"), "parole-checkin"));
+            actions.add(new ChatAction(Tr.t("Report in (check-in)"), "parole-checkin"));
         }
         if (officer) {
-            actions.add(new ChatAction(Tr.t("Dosare de eliberare"), "parole-docket"));
+            actions.add(new ChatAction(Tr.t("Release cases"), "parole-docket"));
         }
         return List.copyOf(actions);
     }
@@ -843,16 +841,16 @@ public final class NpcPlayerSurface {
             for (String hearingId : openObjections) {
                 parameterizedActionId("parole-object", hearingId)
                         .ifPresent(a -> actions.add(new ChatAction(
-                                Tr.t("Obiectează la eliberarea %s", hearingId), a)));
+                                Tr.t("Object to release %s", hearingId), a)));
             }
         }
         if (advocacyAsk != null && !advocacyAsk.isBlank()) {
             parameterizedActionId("parole-advocate-answer", "accept")
                     .ifPresent(a -> actions.add(new ChatAction(
-                            Tr.t("Acceptă avocatura %s", advocacyAsk), a)));
+                            Tr.t("Accept the defense of %s", advocacyAsk), a)));
             parameterizedActionId("parole-advocate-answer", "decline")
                     .ifPresent(a -> actions.add(new ChatAction(
-                            Tr.t("Refuză avocatura %s", advocacyAsk), a)));
+                            Tr.t("Refuse the defense of %s", advocacyAsk), a)));
         }
         return List.copyOf(actions);
     }
@@ -868,20 +866,20 @@ public final class NpcPlayerSurface {
                                               boolean inCamp, boolean bountied) {
         if (!prisoner) return List.of();
         var actions = new java.util.ArrayList<ChatAction>();
-        actions.add(new ChatAction(Tr.t("Munca ta — cote și plata"), "job-status"));
+        actions.add(new ChatAction(Tr.t("Your work: quotas and pay"), "job-status"));
         if (inCamp) {
-            actions.add(new ChatAction(Tr.t("Statutul taberei de muncă"), "camp-status"));
+            actions.add(new ChatAction(Tr.t("Labor camp status"), "camp-status"));
         }
-        actions.add(new ChatAction(Tr.t("Propune un schimb"), "trade-offer"));
-        actions.add(new ChatAction(Tr.t("Semnează o cambie (IOU)"), "iou-issue"));
+        actions.add(new ChatAction(Tr.t("Offer a trade"), "trade-offer"));
+        actions.add(new ChatAction(Tr.t("Sign an IOU"), "iou-issue"));
         if (inCell) {
-            actions.add(new ChatAction(Tr.t("Oferă mită străjerului"), "bribe-offer"));
+            actions.add(new ChatAction(Tr.t("Offer the guard a bribe"), "bribe-offer"));
         }
-        actions.add(new ChatAction(Tr.t("Datoriile tale"), "debt-status"));
-        actions.add(new ChatAction(Tr.t("Plătește din datorie"), "debt-pay"));
-        actions.add(new ChatAction(Tr.t("Plătește cauțiunea ta"), "bail-pay"));
+        actions.add(new ChatAction(Tr.t("Your debts"), "debt-status"));
+        actions.add(new ChatAction(Tr.t("Pay off some debt"), "debt-pay"));
+        actions.add(new ChatAction(Tr.t("Pay your bail"), "bail-pay"));
         if (bountied) {
-            actions.add(new ChatAction(Tr.t("Predă-te (recompensa e activă)"), "surrender"));
+            actions.add(new ChatAction(Tr.t("Surrender (the bounty is active)"), "surrender"));
         }
         return List.copyOf(actions);
     }
@@ -894,21 +892,21 @@ public final class NpcPlayerSurface {
     static List<ChatAction> guardCustodyActions(boolean onDuty, boolean senior) {
         if (!onDuty) return List.of();
         var actions = new java.util.ArrayList<ChatAction>();
-        actions.add(new ChatAction(Tr.t("Percheziționează celula"), "cell-search"));
-        actions.add(new ChatAction(Tr.t("Panou vânători"), "manhunt-board"));
-        actions.add(new ChatAction(Tr.t("Panou transferuri"), "transfer-board"));
-        actions.add(new ChatAction(Tr.t("Panou recompense"), "bounty-board"));
+        actions.add(new ChatAction(Tr.t("Search the cell"), "cell-search"));
+        actions.add(new ChatAction(Tr.t("Manhunt board"), "manhunt-board"));
+        actions.add(new ChatAction(Tr.t("Transfer board"), "transfer-board"));
+        actions.add(new ChatAction(Tr.t("Bounty board"), "bounty-board"));
         if (senior) {
-            actions.add(new ChatAction(Tr.t("Pune recompensă"), "bounty-post"));
+            actions.add(new ChatAction(Tr.t("Post a bounty"), "bounty-post"));
         }
-        actions.add(new ChatAction(Tr.t("Verifică documentele unui jucător"), "inspect-player"));
+        actions.add(new ChatAction(Tr.t("Check a player's documents"), "inspect-player"));
         return List.copyOf(actions);
     }
 
     /** Room release appears only while the player holds a room or waitlist spot. */
     static List<ChatAction> roomActions(boolean canRelease) {
         return canRelease
-                ? List.of(new ChatAction(Tr.t("Eliberează camera / ieși din așteptare"), "room-release"))
+                ? List.of(new ChatAction(Tr.t("Give up the room / leave the waitlist"), "room-release"))
                 : List.of();
     }
 
@@ -921,33 +919,33 @@ public final class NpcPlayerSurface {
             if (entry == null || entry.action() == null) continue;
             String id = entry.recordId() == null ? "" : entry.recordId();
             switch (entry.action()) {
-                case LIST -> actions.add(new ChatAction(Tr.t("Vezi dosarele"), "archive-list"));
+                case LIST -> actions.add(new ChatAction(Tr.t("View folders"), "archive-list"));
                 case CREATE_FOLDER -> actions.add(
-                        new ChatAction(Tr.t("Dosar nou"), "archive-folder-create"));
+                        new ChatAction(Tr.t("New folder"), "archive-folder-create"));
                 case READ_FOLDER -> parameterizedActionId("archive-folder-read", id)
-                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Citește dosarul %s", id), a)));
+                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Read folder %s", id), a)));
                 case ISSUE_FOLDER -> parameterizedActionId("archive-folder-issue", id)
-                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Emite dosarul %s", id), a)));
+                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Issue folder %s", id), a)));
                 case NEW_SHEET -> parameterizedActionId("archive-sheet-new", id)
-                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Foaie nouă în %s", id), a)));
+                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("New sheet in %s", id), a)));
                 case READ_SHEET -> parameterizedActionId("archive-sheet-read", id)
-                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Citește foaia %s", id), a)));
+                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Read sheet %s", id), a)));
                 case EDIT_SHEET -> parameterizedActionId("archive-sheet-edit", id)
-                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Editează foaia %s", id), a)));
+                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Edit sheet %s", id), a)));
                 case SET_RECIPIENTS -> parameterizedActionId("archive-recipients", id)
-                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Destinatari pentru %s", id), a)));
+                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Recipients for %s", id), a)));
                 case SUBMIT_SHEET -> parameterizedActionId("archive-sheet-submit", id)
-                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Trimite la semnat %s", id), a)));
+                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Send %s for signing", id), a)));
                 case SIGN_SHEET -> parameterizedActionId("archive-sheet-sign", id)
-                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Semnează actul %s", id), a)));
+                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Sign document %s", id), a)));
                 case COPY_SHEET -> parameterizedActionId("archive-sheet-copy", id)
-                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Copie indigo a actului %s", id), a)));
+                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Carbon copy of document %s", id), a)));
                 case PACK_ENVELOPE -> parameterizedActionId("archive-sheet-envelope", id)
-                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Plic oficial pentru %s", id), a)));
+                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Official envelope for %s", id), a)));
                 case ISSUE_DOCUMENT -> parameterizedActionId("archive-sheet-issue", id)
-                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Emite actul %s", id), a)));
+                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Issue document %s", id), a)));
                 case REVOKE_SHEET -> parameterizedActionId("archive-sheet-revoke", id)
-                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Revocă actul %s", id), a)));
+                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Revoke document %s", id), a)));
             }
         }
         return List.copyOf(actions);
@@ -963,11 +961,11 @@ public final class NpcPlayerSurface {
             if (entry == null || entry.action() == null) continue;
             String id = entry.reportId() == null ? "" : entry.reportId();
             switch (entry.action()) {
-                case SUBMIT -> actions.add(new ChatAction(Tr.t("Depune raport de activitate"), "report-submit"));
-                case STATUS -> actions.add(new ChatAction(Tr.t("Raportul meu"), "report-status"));
-                case REVIEW_LIST -> actions.add(new ChatAction(Tr.t("Rapoarte în așteptare"), "report-review-list"));
+                case SUBMIT -> actions.add(new ChatAction(Tr.t("File an activity report"), "report-submit"));
+                case STATUS -> actions.add(new ChatAction(Tr.t("My report"), "report-status"));
+                case REVIEW_LIST -> actions.add(new ChatAction(Tr.t("Pending reports"), "report-review-list"));
                 case REVIEW -> parameterizedActionId("report-review", id)
-                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Verifică raportul %s", id), a)));
+                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Review report %s", id), a)));
             }
         }
         return List.copyOf(actions);
@@ -983,11 +981,11 @@ public final class NpcPlayerSurface {
             if (entry == null || entry.action() == null) continue;
             String id = entry.requestId() == null ? "" : entry.requestId();
             switch (entry.action()) {
-                case REQUEST -> actions.add(new ChatAction(Tr.t("Cere audiență la Comisar"), "audience-request"));
-                case STATUS -> actions.add(new ChatAction(Tr.t("Cererea mea de audiență"), "audience-status"));
-                case REVIEW_LIST -> actions.add(new ChatAction(Tr.t("Cereri de audiență"), "audience-review-list"));
+                case REQUEST -> actions.add(new ChatAction(Tr.t("Ask for an audience with the Commissioner"), "audience-request"));
+                case STATUS -> actions.add(new ChatAction(Tr.t("My audience request"), "audience-status"));
+                case REVIEW_LIST -> actions.add(new ChatAction(Tr.t("Audience requests"), "audience-review-list"));
                 case REVIEW -> parameterizedActionId("audience-review", id)
-                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Decide cererea %s", id), a)));
+                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Decide request %s", id), a)));
             }
         }
         return List.copyOf(actions);
@@ -1005,14 +1003,14 @@ public final class NpcPlayerSurface {
             java.util.function.Function<String, String> subjectName) {
         var actions = new java.util.ArrayList<ChatAction>();
         petitionTarget.ifPresent(target -> actions.add(new ChatAction(
-                Tr.t("Cere avansarea la %s", gradeName.apply(target)), "petition-request")));
+                Tr.t("Request promotion to %s", gradeName.apply(target)), "petition-request")));
         if (petitions != null) {
             for (var application : petitions) {
                 if (application == null) continue;
                 String name = subjectName.apply(application.subjectUuid);
                 parameterizedActionId("petition-read", application.applicationId)
                         .ifPresent(id -> actions.add(new ChatAction(
-                                Tr.t("Citește %s (%s)", application.applicationId, name), id)));
+                                Tr.t("Read %s (%s)", application.applicationId, name), id)));
                 parameterizedActionId("petition-review", application.applicationId)
                         .ifPresent(id -> actions.add(new ChatAction(
                                 Tr.t("Decide %s → %s", application.applicationId,
@@ -1037,10 +1035,10 @@ public final class NpcPlayerSurface {
             String name = subjectName.apply(request.subjectUuid);
             parameterizedActionId("join-read", request.requestId)
                     .ifPresent(id -> actions.add(new ChatAction(
-                            Tr.t("Citește cererea %s (%s)", request.requestId, name), id)));
+                            Tr.t("Read request %s (%s)", request.requestId, name), id)));
             parameterizedActionId("join-review", request.requestId)
                     .ifPresent(id -> actions.add(new ChatAction(
-                            Tr.t("Decide %s — %s", request.requestId,
+                            Tr.t("Decide %s: %s", request.requestId,
                                     request.profession.toLowerCase(java.util.Locale.ROOT)), id)));
         }
         return List.copyOf(actions);
@@ -1054,12 +1052,12 @@ public final class NpcPlayerSurface {
             if (incident == null) continue;
             if ("OPEN".equals(incident.status())) {
                 parameterizedActionId("incident-accept", incident.id())
-                        .ifPresent(id -> actions.add(new ChatAction(Tr.t("Preia %s", incident.id()), id)));
+                        .ifPresent(id -> actions.add(new ChatAction(Tr.t("Take %s", incident.id()), id)));
             }
             parameterizedActionId("incident-join", incident.id())
-                    .ifPresent(id -> actions.add(new ChatAction(Tr.t("Sprijin %s", incident.id()), id)));
+                    .ifPresent(id -> actions.add(new ChatAction(Tr.t("Support %s", incident.id()), id)));
             parameterizedActionId("incident-resolve", incident.id())
-                    .ifPresent(id -> actions.add(new ChatAction(Tr.t("Încheie %s", incident.id()), id)));
+                    .ifPresent(id -> actions.add(new ChatAction(Tr.t("Close %s", incident.id()), id)));
         }
         return List.copyOf(actions);
     }
@@ -1071,7 +1069,7 @@ public final class NpcPlayerSurface {
         for (var bolo : bolos) {
             if (bolo == null) continue;
             parameterizedActionId("bolo-cancel", bolo.id())
-                    .ifPresent(id -> actions.add(new ChatAction(Tr.t("Anulează %s", bolo.id()), id)));
+                    .ifPresent(id -> actions.add(new ChatAction(Tr.t("Cancel %s", bolo.id()), id)));
         }
         return List.copyOf(actions);
     }
@@ -1089,20 +1087,20 @@ public final class NpcPlayerSurface {
             if (inCustody) {
                 parameterizedActionId("evidence-deposit", record.id)
                         .ifPresent(id -> actions.add(new ChatAction(
-                                Tr.t("Depune proba %s%s", record.id, evidenceSuffix(record)), id)));
+                                Tr.t("Submit evidence %s%s", record.id, evidenceSuffix(record)), id)));
             } else if (deposited) {
                 parameterizedActionId("evidence-return", record.id)
                         .ifPresent(id -> actions.add(new ChatAction(
-                                Tr.t("Restituie %s%s%s", record.id, evidenceOwner(record),
+                                Tr.t("Return %s%s%s", record.id, evidenceOwner(record),
                                         evidenceSuffix(record)), id)));
             }
             if (inCustody || deposited) {
                 parameterizedActionId("evidence-transfer", record.id)
                         .ifPresent(id -> actions.add(new ChatAction(
-                                Tr.t("Transferă %s%s", record.id, evidenceSuffix(record)), id)));
+                                Tr.t("Transfer %s%s", record.id, evidenceSuffix(record)), id)));
                 parameterizedActionId("evidence-destroy", record.id)
                         .ifPresent(id -> actions.add(new ChatAction(
-                                Tr.t("Distruge %s%s", record.id, evidenceSuffix(record)), id)));
+                                Tr.t("Destroy %s%s", record.id, evidenceSuffix(record)), id)));
             }
         }
         return List.copyOf(actions);
@@ -1122,7 +1120,7 @@ public final class NpcPlayerSurface {
     private static String evidenceOwner(
             com.dwurdy.straja.domain.model.EvidenceRecord record) {
         return record.sourcePlayerName == null || record.sourcePlayerName.isBlank()
-                ? "" : Tr.t(" către %s", record.sourcePlayerName);
+                ? "" : Tr.t(" to %s", record.sourcePlayerName);
     }
 
     /** §14 Comisar admin actions on the Secretary surface. */
@@ -1135,27 +1133,27 @@ public final class NpcPlayerSurface {
             String id = entry.memberId() == null ? "" : entry.memberId();
             String name = entry.memberName() == null ? "" : entry.memberName();
             switch (entry.action()) {
-                case PERSONNEL -> actions.add(new ChatAction(Tr.t("Personal Straja"), "admin-personnel"));
-                case ROSTER_ACTIVE -> actions.add(new ChatAction(Tr.t("În serviciu acum"), "admin-roster"));
-                case AUTHORIZE -> actions.add(new ChatAction(Tr.t("Autorizare directă"), "admin-authorize"));
+                case PERSONNEL -> actions.add(new ChatAction(Tr.t("Straja personnel"), "admin-personnel"));
+                case ROSTER_ACTIVE -> actions.add(new ChatAction(Tr.t("On duty now"), "admin-roster"));
+                case AUTHORIZE -> actions.add(new ChatAction(Tr.t("Direct authorization"), "admin-authorize"));
                 case DOSSIER -> parameterizedActionId("admin-dossier", id)
-                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Dosar: %s", name), a)));
+                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("File: %s", name), a)));
                 case PROMOTE -> parameterizedActionId("admin-promote", id)
-                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Promovează %s", name), a)));
+                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Promote %s", name), a)));
                 case DEMOTE -> parameterizedActionId("admin-demote", id)
-                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Retrogradează %s", name), a)));
+                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Demote %s", name), a)));
                 case SUSPEND -> parameterizedActionId("admin-suspend", id)
-                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Suspendă %s", name), a)));
+                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Suspend %s", name), a)));
                 case FIRE -> parameterizedActionId("admin-fire", id)
-                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Revoacă %s", name), a)));
+                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Dismiss %s", name), a)));
                 case REINSTATE -> parameterizedActionId("admin-reinstate", id)
-                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Reintegrează %s", name), a)));
-                case POLICIES -> actions.add(new ChatAction(Tr.t("Reguli live (YAML)"), "admin-policies"));
-                case POLICY_SET -> actions.add(new ChatAction(Tr.t("Modifică o regulă"), "admin-policy-set"));
-                case EMERGENCY_STATUS -> actions.add(new ChatAction(Tr.t("Stare de urgență"), "admin-emergency-status"));
-                case EMERGENCY_ALERT -> actions.add(new ChatAction(Tr.t("Alertă de urgență"), "admin-emergency-alert"));
-                case EMERGENCY_START -> actions.add(new ChatAction(Tr.t("Activează starea de urgență"), "admin-emergency-start"));
-                case EMERGENCY_END -> actions.add(new ChatAction(Tr.t("Încheie starea de urgență"), "admin-emergency-end"));
+                        .ifPresent(a -> actions.add(new ChatAction(Tr.t("Reinstate %s", name), a)));
+                case POLICIES -> actions.add(new ChatAction(Tr.t("Live rules (YAML)"), "admin-policies"));
+                case POLICY_SET -> actions.add(new ChatAction(Tr.t("Change a rule"), "admin-policy-set"));
+                case EMERGENCY_STATUS -> actions.add(new ChatAction(Tr.t("State of emergency"), "admin-emergency-status"));
+                case EMERGENCY_ALERT -> actions.add(new ChatAction(Tr.t("Emergency alert"), "admin-emergency-alert"));
+                case EMERGENCY_START -> actions.add(new ChatAction(Tr.t("Activate the state of emergency"), "admin-emergency-start"));
+                case EMERGENCY_END -> actions.add(new ChatAction(Tr.t("End the state of emergency"), "admin-emergency-end"));
             }
         }
         return List.copyOf(actions);
@@ -1176,7 +1174,7 @@ public final class NpcPlayerSurface {
         }
         var actions = new java.util.ArrayList<ChatAction>();
         actions.add(new ChatAction(
-                Tr.t("Instituția decide — %s în așteptare · jurnal decizii", view.digest().size()),
+                Tr.t("The institution decides: %s pending · decision log", view.digest().size()),
                 "delegation-ledger"));
         if (view.digest() != null) {
             for (var entry : view.digest()) {
@@ -1206,7 +1204,7 @@ public final class NpcPlayerSurface {
                                         + queue.name().toLowerCase(java.util.Locale.ROOT),
                                         option.filter())
                                 .ifPresent(id -> actions.add(new ChatAction(
-                                        Tr.t("+ ordin: %s", bounded(option.label(), 60)), id)));
+                                        Tr.t("+ order: %s", bounded(option.label(), 60)), id)));
                     }
                 }
                 if (policy.orders() != null) {
@@ -1214,14 +1212,14 @@ public final class NpcPlayerSurface {
                         if (order == null || !order.active()) continue;
                         parameterizedActionId("delegation-revoke", order.orderId())
                                 .ifPresent(id -> actions.add(new ChatAction(
-                                        Tr.t("− retrage ordin %s (%s)", order.orderId(), order.filter()), id)));
+                                        Tr.t("− withdraw order %s (%s)", order.orderId(), order.filter()), id)));
                     }
                 }
             }
             if (policy.mode() == com.dwurdy.straja.domain.model.DelegationMode.TIMEOUT) {
                 parameterizedActionId("delegation-window", queue.name())
                         .ifPresent(id -> actions.add(new ChatAction(
-                                Tr.t("fereastră %sh — apasă pentru schimbare",
+                                Tr.t("window %sh: press to change",
                                         (policy.timeoutMillis() / 3_600_000L)), id)));
             }
         }
@@ -1231,10 +1229,10 @@ public final class NpcPlayerSurface {
     private static String delegationModeLabel(
             com.dwurdy.straja.application.port.in.DelegationUseCase.PolicyView policy) {
         return switch (policy.mode()) {
-            case MANUAL -> Tr.t("manual — un om decide");
-            case DIGEST -> Tr.t("digest — se semnează în masă");
-            case STANDING_ORDER -> Tr.t("ordin permanent — se rezolvă singure");
-            case TIMEOUT -> Tr.t("presupus după %sh", (policy.timeoutMillis() / 3_600_000L));
+            case MANUAL -> Tr.t("manual: a person decides");
+            case DIGEST -> Tr.t("digest: signed in bulk");
+            case STANDING_ORDER -> Tr.t("standing order: resolves itself");
+            case TIMEOUT -> Tr.t("presumed after %sh", (policy.timeoutMillis() / 3_600_000L));
         };
     }
 

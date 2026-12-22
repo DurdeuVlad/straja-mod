@@ -88,31 +88,31 @@ public final class CustodyMessageProjector {
 
         if (state == null) {
             return new Status("legacy-downed:" + legacyDowned.startedAt + ":" + legacyDowned.wakesAt,
-                    Tr.t("Leșinat"), List.of(new Timer("downed", Tr.t("revenire"), legacyDowned.wakesAt)));
+                    Tr.t("Knocked out"), List.of(new Timer("downed", Tr.t("wakes up"), legacyDowned.wakesAt)));
         }
 
         String label;
         if (state.transport == TransportStatus.CARRIED) {
-            label = Tr.t("Transportat — inconștiența este pusă pe pauză");
+            label = Tr.t("Carried: unconsciousness is paused");
         } else if (state.condition == PlayerCondition.RESUSCITATING) {
-            label = Tr.t("Resuscitare în curs — nu te mișca");
+            label = Tr.t("Being revived: do not move");
         } else if (state.condition == PlayerCondition.UNCONSCIOUS_CUSTODY) {
             label = state.custody == CustodyStatus.JAILED
-                    ? Tr.t("Încarcerat — inconștient") : Tr.t("Inconștient în custodie");
+                    ? Tr.t("Jailed: unconscious") : Tr.t("Unconscious in custody");
         } else if (state.condition == PlayerCondition.DOWNED) {
-            label = Tr.t("Leșinat");
+            label = Tr.t("Knocked out");
         } else if (state.restraint == RestraintStatus.CUFFED) {
-            label = Tr.t("Încătușat");
+            label = Tr.t("Handcuffed");
         } else if (state.restraint == RestraintStatus.ROPE_BOUND) {
-            label = Tr.t("Legat cu frânghia");
+            label = Tr.t("Tied with rope");
         } else if (state.custody == CustodyStatus.ARRESTED) {
-            label = Tr.t("Arestat");
+            label = Tr.t("Arrested");
         } else if (state.custody == CustodyStatus.JAILED) {
-            label = Tr.t("În închisoare");
+            label = Tr.t("In prison");
         } else {
-            label = Tr.t("Conștient");
+            label = Tr.t("Conscious");
         }
-        if (state.vision == VisionStatus.BLINDFOLDED) label += Tr.t(" — vedere blocată");
+        if (state.vision == VisionStatus.BLINDFOLDED) label += Tr.t(", sight blocked");
 
         var timers = new java.util.ArrayList<Timer>();
         if (state.transport == TransportStatus.CARRIED) {
@@ -121,13 +121,13 @@ public final class CustodyMessageProjector {
         switch (state.condition) {
             case DOWNED -> {
                 if (state.transport != TransportStatus.CARRIED) {
-                    addTimer(timers, "downed", Tr.t("revenire"), state.downedDeadlineAt);
+                    addTimer(timers, "downed", Tr.t("wakes up"), state.downedDeadlineAt);
                 }
             }
-            case RESUSCITATING -> addTimer(timers, "resuscitation", Tr.t("resuscitare"), state.resuscitationDeadlineAt);
+            case RESUSCITATING -> addTimer(timers, "resuscitation", Tr.t("resuscitation"), state.resuscitationDeadlineAt);
             case UNCONSCIOUS_CUSTODY -> {
                 if (state.custody == CustodyStatus.JAILED) {
-                    addTimer(timers, "jail-revival", Tr.t("trezire"), state.jailRevivalAt);
+                    addTimer(timers, "jail-revival", Tr.t("wakes up"), state.jailRevivalAt);
                 } else {
                     addTimer(timers, "custody", "control", state.unconsciousCustodyDeadlineAt);
                 }
@@ -135,7 +135,7 @@ public final class CustodyMessageProjector {
             default -> { }
         }
         if (state.custody == CustodyStatus.ARRESTED) {
-            addTimer(timers, "jail-delivery", Tr.t("predare"), state.jailDeliveryDeadlineAt);
+            addTimer(timers, "jail-delivery", Tr.t("delivery"), state.jailDeliveryDeadlineAt);
         }
         String lifecycleId = state.enteredAt + ":" + state.transitionId + ":"
                 + state.condition + ":" + state.custody + ":" + state.transport + ":"
@@ -155,7 +155,7 @@ public final class CustodyMessageProjector {
             boolean crossed = previous == null ? seconds == threshold
                     : previous > threshold && seconds <= threshold;
             if (crossed && warnings.add(timerKey + "|" + threshold)) {
-                player.tell(Tr.t("%sAtenție: %s în %s secunde.", Text.STRAJA_PREFIX, timer.label, threshold));
+                player.tell(Tr.t("%sWarning: %s in %s seconds.", Text.STRAJA_PREFIX, timer.label, threshold));
             }
         }
         previousSeconds.put(timerKey, seconds);

@@ -30,380 +30,319 @@ final class AdminCommandHelp {
     private record RootEntry(String syntax, String description, int permission, String section) {}
 
     private static final List<RootEntry> ROOT_ENTRIES = List.of(
-            new RootEntry("/straja status", Tr.n("Afișează starea și rangul tău Straja."), 0, Tr.n("INFORMARE")),
-            new RootEntry("/straja rules | regulament", Tr.n("Afișează regulamentul operațional."), 0, Tr.n("INFORMARE")),
-            new RootEntry("/straja stop", Tr.n("Încheie serviciul când regulile rangului permit asta."), 0, Tr.n("INFORMARE")),
-            new RootEntry("/straja help | ajutor", Tr.n("Afișează orientarea (jucători) sau acest index "
-                    + "(admini)."), 0, Tr.n("INFORMARE")),
-            new RootEntry("/straja backup", Tr.n("Creează un snapshot persistent și bounded al datelor "
-                    + "Straja."), ADMIN_PERMISSION, "ADMIN — OP 3"),
-            new RootEntry("/straja personnel ...", Tr.n("Inspectează personalul V2 server-authoritative."), ADMIN_PERMISSION, "V2 — OP 3"),
-            new RootEntry("/straja promotion ...", Tr.n("Gestionează cereri și dovezi de promovare V2."), ADMIN_PERMISSION, "V2 — OP 3"),
-            new RootEntry("/straja document ...", Tr.n("Inspectează documente și instrumente V2."), ADMIN_PERMISSION, "V2 — OP 3"),
-            new RootEntry("/straja equipment ledger <player>", Tr.n("Inspectează obligațiile de echipament "
-                    + "V2."), ADMIN_PERMISSION, "V2 — OP 3"),
-            new RootEntry("/straja mobilization ...", Tr.n("Inspectează și încheie mobilizări V2."), ADMIN_PERMISSION, "V2 — OP 3"),
-            new RootEntry("/straja campaign ...", Tr.n("Inspectează, pornește și încheie campanii V2."), ADMIN_PERMISSION, "V2 — OP 3"),
-            new RootEntry("/straja unit ...", Tr.n("Inspectează unitățile militare și programează operații."), ADMIN_PERMISSION, "V2 — OP 3"),
-            new RootEntry("/straja settlement list|show|review|retry|void|reconcile ...", Tr.n("Inspectează și "
-                    + "recuperează decontări V2."), ADMIN_PERMISSION, "V2 — OP 3"),
-            new RootEntry("/straja station status|validate", Tr.n("Verifică stațiile și fallback-ul "
-                    + "jurisdicțional."), ADMIN_PERMISSION, "V2 — OP 3/4"),
-            new RootEntry("/straja doctor consistency", Tr.n("Rulează diagnosticele de consistență fără "
-                    + "reparații implicite."), ADMIN_PERMISSION, "V2 — OP 3"),
-            new RootEntry("/straja outbox status|pending|retry|dead-letter", Tr.n("Inspectează și "
-                    + "recuperează evenimente outbound fără a expune secrete."), ADMIN_PERMISSION, "V2 — OP 3"),
-            new RootEntry(Tr.n("/straja invite <jucător>"), Tr.n("Invită un jucător în procesul de "
-                    + "recrutare."), ADMIN_PERMISSION, Tr.n("RECRUTARE ȘI PERSONAL — OP 3")),
-            new RootEntry("/straja recruit | recrute", Tr.n("Pornește recrutarea pentru jucătorul executor."), ADMIN_PERMISSION, Tr.n("RECRUTARE ȘI PERSONAL — "
-                    + "OP 3")),
-            new RootEntry(Tr.n("/straja quiz [răspuns]"), Tr.n("Afișează sau validează chestionarul de "
-                    + "admitere."), ADMIN_PERMISSION, Tr.n("RECRUTARE ȘI PERSONAL — OP 3")),
-            new RootEntry(Tr.n("/straja promote|demote|suspend|fire <jucător>"), Tr.n("Administrează rangul și "
-                    + "statutul unui membru."), ADMIN_PERMISSION, Tr.n("RECRUTARE ȘI PERSONAL — OP 3")),
-            new RootEntry(Tr.n("/straja reinstate <jucător>"), Tr.n("Reintroduce un membru suspendat sau "
-                    + "concediat."), ADMIN_PERMISSION, Tr.n("RECRUTARE ȘI PERSONAL — OP 3")),
-            new RootEntry("/straja faction|specialization ...", Tr.n("Administrează afilierea și "
-                    + "specializările unui membru."), ADMIN_PERMISSION, Tr.n("RECRUTARE ȘI PERSONAL — OP 3")),
+            new RootEntry("/straja status", Tr.n("Shows your Straja status and rank."), 0, Tr.n("INFORMATION")),
+            new RootEntry("/straja rules", Tr.n("Shows the operating rules."), 0, Tr.n("INFORMATION")),
+            new RootEntry("/straja stop", Tr.n("Ends your shift when the rules for your rank allow it."), 0, Tr.n("INFORMATION")),
+            new RootEntry("/straja help", Tr.n("Shows the player guide, or this index for admins."), 0, Tr.n("INFORMATION")),
+            new RootEntry("/straja backup", Tr.n("Creates a size-limited, persistent snapshot of the Straja data."), ADMIN_PERMISSION, Tr.n("ADMIN: OP 3")),
+            new RootEntry("/straja personnel ...", Tr.n("Inspects the personnel records held by the server."), ADMIN_PERMISSION, Tr.n("STAFF AND RECORDS: OP 3")),
+            new RootEntry("/straja promotion ...", Tr.n("Manages promotion requests and their evidence."), ADMIN_PERMISSION, Tr.n("STAFF AND RECORDS: OP 3")),
+            new RootEntry("/straja document ...", Tr.n("Inspects documents and instruments."), ADMIN_PERMISSION, Tr.n("STAFF AND RECORDS: OP 3")),
+            new RootEntry("/straja equipment ledger <player>", Tr.n("Inspects equipment obligations."), ADMIN_PERMISSION, Tr.n("STAFF AND RECORDS: OP 3")),
+            new RootEntry("/straja mobilization ...", Tr.n("Inspects and ends mobilizations."), ADMIN_PERMISSION, Tr.n("STAFF AND RECORDS: OP 3")),
+            new RootEntry("/straja campaign ...", Tr.n("Inspects, starts and ends campaigns."), ADMIN_PERMISSION, Tr.n("STAFF AND RECORDS: OP 3")),
+            new RootEntry("/straja unit ...", Tr.n("Inspects military units and schedules operations."), ADMIN_PERMISSION, Tr.n("STAFF AND RECORDS: OP 3")),
+            new RootEntry("/straja settlement list|show|review|retry|void|reconcile ...", Tr.n("Inspects and recovers settlements."), ADMIN_PERMISSION, Tr.n("STAFF AND RECORDS: OP 3")),
+            new RootEntry("/straja station status|validate", Tr.n("Checks stations and the jurisdiction fallback."), ADMIN_PERMISSION, Tr.n("STAFF AND RECORDS: OP 3/4")),
+            new RootEntry("/straja doctor consistency", Tr.n("Runs consistency diagnostics without repairing anything by default."), ADMIN_PERMISSION, Tr.n("STAFF AND RECORDS: OP 3")),
+            new RootEntry("/straja outbox status|pending|retry|dead-letter", Tr.n("Inspects and recovers outbound events without exposing secrets."), ADMIN_PERMISSION, Tr.n("STAFF AND RECORDS: OP 3")),
+            new RootEntry(Tr.n("/straja invite <player>"), Tr.n("Invites a player into the recruitment process."), ADMIN_PERMISSION, Tr.n("RECRUITMENT AND PERSONNEL: OP 3")),
+            new RootEntry("/straja recruit", Tr.n("Starts recruitment for the player running the command."), ADMIN_PERMISSION, Tr.n("RECRUITMENT AND PERSONNEL: OP 3")),
+            new RootEntry(Tr.n("/straja quiz [answer]"), Tr.n("Shows or checks the admission quiz."), ADMIN_PERMISSION, Tr.n("RECRUITMENT AND PERSONNEL: OP 3")),
+            new RootEntry(Tr.n("/straja promote|demote|suspend|fire <player>"), Tr.n("Manages a member's rank and standing."), ADMIN_PERMISSION, Tr.n("RECRUITMENT AND PERSONNEL: OP 3")),
+            new RootEntry(Tr.n("/straja reinstate <player>"), Tr.n("Brings back a suspended or dismissed member."), ADMIN_PERMISSION, Tr.n("RECRUITMENT AND PERSONNEL: OP 3")),
+            new RootEntry("/straja faction|specialization ...", Tr.n("Manages a member's affiliation and specializations."), ADMIN_PERMISSION, Tr.n("RECRUITMENT AND PERSONNEL: OP 3")),
 
-            new RootEntry("/straja start", Tr.n("Pornește serviciul pentru jucătorul executor."), ADMIN_PERMISSION, Tr.n("SERVICIU ȘI ECHIPARE — "
-                    + "OP 3")),
-            new RootEntry("/straja checkpoint <id>", Tr.n("Activează checkpoint-ul indicat pe traseul "
-                    + "curent."), ADMIN_PERMISSION, Tr.n("SERVICIU ȘI ECHIPARE — OP 3")),
-            new RootEntry(Tr.n("/straja special <start|resume|complete> <jucător>"), Tr.n("Gestionează serviciul "
-                    + "special al unui jucător."), ADMIN_PERMISSION, Tr.n("SERVICIU ȘI ECHIPARE — OP 3")),
-            new RootEntry("/straja resign | demisie", Tr.n("Înregistrează demisia și opțiunea de predare a "
-                    + "echipamentului."), ADMIN_PERMISSION, Tr.n("SERVICIU ȘI ECHIPARE — OP 3")),
-            new RootEntry("/straja rejoin", Tr.n("Reia procesul de revenire în Straja."), ADMIN_PERMISSION, Tr.n("SERVICIU ȘI ECHIPARE — "
-                    + "OP 3")),
-            new RootEntry("/straja salary | coins | food | kit", Tr.n("Afișează sau acordă resursele "
-                    + "operaționale ale jucătorului."), ADMIN_PERMISSION, Tr.n("SERVICIU ȘI ECHIPARE — OP 3")),
-            new RootEntry("/straja merit [dock ...]", Tr.n("Afișează registrul de merit sau aplică o "
-                    + "deducere autorizată."), ADMIN_PERMISSION, Tr.n("SERVICIU ȘI ECHIPARE — OP 3")),
+            new RootEntry("/straja start", Tr.n("Starts a shift for the player running the command."), ADMIN_PERMISSION, Tr.n("DUTY AND EQUIPMENT: OP 3")),
+            new RootEntry("/straja checkpoint <id>", Tr.n("Activates the given checkpoint on the current route."), ADMIN_PERMISSION, Tr.n("DUTY AND EQUIPMENT: OP 3")),
+            new RootEntry(Tr.n("/straja special <start|resume|complete> <player>"), Tr.n("Manages a player's special duty."), ADMIN_PERMISSION, Tr.n("DUTY AND EQUIPMENT: OP 3")),
+            new RootEntry("/straja resign", Tr.n("Records a resignation and the choice to hand in equipment."), ADMIN_PERMISSION, Tr.n("DUTY AND EQUIPMENT: OP 3")),
+            new RootEntry("/straja rejoin", Tr.n("Resumes the return-to-Straja process."), ADMIN_PERMISSION, Tr.n("DUTY AND EQUIPMENT: OP 3")),
+            new RootEntry("/straja salary | coins | food | kit", Tr.n("Shows or grants the player's operational resources."), ADMIN_PERMISSION, Tr.n("DUTY AND EQUIPMENT: OP 3")),
+            new RootEntry("/straja merit [dock ...]", Tr.n("Shows the merit ledger or applies an authorized deduction."), ADMIN_PERMISSION, Tr.n("DUTY AND EQUIPMENT: OP 3")),
 
-            new RootEntry("/straja report|message|request <text>", Tr.n("Trimite o sesizare, un mesaj sau "
-                    + "o cerere în inbox."), ADMIN_PERMISSION, Tr.n("COMUNICARE — OP 3")),
-            new RootEntry("/straja payroll ...", Tr.n("Stabilește salarii pe ranguri, plătește leafa și "
-                    + "arată cine are de primit."), 2, Tr.n("SERVICIU ȘI ECHIPARE — OP 3")),
-            new RootEntry("/straja letter ...", Tr.n("Trimite scrisori și obiecte direct jucătorilor, și celor "
-                    + "deconectați."), ADMIN_PERMISSION, Tr.n("COMUNICARE — OP 3")),
-            new RootEntry("/straja inbox", Tr.n("Citește inbox-ul administrativ; accesul final este "
-                    + "verificat de serviciu."), ADMIN_PERMISSION, Tr.n("COMUNICARE — OP 3")),
-            new RootEntry("/straja mission ...", Tr.n("Gestionează misiuni, carnete, invitații și șabloane."), ADMIN_PERMISSION, Tr.n("OPERAȚIUNI — OP 3")),
-            new RootEntry("/straja cuffs ...", Tr.n("Gestionează cereri și stări de contenție."), ADMIN_PERMISSION, Tr.n("OPERAȚIUNI — OP 3")),
-            new RootEntry("/straja prison ...", Tr.n("Gestionează celule, arestări și eliberări."), ADMIN_PERMISSION, Tr.n("OPERAȚIUNI — OP 3")),
-            new RootEntry("/straja desk ...", Tr.n("Gestionează birourile de negustor și registrul de "
-                    + "vânzări."), ADMIN_PERMISSION, Tr.n("OPERAȚIUNI — OP 3")),
-            new RootEntry("/straja fine ...", Tr.n("Gestionează amenzi, apeluri, sarcini și mandate."), ADMIN_PERMISSION, Tr.n("OPERAȚIUNI — OP 3")),
-            new RootEntry("/straja complaint ...", Tr.n("Gestionează plângeri și investigații."), ADMIN_PERMISSION, Tr.n("OPERAȚIUNI — OP 3")),
-            new RootEntry("/straja room ...", Tr.n("Gestionează camerele și repartizarea lor."), ADMIN_PERMISSION, Tr.n("OPERAȚIUNI — OP 3")),
-            new RootEntry("/straja archive ...", Tr.n("Lucrează cu dosare, file, registre și documente "
-                    + "semnate."), ADMIN_PERMISSION, Tr.n("ARHIVĂ — OP 3")),
-            new RootEntry("/straja identity ...", Tr.n("Listează, emite, revocă sau marchează controlat "
-                    + "legitimații."), ADMIN_PERMISSION, Tr.n("IDENTITATE — OP 3")),
-            new RootEntry("/straja inspector ...", Tr.n("Administrează licențele de Inspector; register "
-                    + "este deschis inspectorilor licențiați."), ADMIN_PERMISSION, Tr.n("IDENTITATE — OP 3")),
-            new RootEntry("/straja transporter ...", Tr.n("Administrează licențele de Transportator; "
-                    + "seal|unseal sunt deschise transportatorilor licențiați."), ADMIN_PERMISSION, Tr.n("IDENTITATE — OP 3")),
-            new RootEntry("/straja artifact ...", Tr.n("Verifică sau revocă marcile de serie din registrul "
-                    + "central."), ADMIN_PERMISSION, Tr.n("IDENTITATE — OP 3")),
-            new RootEntry("/straja book give [player]", Tr.n("Emite ghidul de patrulare al zilei "
-                    + "(detectarea falsurilor)."), ADMIN_PERMISSION, Tr.n("IDENTITATE — OP 3")),
-            new RootEntry("/straja emergency ...", Tr.n("Pornește sau închide procedura de urgență; "
-                    + "autoritatea finală rămâne în serviciu."), ADMIN_PERMISSION, Tr.n("OPERAȚIUNI — OP 3")),
+            new RootEntry("/straja report|message|request <text>", Tr.n("Sends a report, a message or a request to the inbox."), ADMIN_PERMISSION, Tr.n("COMMUNICATION: OP 3")),
+            new RootEntry("/straja payroll ...", Tr.n("Sets wages by pay rank, runs payday and shows who is owed money."), 2, Tr.n("DUTY AND EQUIPMENT: OP 3")),
+            new RootEntry("/straja letter ...", Tr.n("Sends letters and items straight to players, even offline ones."), ADMIN_PERMISSION, Tr.n("COMMUNICATION: OP 3")),
+            new RootEntry("/straja inbox", Tr.n("Reads the admin inbox; the service makes the final access check."), ADMIN_PERMISSION, Tr.n("COMMUNICATION: OP 3")),
+            new RootEntry("/straja mission ...", Tr.n("Manages missions, carnets, invitations and templates."), ADMIN_PERMISSION, Tr.n("OPERATIONS: OP 3")),
+            new RootEntry("/straja cuffs ...", Tr.n("Manages restraint requests and states."), ADMIN_PERMISSION, Tr.n("OPERATIONS: OP 3")),
+            new RootEntry("/straja prison ...", Tr.n("Manages cells, arrests and releases."), ADMIN_PERMISSION, Tr.n("OPERATIONS: OP 3")),
+            new RootEntry("/straja desk ...", Tr.n("Manages merchant desks and the sales ledger."), ADMIN_PERMISSION, Tr.n("OPERATIONS: OP 3")),
+            new RootEntry("/straja fine ...", Tr.n("Manages fines, appeals, tasks and warrants."), ADMIN_PERMISSION, Tr.n("OPERATIONS: OP 3")),
+            new RootEntry("/straja complaint ...", Tr.n("Manages complaints and investigations."), ADMIN_PERMISSION, Tr.n("OPERATIONS: OP 3")),
+            new RootEntry("/straja room ...", Tr.n("Manages rooms and who lives in them."), ADMIN_PERMISSION, Tr.n("OPERATIONS: OP 3")),
+            new RootEntry("/straja archive ...", Tr.n("Works with folders, sheets, ledgers and signed documents."), ADMIN_PERMISSION, Tr.n("ARCHIVE: OP 3")),
+            new RootEntry("/straja identity ...", Tr.n("Lists, issues, revokes or marks ID cards under control."), ADMIN_PERMISSION, Tr.n("IDENTITY: OP 3")),
+            new RootEntry("/straja inspector ...", Tr.n("Manages Inspector licenses; register is open to licensed inspectors."), ADMIN_PERMISSION, Tr.n("IDENTITY: OP 3")),
+            new RootEntry("/straja transporter ...", Tr.n("Manages Transporter licenses; seal|unseal are open to licensed transporters."), ADMIN_PERMISSION, Tr.n("IDENTITY: OP 3")),
+            new RootEntry("/straja artifact ...", Tr.n("Checks or revokes serial marks in the central registry."), ADMIN_PERMISSION, Tr.n("IDENTITY: OP 3")),
+            new RootEntry("/straja book give [player]", Tr.n("Issues the daily patrol guide (spotting forgeries)."), ADMIN_PERMISSION, Tr.n("IDENTITY: OP 3")),
+            new RootEntry("/straja emergency ...", Tr.n("Starts or ends the emergency procedure; the service keeps final authority."), ADMIN_PERMISSION, Tr.n("OPERATIONS: OP 3")),
 
-            new RootEntry("/straja checkpoint add|remove ...", Tr.n("Modifică lista persistentă de "
-                    + "checkpoint-uri."), SETUP_PERMISSION, Tr.n("SETUP ȘI OPERARE — OP 4")),
-            new RootEntry("/straja set-checkpoint <id>", Tr.n("Salvează checkpoint-ul indicat la poziția "
-                    + "curentă."), SETUP_PERMISSION, Tr.n("SETUP ȘI OPERARE — OP 4")),
-            new RootEntry(Tr.n("/straja set-mission-time <id> <minute>"), Tr.n("Setează durata implicită a unei "
-                    + "misiuni."), SETUP_PERMISSION, Tr.n("SETUP ȘI OPERARE — OP 4")),
-            new RootEntry(Tr.n("/straja set-location <nume>"), Tr.n("Salvează poziția și dimensiunea pentru o "
-                    + "locație Straja."), SETUP_PERMISSION, Tr.n("SETUP ȘI OPERARE — OP 4")),
-            new RootEntry("/straja setup ...", Tr.n("Arată checklist-ul sau aplică setup-ul ghidat al "
-                    + "sediului."), SETUP_PERMISSION, Tr.n("SETUP ȘI OPERARE — OP 4")),
-            new RootEntry("/straja policy ...", Tr.n("Citește sau modifică override-urile de politici "
-                    + "persistente."), SETUP_PERMISSION, Tr.n("SETUP ȘI OPERARE — OP 4")),
-            new RootEntry("/straja commissioner ...", Tr.n("Gestionează identitatea Comisarului — selecția "
-                    + "persistă în config."), SETUP_PERMISSION, Tr.n("SETUP ȘI OPERARE — OP 4")),
-            new RootEntry("/straja migrate <worldPath>", Tr.n("Importă datele vechi KubeJS în store-urile "
-                    + "native."), SETUP_PERMISSION, Tr.n("SETUP ȘI OPERARE — OP 4")),
-            new RootEntry("/straja npc ...", Tr.n("Administrează registrul și entitățile NPC Straja."), SETUP_PERMISSION, Tr.n("SETUP ȘI OPERARE — OP 4")),
-            new RootEntry("/straja debug ...", Tr.n("Rulează diagnostice locale; politica mediului rămâne "
-                    + "obligatorie."), SETUP_PERMISSION, Tr.n("SETUP ȘI OPERARE — OP 4")),
-            new RootEntry("/straja test ...", Tr.n("Rulează suprafața de test virtuală, doar în mediul "
-                    + "local permis."), SETUP_PERMISSION, Tr.n("SETUP ȘI OPERARE — OP 4"))
+            new RootEntry("/straja checkpoint add|remove ...", Tr.n("Edits the persistent list of checkpoints."), SETUP_PERMISSION, Tr.n("SETUP AND OPERATION: OP 4")),
+            new RootEntry("/straja set-checkpoint <id>", Tr.n("Saves the given checkpoint at your current position."), SETUP_PERMISSION, Tr.n("SETUP AND OPERATION: OP 4")),
+            new RootEntry(Tr.n("/straja set-mission-time <id> <minutes>"), Tr.n("Sets the default duration of a mission."), SETUP_PERMISSION, Tr.n("SETUP AND OPERATION: OP 4")),
+            new RootEntry(Tr.n("/straja set-location <name>"), Tr.n("Saves the position and dimension of a Straja location."), SETUP_PERMISSION, Tr.n("SETUP AND OPERATION: OP 4")),
+            new RootEntry("/straja setup ...", Tr.n("Shows the checklist or applies the guided headquarters setup."), SETUP_PERMISSION, Tr.n("SETUP AND OPERATION: OP 4")),
+            new RootEntry("/straja policy ...", Tr.n("Reads or edits the persistent policy overrides."), SETUP_PERMISSION, Tr.n("SETUP AND OPERATION: OP 4")),
+            new RootEntry("/straja commissioner ...", Tr.n("Manages who the Commissioner is; the selection is saved in the config."), SETUP_PERMISSION, Tr.n("SETUP AND OPERATION: OP 4")),
+            new RootEntry("/straja migrate <worldPath>", Tr.n("Imports old KubeJS data into the native stores."), SETUP_PERMISSION, Tr.n("SETUP AND OPERATION: OP 4")),
+            new RootEntry("/straja npc ...", Tr.n("Manages the Straja NPC registry and entities."), SETUP_PERMISSION, Tr.n("SETUP AND OPERATION: OP 4")),
+            new RootEntry("/straja debug ...", Tr.n("Runs local diagnostics; the environment policy still applies."), SETUP_PERMISSION, Tr.n("SETUP AND OPERATION: OP 4")),
+            new RootEntry("/straja test ...", Tr.n("Runs the virtual test surface, only where the local environment allows it."), SETUP_PERMISSION, Tr.n("SETUP AND OPERATION: OP 4"))
     );
 
     private static final Map<String, String> DESCRIPTIONS = Map.ofEntries(
-            Map.entry("personnel", Tr.n("Inspectează registrul persistent de personal V2.")),
-            Map.entry("personnel list", Tr.n("Listează înregistrările de personal V2.")),
-            Map.entry("personnel show", Tr.n("Arată starea persistentă V2 a unui jucător.")),
-            Map.entry("personnel profession", Tr.n("Atribuie o profesie V2 prin fluxul de personal "
-                    + "autorizat.")),
-            Map.entry("personnel appoint", Tr.n("Creează o numire V2 cu stație și jurisdicție explicită.")),
-            Map.entry("promotion", Tr.n("Gestionează cereri persistente de promovare V2.")),
-            Map.entry("document", Tr.n("Gestionează documente și instrumente server-authoritative.")),
-            Map.entry("equipment", Tr.n("Inspectează obligațiile de echipament V2.")),
-            Map.entry("mobilization", Tr.n("Gestionează mobilizările profesionale V2.")),
-            Map.entry("campaign", Tr.n("Gestionează campanii și cote V2.")),
-            Map.entry("unit", Tr.n("Inspectează unitățile militare, programează și anulează operații.")),
-            Map.entry("settlement", Tr.n("Inspectează decontările V2 și starea plăților.")),
-            Map.entry("settlement retry", Tr.n("Reintroduce și încearcă plata unei decontări.")),
-            Map.entry("settlement void", Tr.n("Anulează o decontare neplătită.")),
-            Map.entry("settlement reconcile", Tr.n("Mută plățile întrerupte în starea retryable.")),
-            Map.entry("station", Tr.n("Gestionează stațiile și fallback-ul lor.")),
-            Map.entry("station status", Tr.n("Arată stația HQ rezolvată.")),
-            Map.entry("station validate", Tr.n("Verifică referințele și ciclurile de fallback.")),
-            Map.entry("doctor", Tr.n("Rulează verificări read-only ale registrelor V2.")),
-            Map.entry("doctor consistency", Tr.n("Detectează referințe rupte, cantități invalide și "
-                    + "operații duplicate.")),
-            Map.entry("outbox", Tr.n("Inspectează coada persistentă de notificări outbound.")),
-            Map.entry("outbox status", Tr.n("Arată notificările outbound încă nesent.")),
-            Map.entry("outbox pending", Tr.n("Listează evenimentele outbound care așteaptă livrarea.")),
-            Map.entry("outbox retry", Tr.n("Reintroduce un eveniment outbound în coada de retry.")),
-            Map.entry("outbox dead-letter", Tr.n("Listează evenimentele outbound epuizate.")),
-            Map.entry("invite", Tr.n("Invită jucătorul țintă în fluxul de recrutare.")),
-            Map.entry("recruit", Tr.n("Aplică recrutarea pentru jucătorul executor.")),
-            Map.entry("recrute", Tr.n("Alias românesc pentru recruit.")),
-            Map.entry("quiz", Tr.n("Afișează întrebările sau verifică răspunsul trimis.")),
-            Map.entry("start", Tr.n("Pornește serviciul pentru jucătorul executor.")),
-            Map.entry("stop", Tr.n("Încheie serviciul și respectă regula de revenire la Secretariat.")),
-            Map.entry("special", Tr.n("Gestionează ciclul serviciului special pentru un jucător.")),
-            Map.entry("special start", Tr.n("Pornește serviciul special.")),
-            Map.entry("special resume", Tr.n("Reia serviciul special întrerupt.")),
-            Map.entry("special complete", Tr.n("Finalizează serviciul special.")),
-            Map.entry("resign", Tr.n("Înregistrează demisia.")),
-            Map.entry("demisie", Tr.n("Alias românesc pentru resign.")),
-            Map.entry("rejoin", Tr.n("Pornește revenirea în Straja.")),
-            Map.entry("salary", Tr.n("Afișează salariul și starea plăților.")),
-            Map.entry("coins", Tr.n("Afișează soldul de monede.")),
-            Map.entry("food", Tr.n("Afișează sau acordă rația operațională.")),
-            Map.entry("kit", Tr.n("Afișează sau acordă kit-ul operațional.")),
-            Map.entry("merit", Tr.n("Afișează registrul de merit.")),
-            Map.entry("merit dock", Tr.n("Aplică o deducere de merit unui jucător.")),
-            Map.entry("promote", Tr.n("Promovează un membru, după verificarea regulilor din serviciu.")),
-            Map.entry("demote", Tr.n("Retrogradează un membru, după verificarea regulilor din serviciu.")),
-            Map.entry("suspend", Tr.n("Suspendă un membru.")),
-            Map.entry("fire", Tr.n("Concediază un membru.")),
-            Map.entry("reinstate", Tr.n("Reintroduce un membru în efectiv.")),
-            Map.entry("faction", Tr.n("Setează facțiunea nativă a unui membru.")),
-            Map.entry("specialization", Tr.n("Administrează specializările unui membru.")),
-            Map.entry("specialization add", Tr.n("Adaugă o specializare.")),
-            Map.entry("specialization remove", Tr.n("Elimină o specializare.")),
-            Map.entry("report", Tr.n("Trimite o sesizare în inbox.")),
-            Map.entry("message", Tr.n("Trimite un mesaj în inbox.")),
-            Map.entry("request", Tr.n("Trimite o cerere în inbox.")),
-            Map.entry("inbox", Tr.n("Citește ultimele mesaje administrative.")),
-            Map.entry("mission", Tr.n("Arată lista de misiuni când nu este indicată o subcomandă.")),
-            Map.entry("mission list", Tr.n("Listează misiunile disponibile sau relevante.")),
-            Map.entry("mission carnet", Tr.n("Oferă carnetul de misiuni jucătorului.")),
-            Map.entry("mission create", Tr.n("Creează o misiune direct pentru un jucător.")),
-            Map.entry("mission draft", Tr.n("Gestionează draftul de misiune din carnet.")),
-            Map.entry("mission templates", Tr.n("Listează șabloanele disponibile.")),
-            Map.entry("mission template", Tr.n("Administrează șabloanele de misiuni.")),
-            Map.entry("mission give", Tr.n("Oferă carnetul unui jucător țintă.")),
-            Map.entry("mission invite", Tr.n("Invită un jucător într-o misiune.")),
-            Map.entry("mission resend", Tr.n("Retrimite pachetul unei misiuni.")),
-            Map.entry("cuffs", Tr.n("Arată starea de contenție a jucătorului.")),
-            Map.entry("cuffs status", Tr.n("Arată starea cătușelor.")),
-            Map.entry("cuffs downed", Tr.n("Arată starea downed.")),
-            Map.entry("cuffs item", Tr.n("Oferă obiectul de cătușe.")),
-            Map.entry("cuffs request", Tr.n("Trimite sau procesează o cerere de cătușe.")),
-            Map.entry("cuffs surrender", Tr.n("Procesează o predare către autoritate.")),
-            Map.entry("cuffs release", Tr.n("Eliberează jucătorul țintă din contenție.")),
-            Map.entry("cuffs emergency", Tr.n("Forțează eliberarea de urgență, dacă serviciul permite.")),
-            Map.entry("cuffs sack-remove", Tr.n("Îndepărtează sacul de pe cap.")),
-            Map.entry("prison", Tr.n("Arată starea închisorii.")),
-            Map.entry("prison status", Tr.n("Arată starea detențiilor.")),
-            Map.entry("prison cells", Tr.n("Listează celulele cunoscute.")),
-            Map.entry("prison arrest", Tr.n("Arestă un jucător pentru numărul indicat de zile.")),
-            Map.entry("prison release", Tr.n("Eliberează un jucător.")),
-            Map.entry("prison cell", Tr.n("Administrează geometria celulelor.")),
-            Map.entry("desk", Tr.n("Gestionează birourile de negustor; vânzarea este deschisă jucătorilor.")),
-            Map.entry("desk create", Tr.n("Creează un birou legat de un NPC (nume sau UUID).")),
-            Map.entry("desk add-chest", Tr.n("Armează selectarea — click dreapta pe cufere, în ordinea de "
-                    + "umplere.")),
-            Map.entry("desk set-price", Tr.n("Setează prețul unitar în monede de bază; 0 elimină articolul.")),
-            Map.entry("desk labor", Tr.n("Comută creditarea contului de muncă pentru deținuți.")),
-            Map.entry("desk quartermaster", Tr.n("Configurează biroul ca intendent de tabără din "
-                    + "interdicțiile porții.")),
-            Map.entry("desk ledger", Tr.n("Afișează registrul de vânzări al biroului, opțional filtrat.")),
-            Map.entry("desk sell", Tr.n("Vinde bunurile transportate la biroul indicat.")),
-            Map.entry("camp", Tr.n("Gestionează lagărele de muncă; statusul este deschis deținuților.")),
-            Map.entry("camp register", Tr.n("Înregistrează un lagăr cu perimetrul dat (minX,minY,minZ "
-                    + "maxX,maxY,maxZ).")),
-            Map.entry("camp link-desk", Tr.n("Leagă biroul intendent de lagăr.")),
-            Map.entry("camp link-exit", Tr.n("Leagă checkpoint-ul de ieșire care respinge deținuții.")),
-            Map.entry("camp set-freedom-price", Tr.n("Prețul libertății: flat '1g 32s' sau multiplicator "
-                    + "de amendă.")),
-            Map.entry("camp spawn", Tr.n("Setează spawn-ul intake/release/dormitory la poziția ta.")),
-            Map.entry("camp transfer", Tr.n("Transferă un deținut din celulă în custodia lagărului.")),
-            Map.entry("camp status", Tr.n("Afișează creditul de muncă și ținta de libertate.")),
-            Map.entry("fine", Tr.n("Deschide fluxul registrului de amenzi.")),
-            Map.entry("fine book", Tr.n("Oferă registrul de amenzi.")),
-            Map.entry("fine write", Tr.n("Scrie un draft de amendă.")),
-            Map.entry("fine draft", Tr.n("Afișează draftul de amendă curent.")),
-            Map.entry("fine issue", Tr.n("Emite amenda din draft.")),
-            Map.entry("fine pay", Tr.n("Plătește o amendă.")),
-            Map.entry("fine appeal", Tr.n("Depune un apel pentru o amendă.")),
-            Map.entry("fine appeals", Tr.n("Listează apelurile.")),
-            Map.entry("fine review", Tr.n("Revizuiește un apel.")),
-            Map.entry("fine recover", Tr.n("Recuperează sau reîncearcă plata.")),
-            Map.entry("fine list", Tr.n("Listează amenzile.")),
-            Map.entry("fine tasks", Tr.n("Listează sarcinile de plată.")),
-            Map.entry("fine accept", Tr.n("Acceptă o sarcină.")),
-            Map.entry("fine complete", Tr.n("Finalizează o sarcină.")),
-            Map.entry("fine refuse", Tr.n("Refuză o sarcină.")),
-            Map.entry("fine arrest", Tr.n("Procesează arestarea asociată unei sarcini.")),
-            Map.entry("fine warrant", Tr.n("Emite un mandat de audiere.")),
-            Map.entry("fine cancel", Tr.n("Anulează o amendă.")),
-            Map.entry("complaint", Tr.n("Gestionează plângeri și investigații.")),
-            Map.entry("room", Tr.n("Arată și administrează camerele Straja.")),
-            Map.entry("room status", Tr.n("Arată starea camerelor.")),
-            Map.entry("room list", Tr.n("Listează camerele.")),
-            Map.entry("room create", Tr.n("Creează o cameră.")),
-            Map.entry("room assign", Tr.n("Repartizează un jucător într-o cameră.")),
-            Map.entry("room release", Tr.n("Eliberează o cameră.")),
-            Map.entry("archive", Tr.n("Lucrează cu dosare și documente de arhivă.")),
-            Map.entry("archive role", Tr.n("Setează rolul arhivistic al unui jucător.")),
-            Map.entry("archive list", Tr.n("Listează dosarele.")),
-            Map.entry("archive folder", Tr.n("Administrează dosarele.")),
-            Map.entry("archive folder create", Tr.n("Creează un dosar nou.")),
-            Map.entry("archive folder read", Tr.n("Citește un dosar.")),
-            Map.entry("archive folder close", Tr.n("Închide un dosar.")),
-            Map.entry("archive folder open", Tr.n("Redeschide un dosar.")),
-            Map.entry("archive sheet", Tr.n("Administrează filele și documentele dintr-un dosar.")),
-            Map.entry("archive sheet new", Tr.n("Creează o filă nouă.")),
-            Map.entry("archive sheet edit", Tr.n("Editează conținutul unei file.")),
-            Map.entry("archive sheet recipients", Tr.n("Setează destinatarii unei file.")),
-            Map.entry("archive sheet submit", Tr.n("Trimite fila spre procesare.")),
-            Map.entry("archive sheet read", Tr.n("Citește o filă.")),
-            Map.entry("archive sheet list", Tr.n("Listează filele unui dosar.")),
-            Map.entry("archive sheet sign", Tr.n("Semnează o filă, opțional cu motiv.")),
-            Map.entry("archive sheet revoke", Tr.n("Revocă o semnătură sau o filă.")),
-            Map.entry("archive sheet copy", Tr.n("Copiază o filă către destinatari.")),
-            Map.entry("archive sheet pack", Tr.n("Împachetează o filă într-un plic.")),
-            Map.entry("archive catalog", Tr.n("Administrează aliasurile de catalog.")),
-            Map.entry("identity", Tr.n("Administrează legitimațiile Straja.")),
-            Map.entry("identity list", Tr.n("Listează legitimațiile înregistrate.")),
-            Map.entry("identity issue", Tr.n("Emite o legitimație autentică pentru un jucător.")),
-            Map.entry("identity forge", Tr.n("Emite controlat o legitimație marcată ca falsă, cu indiciu "
-                    + "subtil.")),
-            Map.entry("identity revoke", Tr.n("Revocă o legitimație după identificator.")),
-            Map.entry("inspector", Tr.n("Administrează licențele de Inspector.")),
-            Map.entry("inspector grant", Tr.n("Acordă licența de Inspector unui jucător.")),
-            Map.entry("inspector revoke", Tr.n("Revocă licența de Inspector a unui jucător.")),
-            Map.entry("inspector list", Tr.n("Listează licențele active din registru.")),
-            Map.entry("inspector status", Tr.n("Afișează licențele tale active.")),
-            Map.entry("inspector register", Tr.n("Înregistrează și marchează obiectul din mână; necesită "
-                    + "licență Inspector.")),
-            Map.entry("transporter", Tr.n("Administrează licențele de Transportator.")),
-            Map.entry("transporter grant", Tr.n("Acordă licența de Transportator unui jucător.")),
-            Map.entry("transporter revoke", Tr.n("Revocă licența de Transportator a unui jucător.")),
-            Map.entry("transporter list", Tr.n("Listează licențele active din registru.")),
-            Map.entry("transporter status", Tr.n("Afișează licențele tale active.")),
-            Map.entry("transporter seal", Tr.n("Sigilează lada militară din mână; necesită licență "
-                    + "Transportator.")),
-            Map.entry("transporter unseal", Tr.n("Rupe sigiliul propriei lăzi; autoritatea poate desigila "
-                    + "orice.")),
-            Map.entry("artifact", Tr.n("Verifică sau revocă marcile de serie din registrul central.")),
-            Map.entry("artifact check", Tr.n("Afișează adevărul din registru pentru o marcă serială.")),
-            Map.entry("artifact revoke", Tr.n("Revocă o marcă serială după identificator.")),
-            Map.entry("license", Tr.n("Afișează licențele Straja pe care le deții.")),
-            Map.entry("book", Tr.n("Emite ghidul de patrulare al zilei cu exemplele curente de fals.")),
-            Map.entry("book give", Tr.n("Înmânează ghidul de patrulare al zilei; reemiterea aceleiași "
-                    + "ediții e refuzată.")),
-            Map.entry("emergency", Tr.n("Gestionează starea de urgență operațională.")),
-            Map.entry("emergency alert", Tr.n("Publică o alertă de urgență.")),
-            Map.entry("emergency clear", Tr.n("Șterge urgența activă.")),
-            Map.entry("emergency start", Tr.n("Pornește ciclul de urgență.")),
-            Map.entry("emergency end", Tr.n("Încheie ciclul de urgență.")),
-            Map.entry("emergency status", Tr.n("Arată starea de urgență.")),
-            Map.entry("checkpoint", Tr.n("Arată sau folosește checkpoint-uri; modificările de setup cer OP "
-                    + "4.")),
-            Map.entry("checkpoint add", Tr.n("Adaugă un checkpoint la setup.")),
-            Map.entry("checkpoint remove", Tr.n("Elimină un checkpoint din setup.")),
-            Map.entry("set-checkpoint", Tr.n("Salvează checkpoint-ul curent sub identificatorul dat.")),
-            Map.entry("set-mission-time", Tr.n("Schimbă timpul configurat pentru o misiune.")),
-            Map.entry("set-location", Tr.n("Salvează locația curentă sub numele dat.")),
-            Map.entry("setup", Tr.n("Arată checklist-ul și acțiunile de configurare ghidată.")),
-            Map.entry("setup commissioner", Tr.n("Numește Comisarul din lume — mandat salvat, fără "
-                    + "repornire.")),
-            Map.entry("setup here", Tr.n("Configurează locațiile sediului la poziția curentă.")),
-            Map.entry("setup patrol", Tr.n("Configurează patrula inițială.")),
-            Map.entry("setup npcs", Tr.n("Spawnează NPC-urile lipsă în locațiile configurate.")),
-            Map.entry("setup tools", Tr.n("Oferă kit-ul de unelte administrative.")),
-            Map.entry("policy", Tr.n("Gestionează override-uri de politici.")),
-            Map.entry("policy list", Tr.n("Listează politicile disponibile.")),
-            Map.entry("policy get", Tr.n("Citește o politică.")),
-            Map.entry("policy set", Tr.n("Setează o politică persistentă.")),
-            Map.entry("policy reset", Tr.n("Șterge override-ul unei politici.")),
-            Map.entry("commissioner", Tr.n("Gestionează identitatea Comisarului.")),
-            Map.entry("commissioner status", Tr.n("Arată comisarul configurat și starea pin-ului.")),
-            Map.entry("commissioner select", Tr.n("Alocă un jucător online ca Comisar și salvează UUID-ul "
-                    + "în config.")),
-            Map.entry("migrate", Tr.n("Importă un world legacy în store-urile native.")),
-            Map.entry("npc", Tr.n("Administrează NPC-urile și registrul lor.")),
-            Map.entry("npc list", Tr.n("Listează NPC-urile înregistrate.")),
-            Map.entry("npc spawn", Tr.n("Spawnează un NPC la poziția indicată.")),
-            Map.entry("npc assign", Tr.n("Atribuie un rol unui NPC.")),
-            Map.entry("npc set-name", Tr.n("Schimbă numele unui NPC.")),
-            Map.entry("npc set-skin", Tr.n("Schimbă skin-ul unui NPC.")),
-            Map.entry("npc remove", Tr.n("Elimină un NPC din registru și din lume.")),
-            Map.entry("npc expertise", Tr.n("Setează expertiza inspectorului: junior, veteran sau expert.")),
-            Map.entry("debug", Tr.n("Rulează diagnostice locale controlate de politică.")),
-            Map.entry("test", Tr.n("Rulează scenarii cu jucători virtuali în mediul local."))
+            Map.entry("personnel", Tr.n("Inspects the persistent personnel registry.")),
+            Map.entry("personnel list", Tr.n("Lists the personnel records.")),
+            Map.entry("personnel show", Tr.n("Shows a player's persistent personnel state.")),
+            Map.entry("personnel profession", Tr.n("Assigns a profession through the authorized personnel flow.")),
+            Map.entry("personnel appoint", Tr.n("Creates an appointment with an explicit station and jurisdiction.")),
+            Map.entry("promotion", Tr.n("Manages persistent promotion requests.")),
+            Map.entry("document", Tr.n("Manages documents and instruments held by the server.")),
+            Map.entry("equipment", Tr.n("Inspects equipment obligations.")),
+            Map.entry("mobilization", Tr.n("Manages professional mobilizations.")),
+            Map.entry("campaign", Tr.n("Manages campaigns and quotas.")),
+            Map.entry("unit", Tr.n("Inspects military units, schedules and cancels operations.")),
+            Map.entry("settlement", Tr.n("Inspects settlements and payment state.")),
+            Map.entry("settlement retry", Tr.n("Requeues a settlement and tries to pay it.")),
+            Map.entry("settlement void", Tr.n("Voids an unpaid settlement.")),
+            Map.entry("settlement reconcile", Tr.n("Moves interrupted payments back to the retryable state.")),
+            Map.entry("station", Tr.n("Manages stations and their fallback.")),
+            Map.entry("station status", Tr.n("Shows the resolved HQ station.")),
+            Map.entry("station validate", Tr.n("Checks references and fallback cycles.")),
+            Map.entry("doctor", Tr.n("Runs read-only checks on the registries.")),
+            Map.entry("doctor consistency", Tr.n("Detects broken references, invalid quantities and duplicate operations.")),
+            Map.entry("outbox", Tr.n("Inspects the persistent outbound notification queue.")),
+            Map.entry("outbox status", Tr.n("Shows outbound notifications not sent yet.")),
+            Map.entry("outbox pending", Tr.n("Lists outbound events waiting for delivery.")),
+            Map.entry("outbox retry", Tr.n("Puts an outbound event back in the retry queue.")),
+            Map.entry("outbox dead-letter", Tr.n("Lists exhausted outbound events.")),
+            Map.entry("invite", Tr.n("Invites the target player into recruitment.")),
+            Map.entry("recruit", Tr.n("Applies for recruitment as the player running the command.")),
+            Map.entry("recrute", Tr.n("Romanian name of /straja recruit.")),
+            Map.entry("quiz", Tr.n("Shows the questions or checks the answer you sent.")),
+            Map.entry("start", Tr.n("Starts a shift for the player running the command.")),
+            Map.entry("stop", Tr.n("Ends the shift and enforces the return-to-Secretary rule.")),
+            Map.entry("special", Tr.n("Manages the special duty cycle for a player.")),
+            Map.entry("special start", Tr.n("Starts special duty.")),
+            Map.entry("special resume", Tr.n("Resumes interrupted special duty.")),
+            Map.entry("special complete", Tr.n("Completes special duty.")),
+            Map.entry("resign", Tr.n("Records the resignation.")),
+            Map.entry("demisie", Tr.n("Romanian name of /straja resign.")),
+            Map.entry("rejoin", Tr.n("Starts the return to Straja.")),
+            Map.entry("salary", Tr.n("Shows salary and payment state.")),
+            Map.entry("coins", Tr.n("Shows the coin balance.")),
+            Map.entry("food", Tr.n("Shows or grants the operational ration.")),
+            Map.entry("kit", Tr.n("Shows or grants the operational kit.")),
+            Map.entry("merit", Tr.n("Shows the merit ledger.")),
+            Map.entry("merit dock", Tr.n("Deducts merit from a player.")),
+            Map.entry("promote", Tr.n("Promotes a member after the service checks the rules.")),
+            Map.entry("demote", Tr.n("Demotes a member after the service checks the rules.")),
+            Map.entry("suspend", Tr.n("Suspends a member.")),
+            Map.entry("fire", Tr.n("Dismisses a member.")),
+            Map.entry("reinstate", Tr.n("Returns a member to the roster.")),
+            Map.entry("faction", Tr.n("Sets a member's native faction.")),
+            Map.entry("specialization", Tr.n("Manages a member's specializations.")),
+            Map.entry("specialization add", Tr.n("Adds a specialization.")),
+            Map.entry("specialization remove", Tr.n("Removes a specialization.")),
+            Map.entry("report", Tr.n("Sends a report to the inbox.")),
+            Map.entry("message", Tr.n("Sends a message to the inbox.")),
+            Map.entry("request", Tr.n("Sends a request to the inbox.")),
+            Map.entry("inbox", Tr.n("Reads the latest admin messages.")),
+            Map.entry("mission", Tr.n("Shows the mission list when no subcommand is given.")),
+            Map.entry("mission list", Tr.n("Lists available or relevant missions.")),
+            Map.entry("mission carnet", Tr.n("Gives the player a mission carnet.")),
+            Map.entry("mission create", Tr.n("Creates a mission directly for a player.")),
+            Map.entry("mission draft", Tr.n("Manages the mission draft in the carnet.")),
+            Map.entry("mission templates", Tr.n("Lists the available templates.")),
+            Map.entry("mission template", Tr.n("Manages mission templates.")),
+            Map.entry("mission give", Tr.n("Gives a carnet to a target player.")),
+            Map.entry("mission invite", Tr.n("Invites a player to a mission.")),
+            Map.entry("mission resend", Tr.n("Resends a mission package.")),
+            Map.entry("cuffs", Tr.n("Shows the player's restraint state.")),
+            Map.entry("cuffs status", Tr.n("Shows the cuffs state.")),
+            Map.entry("cuffs downed", Tr.n("Shows the downed state.")),
+            Map.entry("cuffs item", Tr.n("Gives the handcuffs item.")),
+            Map.entry("cuffs request", Tr.n("Sends or processes a cuff request.")),
+            Map.entry("cuffs surrender", Tr.n("Processes a surrender to authority.")),
+            Map.entry("cuffs release", Tr.n("Frees the target player from restraints.")),
+            Map.entry("cuffs emergency", Tr.n("Forces an emergency release, if the service allows it.")),
+            Map.entry("cuffs sack-remove", Tr.n("Removes the head sack.")),
+            Map.entry("prison", Tr.n("Shows the prison state.")),
+            Map.entry("prison status", Tr.n("Shows the state of detentions.")),
+            Map.entry("prison cells", Tr.n("Lists the known cells.")),
+            Map.entry("prison arrest", Tr.n("Jails a player for the given number of days.")),
+            Map.entry("prison release", Tr.n("Releases a player.")),
+            Map.entry("prison cell", Tr.n("Manages cell geometry.")),
+            Map.entry("desk", Tr.n("Manages merchant desks; selling is open to players.")),
+            Map.entry("desk create", Tr.n("Creates a desk tied to an NPC (name or UUID).")),
+            Map.entry("desk add-chest", Tr.n("Arms the picker: right-click chests in the order they should fill.")),
+            Map.entry("desk set-price", Tr.n("Sets the unit price in base coins; 0 removes the item.")),
+            Map.entry("desk labor", Tr.n("Toggles crediting the work account for prisoners.")),
+            Map.entry("desk quartermaster", Tr.n("Sets the desk up as a camp quartermaster from the gate's bans.")),
+            Map.entry("desk ledger", Tr.n("Shows the desk's sales ledger, optionally filtered.")),
+            Map.entry("desk sell", Tr.n("Sells the goods you carry at the given desk.")),
+            Map.entry("camp", Tr.n("Manages labor camps; status is open to prisoners.")),
+            Map.entry("camp register", Tr.n("Registers a camp with the given bounds (minX,minY,minZ maxX,maxY,maxZ).")),
+            Map.entry("camp link-desk", Tr.n("Links the quartermaster desk to the camp.")),
+            Map.entry("camp link-exit", Tr.n("Links the exit checkpoint that turns prisoners back.")),
+            Map.entry("camp set-freedom-price", Tr.n("Price of freedom: flat '1g 32s' or a fine multiplier.")),
+            Map.entry("camp spawn", Tr.n("Sets the intake/release/dormitory spawn at your position.")),
+            Map.entry("camp transfer", Tr.n("Transfers a prisoner from a cell into camp custody.")),
+            Map.entry("camp status", Tr.n("Shows work credit and the freedom target.")),
+            Map.entry("fine", Tr.n("Opens the fine register.")),
+            Map.entry("fine book", Tr.n("Gives the fine book.")),
+            Map.entry("fine write", Tr.n("Writes a fine draft.")),
+            Map.entry("fine draft", Tr.n("Shows the current fine draft.")),
+            Map.entry("fine issue", Tr.n("Issues the fine from the draft.")),
+            Map.entry("fine pay", Tr.n("Pays a fine.")),
+            Map.entry("fine appeal", Tr.n("Files an appeal against a fine.")),
+            Map.entry("fine appeals", Tr.n("Lists the appeals.")),
+            Map.entry("fine review", Tr.n("Reviews an appeal.")),
+            Map.entry("fine recover", Tr.n("Recovers or retries the payment.")),
+            Map.entry("fine list", Tr.n("Lists the fines.")),
+            Map.entry("fine tasks", Tr.n("Lists the payment tasks.")),
+            Map.entry("fine accept", Tr.n("Accepts a task.")),
+            Map.entry("fine complete", Tr.n("Completes a task.")),
+            Map.entry("fine refuse", Tr.n("Refuses a task.")),
+            Map.entry("fine arrest", Tr.n("Processes the arrest tied to a task.")),
+            Map.entry("fine warrant", Tr.n("Issues a hearing warrant.")),
+            Map.entry("fine cancel", Tr.n("Cancels a fine.")),
+            Map.entry("complaint", Tr.n("Manages complaints and investigations.")),
+            Map.entry("room", Tr.n("Shows and manages the Straja rooms.")),
+            Map.entry("room status", Tr.n("Shows the state of the rooms.")),
+            Map.entry("room list", Tr.n("Lists the rooms.")),
+            Map.entry("room create", Tr.n("Creates a room.")),
+            Map.entry("room assign", Tr.n("Assigns a player to a room.")),
+            Map.entry("room release", Tr.n("Frees a room.")),
+            Map.entry("archive", Tr.n("Works with archive folders and documents.")),
+            Map.entry("archive role", Tr.n("Sets a player's archivist role.")),
+            Map.entry("archive list", Tr.n("Lists the folders.")),
+            Map.entry("archive folder", Tr.n("Manages the folders.")),
+            Map.entry("archive folder create", Tr.n("Creates a new folder.")),
+            Map.entry("archive folder read", Tr.n("Reads a folder.")),
+            Map.entry("archive folder close", Tr.n("Closes a folder.")),
+            Map.entry("archive folder open", Tr.n("Reopens a folder.")),
+            Map.entry("archive sheet", Tr.n("Manages the sheets and documents in a folder.")),
+            Map.entry("archive sheet new", Tr.n("Creates a new sheet.")),
+            Map.entry("archive sheet edit", Tr.n("Edits the content of a sheet.")),
+            Map.entry("archive sheet recipients", Tr.n("Sets the recipients of a sheet.")),
+            Map.entry("archive sheet submit", Tr.n("Submits the sheet for processing.")),
+            Map.entry("archive sheet read", Tr.n("Reads a sheet.")),
+            Map.entry("archive sheet list", Tr.n("Lists the sheets in a folder.")),
+            Map.entry("archive sheet sign", Tr.n("Signs a sheet, optionally with a reason.")),
+            Map.entry("archive sheet revoke", Tr.n("Revokes a signature or a sheet.")),
+            Map.entry("archive sheet copy", Tr.n("Copies a sheet to recipients.")),
+            Map.entry("archive sheet pack", Tr.n("Packs a sheet into an envelope.")),
+            Map.entry("archive catalog", Tr.n("Manages catalog aliases.")),
+            Map.entry("identity", Tr.n("Manages Straja ID cards.")),
+            Map.entry("identity list", Tr.n("Lists the registered ID cards.")),
+            Map.entry("identity issue", Tr.n("Issues a genuine ID card for a player.")),
+            Map.entry("identity forge", Tr.n("Issues a controlled forgery of an ID card, with a subtle tell.")),
+            Map.entry("identity revoke", Tr.n("Revokes an ID card by its identifier.")),
+            Map.entry("inspector", Tr.n("Manages Inspector licenses.")),
+            Map.entry("inspector grant", Tr.n("Grants a player the Inspector license.")),
+            Map.entry("inspector revoke", Tr.n("Revokes a player's Inspector license.")),
+            Map.entry("inspector list", Tr.n("Lists the active licenses in the registry.")),
+            Map.entry("inspector status", Tr.n("Shows your active licenses.")),
+            Map.entry("inspector register", Tr.n("Registers and marks the item in your hand; requires an Inspector license.")),
+            Map.entry("transporter", Tr.n("Manages Transporter licenses.")),
+            Map.entry("transporter grant", Tr.n("Grants a player the Transporter license.")),
+            Map.entry("transporter revoke", Tr.n("Revokes a player's Transporter license.")),
+            Map.entry("transporter list", Tr.n("Lists the active licenses in the registry.")),
+            Map.entry("transporter status", Tr.n("Shows your active licenses.")),
+            Map.entry("transporter seal", Tr.n("Seals the military crate in your hand; requires a Transporter license.")),
+            Map.entry("transporter unseal", Tr.n("Breaks the seal of your own crate; the authorities can unseal anything.")),
+            Map.entry("artifact", Tr.n("Checks or revokes serial marks in the central registry.")),
+            Map.entry("artifact check", Tr.n("Shows what the registry really says about a serial mark.")),
+            Map.entry("artifact revoke", Tr.n("Revokes a serial mark by its identifier.")),
+            Map.entry("license", Tr.n("Shows the Straja licenses you hold.")),
+            Map.entry("book", Tr.n("Issues the daily patrol guide with current examples of forgeries.")),
+            Map.entry("book give", Tr.n("Hands over the daily patrol guide; the same edition is never issued twice.")),
+            Map.entry("emergency", Tr.n("Manages the operational state of emergency.")),
+            Map.entry("emergency alert", Tr.n("Publishes an emergency alert.")),
+            Map.entry("emergency clear", Tr.n("Clears the active alert.")),
+            Map.entry("emergency start", Tr.n("Starts the emergency cycle.")),
+            Map.entry("emergency end", Tr.n("Ends the emergency cycle.")),
+            Map.entry("emergency status", Tr.n("Shows the state of emergency.")),
+            Map.entry("checkpoint", Tr.n("Shows or uses checkpoints; setup changes require OP 4.")),
+            Map.entry("checkpoint add", Tr.n("Adds a checkpoint to the setup.")),
+            Map.entry("checkpoint remove", Tr.n("Removes a checkpoint from the setup.")),
+            Map.entry("set-checkpoint", Tr.n("Saves the current checkpoint under the given identifier.")),
+            Map.entry("set-mission-time", Tr.n("Changes the time configured for a mission.")),
+            Map.entry("set-location", Tr.n("Saves the current location under the given name.")),
+            Map.entry("setup", Tr.n("Shows the checklist and the guided setup actions.")),
+            Map.entry("setup commissioner", Tr.n("Appoints the Commissioner in game; the mandate is saved, no restart needed.")),
+            Map.entry("setup here", Tr.n("Sets the headquarters locations at your current position.")),
+            Map.entry("setup patrol", Tr.n("Sets up the first patrol.")),
+            Map.entry("setup npcs", Tr.n("Spawns the missing NPCs at their configured locations.")),
+            Map.entry("setup tools", Tr.n("Gives the admin tool kit.")),
+            Map.entry("policy", Tr.n("Manages policy overrides.")),
+            Map.entry("policy list", Tr.n("Lists the available policies.")),
+            Map.entry("policy get", Tr.n("Reads a policy.")),
+            Map.entry("policy set", Tr.n("Sets a persistent policy.")),
+            Map.entry("policy reset", Tr.n("Clears a policy override.")),
+            Map.entry("commissioner", Tr.n("Manages who the Commissioner is.")),
+            Map.entry("commissioner status", Tr.n("Shows the configured Commissioner and the state of the pin.")),
+            Map.entry("commissioner select", Tr.n("Makes an online player the Commissioner and saves the UUID in the config.")),
+            Map.entry("migrate", Tr.n("Imports a legacy world into the native stores.")),
+            Map.entry("npc", Tr.n("Manages the NPCs and their registry.")),
+            Map.entry("npc list", Tr.n("Lists the registered NPCs.")),
+            Map.entry("npc spawn", Tr.n("Spawns an NPC at the given position.")),
+            Map.entry("npc assign", Tr.n("Assigns a role to an NPC.")),
+            Map.entry("npc set-name", Tr.n("Changes an NPC's name.")),
+            Map.entry("npc set-skin", Tr.n("Changes an NPC's skin.")),
+            Map.entry("npc remove", Tr.n("Removes an NPC from the registry and the world.")),
+            Map.entry("npc expertise", Tr.n("Sets the inspector's expertise: junior, veteran or expert.")),
+            Map.entry("debug", Tr.n("Runs local diagnostics gated by policy.")),
+            Map.entry("test", Tr.n("Runs scenarios with virtual players in the local environment."))
     );
 
     private static final Map<String, HelpSpec> STRUCTURED_SPECS = Map.ofEntries(
             Map.entry("personnel", new HelpSpec("/straja personnel ...", CommandPermissions.ADMIN,
-                    Tr.n("AUTHORIZE_PERSONNEL / management de personal; numirea Comisarului este separată"),
-                    Tr.n("Registrul V2 de personal"), Tr.n("Scrie personnel și auditul aferent"),
+                    Tr.n("AUTHORIZE_PERSONNEL / personnel management; appointing the Commissioner is separate"),
+                    Tr.n("The personnel registry"), Tr.n("Writes personnel records and the matching audit entries"),
                     List.of("personnel", "audit"), List.of("DENIED_APPOINTMENT", "DENIED_STALE_STATE"),
                     List.of("/straja personnel list", "/straja personnel show <player>"),
-                    "/straja doctor personnel", true, "V2 — OP 3")),
+                    "/straja doctor personnel", true, Tr.n("STAFF AND RECORDS: OP 3"))),
             Map.entry("promotion", new HelpSpec("/straja promotion ...", CommandPermissions.ADMIN,
-                    Tr.n("APPROVE_PROMOTION; aprobare independentă obligatorie"),
-                    Tr.n("Petiții de promovare"), Tr.n("Scrie promotion și schimbarea de carieră"),
+                    Tr.n("APPROVE_PROMOTION; independent approval required"),
+                    Tr.n("Promotion petitions"), Tr.n("Writes the promotion and the career change"),
                     List.of("promotions", "personnel", "audit"), List.of("DENIED_SELF_APPROVAL", "DENIED_STALE_STATE"),
                     List.of("/straja promotion list", "/straja promotion approve <id>"),
-                    "/straja promotion show <id>", true, "V2 — OP 3")),
+                    "/straja promotion show <id>", true, Tr.n("STAFF AND RECORDS: OP 3"))),
             Map.entry("document", new HelpSpec("/straja document ...", CommandPermissions.ADMIN,
-                    Tr.n("ISSUE_DOCUMENT; emitentul și stația sunt validate server-side"),
-                    Tr.n("Documente, instrumente și reprinturi"), Tr.n("Consumă doar o singură dată un "
-                            + "instrument; persistă dovada"),
+                    Tr.n("ISSUE_DOCUMENT; issuer and station are validated on the server"),
+                    Tr.n("Documents, instruments and reprints"), Tr.n("Consumes an instrument only once; keeps the evidence"),
                     List.of("documents", "operations", "audit"), List.of("DENIED_AUTHORIZATION", "OPERATION_PAYLOAD_MISMATCH"),
                     List.of("/straja document list", "/straja document reprint <id> <key>"),
-                    "/straja doctor operations", true, "V2 — OP 3")),
+                    "/straja doctor operations", true, Tr.n("STAFF AND RECORDS: OP 3"))),
             Map.entry("equipment", new HelpSpec("/straja equipment ...", CommandPermissions.ADMIN,
-                    Tr.n("ISSUE_DOCUMENT pentru emitere; WAIVE_EQUIPMENT_DEBT pentru derogări"),
-                    Tr.n("Registru line-level de echipament și datorii"), Tr.n("Scrie issue, delivery, "
-                            + "return și dovada de predare"),
+                    Tr.n("ISSUE_DOCUMENT to issue; WAIVE_EQUIPMENT_DEBT for waivers"),
+                    Tr.n("Line-by-line registry of equipment and debts"), Tr.n("Writes issue, delivery, return and hand-over evidence"),
                     List.of("equipment", "documents", "operations"), List.of("DELIVERY_EXCEEDS_REQUEST", "DENIED_AUTHORIZATION"),
                     List.of("/straja equipment ledger <player>", "/straja equipment return <player> <item> <qty>"),
-                    "/straja doctor equipment", true, "V2 — OP 3")),
+                    "/straja doctor equipment", true, Tr.n("STAFF AND RECORDS: OP 3"))),
             Map.entry("mobilization", new HelpSpec("/straja mobilization ...", CommandPermissions.ADMIN,
-                    Tr.n("MOBILIZE_SPECIALISTS și scope activ pentru operațiuni profesionale"),
-                    Tr.n("Ordinele de mobilizare ale specialiștilor"), Tr.n("Muster/end/cancel și "
-                            + "decontarea sunt idempotente"),
+                    Tr.n("MOBILIZE_SPECIALISTS and an active scope for professional operations"),
+                    Tr.n("Mobilization orders for specialists"), Tr.n("Muster/end/cancel and settlement are idempotent"),
                     List.of("mobilizations", "settlements", "audit"), List.of("DENIED_MOBILIZATION_REQUIRED", "INVALID_STATE"),
                     List.of("/straja mobilization list", "/straja mobilization end <id>"),
-                    "/straja settlement show <id>", true, "V2 — OP 3")),
+                    "/straja settlement show <id>", true, Tr.n("STAFF AND RECORDS: OP 3"))),
             Map.entry("settlement", new HelpSpec("/straja settlement ...", CommandPermissions.ADMIN,
-                    Tr.n("Acces administrativ; payout-ul folosește doar CurrencyProvider"),
-                    Tr.n("Entitlements și plăți exactly-once"), Tr.n("Payout-ul este precedat de "
-                            + "persistarea stării IN_PROGRESS"),
+                    Tr.n("Admin access; payouts only go through CurrencyProvider"),
+                    Tr.n("Entitlements and exactly-once payments"), Tr.n("The IN_PROGRESS state is saved before each payout"),
                     List.of("settlements", "audit"), List.of("FAILED_RETRYABLE", "REVIEW", "VOID"),
                     List.of("/straja settlement retry <id>", "/straja settlement reconcile"),
-                    "/straja settlement show <id>", true, "V2 — OP 3")),
+                    "/straja settlement show <id>", true, Tr.n("STAFF AND RECORDS: OP 3"))),
             Map.entry("outbox", new HelpSpec("/straja outbox ...", CommandPermissions.ADMIN,
-                    Tr.n("Allowlist de evenimente și payload redacted"),
-                    Tr.n("Coada persistentă de notificări outbound"), Tr.n("Trimite asincron; retry și "
-                            + "dead-letter fără secret"),
+                    Tr.n("Event allowlist and redacted payload"),
+                    Tr.n("Persistent queue of outbound notifications"), Tr.n("Sends asynchronously; retry and dead-letter hold no secrets"),
                     List.of("outbox"), List.of("RETRY", "DEAD_LETTER"),
                     List.of("/straja outbox status", "/straja outbox test"),
-                    "/straja outbox retry <id>", true, "V2 — OP 3/4"))
+                    "/straja outbox retry <id>", true, Tr.n("STAFF AND RECORDS: OP 3/4")))
     );
 
     private AdminCommandHelp() {}
@@ -457,34 +396,34 @@ final class AdminCommandHelp {
             return sendRoot(source);
         }
         if (!source.hasPermission(ADMIN_PERMISSION)) {
-            source.sendFailure(refusal("straja.cmd.help_op", "straja.remedy.ask_comisar"));
+            source.sendFailure(refusal("straja.cmd.help_op", "straja.remedy.ask_commissioner"));
             return 0;
         }
 
         int permission = permissionLevel(commandKey);
         if (permission > effectivePermission(source)) {
-            source.sendFailure(refusal("straja.cmd.command_op", "straja.remedy.ask_comisar", permission));
+            source.sendFailure(refusal("straja.cmd.command_op", "straja.remedy.ask_commissioner", permission));
             return 0;
         }
         HelpSpec spec = STRUCTURED_SPECS.get(commandKey);
         if (spec == null) {
             send(source, List.of(
-                    Tr.t("§lAjutor Straja: %s", displayPath),
-                    Tr.t("Descriere: %s", description(commandKey)),
-                    Tr.t("Acces: %s", accessLabel(permission))
+                    Tr.t("§lStraja help: %s", displayPath),
+                    Tr.t("Description: %s", description(commandKey)),
+                    Tr.t("Access: %s", accessLabel(permission))
             ));
         } else {
             List<String> metadata = new ArrayList<>(List.of(
-                    Tr.t("§lAjutor Straja: %s", displayPath),
-                    Tr.t("Scop: %s", Tr.t(spec.purpose())),
-                    Tr.t("Acces: %s", accessLabel(spec.permissionLevel())),
-                    Tr.t("Autoritate: %s", Tr.t(spec.domainAuthorization())),
-                    Tr.t("Efecte: %s", Tr.t(spec.sideEffects())),
-                    Tr.t("Persistă: %s", String.join(", ", spec.persistentRecords())),
-                    Tr.t("Erori: %s", String.join(", ", spec.errorCodes()))
+                    Tr.t("§lStraja help: %s", displayPath),
+                    Tr.t("Purpose: %s", Tr.t(spec.purpose())),
+                    Tr.t("Access: %s", accessLabel(spec.permissionLevel())),
+                    Tr.t("Authority: %s", Tr.t(spec.domainAuthorization())),
+                    Tr.t("Effects: %s", Tr.t(spec.sideEffects())),
+                    Tr.t("Persists: %s", String.join(", ", spec.persistentRecords())),
+                    Tr.t("Errors: %s", String.join(", ", spec.errorCodes()))
             ));
-            if (!spec.recoveryCommand().isBlank()) metadata.add(Tr.t("Recuperare: %s", spec.recoveryCommand()));
-            metadata.add(Tr.t("Sensibil: %s", (spec.sensitive() ? Tr.t("da") : Tr.t("nu"))));
+            if (!spec.recoveryCommand().isBlank()) metadata.add(Tr.t("Recovery: %s", spec.recoveryCommand()));
+            metadata.add(Tr.t("Sensitive: %s", (spec.sensitive() ? Tr.t("yes") : Tr.t("no"))));
             send(source, metadata);
         }
 
@@ -501,11 +440,11 @@ final class AdminCommandHelp {
             children.add("  " + syntax + " — " + description(childKey));
         }
         if (!children.isEmpty()) {
-            send(source, List.of(Tr.t("Subcomenzi:")));
+            send(source, List.of(Tr.t("Subcommands:")));
             send(source, children);
         }
         if (node.getChild("help") != null) {
-            send(source, List.of(Tr.t("Detalii: %s help", displayPath)));
+            send(source, List.of(Tr.t("Details: %s help", displayPath)));
         }
         return 1;
     }
@@ -514,7 +453,7 @@ final class AdminCommandHelp {
         for (String line : lines) source.sendSystemMessage(Component.literal(line));
     }
 
-    /** Bare /straja, /straja help and /straja ajutor entry point for every audience. */
+    /** Bare /straja, and /straja help entry point for every audience. */
     static int showRoot(CommandContext<CommandSourceStack> ctx) {
         return sendRoot(ctx.getSource());
     }
@@ -531,9 +470,9 @@ final class AdminCommandHelp {
 
     static List<String> rootHelpLines(int permission) {
         List<String> lines = new ArrayList<>();
-        lines.add(Tr.t("§lStraja — help administrativ"));
-        lines.add(Tr.t("Detalii: /straja <comandă> help"));
-        lines.add(Tr.t("Ajutorul este disponibil de la OP 3; setup-ul cere OP 4."));
+        lines.add(Tr.t("§lStraja: admin help"));
+        lines.add(Tr.t("Details: /straja <command> help"));
+        lines.add(Tr.t("Help is available from OP 3; setup requires OP 4."));
         String section = "";
         for (RootEntry entry : ROOT_ENTRIES) {
             if (entry.permission() > permission) continue;
@@ -570,11 +509,11 @@ final class AdminCommandHelp {
     static String description(String command) {
         String known = DESCRIPTIONS.get(command);
         if (known != null) return Tr.t(known);
-        if (command == null || command.isBlank()) return Tr.t("Indexul comenzilor Straja.");
+        if (command == null || command.isBlank()) return Tr.t("Index of the Straja commands.");
         String last = command.substring(command.lastIndexOf(' ') + 1);
-        if (last.startsWith("<")) return Tr.t("Completează parametrul %s.", last);
-        if (!command.contains(" ")) return Tr.t("Execută «%s».", last);
-        return Tr.t("Execută operațiunea «%s» din fluxul %s.", last,
+        if (last.startsWith("<")) return Tr.t("Fills in the %s parameter.", last);
+        if (!command.contains(" ")) return Tr.t("Runs \"%s\".", last);
+        return Tr.t("Runs the \"%s\" operation of the %s flow.", last,
                 command.substring(0, command.lastIndexOf(' ')));
     }
 

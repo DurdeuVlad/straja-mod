@@ -1,6 +1,8 @@
 package com.dwurdy.straja.adapter.in.form;
 
+import com.dwurdy.straja.adapter.in.PlayerLanguage;
 import com.dwurdy.straja.application.port.in.FormSessionUseCase;
+import com.dwurdy.straja.domain.model.Tr;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -30,7 +32,8 @@ public final class FormSessionBridge {
             ServerPlayer player, FormSessionUseCase.Request request) {
         FormSessionUseCase port = sessions;
         if (player == null || port == null) return Optional.empty();
-        Optional<FormSessionUseCase.View> view = port.open(player.getUUID(), request);
+        Optional<FormSessionUseCase.View> view = port.open(player.getUUID(),
+                PlayerLanguage.build(player, () -> inOwnLanguage(request)));
         if (view.isEmpty()) return Optional.empty();
         OptionalInt opened = player.openMenu(new SimpleMenuProvider(
                         (id, inv, p) -> new StrajaFormMenu(id, inv, view.get()),
@@ -41,6 +44,16 @@ public final class FormSessionBridge {
             return Optional.empty();
         }
         return view;
+    }
+
+    /** The callers build a form in the server's language; its fixed texts follow the player. */
+    private static FormSessionUseCase.Request inOwnLanguage(FormSessionUseCase.Request form) {
+        if (form == null || form.fields() == null) return form;
+        return new FormSessionUseCase.Request(form.action(), form.recordId(),
+                Tr.data(form.title()), Tr.data(form.prompt()),
+                form.fields().stream().map(field -> new FormSessionUseCase.Field(field.id(),
+                        Tr.data(field.label()), field.maxLength(), field.multiline(),
+                        field.required(), field.prefill())).toList());
     }
 
     public static Optional<FormSessionUseCase.Submission> consume(

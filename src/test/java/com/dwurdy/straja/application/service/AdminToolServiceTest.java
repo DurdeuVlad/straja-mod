@@ -83,7 +83,7 @@ class AdminToolServiceTest {
         tools.registerClone(civil, npcUuid);
         tools.cloneClear(civil);
 
-        assertTrue(civil.told("Instrumentele administrative"),
+        assertTrue(civil.told("Admin tools"),
                 "every tool entry point must deny a normal player with a tell");
         assertTrue(ctx.adminTools().read().holders.isEmpty(),
                 "a denied holder must never accumulate pending state");
@@ -138,7 +138,7 @@ class AdminToolServiceTest {
     void wandMenuOnlyForRegisteredNpcs() {
         // A player target is never bindable — keeps the plain refusal.
         assertNull(tools.npcWandMenu(comisar, npcUuid, false, false));
-        assertTrue(comisar.told("NPC Straja înregistrat"));
+        assertTrue(comisar.told("only works on a registered Straja NPC"));
 
         registerNpc("secretary");
         var menu = tools.npcWandMenu(comisar, npcUuid, true, true);
@@ -168,7 +168,7 @@ class AdminToolServiceTest {
         assertEquals("jailer_alt", ctx.npcs().read().npcs.get(npcUuid).skin);
 
         tools.npcShowRecord(comisar, npcUuid);
-        assertTrue(comisar.told("Fișa NPC " + npcUuid));
+        assertTrue(comisar.told("NPC entry " + npcUuid));
 
         // remove runs only behind the second confirm token — service-side the
         // confirm path is just npcRemove; a stale second click refuses cleanly.
@@ -178,7 +178,7 @@ class AdminToolServiceTest {
 
         comisar.messages.clear();
         tools.npcRemove(comisar, npcUuid);
-        assertTrue(comisar.told("nu mai este înregistrat"),
+        assertTrue(comisar.told("no longer registered"),
                 "a stale confirm never reaches the repository");
     }
 
@@ -187,10 +187,10 @@ class AdminToolServiceTest {
         // Assign is the bind path — it creates the record for a valid role.
         // Appearance ops still refuse, and an unknown role binds nothing.
         tools.npcAssign(comisar, npcUuid, "bogus");
-        assertTrue(comisar.told("Rol necunoscut"));
+        assertTrue(comisar.told("Unknown role"));
         tools.npcRename(comisar, npcUuid, "x");
         tools.npcSetSkin(comisar, npcUuid, "x");
-        assertTrue(comisar.told("nu mai este înregistrat"));
+        assertTrue(comisar.told("no longer registered"));
         assertTrue(ctx.npcs().read().npcs.isEmpty());
     }
 
@@ -200,8 +200,8 @@ class AdminToolServiceTest {
     void wandBindMenuOnUnregisteredEntityOffersRoles() {
         var menu = tools.npcWandMenu(comisar, npcUuid, true, false);
         assertNotNull(menu, "an unregistered bindable entity gets the bind menu");
-        assertTrue(menu.title().contains("Atașează un rol")
-                || menu.title().contains("atașează un rol"));
+        assertTrue(menu.title().contains("Attach a role")
+                || menu.title().contains("attach a role"));
         var ids = menu.actions().stream().map(AdminToolsUseCase.MenuAction::actionId).toList();
         assertEquals(NpcAdminService.ROLE_ORDER.size(), ids.size(),
                 "bind menu is the role list only — no rename/skin/remove");
@@ -218,7 +218,7 @@ class AdminToolServiceTest {
         assertEquals("armorer", record.role);
         assertEquals("", record.displayName, "bind never touches appearance fields");
         assertEquals("", record.skin);
-        assertTrue(comisar.told("are acum rolul armorer"));
+        assertTrue(comisar.told("now has the role armorer"));
     }
 
     @Test
@@ -233,7 +233,7 @@ class AdminToolServiceTest {
         assertTrue(ids.contains("tool-npc-record:" + npcUuid));
         var detach = foreign.actions().stream()
                 .filter(a -> a.actionId().equals("tool-npc-remove:" + npcUuid)).findFirst().orElseThrow();
-        assertEquals("Detașează rolul", detach.label(),
+        assertEquals("Detach role", detach.label(),
                 "foreign removal detaches the record instead of deleting the entity");
     }
 
@@ -261,13 +261,13 @@ class AdminToolServiceTest {
         assertEquals("secretary", record.role);
         assertEquals("", record.displayName, "apply-mode never writes appearance fields");
         assertEquals("", record.skin);
-        assertTrue(comisar.told("aspectul rămâne neschimbat"));
+        assertTrue(comisar.told("its look does not change"));
     }
 
     @Test
     void clonerWithoutTemplateStillRefusesUnregisteredTargets() {
         tools.cloneCapture(comisar, npcUuid);
-        assertTrue(comisar.told("capturează doar un NPC Straja înregistrat"));
+        assertTrue(comisar.told("only captures a registered Straja NPC"));
         assertTrue(ctx.npcs().read().npcs.isEmpty());
     }
 
@@ -279,7 +279,7 @@ class AdminToolServiceTest {
         tools.patrolClick(comisar, dim, 1, 64, 1);
         tools.patrolClick(comisar, dim, 2, 64, 1);
         tools.patrolClick(comisar, dim, 1, 64, 1); // re-click removes
-        assertTrue(comisar.told("Punct eliminat"));
+        assertTrue(comisar.told("Point removed"));
         assertEquals(1, state(comisar).route.size());
 
         tools.patrolClick(comisar, dim, 1, 64, 1);
@@ -299,7 +299,7 @@ class AdminToolServiceTest {
         assertEquals(2, setup.checkpoints.get(0).x.intValue(),
                 "waypoint order maps to checkpoint order");
         assertEquals(dim, setup.checkpoints.get(0).dimension);
-        assertTrue(comisar.told("Traseul de patrulare a fost salvat"));
+        assertTrue(comisar.told("The patrol route was saved"));
     }
 
     @Test
@@ -320,7 +320,7 @@ class AdminToolServiceTest {
         int max = Math.max(1, ctx.policies().patrolMaxCheckpoints);
         for (int i = 0; i < max; i++) tools.patrolClick(comisar, dim, i, 64, i);
         tools.patrolClick(comisar, dim, 999, 64, 999); // over the cap — refused
-        assertTrue(comisar.told("limita"));
+        assertTrue(comisar.told("limit"));
         assertEquals(max, state(comisar).route.size());
     }
 
@@ -329,7 +329,7 @@ class AdminToolServiceTest {
         String dim = "minecraft:overworld";
         tools.patrolClick(comisar, dim, 1, 64, 1);
         tools.patrolFinish(comisar);
-        assertTrue(comisar.told("Traseul cere"),
+        assertTrue(comisar.told("The route needs"),
                 "routes under patrolMinCheckpoints are refused");
         assertTrue(ctx.setup().read().checkpoints.stream().noneMatch(SetupData.Checkpoint::isPlaced),
                 "a refused finish writes nothing");
@@ -344,7 +344,7 @@ class AdminToolServiceTest {
 
         tools.patrolFinish(comisar);
 
-        assertTrue(comisar.told("dimensiuni"));
+        assertTrue(comisar.told("dimensions"));
         assertFalse(ctx.setup().read().checkpoints.get(0).isPlaced());
         assertEquals(4, state(comisar).route.size(), "route survives a refused finish");
     }
@@ -362,7 +362,7 @@ class AdminToolServiceTest {
         assertEquals(SetupData.LOCATION_KEYS.length + 1, menu.actions().size(),
                 "one button per location key plus stamp-all-missing");
         assertTrue(menu.actions().stream()
-                .anyMatch(a -> a.label().contains("secretary (lipsește)")));
+                .anyMatch(a -> a.label().contains("secretary (missing)")));
         assertTrue(tools.surveyPending(comisar));
 
         tools.surveyStamp(comisar, "secretary");
@@ -396,7 +396,7 @@ class AdminToolServiceTest {
     void surveyStampFailsClosedWithoutAPendingTarget() {
         assertFalse(tools.surveyPending(comisar));
         tools.surveyStamp(comisar, "hq");
-        assertTrue(comisar.told("Nicio poziție"));
+        assertTrue(comisar.told("No measurement position"));
         assertNull(ctx.setup().read().locations.get("hq"));
     }
 
@@ -405,7 +405,7 @@ class AdminToolServiceTest {
         tools.surveyMenu(comisar, "minecraft:overworld", 10, 65, 10);
         comisar.dimension = "minecraft:nether";
         tools.surveyStamp(comisar, "hq");
-        assertTrue(comisar.told("altă dimensiune"));
+        assertTrue(comisar.told("another dimension"));
         assertNull(ctx.setup().read().locations.get("hq"));
     }
 
@@ -469,10 +469,10 @@ class AdminToolServiceTest {
         tools.cellClick(comisar, dim, 3, 4, 4);
         tools.cellConfirm(comisar);
         assertEquals(1, ctx.prison().read().cells.size(), "one room is one cell");
-        assertTrue(comisar.told("deja celula"), comisar.messages.toString());
+        assertTrue(comisar.told("already cell"), comisar.messages.toString());
         assertTrue(prison.removeCell(comisar, ctx.prison().read().cells.get(0).id));
         assertTrue(ctx.prison().read().cells.isEmpty());
-        assertFalse(prison.removeCell(comisar, "celula_9"));
+        assertFalse(prison.removeCell(comisar, "cell_9"));
     }
 
     @Test
@@ -488,13 +488,13 @@ class AdminToolServiceTest {
         tools.cellClick(comisar, dim, 1, 0, 1);
         tools.cellClick(comisar, dim, 2, 0, 3);
         tools.cellConfirm(comisar);
-        assertTrue(comisar.told("Nicio cameră închisă"), comisar.messages.toString());
+        assertTrue(comisar.told("No closed room"), comisar.messages.toString());
     }
 
     @Test
     void cellConfirmWithoutBothCornersIsStale() {
         tools.cellConfirm(comisar);
-        assertTrue(comisar.told("cele două colțuri"));
+        assertTrue(comisar.told("two corners"));
         assertTrue(ctx.prison().read().cells.isEmpty());
     }
 
@@ -503,7 +503,7 @@ class AdminToolServiceTest {
         String dim = "minecraft:overworld";
         tools.cellClick(comisar, dim, 1, 1, 1);
         assertFalse(tools.cellClick(comisar, "minecraft:nether", 2, 3, 3));
-        assertTrue(comisar.told("dimensiuni"));
+        assertTrue(comisar.told("dimensions"));
         assertFalse(tools.cellSelectionReady(comisar));
         assertNull(state(comisar).cellCornerA, "cross-dimension resets the selection");
     }
@@ -513,17 +513,17 @@ class AdminToolServiceTest {
     @Test
     void clonerCaptureSpawnRegisterRoundTrip() {
         registerNpc("jailer");
-        npcs.setName(npcUuid, "Temnițarul");
+        npcs.setName(npcUuid, "the Jailer");
         npcs.setSkin(npcUuid, "jailer_alt");
 
         tools.cloneCapture(comisar, npcUuid);
-        assertTrue(comisar.told("Șablon capturat"));
+        assertTrue(comisar.told("Template captured"));
         assertNotNull(state(comisar).cloneTemplate);
 
         var template = tools.cloneSpawnAt(comisar, "minecraft:overworld", 5, 64, 5);
         assertNotNull(template);
         assertEquals("jailer", template.role());
-        assertEquals("Temnițarul", template.displayName());
+        assertEquals("the Jailer", template.displayName());
         assertEquals("jailer_alt", template.skin());
 
         String cloneUuid = UUID.randomUUID().toString();
@@ -531,13 +531,13 @@ class AdminToolServiceTest {
         var record = ctx.npcs().read().npcs.get(cloneUuid);
         assertNotNull(record, "the copy lands in the same registry as npc spawn");
         assertEquals("jailer", record.role);
-        assertEquals("Temnițarul", record.displayName);
+        assertEquals("the Jailer", record.displayName);
         assertEquals("jailer_alt", record.skin);
 
         tools.cloneClear(comisar);
         assertNull(state(comisar).cloneTemplate);
         assertNull(tools.cloneSpawnAt(comisar, "minecraft:overworld", 6, 64, 6));
-        assertTrue(comisar.told("Niciun șablon"));
+        assertTrue(comisar.told("No template"));
     }
 
     @Test
@@ -548,7 +548,7 @@ class AdminToolServiceTest {
 
         comisar.dimension = "minecraft:nether";
         assertNull(tools.cloneSpawnAt(comisar, "minecraft:overworld", 5, 64, 5));
-        assertTrue(comisar.told("altă dimensiune"),
+        assertTrue(comisar.told("another dimension"),
                 "a spawn target outside the holder's dimension fails closed");
         assertNotNull(state(comisar).cloneTemplate,
                 "a refused spawn keeps the captured template");
@@ -577,7 +577,7 @@ class AdminToolServiceTest {
     @Test
     void clonerRejectsUnregisteredTargetsAndEmptySlots() {
         tools.cloneCapture(comisar, npcUuid);
-        assertTrue(comisar.told("NPC Straja înregistrat"));
+        assertTrue(comisar.told("only captures a registered Straja NPC"));
         assertNull(state(comisar));
 
         assertNull(tools.cloneSpawnAt(comisar, "minecraft:overworld", 5, 64, 5));
@@ -586,6 +586,6 @@ class AdminToolServiceTest {
                 "a forged register call without a captured template writes nothing");
 
         tools.cloneClear(comisar);
-        assertTrue(comisar.told("Niciun șablon"));
+        assertTrue(comisar.told("No template"));
     }
 }

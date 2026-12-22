@@ -37,7 +37,7 @@ public sealed interface DeskPageSource {
     record FaqPage(NpcFaqSurface.Target target) implements DeskPageSource {}
 
     /**
-     * In-GUI DA/NU gate for a mutating action id; the session re-renders the
+     * In-GUI YES/NO gate for a mutating action id; the session re-renders the
      * origin page on NU (the reclame.js context fix) and on DA after dispatch.
      */
     record ConfirmPage(String actionId, String label, List<String> detail) implements DeskPageSource {

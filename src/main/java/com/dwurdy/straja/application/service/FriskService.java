@@ -120,8 +120,8 @@ public class FriskService {
                 now() + Math.max(0, ctx.policies().friskCooldownSeconds) * 1000L);
         long ttl = Math.max(0, req.expiresAt() - now());
         target.tellAction("straja.frisk.offer", List.of(
-                new PlayerGateway.ActionLink(Tr.t("Acceptă"), "frisk-accept:" + req.id(), ttl),
-                new PlayerGateway.ActionLink(Tr.t("Refuză"), "frisk-decline:" + req.id(), ttl)),
+                new PlayerGateway.ActionLink(Tr.t("Accept"), "frisk-accept:" + req.id(), ttl),
+                new PlayerGateway.ActionLink(Tr.t("Refuse"), "frisk-decline:" + req.id(), ttl)),
                 requester.name());
         requester.tellKey("straja.frisk.sent", target.name());
         audit.record(AUDIT_ACTION, requester.name(), requesterUuid,
@@ -131,7 +131,7 @@ public class FriskService {
     }
 
     private Request find(PlayerGateway target, String requestId) {
-        String id = requestId == null ? "" : requestId.trim().toUpperCase();
+        String id = requestId == null ? "" : requestId.trim().toUpperCase(java.util.Locale.ROOT);
         var req = requests.get(id);
         if (req == null || !req.targetUuid().equals(uuidOf(target))) return null;
         return req;
@@ -211,7 +211,7 @@ public class FriskService {
         var entry = new InspectionLedgerEntry(UUID.randomUUID().toString(), now(),
                 LEDGER_SITE, req.targetUuid(), req.target(),
                 CrossingDirection.INCOMING, CrossingOutcome.PASS);
-        entry.detail = Tr.t("verificare corporală — acord %s — verificator %s", req.id(), req.requester());
+        entry.detail = Tr.t("body search | consent %s | searcher %s", req.id(), req.requester());
         entry.inventorySnapshot.addAll(snapshot);
         var ledger = ctx.inspectionLedger().read();
         ledger.append(entry, ctx.policies().inspectionLedgerLimit);

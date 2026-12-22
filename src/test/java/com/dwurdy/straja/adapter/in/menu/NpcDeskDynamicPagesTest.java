@@ -275,7 +275,7 @@ class NpcDeskDynamicPagesTest {
         r.id = "BTY-1";
         r.targetName = "Hotul";
         r.amount = 200;
-        r.postedBy = "Comisar";
+        r.postedBy = "Commissioner";
         r.expiresAt = 7_200_000L;
 
         assertTrue(actionIds(DeskDynamicPages.bountyBoard(

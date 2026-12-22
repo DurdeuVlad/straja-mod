@@ -127,7 +127,7 @@ class RoleplayExpansionServiceTest {
 
     @Test
     void boloIsInformationalUntilAnAuthoritativeTaskExists() {
-        TestPlayer issuer = addDuty("sergeant", Rank.LOCOTENENT);
+        TestPlayer issuer = addDuty("sergeant", Rank.LIEUTENANT);
         TestPlayer subject = server.add("subject");
 
         var info = bolos.create(issuer, subject, "Caută pentru declarații", "",
@@ -230,12 +230,12 @@ class RoleplayExpansionServiceTest {
         assertFalse(evidence.confiscate(guard, search.token(), 0, 1, "Probă", ""));
         assertEquals("minecraft:emerald", target.inventory.stackAt(0).id());
         assertTrue(ctx.evidence().read().records.isEmpty());
-        assertTrue(guard.told("nu are loc pentru dovada de confiscare"));
+        assertTrue(guard.told("no room for the seizure receipt"));
     }
 
     @Test
     void boloCancellationFailsClosedForActorWithoutGuardState() {
-        TestPlayer issuer = addDuty("bolo-issuer", Rank.LOCOTENENT);
+        TestPlayer issuer = addDuty("bolo-issuer", Rank.LIEUTENANT);
         TestPlayer subject = server.add("bolo-subject");
         var bolo = bolos.create(issuer, subject, "Verificare", "",
                 BoloAuthority.INFORMATION_ONLY, "");

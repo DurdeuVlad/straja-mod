@@ -90,7 +90,7 @@ public class MarkService {
         // only the BOLO suppresses, the victim's case file still lands.
         var bolo = wanted.isWanted(killer.uuid()) ? null
                 : bolos.flagSystem(uuidOf(killer), killer.name(),
-                        Tr.t("uciderea lui %s", victim.name()));
+                        Tr.t("the killing of %s", victim.name()));
         killer.tellKey("straja.mark.recorded", victim.name());
         audit.record(AUDIT_ACTION, killer.name(), uuidOf(killer),
                 victim.name(), uuidOf(victim), AuditResults.SUCCESS,
@@ -150,7 +150,7 @@ public class MarkService {
                 bountySuppressed.add(uuid);
                 continue;
             }
-            bounties.postSystem(uuid, nameFor(uuid), amount, Tr.t("emisa de Straja"));
+            bounties.postSystem(uuid, nameFor(uuid), amount, Tr.t("issued by Straja"));
         }
     }
 

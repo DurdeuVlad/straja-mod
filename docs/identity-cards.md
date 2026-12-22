@@ -1,30 +1,37 @@
-# Buletinul Straja
+# ID cards
 
-Buletinul este un item fizic cu `stacksTo(1)`, dar itemul nu este sursa de adevăr. El poartă doar ID-ul cardului (`ID-n`). Registrul serverului păstrează titularul după UUID, emitentul, perioada de valabilitate și revocarea. Redenumirea sau copierea itemului nu schimbă aceste date.
+An ID card is a physical item that does not stack, but the item is not the
+source of truth. It only carries the number of the card (`ID-n`). The server's
+register keeps the holder (by UUID), who issued it, how long it is valid and
+whether it was revoked. Renaming or copying the item changes none of that.
 
-## Fluxul normal
+## Normal use
 
-La NPC-ul Recepție:
+At the Receptionist:
 
-- `Emite buletinul meu` emite cardul doar dacă jucătorul este online și se află la cel mult 6 blocuri de locația configurată `receptionist`.
-- `Verifică buletinele` listează cardurile proprii. Titularul își poate verifica buletinul ținând itemul în mână și folosindu-l.
+- **Get my ID card** issues a card if the player is online and within 6 blocks
+  of the configured `receptionist` location.
+- **Check my ID cards** lists the player's own cards. The holder can also check
+  a card by holding it and using it.
 
-Un Comisar sau operator poate folosi:
+The Commissioner or an operator can use:
 
 ```text
 /straja identity list
 /straja identity issue <player>
 /straja identity forge <player>
-/straja identity revoke <ID-n> <motiv>
+/straja identity revoke <ID-n> <reason>
 ```
 
-Comisarul, operatorii și Străjerii aflați la datorie pot verifica orice card. Un card expirat nu este acceptat ca valid, iar unul revocat rămâne revocat și motivul este păstrat în audit.
+The Commissioner, operators and guards on duty can check any card. An expired
+card is not accepted. A revoked card stays revoked, and the reason is kept in
+the audit log.
 
-`forge` este o rută intenționată de roleplay pentru o autoritate. Buletinul contrafăcut rămâne utilizabil ca recuzită, dar la verificarea de către o autoritate poate lăsa o observație discretă despre sigiliu, laminare, cerneală sau textură.
+`forge` is there on purpose, as a roleplay tool for an authority. The forged
+card works as a prop, but an authority who checks it may notice something about
+the seal, the lamination, the ink or the texture.
 
-## Configurație
-
-În config-ul serverului:
+## Configuration
 
 ```toml
 [identityCards]
@@ -32,4 +39,5 @@ enabled = true
 validityDays = 30
 ```
 
-Valabilitatea este calculată la emitere. Dacă inventarul titularului este plin, emiterea eșuează fără să creeze o înregistrare și fără să consume numărul următor.
+The end date is set when the card is issued. If the holder's inventory is full,
+nothing is issued, no record is made and no number is used up.

@@ -41,15 +41,15 @@ class MigrationServiceTest {
              "appealAbuse":{"mctpilot":{"attempts":[1789170000000],"blockedUntil":0}}}
             """);
         data.put("straja_prisons", """
-            {"cells":[{"id":"celula_1","dimension":"minecraft:overworld","minX":1,"minY":60,"minZ":1,"maxX":3,"maxY":63,"maxZ":3}],
-             "assignments":{"celula_1":{"target":"mctpilot","targetUuid":"f5d00d3a-2e62-3e34-8a6e-97e2022bdb2f","sentenceId":"S1","assignedAt":1}},
+            {"cells":[{"id":"cell_1","dimension":"minecraft:overworld","minX":1,"minY":60,"minZ":1,"maxX":3,"maxY":63,"maxZ":3}],
+             "assignments":{"cell_1":{"target":"mctpilot","targetUuid":"f5d00d3a-2e62-3e34-8a6e-97e2022bdb2f","sentenceId":"S1","assignedAt":1}},
              "waitlist":[],
-             "sentences":[{"id":"S1","target":"mctpilot","targetUuid":"f5d00d3a-2e62-3e34-8a6e-97e2022bdb2f","fineId":"F1","status":"ACTIVE","remainingActiveMs":1200000,"cellId":"celula_1","days":1}]}
+             "sentences":[{"id":"S1","target":"mctpilot","targetUuid":"f5d00d3a-2e62-3e34-8a6e-97e2022bdb2f","fineId":"F1","status":"ACTIVE","remainingActiveMs":1200000,"cellId":"cell_1","days":1}]}
             """);
         data.put("straja_rooms", """
             {"rooms":[{"id":"camera_1","order":1,"dimension":"minecraft:overworld","minX":40,"minY":60,"minZ":40,"maxX":44,"maxY":64,"maxZ":44,"hasDoor":true,"doorX":40,"doorY":61,"doorZ":42}],
              "assignments":{"camera_1":{"player":"mctpilot","playerUuid":"f5d00d3a-2e62-3e34-8a6e-97e2022bdb2f","assignedAt":1}},
-             "waitlist":[{"player":"altul","playerUuid":"00000000-0000-0000-0000-000000000099","rank":1,"queuedAt":5,"notifiedPosition":0}]}
+             "waitlist":[{"player":"another","playerUuid":"00000000-0000-0000-0000-000000000099","rank":1,"queuedAt":5,"notifiedPosition":0}]}
             """);
         data.put("straja_complaints", """
             {"nextId":2,"complaints":[
@@ -72,7 +72,7 @@ class MigrationServiceTest {
             {"41234:u":100}
             """);
         data.put("straja_cuffed_players", """
-            {"f5d00d3a-2e62-3e34-8a6e-97e2022bdb2f":{"target":"mctpilot","targetUuid":"f5d00d3a-2e62-3e34-8a6e-97e2022bdb2f","issuer":"dwurdy","issuerUuid":"u","cuffedAt":1,"maxDistance":32,"reason":"arest","originalSelectedSlot":-1}}
+            {"f5d00d3a-2e62-3e34-8a6e-97e2022bdb2f":{"target":"mctpilot","targetUuid":"f5d00d3a-2e62-3e34-8a6e-97e2022bdb2f","issuer":"dwurdy","issuerUuid":"u","cuffedAt":1,"maxDistance":32,"reason":"arrest","originalSelectedSlot":-1}}
             """);
         data.put("straja_audit", """
             {"entries":[{"id":"1-1","timestamp":1789170735422,"actorUuid":"u","actorName":"dwurdy","actorTier":"COMMISSIONER","action":"setup","targetUuid":"","targetName":"","result":"SUCCESS","reason":"","correlationId":"b-1","details":null}]}
@@ -101,7 +101,7 @@ class MigrationServiceTest {
         assertEquals(1, prison.cells.size());
         assertEquals(1, prison.sentences.size());
         assertEquals("S1", prison.sentences.get(0).id);
-        assertTrue(prison.assignments.containsKey("celula_1"));
+        assertTrue(prison.assignments.containsKey("cell_1"));
 
         var rooms = ctx.rooms().read();
         assertEquals(1, rooms.rooms.size());

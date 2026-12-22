@@ -21,8 +21,8 @@ class SecretaryServiceTest {
         assertEquals(PlayerGateway.BookCopyResult.COPIED, result);
         assertEquals(original, player.inventory.stackAt(0));
         assertEquals(original, player.inventory.stackAt(1));
-        assertTrue(player.told("copie"));
-        assertTrue(player.told("Originalul a rămas"));
+        assertTrue(player.told("a copy"));
+        assertTrue(player.told("You still have the original"));
     }
 
     @Test
@@ -49,7 +49,7 @@ class SecretaryServiceTest {
         PlayerGateway.BookCopyResult result = new SecretaryService().copyHeldBook(player);
 
         assertEquals(PlayerGateway.BookCopyResult.NO_SPACE, result);
-        assertTrue(player.told("Nu ai loc"));
-        assertTrue(player.messages.stream().noneMatch(message -> message.contains("dat o copie")));
+        assertTrue(player.told("You have no room"));
+        assertTrue(player.messages.stream().noneMatch(message -> message.contains("gave you a copy")));
     }
 }

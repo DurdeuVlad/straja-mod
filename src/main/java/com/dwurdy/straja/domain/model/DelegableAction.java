@@ -10,20 +10,20 @@ import java.util.Set;
  */
 public enum DelegableAction {
     /** Trades (Zilier) work petitions — standing orders filter on profession. */
-    JOIN_PETITION(Tr.n("Cereri de muncă"), true, "APPROVED"),
+    JOIN_PETITION(Tr.n("Job requests"), true, "APPROVED"),
     /** Promotion petitions — standing orders filter on target grade. */
-    PROMOTION_PETITION(Tr.n("Cereri de avansare"), true, "APPROVED"),
+    PROMOTION_PETITION(Tr.n("Promotion requests"), true, "APPROVED"),
     /** Commissioner audience requests — a timeout dismisses, never resolves. */
-    AUDIENCE_REQUEST(Tr.n("Cereri de audiență"), false, "DISMISSED"),
+    AUDIENCE_REQUEST(Tr.n("Audience requests"), false, "DISMISSED"),
     /** Weekly activity report reviews — standing orders accept everything. */
-    REPORT_REVIEW(Tr.n("Rapoarte de activitate"), true, "ACCEPTED"),
+    REPORT_REVIEW(Tr.n("Activity reports"), true, "ACCEPTED"),
     /** Complaint case reviews — judgment and rewards stay human. */
-    COMPLAINT_REVIEW(Tr.n("Dosare de plângere"), false, null),
+    COMPLAINT_REVIEW(Tr.n("Complaint cases"), false, null),
     /** Fine appeals — voiding money on a timer stays human. */
-    FINE_APPEAL(Tr.n("Apeluri de amendă"), false, null),
+    FINE_APPEAL(Tr.n("Fine appeals"), false, null),
     /** FUN-11 parole hearings — standing orders only for CLEAN cases
      *  (no victim complainants, still-eligible record); contested stays human. */
-    PAROLE_HEARING(Tr.n("Ședințe de eliberare"), true, null);
+    PAROLE_HEARING(Tr.n("Release hearings"), true, null);
 
     private final String displayName;
     private final boolean standingOrders;

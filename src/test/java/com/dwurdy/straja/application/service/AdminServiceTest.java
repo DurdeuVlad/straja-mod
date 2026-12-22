@@ -71,7 +71,7 @@ class AdminServiceTest {
         member = server.add("guard1");
         setRank(member, 2);
         players.state(member); // stamps lastKnownName so the roster can name them
-        // The Comisar exists on the V2 stack too — approvals require the
+        // The Commissioner exists on the V2 stack too — approvals require the
         // appointment, same as production.
         v2Personnel.authorize("bootstrap", comisar.uuid().toString(),
                 com.dwurdy.straja.domain.model.CareerGrade.OFFICER_COLONEL,
@@ -105,9 +105,9 @@ class AdminServiceTest {
         admin.policyList(member);
         admin.emergencyStatus(member);
 
-        assertTrue(member.told("Doar Comisarul"),
+        assertTrue(member.told("Only the Commissioner"),
                 "every admin entry point must refuse a non-Comisar actor");
-        assertFalse(member.told("Personal înregistrat"));
+        assertFalse(member.told("Registered personnel"));
     }
 
     @Test
@@ -117,7 +117,7 @@ class AdminServiceTest {
 
         assertFalse(admin.availableActions(op).isEmpty());
         admin.personnel(op);
-        assertTrue(op.told("Personal înregistrat"), "op actors pass the gate");
+        assertTrue(op.told("Registered personnel"), "op actors pass the gate");
     }
 
     // ---------------------------------------------------------------- roster & dossier
@@ -129,7 +129,7 @@ class AdminServiceTest {
 
         admin.personnel(comisar);
 
-        assertTrue(comisar.told("Personal înregistrat"));
+        assertTrue(comisar.told("Registered personnel"));
         assertTrue(comisar.told("guard1"), "member appears by name");
         assertFalse(comisar.told("civil"), "a bare civilian record must not list");
     }
@@ -141,26 +141,26 @@ class AdminServiceTest {
         ctx.players().write(member.uuid(), st);
 
         admin.activeRoster(comisar);
-        assertTrue(comisar.told("În serviciu (1)"));
+        assertTrue(comisar.told("On duty (1)"));
         assertTrue(comisar.told("guard1"));
 
         st.duty = false;
         ctx.players().write(member.uuid(), st);
         comisar.messages.clear();
         admin.activeRoster(comisar);
-        assertTrue(comisar.told("Nimeni în serviciu"));
+        assertTrue(comisar.told("Nobody is on duty"));
     }
 
     @Test
     void dossierShowsRankLifecycleAndIdentity() {
         admin.dossier(comisar, member.uuid().toString());
 
-        assertTrue(comisar.told("Dosar guard1"));
-        assertTrue(comisar.told("Rang:"), "dossier shows the rank line");
+        assertTrue(comisar.told("File guard1"));
+        assertTrue(comisar.told("Rank:"), "dossier shows the rank line");
 
         comisar.messages.clear();
         admin.dossier(comisar, "not-a-uuid");
-        assertTrue(comisar.told("Membru necunoscut"));
+        assertTrue(comisar.told("Unknown member"));
     }
 
     // ---------------------------------------------------------------- authorize
@@ -175,7 +175,7 @@ class AdminServiceTest {
         assertEquals(3, st.rank);
         assertEquals("AUTHORIZED", st.applicationState);
         assertTrue(st.invited);
-        assertTrue(recruit.told("autorizat direct"));
+        assertTrue(recruit.told("took you straight into Straja"));
         assertTrue(audited("personnel_authorize"), "authorization must be audited");
     }
 
@@ -183,7 +183,7 @@ class AdminServiceTest {
     void authorizeRejectsExistingMemberRecords() {
         admin.authorize(comisar, "guard1", "4");
 
-        assertTrue(comisar.told("are deja o fișă"),
+        assertTrue(comisar.told("already has a Straja record"),
                 "existing members go through promote/reinstate, not authorize");
         assertEquals(2, ctx.players().read(member.uuid()).rank);
     }
@@ -201,12 +201,12 @@ class AdminServiceTest {
                 com.dwurdy.straja.domain.model.EmploymentMode.PART_TIME,
                 "TEST", "hq", "auth:member");
         v2Promotions.submitPetition(member.uuid().toString(),
-                com.dwurdy.straja.domain.model.CareerGrade.OFFICER_LOCOTENENT, "merit");
+                com.dwurdy.straja.domain.model.CareerGrade.OFFICER_LIEUTENANT, "merit");
 
         admin.promote(comisar, member.uuid().toString());
 
         assertEquals(3, players.state(member.uuid()).rank);
-        assertTrue(member.told("Promovarea ta a fost aprobată"));
+        assertTrue(member.told("approved your promotion"));
         assertTrue(audited("promote"));
     }
 
@@ -215,7 +215,7 @@ class AdminServiceTest {
         admin.promote(comisar, member.uuid().toString());
 
         assertEquals(2, players.state(member.uuid()).rank);
-        assertTrue(comisar.told("refuzată"),
+        assertTrue(comisar.told("refused"),
                 "with no open petition the admin promote must refuse");
     }
 
@@ -225,7 +225,7 @@ class AdminServiceTest {
         admin.demote(comisar, member.uuid().toString());
 
         assertEquals(2, ctx.players().read(member.uuid()).rank);
-        assertTrue(member.told("Retrogradare"));
+        assertTrue(member.told("Demotion"));
         assertTrue(audited("demote"));
     }
 
@@ -271,7 +271,7 @@ class AdminServiceTest {
 
         admin.promote(comisar, member.uuid().toString());
 
-        assertTrue(comisar.told("nu mai este disponibilă"),
+        assertTrue(comisar.told("no longer available"),
                 "a click minted before the fire must not dispatch");
         assertFalse(ctx.players().read(member.uuid()).rank > 0);
     }
@@ -279,11 +279,11 @@ class AdminServiceTest {
     @Test
     void forgedMemberIdsCannotReachTheMutation() {
         admin.promote(comisar, UUID.randomUUID().toString());
-        assertTrue(comisar.told("nu mai este disponibilă"),
+        assertTrue(comisar.told("no longer available"),
                 "a valid-format but unknown member id offers no action");
 
         admin.promote(comisar, "forged; drop table");
-        assertTrue(comisar.told("nu mai este disponibilă"),
+        assertTrue(comisar.told("no longer available"),
                 "a malformed member id never reaches the repository");
     }
 
@@ -293,7 +293,7 @@ class AdminServiceTest {
 
         admin.promote(comisar, member.uuid().toString());
 
-        assertTrue(comisar.told("nu este online"),
+        assertTrue(comisar.told("not online"),
                 "personnel mutations require the member's presence");
         assertEquals(2, ctx.players().read(member.uuid()).rank);
     }
@@ -305,7 +305,7 @@ class AdminServiceTest {
         admin.policySet(comisar, "timers.quizCooldownMinutes", "25");
 
         assertEquals(25, ctx.policies().quizCooldownMinutes);
-        assertTrue(comisar.told("aplicat imediat"));
+        assertTrue(comisar.told("applied now"));
     }
 
     @Test
@@ -336,15 +336,15 @@ class AdminServiceTest {
 
         admin.authorize(comisar, "worker1", "meserias");
 
-        assertEquals(com.dwurdy.straja.domain.model.CareerGrade.PROFESSIONAL_MESERIAS,
+        assertEquals(com.dwurdy.straja.domain.model.CareerGrade.PROFESSIONAL_TRADESMAN,
                 captured.get());
-        assertTrue(comisar.told("autorizat la gradul"));
+        assertTrue(comisar.told("authorized at grade"));
     }
 
     @Test
     void authorizeRejectsUnknownGradeTokens() {
         admin.authorize(comisar, "guard1", "zeu");
 
-        assertTrue(comisar.told("Rang sau grad necunoscut"));
+        assertTrue(comisar.told("Unknown rank or grade"));
     }
 }

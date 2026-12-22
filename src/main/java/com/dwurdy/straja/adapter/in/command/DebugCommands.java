@@ -57,7 +57,7 @@ final class DebugCommands {
                     var runtime = StrajaRuntime.get();
                     if (runtime == null || !debugAllowed(ctx.getSource(), runtime)) return deny(ctx);
                     var tail = runtime.audit().tail(20);
-                    if (tail.isEmpty()) send(ctx, "Audit gol.");
+                    if (tail.isEmpty()) send(ctx, "The audit log is empty.");
                     for (var entry : tail) {
                         send(ctx, entry.action + " | " + entry.actor + " -> " + entry.target
                                 + " | " + entry.result + " | " + entry.details);
@@ -70,7 +70,7 @@ final class DebugCommands {
                     var runtime = StrajaRuntime.get();
                     if (runtime == null || !debugAllowed(ctx.getSource(), runtime)) return deny(ctx);
                     if (!runtime.policies().debugRevealQuizAnswers) {
-                        ctx.getSource().sendFailure(refusal("straja.debug.reveal_off", "straja.remedy.ask_comisar"));
+                        ctx.getSource().sendFailure(refusal("straja.debug.reveal_off", "straja.remedy.ask_commissioner"));
                         return 0;
                     }
                     int index = 1;
@@ -94,7 +94,7 @@ final class DebugCommands {
     }
 
     private static int deny(com.mojang.brigadier.context.CommandContext<CommandSourceStack> ctx) {
-        ctx.getSource().sendFailure(refusal("straja.debug.off", "straja.remedy.ask_comisar"));
+        ctx.getSource().sendFailure(refusal("straja.debug.off", "straja.remedy.ask_commissioner"));
         return 0;
     }
 

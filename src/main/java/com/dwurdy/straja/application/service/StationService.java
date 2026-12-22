@@ -39,32 +39,32 @@ public final class StationService {
                 ? "" : station.fallbackStationId;
         values.put("{station}", stationName);
         values.put("{fallbackStation}", fallback);
-        values.putIfAbsent("{receptionist}", Tr.t("Recepția"));
-        values.putIfAbsent("{secretariat}", Tr.t("Secretariatul"));
-        values.putIfAbsent("{armorer}", Tr.t("Armuriera"));
-        values.putIfAbsent("{trainer}", Tr.t("Instructorul"));
-        values.putIfAbsent("{commissionerOffice}", Tr.t("biroul Comisarului"));
-        values.putIfAbsent("{prison}", Tr.t("închisoarea"));
+        values.putIfAbsent("{receptionist}", Tr.t("the reception desk"));
+        values.putIfAbsent("{secretariat}", Tr.t("the Secretary"));
+        values.putIfAbsent("{armorer}", Tr.t("the Armory"));
+        values.putIfAbsent("{trainer}", Tr.t("the Instructor"));
+        values.putIfAbsent("{commissionerOffice}", Tr.t("the Commissioner's office"));
+        values.putIfAbsent("{prison}", Tr.t("the prison"));
         return Map.copyOf(values);
     }
 
     private static Map<String, String> defaultMessageTemplates() {
         Map<String, String> values = new LinkedHashMap<>();
         values.put("faq.economy.equipment",
-                Tr.t("Kitul de serviciu se ridică prin {secretariat}, iar schimbul se face la {armorer}, "
-                        + "în stația {station}."));
+                Tr.t("Collect the service kit from {secretariat} and change at {armorer}, in station "
+                        + "{station}."));
         values.put("faq.locations.ground",
-                Tr.t("{receptionist} și {trainer} sunt puncte distincte ale stației {station}; cere "
-                        + "direcția curentă personalului local."));
+                Tr.t("{receptionist} and {trainer} are separate points of station {station}; ask the "
+                        + "local staff for directions."));
         values.put("faq.locations.first",
-                Tr.t("{secretariat} și {commissionerOffice} sunt în stația {station}; locația exactă este "
-                        + "cea configurată pentru această stație."));
+                Tr.t("{secretariat} and {commissionerOffice} are in station {station}; the exact place is "
+                        + "the one configured for that station."));
         values.put("faq.locations.second",
-                Tr.t("Camerele Străjerilor și {armorer} sunt în stația {station}; întreabă personalul "
-                        + "local pentru traseul curent."));
+                Tr.t("The Guards' rooms and {armorer} are in station {station}; ask the local staff for "
+                        + "the way."));
         values.put("faq.locations.basement",
-                Tr.t("{prison} este în stația {station}; accesul și operațiunile de custodie depind de "
-                        + "statut și autorizație."));
+                Tr.t("{prison} is in station {station}; access and custody operations depend on status "
+                        + "and authorization."));
         return values;
     }
 

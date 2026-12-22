@@ -50,32 +50,32 @@ class EmergencyServiceTest {
         setRank(offDuty, 3);
         TestPlayer civilian = server.add("civil");
 
-        emergency.alert(comisar, "corupție la nord");
+        emergency.alert(comisar, "corruption in the north");
 
-        assertTrue(member.told("URGENȚĂ"), "on-duty-rank member must be told");
-        assertTrue(offDuty.told("URGENȚĂ"), "off-duty member must be told");
-        assertTrue(comisar.told("URGENȚĂ"), "the Comisar is a member too");
-        assertFalse(civilian.told("URGENȚĂ"), "civilians must not receive the call");
-        assertEquals("corupție la nord", ctx.emergency().read().urgencyMessage);
+        assertTrue(member.told("ALERT"), "on-duty-rank member must be told");
+        assertTrue(offDuty.told("ALERT"), "off-duty member must be told");
+        assertTrue(comisar.told("ALERT"), "the Comisar is a member too");
+        assertFalse(civilian.told("ALERT"), "civilians must not receive the call");
+        assertEquals("corruption in the north", ctx.emergency().read().urgencyMessage);
     }
 
     @Test
     void alertIsRefusedForNonComisarNonOp() {
         emergency.alert(member, "fake alarm");
 
-        assertTrue(member.told("Doar Comisarul"));
+        assertTrue(member.told("Only the Commissioner"));
         assertNull(ctx.emergency().read().urgencyMessage);
     }
 
     @Test
     void lateJoiningMemberReceivesLiveUrgencyOnLogin() {
-        emergency.alert(comisar, "toți la sediu");
+        emergency.alert(comisar, "everyone to headquarters");
         TestPlayer late = server.add("late1");
         setRank(late, 1);
 
         emergency.deliverUrgency(late);
 
-        assertTrue(late.told("toți la sediu"));
+        assertTrue(late.told("everyone to headquarters"));
     }
 
     @Test
@@ -97,19 +97,19 @@ class EmergencyServiceTest {
 
         assertFalse(ctx.emergency().read().urgencyLive(clock.nowMillis(),
                 policies.emergencyUrgencyTtlMinutes));
-        assertTrue(member.told("ridicată"));
+        assertTrue(member.told("lifted"));
     }
 
     @Test
     void startClampsMultiplierAndRoundsToPolicyBounds() {
-        emergency.start(comisar, 99.0, 50, "corupție");
+        emergency.start(comisar, 99.0, 50, "corruption");
         var state = ctx.emergency().read();
 
         assertTrue(state.active);
         assertEquals(policies.emergencyMaxPayMultiplier, state.payMultiplier);
         assertEquals(policies.emergencyMaxPatrolRounds, state.requiredRounds);
-        assertEquals("corupție", state.reason);
-        assertTrue(member.told("STARE DE URGENȚĂ"), "members must hear the activation");
+        assertEquals("corruption", state.reason);
+        assertTrue(member.told("STATE OF EMERGENCY"), "members must hear the activation");
     }
 
     @Test
@@ -121,7 +121,7 @@ class EmergencyServiceTest {
         assertFalse(state.active);
         assertEquals(1.0, state.payMultiplier);
         assertEquals(0, state.requiredRounds);
-        assertTrue(member.told("încheiată"));
+        assertTrue(member.told("ended"));
     }
 
     @Test
@@ -142,7 +142,7 @@ class EmergencyServiceTest {
         // 600 paid seconds at 5120/h (2560 × 2.0) = 853.33 → 853 coins, fraction carried
         assertEquals(853, st.unpaidSalary,
                 "hazard pay must double the hourly accrual — tells: " + comisar.messages);
-        assertTrue(comisar.told("primă de urgență"), "the accrual tell notes hazard pay");
+        assertTrue(comisar.told("hazard pay"), "the accrual tell notes hazard pay");
     }
 
     @Test
@@ -172,13 +172,13 @@ class EmergencyServiceTest {
 
         st = ctx.players().read(member.uuid());
         assertFalse(st.duty, "patrol completes after the required rounds");
-        assertTrue(member.told("runde complete"), "patrol_complete tell shown");
+        assertTrue(member.told("full rounds"), "patrol_complete tell shown");
     }
 
     @Test
     void statusIsReadableByMembers() {
         emergency.status(member);
-        assertTrue(member.told("Nicio urgență"));
-        assertTrue(member.told("nu este activă"));
+        assertTrue(member.told("No active alert"));
+        assertTrue(member.told("not active"));
     }
 }

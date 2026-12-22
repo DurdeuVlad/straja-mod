@@ -105,22 +105,22 @@ public class CorruptionService {
         if (reporter == null || reporter.uuid() == null || suspectNameOrUuid == null
                 || suspectNameOrUuid.isBlank()) return false;
         if (!ctx.policies().corruptionEnabled) {
-            reporter.refuse("straja.denunt.disabled", "straja.remedy.ask_comisar");
+            reporter.refuse("straja.denounce.disabled", "straja.remedy.ask_commissioner");
             return false;
         }
         var resolved = resolveSuspect(suspectNameOrUuid.trim());
         if (resolved == null) {
-            reporter.refuse("straja.denunt.not_staff", "straja.remedy.fix_retry");
+            reporter.refuse("straja.denounce.not_staff", "straja.remedy.fix_retry");
             return false;
         }
         if (reporter.uuid().toString().equals(resolved.uuid())) {
-            reporter.refuse("straja.denunt.self", "straja.remedy.fix_retry");
+            reporter.refuse("straja.denounce.self", "straja.remedy.fix_retry");
             return false;
         }
         long cooldownMs = Math.max(0, ctx.policies().corruptionReportCooldownSeconds) * 1000L;
         Long last = lastReport.get(reporter.uuid().toString());
         if (cooldownMs > 0 && last != null && now() - last < cooldownMs) {
-            reporter.refuse("straja.denunt.cooldown", "straja.remedy.wait",
+            reporter.refuse("straja.denounce.cooldown", "straja.remedy.wait",
                     (cooldownMs - (now() - last)) / 1000L);
             return false;
         }
@@ -134,7 +134,7 @@ public class CorruptionService {
                 : players.isCommissioner(resolved.name(), parseUuid(resolved.uuid()))
                         || state.rank > 0;
         if (trail.isEmpty() && !staff) {
-            reporter.refuse("straja.denunt.not_staff", "straja.remedy.fix_retry");
+            reporter.refuse("straja.denounce.not_staff", "straja.remedy.fix_retry");
             return false;
         }
         lastReport.put(reporter.uuid().toString(), now());
@@ -142,7 +142,7 @@ public class CorruptionService {
             audit.record(AuditActions.CORRUPTION, reporter.name(), uuid(reporter),
                     resolved.name(), resolved.uuid(), AuditResults.PENDING,
                     "kind=denunt outcome=unproven");
-            reporter.tell(Tr.t("Denunțul a fost verificat — dosarul lui %s e curat. Rămâne în evidență.",
+            reporter.tell(Tr.t("The report was checked; the record of %s is clean. It stays on file.",
                     resolved.name()));
             return true;
         }
@@ -153,9 +153,9 @@ public class CorruptionService {
                 "kind=denunt outcome=" + (conviction == Conviction.WARRANT ? "warrant"
                         : conviction == Conviction.DISMISSED ? "dismissed" : "trail_found")
                         + " evidence=" + trail.size() + " total=" + total);
-        reporter.tell(Tr.t("Denunț confirmat — dosarul arată %s plăți de mită (%s B) pentru %s%s", trail.size(), total, resolved.name(), (conviction == Conviction.WARRANT ? Tr.t(". Mandat emis.")
-                        : conviction == Conviction.DISMISSED ? Tr.t(". Oficerul a fost destituit.")
-                        : Tr.t(". Dovada rămâne la dosar."))));
+        reporter.tell(Tr.t("Report confirmed: the record shows %s bribe payments (%s B) for %s%s", trail.size(), total, resolved.name(), (conviction == Conviction.WARRANT ? Tr.t(". Warrant issued.")
+                        : conviction == Conviction.DISMISSED ? Tr.t(". The officer was dismissed.")
+                        : Tr.t(". The evidence stays on file."))));
         return true;
     }
 
@@ -245,7 +245,7 @@ public class CorruptionService {
         // pipeline entirely; the evidence remains filed.
         if (!isPlayerIdentity(suspectUuid)) return Conviction.NONE;
         var bolo = bolos.flagSystem(suspectUuid, suspectName,
-                Tr.t("corupție — mită prinsă"));
+                Tr.t("corruption: caught taking a bribe"));
         if (bolo == null) return Conviction.NONE;
         audit.record(AuditActions.CORRUPTION, "system", "", suspectName,
                 suspectUuid, AuditResults.SUCCESS,

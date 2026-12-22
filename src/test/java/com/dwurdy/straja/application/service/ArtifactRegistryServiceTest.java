@@ -62,7 +62,7 @@ class ArtifactRegistryServiceTest {
         assertTrue(registry.grantLicense(admin, inspector, "INSPECTOR"));
         assertTrue(registry.isLicensed(inspector, ArtifactLicenseType.INSPECTOR));
         assertFalse(registry.isLicensed(inspector, ArtifactLicenseType.TRANSPORTER));
-        assertTrue(inspector.told("licența de Inspector"));
+        assertTrue(inspector.told("Inspector license"));
 
         assertFalse(registry.grantLicense(admin, inspector, "INSPECTOR"));
         assertEquals(1, repo.read().licenses.size());
@@ -105,7 +105,7 @@ class ArtifactRegistryServiceTest {
         assertFalse(inspector.told("LIC-3"));
 
         registry.ownLicenses(citizen);
-        assertTrue(citizen.told("Nu deții nicio licență"));
+        assertTrue(citizen.told("You hold no Straja license"));
     }
 
     // ---------------------------------------------------------------- registry
@@ -204,7 +204,7 @@ class ArtifactRegistryServiceTest {
         assertFalse(outsider.told("#RC-1"));
 
         registry.info(admin, "RC-99");
-        assertTrue(admin.told("nu există în registru"));
+        assertTrue(admin.told("does not exist in the registry"));
     }
 
     // ---------------------------------------------------------------- crate seals
@@ -293,7 +293,7 @@ class ArtifactRegistryServiceTest {
         assertNull(registry.registerHeld(admin, citizen));
         assertEquals(1, repo.read().artifacts.size(),
                 "an already-marked item must not mint a second serial");
-        assertTrue(admin.told("deja marca"));
+        assertTrue(admin.told("already carries mark"));
     }
 
     @Test

@@ -141,21 +141,21 @@ public final class DelegationService implements DelegationUseCase {
         List<OrderOption> out = new ArrayList<>();
         for (DelegableAction action : DelegableAction.values()) {
             if (!action.allowsStandingOrders()) continue;
-            out.add(new OrderOption(action.name(), "ANY", Tr.t("orice cerere")));
+            out.add(new OrderOption(action.name(), "ANY", Tr.t("any request")));
             switch (action) {
                 case JOIN_PETITION -> {
                     java.util.Set<String> known = professions.get();
                     if (known != null) {
                         for (String profession : known) {
                             out.add(new OrderOption(action.name(), profession,
-                                    Tr.t("meseria %s", Text.displayLower(profession))));
+                                    Tr.t("trade %s", Text.displayLower(profession))));
                         }
                     }
                 }
                 case PROMOTION_PETITION -> {
                     for (CareerGrade grade : CareerGrade.values()) {
-                        out.add(new OrderOption(action.name(), grade.name(),
-                                Tr.t("gradul %s", ctx.policies().rankName(grade))));
+                        out.add(new OrderOption(action.name(), grade.savedName(),
+                                Tr.t("grade %s", ctx.policies().rankName(grade))));
                     }
                 }
                 default -> { }
@@ -168,7 +168,7 @@ public final class DelegationService implements DelegationUseCase {
      *  "what has the institution decided under delegation." */
     public List<DelegatedDecision> recentDecisions(PlayerGateway viewer, int limit) {
         if (!canDelegate(viewer)) {
-            viewer.refuse("straja.delegation.not_authority", "straja.remedy.ask_comisar");
+            viewer.refuse("straja.delegation.not_authority", "straja.remedy.ask_commissioner");
             return List.of();
         }
         List<DelegatedDecision> all = new ArrayList<>(delegations.read().ensureDecisions().values());
@@ -179,7 +179,7 @@ public final class DelegationService implements DelegationUseCase {
     public synchronized void cycleMode(PlayerGateway actor, String actionName) {
         DelegableAction action = requireAction(actor, actionName);
         if (action == null || !canDelegate(actor)) {
-            if (action != null) actor.refuse("straja.delegation.not_authority", "straja.remedy.ask_comisar");
+            if (action != null) actor.refuse("straja.delegation.not_authority", "straja.remedy.ask_commissioner");
             return;
         }
         DelegationStore store = delegations.read();
@@ -191,14 +191,14 @@ public final class DelegationService implements DelegationUseCase {
         delegations.write(store);
         audit.record(AuditActions.DELEGATION_POLICY, actor.name(), actor.uuid().toString(),
                 action.name(), actor.name(), AuditResults.SUCCESS, policy.mode.name());
-        actor.tell(Tr.t("Delegare «%s»: mod %s", action.displayName(), describeMode(policy.mode, policy)));
+        actor.tell(Tr.t("Delegation \"%s\": mode %s", action.displayName(), describeMode(policy.mode, policy)));
     }
 
     @Override
     public synchronized void cycleTimeout(PlayerGateway actor, String actionName) {
         DelegableAction action = requireAction(actor, actionName);
         if (action == null || !canDelegate(actor)) {
-            if (action != null) actor.refuse("straja.delegation.not_authority", "straja.remedy.ask_comisar");
+            if (action != null) actor.refuse("straja.delegation.not_authority", "straja.remedy.ask_commissioner");
             return;
         }
         if (action.timeoutOutcome() == null) {
@@ -215,14 +215,14 @@ public final class DelegationService implements DelegationUseCase {
         audit.record(AuditActions.DELEGATION_POLICY, actor.name(), actor.uuid().toString(),
                 action.name(), actor.name(), AuditResults.SUCCESS,
                 "timeout=" + (policy.timeoutMillis / 3_600_000L) + "h");
-        actor.tell(Tr.t("Fereastră «%s»: %sh", action.displayName(), (policy.timeoutMillis / 3_600_000L)));
+        actor.tell(Tr.t("Window \"%s\": %sh", action.displayName(), (policy.timeoutMillis / 3_600_000L)));
     }
 
     @Override
     public synchronized void issueOrder(PlayerGateway actor, String actionName, String filter) {
         DelegableAction action = requireAction(actor, actionName);
         if (action == null || !canDelegate(actor)) {
-            if (action != null) actor.refuse("straja.delegation.not_authority", "straja.remedy.ask_comisar");
+            if (action != null) actor.refuse("straja.delegation.not_authority", "straja.remedy.ask_commissioner");
             return;
         }
         if (!action.allowsStandingOrders()) {
@@ -258,14 +258,14 @@ public final class DelegationService implements DelegationUseCase {
         audit.record(AuditActions.DELEGATION_ORDER, actor.name(), actor.uuid().toString(),
                 action.name(), actor.name(), AuditResults.SUCCESS,
                 order.orderId + " filter=" + normalized);
-        actor.tell(Tr.t("Ordin permanent «%s»: %s — cererile potrivite se rezolvă singure.",
+        actor.tell(Tr.t("Standing order \"%s\": %s; matching requests resolve themselves.",
                 action.displayName(), normalized));
     }
 
     @Override
     public synchronized void revokeOrder(PlayerGateway actor, String orderId) {
         if (!canDelegate(actor)) {
-            actor.refuse("straja.delegation.not_authority", "straja.remedy.ask_comisar");
+            actor.refuse("straja.delegation.not_authority", "straja.remedy.ask_commissioner");
             return;
         }
         DelegationStore store = delegations.read();
@@ -276,7 +276,7 @@ public final class DelegationService implements DelegationUseCase {
                     delegations.write(store);
                     audit.record(AuditActions.DELEGATION_REVOKE, actor.name(), actor.uuid().toString(),
                             orderId, actor.name(), AuditResults.SUCCESS, entry.getKey());
-                    actor.tell(Tr.t("Ordinul %s a fost revocat. Deciziile anterioare rămân valabile.",
+                    actor.tell(Tr.t("Order %s was revoked. Earlier decisions stay valid.",
                             orderId));
                     return;
                 }
@@ -378,7 +378,7 @@ public final class DelegationService implements DelegationUseCase {
                 case AUDIENCE_REQUEST -> "DISMISSED".equals(outcome)
                         && audiences.resolveDelegated(authorityUuid, authorityName,
                                 item.requestId, AudienceRequest.DISMISSED,
-                                Tr.t("Respinsă automat — cererea a așteptat peste fereastra configurată."));
+                                Tr.t("Rejected automatically: the request waited past the configured window."));
                 case REPORT_REVIEW -> "ACCEPTED".equals(outcome)
                         && reports.reviewDelegated(authorityUuid, authorityName, item.requestId);
                 case COMPLAINT_REVIEW, FINE_APPEAL -> false;
@@ -446,7 +446,7 @@ public final class DelegationService implements DelegationUseCase {
                 case PROMOTION_PETITION -> {
                     for (PromotionApplication a : promotions.pendingPetitions()) {
                         out.add(new PendingItem(action, a.applicationId, a.subjectUuid,
-                                a.targetGrade == null ? "" : a.targetGrade.name(),
+                                a.targetGrade == null ? "" : a.targetGrade.savedName(),
                                 a.targetGrade == null ? "?" : ctx.policies().rankName(a.targetGrade),
                                 a.submittedAt, a.version));
                     }
@@ -579,11 +579,8 @@ public final class DelegationService implements DelegationUseCase {
                         ? normalized : null;
             }
             case PROMOTION_PETITION -> {
-                try {
-                    yield CareerGrade.valueOf(raw.toUpperCase(java.util.Locale.ROOT)).name();
-                } catch (IllegalArgumentException error) {
-                    yield null;
-                }
+                CareerGrade grade = CareerGrade.parse(raw);
+                yield grade == null ? null : grade.savedName();
             }
             default -> null;
         };
@@ -591,10 +588,10 @@ public final class DelegationService implements DelegationUseCase {
 
     private String describeMode(DelegationMode mode, DelegationPolicy policy) {
         return switch (mode) {
-            case MANUAL -> Tr.t("Manual — fiecare cerere trece prin om.");
-            case DIGEST -> Tr.t("Digest — cererile se adună într-o listă de semnat.");
-            case STANDING_ORDER -> Tr.t("Ordin permanent — cererile potrivite se rezolvă singure.");
-            case TIMEOUT -> Tr.t("Presupus — cererile nerezolvate în %sh se decid automat.",
+            case MANUAL -> Tr.t("Manual: a person handles every request.");
+            case DIGEST -> Tr.t("Digest: requests gather in one list to sign.");
+            case STANDING_ORDER -> Tr.t("Standing order: matching requests resolve themselves.");
+            case TIMEOUT -> Tr.t("Presumed: requests unresolved within %sh are decided automatically.",
                     ((policy.timeoutMillis > 0 ? policy.timeoutMillis : defaultTimeoutMillis()) / 3_600_000L));
         };
     }

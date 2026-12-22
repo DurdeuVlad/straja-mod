@@ -167,7 +167,7 @@ public final class LaborCampService {
     public boolean register(PlayerGateway actor, String id, String name,
                             String minCsv, String maxCsv) {
         if (!players.isCommissioner(actor)) {
-            actor.refuse("straja.camp.rank", "straja.remedy.ask_comisar");
+            actor.refuse("straja.camp.rank", "straja.remedy.ask_commissioner");
             return false;
         }
         if (id == null || !id.matches("[a-z0-9_-]{1,32}")) {
@@ -381,7 +381,7 @@ public final class LaborCampService {
     /** Admin listing of registered camps. */
     public void listCamps(PlayerGateway actor) {
         if (!players.isCommissioner(actor)) {
-            actor.refuse("straja.camp.rank", "straja.remedy.ask_comisar");
+            actor.refuse("straja.camp.rank", "straja.remedy.ask_commissioner");
             return;
         }
         var camps = store().camps();
@@ -415,7 +415,7 @@ public final class LaborCampService {
 
     private LaborCampRecord requireCamp(PlayerGateway actor, String campId) {
         if (!players.isCommissioner(actor)) {
-            actor.refuse("straja.camp.rank", "straja.remedy.ask_comisar");
+            actor.refuse("straja.camp.rank", "straja.remedy.ask_commissioner");
             return null;
         }
         var camp = camp(campId);

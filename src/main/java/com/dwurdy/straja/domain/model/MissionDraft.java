@@ -21,7 +21,7 @@ public class MissionDraft {
     public int rewardCommitted;
     public int remainingRewardPool;
     public long startAt;
-    public String startLabel = "acum";
+    public String startLabel = Tr.n("now");
     public String signedBy = "";
     public Long signedAt;
     public Long packagedAt;

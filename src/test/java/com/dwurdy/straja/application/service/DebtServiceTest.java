@@ -186,7 +186,7 @@ class DebtServiceTest {
         assertTrue(debt.contribute(payer, civUuid(), 25, "CONTRIBUTION").isEmpty(),
                 "no debt — nothing to contribute to");
         assertEquals(100, currency.balance, "a refused contribution withdraws nothing");
-        assertTrue(payer.told("datorii"), "the refusal names the missing debt");
+        assertTrue(payer.told("no outstanding debt"), "the refusal names the missing debt");
     }
 
     @Test
@@ -211,7 +211,7 @@ class DebtServiceTest {
         var fine = ctx.fines().read().find("F1");
         assertEquals("PAID", fine.status);
         assertEquals(75, currency.balance);
-        assertTrue(civ.told("plătită"));
+        assertTrue(civ.told("paid"));
         assertEquals(25, fine.paidAmount);
         assertEquals(1, fine.contributions.size(), "the payment lands on the ledger");
         var c = fine.contributions.get(0);
@@ -259,9 +259,9 @@ class DebtServiceTest {
 
     @Test
     void onlineNoticeDeliversTheWrittenBook() {
-        debt.notifyPrisoner(civUuid(), null, "Somație", List.of("plătește F1"));
+        debt.notifyPrisoner(civUuid(), null, "Summons", List.of("plătește F1"));
         assertEquals(1, civ.books.size(), "an online debtor gets the book directly");
-        assertTrue(civ.books.get(0).contains("Somație"));
+        assertTrue(civ.books.get(0).contains("Summons"));
         assertTrue(ctx.prisonerRegister().read().pendingNotices().isEmpty(),
                 "nothing is queued for an online debtor");
     }
@@ -269,16 +269,16 @@ class DebtServiceTest {
     @Test
     void offlineNoticeQueuesAndDrainsOnLogin() {
         civ.online = false;
-        debt.notifyPrisoner(civUuid(), null, "Somație", List.of("plătește F1"));
+        debt.notifyPrisoner(civUuid(), null, "Summons", List.of("plătește F1"));
         var queued = ctx.prisonerRegister().read().pendingNotices().get(civUuid());
         assertNotNull(queued, "an offline debtor's notice is queued");
         assertEquals(1, queued.size());
-        assertEquals("Somație", queued.get(0).title);
+        assertEquals("Summons", queued.get(0).title);
         assertEquals("Straja", queued.get(0).author);
         assertFalse(queued.get(0).pages.isEmpty());
         civ.online = true;
         prison.recoverOnLogin(civ);
-        assertTrue(civ.books.stream().anyMatch(b -> b.contains("Somație")),
+        assertTrue(civ.books.stream().anyMatch(b -> b.contains("Summons")),
                 "the queued book lands at login beside pending lockers");
         assertTrue(ctx.prisonerRegister().read().pendingNotices().isEmpty(),
                 "the queue is drained after delivery");

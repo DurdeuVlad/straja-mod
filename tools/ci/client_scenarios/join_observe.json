@@ -39,7 +39,7 @@
       "command": "straja npc spawn trainer {px} {py} {pz}",
       "capture": {
         "name": "trainer_uuid",
-        "regex": "creat: ([0-9a-f-]{36})"
+        "regex": "created: ([0-9a-f-]{36})"
       }
     },
     {

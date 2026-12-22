@@ -6,13 +6,17 @@ A police force, army and prison for roleplay servers, run by NPCs. Players
 apply, pass an exam, patrol for wages in real coins, arrest wanted players and
 guard the prison. It keeps running when no admin is online.
 
+"Straja" (say STRAH-zhah) is Romanian for "the watch". In the game it is the
+name of the force, like a proper name; everything else is in plain English.
+
 - **Minecraft** 1.21.1, **NeoForge** 21.1.x, **Java** 21
 - **Required mods:** none. Install Straja on the server and on every client.
 - **Optional:** Envelope (mailboxes for official mail), Vampirism (vampires keep
   its own downed rules), CustomNPCs (use its NPCs as Straja officials), and any
   mod's coins
-- **Language:** English. Set `[general] language = "ro_ro"` in
-  `config/straja-server.toml` for Romanian.
+- **Languages:** English and Romanian. Menus, forms and chat follow each
+  player's game language, so both can play on one server. Any other language is
+  [one file](docs/translating.md).
 - **License:** LGPL-3.0
 
 **Start here:** [player quick start](docs/player-quickstart.md)
@@ -21,6 +25,12 @@ guard the prison. It keeps running when no admin is online.
 [changelog](CHANGELOG.md)
 
 Download: [CurseForge](https://www.curseforge.com/minecraft/mc-mods/straja)
+
+## Commands in two languages
+
+Command names are English. The Romanian names of older versions (`regulament`,
+`recrute`, `demisie`, `verificare`, `predare`, `denunt`, `ajutor`) keep working;
+the list is in [docs/translating.md](docs/translating.md).
 
 ## Architecture (hexagonal)
 
@@ -69,7 +79,7 @@ The NPC roles are:
 - **Receptionist** — records the Straja application ("Apply to join"),
   rules, status, complaint submission/confirmation/withdrawal, fine
   payment/refusal/appeals, room status/release, native-faction declaration.
-- **Trainer / Recruiter (Instructorul)** — handles the admission exam for
+- **Trainer / Recruiter (the Instructor)** — handles the admission exam for
   applicants and invited recruits, then owns training modules, service-block
   points and progress, self-service rank-ups for configured ranks, and the
   physical training manual (`straja:training_manual`) — right-click it to read
@@ -81,12 +91,12 @@ The NPC roles are:
   carnet, complaint investigation reports, archive catalog, and **weekly
   activity reports** (§11): every member files a report per interval
   (`reports.intervalDays`, default 7) through a native form — activity,
-  missions, incidents, notes for the Comisar. The Comisar reviews them at the
+  missions, incidents, notes for the Commissioner. The Commissioner reviews them at the
   same surface: accept, return-with-note (reopens submission), or call the
   author in. An overdue report can refuse duty start when
   `reports.blockDutyWhenOverdue` is enabled. Members can also **request an
-  audience with the Comisar** (§12) — one open request each, re-requesting
-  updates the reason; the online Comisar gets a coalesced notification and
+  audience with the Commissioner** (§12) — one open request each, re-requesting
+  updates the reason; the online Commissioner gets a coalesced notification and
   resolves/dismisses with an optional note, delivered to the requester on
   their next visit or login. Patrol shifts **must** start and
   end here — `/straja stop` away from the Secretary is refused for normal
@@ -104,39 +114,39 @@ The NPC roles are:
   `mission.rewardOverrideMargin` (default +25% over the calculated value)
   requires a reason and lands in the audit log. Templates never store coin
   amounts, so wage changes re-derive every preview and new draft. The
-  Comisar administers templates in-game via `/straja mission template`
+  Commissioner administers templates in-game via `/straja mission template`
   (create/set/duplicate/enable/disable); issued missions keep their stamped
   reward, persist the template id, and can mark patrol-substituting work.
 - **Armorer** — rank-gated equipment, coin purchases and requisition-reserve
   offers in the second-floor changing room.
 
 Every role surface also exposes a contextual **I have a question** FAQ. The FAQ
-is read-only and filters explanations by lifecycle state, rank and Comisar
+is read-only and filters explanations by lifecycle state, rank and Commissioner
 authority; it never replaces the server-side use-case checks. The Secretary
 also copies a book held in the player's main hand on right-click, preserving
   the original and all book components.
 
-- **Emergency system** (§25) — the Comisar (or op/console/RCON) can raise a
-  TTL-bound **urgency call** (`/straja emergency alert <mesaj>`, default
+- **Emergency system** (§25) — the Commissioner (or op/console/RCON) can raise a
+  TTL-bound **urgency call** (`/straja emergency alert <message>`, default
   `emergency.urgencyTtlMinutes=60`): every online member — on- or off-duty —
   hears it once, members logging in while it is live still receive it, and the
   message points at the `hq` location when configured. `clear` dismisses early;
   expiry lapses silently. A sustained **emergency mode**
-  (`/straja emergency start [multiplier] [runde] [motiv]`) multiplies every
+  (`/straja emergency start [multiplier] [rounds] [reason]`) multiplies every
   hourly wage accrual by the hazard-pay factor (`emergency.payMultiplier`,
   clamped by `emergency.maxPayMultiplier`; the salary tell notes the bonus)
   and turns new patrol shifts into finite runs of `emergency.patrolRounds`
   full route laps — the shift snapshots its requirement at start, so ending
   the emergency mid-shift never strands a patrol. `end` restores the base
   rate; accrued salary is untouched. State persists across restarts.
-- **Comisar admin surface** (§14) — the Secretary gives the Comisar a
+- **Commissioner admin surface** (§14) — the Secretary gives the Commissioner a
   personnel desk: the full roster and the on-duty roster, per-member
   dossiers, direct authorization at rank (skips application/exam for
   experienced hires), promote/demote/suspend/fire/reinstate, plus live
   YAML policy editing and the emergency controls. Member-scoped clicks
   carry the member's UUID and are revalidated against current state
   before dispatch — a stale or forged token cannot mutate a record.
-  Every mutation is audited; non-Comisar, non-op actors see nothing.
+  Every mutation is audited; non-Commissioner, non-op actors see nothing.
 - **Jailer** — custody, downed-state and sentence status, officer task
   accept/complete/arrest, and issues the cuffs item when permitted.
 - **Archivist** — folder read/issue, sheet authoring/edit/submit/sign,
@@ -144,7 +154,7 @@ also copies a book held in the player's main hand on right-click, preserving
 
 NPC actions are rendered primarily as vanilla chest-menu desks: right-clicking
 a Straja NPC opens a paged inventory-style grid where each row is an action —
-destructive choices pass through an in-menu DA/NU confirm and nothing ever
+destructive choices pass through an in-menu YES/NO page and nothing ever
 moves in or out of the grid. The clickable chat surface stays as the fallback
 for virtual/headless players, for anything the desk cannot express, and when
 `npcMenus.enabled=false` in the server config turns the feature off; on that
@@ -171,7 +181,7 @@ sack, baton, whip, keys, cutters, crowbar, and room markers all route through th
 inbound ports — item metadata is only a display hint and never grants
 authority.
 
-The Service Whip is available from the Armorer for active Străjeri (rank 2+),
+The Service Whip is available from the Armorer for active guards (rank 2+),
 for the same coin and requisition prices as the service baton. It follows the
 same custody rules: damage is capped above zero health, a lethal hit creates a
 downed state and surrender request, and cuffed, bound or already-downed players
@@ -210,7 +220,7 @@ The fast path from a fresh world:
    location (idempotent — roles already registered are skipped, so it only
    fills gaps).
 
-Done. Refine individual points later with `/straja set-location <nume>`,
+Done. Refine individual points later with `/straja set-location <name>`,
 `set-checkpoint <id>`, `set-mission-time <id> <min>`, and `/straja npc …`.
 Everything persists in SavedData, so setup can be interrupted and resumed
 safely — the checklist always shows what remains. Prison cells and guard rooms
@@ -219,7 +229,7 @@ stay world-built (real geometry: enclosed shell, one door) via
 
 ### Admin tools
 
-`/straja setup tools` (Comisar or op) hands out the physical tool kit —
+`/straja setup tools` (Commissioner or op) hands out the physical tool kit —
 CustomNPCs-style pointers that converge on the same service calls as the
 commands above. Every use re-checks authority server-side, so a stolen or
 duplicated item is inert in a normal player's hands; pending routes, corners,
@@ -278,17 +288,17 @@ not the target player UX:
 - `/straja archive folder|sheet|edit|recipients|submit|sign|revoke|copy|
   envelope|catalog` — archive
 - `/straja npc list|spawn|assign|set-name|set-skin|remove` — native NPCs
-- `/straja setup tools` — hand out the physical admin-tool kit (Comisar/op)
+- `/straja setup tools` — hand out the physical admin-tool kit (Commissioner/op)
 - `/straja emergency alert|clear|start|end|status` — §25 urgency calls and the
-  sustained emergency mode (Comisar or op/console; `status` is public)
+  sustained emergency mode (Commissioner or op/console; `status` is public)
 - `/straja migrate <worldPath>` — import legacy `kubejs_persistent_data.nbt`
   + `playerdata/*.dat` (OP 4, idempotent, audit-logged)
 - `/straja backup` — create a bounded SavedData snapshot (OP 3)
 
 Typed setup, administration, diagnostics, migration, backup, and test surfaces remain
 permission-gated: OP 3 for normal administration and OP 4 for setup/operating tools.
-`/straja help` is also OP 3-gated and supports `/straja <comandă> help` on every
-command-tree node. `/straja status`, `/straja rules`, and `/straja regulament`
+`/straja help` is also OP 3-gated and supports `/straja <command> help` on every
+command-tree node. `/straja status` and `/straja rules`
 are public text conveniences; `/straja npc-action <token>` is an internal
 clickable-chat boundary and is intentionally omitted from help. `/straja backup`
 creates an OP 3, durable SavedData snapshot of Straja's stores; corrupt-state
@@ -317,7 +327,7 @@ on the next server start. Sections include `identity`, `timers`, `mission`,
 The `ranks` section also controls the §4 display prefix: every authorized
 member (including off-duty) shows `[Rank] Name` in chat and the TAB list,
 independently of their scoreboard team — the nameplate surface is opt-in via
-`prefixNameplate`. Rank names and the Comisar title are configurable, and
+`prefixNameplate`. Rank names and the Commissioner title are configurable, and
 renaming a rank never touches the persisted numeric rank.
 
 Structured values use simple list encodings shown in the file's comments:
@@ -408,7 +418,7 @@ checks. This is an administrator/test surface, not the player UX:
 
 ```bash
 python tools/rcon.py "straja test create-player civ1"
-python tools/rcon.py "straja test fine-write guard1 civ1 50 huliganism descriere"
+python tools/rcon.py "straja test fine-write guard1 civ1 50 disorder "broke a window""
 python tools/rcon.py "straja test fine-dump"
 python tools/rcon.py "straja test advance-time 600"
 python tools/rcon.py "straja test assert civ1 coins 60"

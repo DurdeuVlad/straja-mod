@@ -104,7 +104,7 @@ public final class NpcSecretarySurfaceService {
             case "mission-draft-scope" -> List.of(
                     field(FormField.MINIMUM_RANK, "Minimum rank", 32, true),
                     field(FormField.MAX_ASSIGNEES, "Maximum assignees", 5, true),
-                    field(FormField.OPEN, Tr.t("Open to all (da/nu)"), 5, false));
+                    field(FormField.OPEN, Tr.t("Open to all (yes/no)"), 5, false));
             case "mission-budget-adjust" -> List.of(
                     field(FormField.HOURS, "Hours", 12, true),
                     field(FormField.RISK, "Risk", 12, true),
@@ -305,13 +305,13 @@ public final class NpcSecretarySurfaceService {
             Inputs inputs) {
         if (inputs.petitionTargetName() != null && !inputs.petitionTargetName().isBlank()) {
             add(actions, "petition-request",
-                    Tr.t("Cere avansarea la %s", inputs.petitionTargetName()),
-                    List.of(field(FormField.REASON, Tr.t("Motiv (opțional)"), Text.REASON_LIMIT, false)));
+                    Tr.t("Request promotion to %s", inputs.petitionTargetName()),
+                    List.of(field(FormField.REASON, Tr.t("Reason (optional)"), Text.REASON_LIMIT, false)));
         }
         for (PetitionEntry petition : inputs.petitions()) {
             if (petition == null) continue;
             add(actions, parameterized("petition-read", petition.applicationId()),
-                    Tr.t("Citește cererea %s (%s)", petition.applicationId(),
+                    Tr.t("Read request %s (%s)", petition.applicationId(),
                             bounded(petition.subjectName(), 40)));
             add(actions, parameterized("petition-review", petition.applicationId()),
                     Tr.t("Decide %s → %s", petition.applicationId(), petition.targetName()),
@@ -332,7 +332,7 @@ public final class NpcSecretarySurfaceService {
         if (view == null) return;
         if (view.digest().isEmpty() && view.policies().isEmpty()) return;
         add(actions, "delegation-ledger",
-                Tr.t("Instituția decide — %s în așteptare · jurnal decizii", view.digest().size()));
+                Tr.t("The institution decides: %s pending · decision log", view.digest().size()));
         for (DelegationUseCase.DigestEntry entry : view.digest()) {
             if (entry == null || entry.reviewActionId() == null) continue;
             add(actions, entry.reviewActionId(),
@@ -352,17 +352,17 @@ public final class NpcSecretarySurfaceService {
                     add(actions, parameterized("delegation-order-"
                                     + action.name().toLowerCase(java.util.Locale.ROOT),
                                     option.filter()),
-                            Tr.t("   + ordin: %s", bounded(option.label(), 60)));
+                            Tr.t("   + order: %s", bounded(option.label(), 60)));
                 }
                 for (DelegationUseCase.OrderView order : policy.orders()) {
                     if (order == null || !order.active()) continue;
                     add(actions, parameterized("delegation-revoke", order.orderId()),
-                            Tr.t("   − retrage ordin %s (%s)", order.orderId(), order.filter()));
+                            Tr.t("   − withdraw order %s (%s)", order.orderId(), order.filter()));
                 }
             }
             if (policy.mode() == com.dwurdy.straja.domain.model.DelegationMode.TIMEOUT) {
                 add(actions, parameterized("delegation-window", action.name()),
-                        Tr.t("   fereastră %sh — apasă pentru schimbare",
+                        Tr.t("   window %sh: press to change",
                                 (policy.timeoutMillis() / 3_600_000L)));
             }
         }
@@ -370,10 +370,10 @@ public final class NpcSecretarySurfaceService {
 
     private static String delegationModeLabel(DelegationUseCase.PolicyView policy) {
         return switch (policy.mode()) {
-            case MANUAL -> Tr.t("manual — un om decide");
-            case DIGEST -> Tr.t("digest — se semnează în masă");
-            case STANDING_ORDER -> Tr.t("ordin permanent — se rezolvă singure");
-            case TIMEOUT -> Tr.t("presupus după %sh", (policy.timeoutMillis() / 3_600_000L));
+            case MANUAL -> Tr.t("manual: a person decides");
+            case DIGEST -> Tr.t("digest: signed in bulk");
+            case STANDING_ORDER -> Tr.t("standing order: resolves itself");
+            case TIMEOUT -> Tr.t("presumed after %sh", (policy.timeoutMillis() / 3_600_000L));
         };
     }
 

@@ -153,7 +153,7 @@ class NpcDeskMenuSurfaceTest {
     }
 
     /**
-     * Issue-5: the wand's remove row must ride the in-GUI DA/NU page — the
+     * Issue-5: the wand's remove row must ride the in-GUI YES/NO page — the
      * chat path keeps its own two-step confirm, so the desk rewrites the row
      * to the confirm op and DeskActionStyle gates it.
      */
@@ -164,7 +164,7 @@ class NpcDeskMenuSurfaceTest {
                 "the desk rewrites tool-npc-remove to its confirm op");
         String style = Files.readString(MENU.resolve("DeskActionStyle.java"));
         assertTrue(style.contains("\"tool-npc-remove-confirm:\""),
-                "the confirm op must be DA/NU-gated in the desk");
+                "the confirm op must be YES/NO-gated in the desk");
     }
 
     /**

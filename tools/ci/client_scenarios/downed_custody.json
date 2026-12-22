@@ -59,7 +59,7 @@
     {"name": "revived", "type": "mct",
      "args": ["chat", "history", "--last", "20"],
      "timeout": 30,
-     "expect": [{"rawRegex": "recăpătat"}]},
+     "expect": [{"rawRegex": "in control again"}]},
     {"name": "sack-remove", "type": "rcon", "setup": true,
      "command": "straja test sack-remove {account}"},
     {"name": "give-cutters", "type": "rcon", "setup": true,

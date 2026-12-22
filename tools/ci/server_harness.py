@@ -364,11 +364,11 @@ def _toml_value(val) -> str:
 def write_straja_config(server_dir: str, config: dict):
     """Write a minimal straja-server.toml; NeoForge fills unset defaults.
 
-    Scenarios assert the Romanian source text, so the server runs in ro_ro
+    Scenarios assert the English text, so the server runs in en_us
     unless a profile sets ``general.language``.
     """
     sections: dict = {}
-    for dotted, val in {"general.language": "ro_ro", **config}.items():
+    for dotted, val in {"general.language": "en_us", **config}.items():
         section, key = dotted.split(".", 1)
         sections.setdefault(section, []).append((key, val))
     path = os.path.join(server_dir, "config")
@@ -692,7 +692,7 @@ def _accrue_and_pay(ctx) -> str:
 @_check
 def check_salary_physical_coins(ctx):
     text = _accrue_and_pay(ctx)
-    if "Salariu plătit în monede fizice" not in text:
+    if "Salary paid in physical coins" not in text:
         raise HarnessError(FAIL, f"expected physical-coin payout; got: {text[-300:]}")
     inv = _rcon(ctx, "straja test inventory pay1")
     coins = ctx["config"].get("economy.brassCoin", "straja:brass_coin")

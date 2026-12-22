@@ -41,7 +41,7 @@ class PrisonServiceTest {
         inmate = server.add("civ1");
         ((TestWorld) ctx.world()).room("minecraft:overworld", -1, 59, -1, 6, 66, 6,
                 -1, 61, 2);
-        assertTrue(prison.createCell(boss, "celula_1", "minecraft:overworld",
+        assertTrue(prison.createCell(boss, "cell_1", "minecraft:overworld",
                 0, 60, 0, 5, 65, 5));
     }
 
@@ -49,7 +49,7 @@ class PrisonServiceTest {
     void cellRejectsOpenOrDoorlessGeometry() {
         assertFalse(prison.createCell(boss, "open_cell", "minecraft:overworld",
                 20, 60, 20, 25, 65, 25));
-        assertTrue(boss.told("Celula este deschisă la 19, 59, 19"));
+        assertTrue(boss.told("open at 19, 59, 19"));
         assertNull(ctx.prison().read().cell("open_cell"));
     }
 
@@ -60,14 +60,14 @@ class PrisonServiceTest {
         assertTrue(boss.told("4×2×4"), String.valueOf(boss.messages));
         ((TestWorld) ctx.world()).room("minecraft:overworld", 59, 59, 59, 66, 66, 66, 59, 61, 62);
         assertTrue(prison.createCell(boss, null, "minecraft:overworld", 60, 60, 60, 65, 65, 65));
-        assertNotNull(ctx.prison().read().cell("celula_2"));
+        assertNotNull(ctx.prison().read().cell("cell_2"));
     }
 
     @Test
     void arrestAssignsCellAndTeleports() {
         var s = prison.arrest(inmate, null, 1, boss, null);
         assertEquals("ACTIVE", s.status);
-        assertEquals("celula_1", s.cellId);
+        assertEquals("cell_1", s.cellId);
         var custodyState = ctx.custody().read().states.get(inmate.uuid().toString());
         assertNotNull(custodyState);
         assertEquals(PlayerCondition.ALIVE, custodyState.condition);
@@ -225,7 +225,7 @@ class PrisonServiceTest {
         // cell freed → waitlist can proceed
         var other = server.add("civ2");
         var s2 = prison.arrest(other, null, 1, boss, null);
-        assertEquals("celula_1", s2.cellId);
+        assertEquals("cell_1", s2.cellId);
     }
 
     @Test
@@ -244,7 +244,7 @@ class PrisonServiceTest {
         prison.arrest(inmate, null, 1, boss, null);
         TestPlayer stranger = server.add("stranger"); // civilian: no capability
         assertFalse(prison.release(stranger, inmate, "grief"));
-        assertTrue(stranger.told("poate elibera"));
+        assertTrue(stranger.told("can release"));
         assertEquals("ACTIVE", ctx.prison().read().sentences.get(0).status);
         assertFalse(ctx.prison().read().assignments.isEmpty(), "cell must stay assigned");
         // a Guard-rank player holds EXECUTE_ARRESTS and may release
@@ -261,7 +261,7 @@ class PrisonServiceTest {
         ctx.policies().prisonEnabled = false;
         assertNull(prison.arrest(inmate, null, 1, boss, null));
         assertTrue(ctx.prison().read().sentences.isEmpty());
-        assertTrue(boss.told("dezactivat"));
+        assertTrue(boss.told("disabled"));
     }
 
     // ------------------------------------------------------------ login recovery
@@ -286,18 +286,18 @@ class PrisonServiceTest {
         // inject a second cell and sentence without running the world checks
         var data = ctx.prison().read();
         var cell2 = new com.dwurdy.straja.domain.model.Cell();
-        cell2.id = "celula_2";
+        cell2.id = "cell_2";
         cell2.dimension = "minecraft:overworld";
         cell2.minX = 20; cell2.minY = 60; cell2.minZ = 20;
         cell2.maxX = 25; cell2.maxY = 65; cell2.maxZ = 25;
         data.cells.add(cell2);
         ctx.prison().write(data);
         var s2 = prison.arrest(inmate2, null, 1, boss, null);
-        assertEquals("celula_2", s2.cellId);
+        assertEquals("cell_2", s2.cellId);
 
         // corrupt the assignment so the sentence's cell is no longer validly held
         data = ctx.prison().read();
-        data.assignments.get("celula_2").sentenceId = "S-foreign";
+        data.assignments.get("cell_2").sentenceId = "S-foreign";
         ctx.prison().write(data);
 
         prison.recoverOnLogin(inmate2);
@@ -315,7 +315,7 @@ class PrisonServiceTest {
         var converged = after.sentences.stream().filter(s -> s.id.equals(s2.id))
                 .findFirst().orElseThrow();
         assertEquals("ACTIVE", converged.status);
-        assertEquals("celula_2", converged.cellId);
+        assertEquals("cell_2", converged.cellId);
         assertTrue(prison.insideCell("minecraft:overworld", inmate2.x, inmate2.y, inmate2.z));
     }
 
@@ -344,13 +344,13 @@ class PrisonServiceTest {
         broken.target = inmate.name();
         broken.targetUuid = inmate.uuid().toString();
         broken.status = "ACTIVE";
-        broken.cellId = "celula_1";
+        broken.cellId = "cell_1";
         data.sentences.add(broken);
         var assignment = new com.dwurdy.straja.domain.model.PrisonStore.Assignment();
         assignment.sentenceId = "";
         assignment.target = inmate.name();
         assignment.targetUuid = inmate.uuid().toString();
-        data.assignments.put("celula_1", assignment);
+        data.assignments.put("cell_1", assignment);
         ctx.prison().write(data);
 
         prison.recoverOnLogin(inmate);
@@ -386,7 +386,7 @@ class PrisonServiceTest {
         prison.recoverOnLogin(inmate);
         after = ctx.prison().read();
         assertEquals("ACTIVE", after.sentences.get(0).status);
-        assertEquals("celula_1", after.sentences.get(0).cellId);
+        assertEquals("cell_1", after.sentences.get(0).cellId);
         assertTrue(after.waitlist.isEmpty());
         assertTrue(prison.insideCell("minecraft:overworld", inmate.x, inmate.y, inmate.z));
     }

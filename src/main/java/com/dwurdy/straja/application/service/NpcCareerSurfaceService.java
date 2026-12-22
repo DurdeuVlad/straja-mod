@@ -47,12 +47,12 @@ public final class NpcCareerSurfaceService {
         return !state.fired && !state.suspended && !state.resigned
                 && !state.resignationPending
                 && (state.invited || "APPLIED".equals(state.applicationState)
-                || state.rank >= Rank.STAGIAR.level());
+                || state.rank >= Rank.TRAINEE.level());
     }
 
     private static boolean manualEligible(GuardState state) {
         return !state.fired && !state.suspended && !state.resigned
-                && (state.invited || state.rank >= Rank.STAGIAR.level());
+                && (state.invited || state.rank >= Rank.TRAINEE.level());
     }
 
     private static String progressionText(
@@ -67,9 +67,9 @@ public final class NpcCareerSurfaceService {
         if (training.nextRank() != null && training.requiredBlocks() != null) {
             text.append(" Next rank: ").append(rankName.apply(training.nextRank()))
                     .append(" after ").append(training.requiredBlocks()).append(" service blocks.");
-        } else if (state.rank >= Rank.STAGIAR.level() && state.rank < Rank.COLONEL.level()) {
+        } else if (state.rank >= Rank.TRAINEE.level() && state.rank < Rank.COLONEL.level()) {
             text.append(" The next advancement requires commissioner review.");
-        } else if (state.rank < Rank.STAGIAR.level()) {
+        } else if (state.rank < Rank.TRAINEE.level()) {
             text.append(" Complete admission before career progression becomes available.");
         } else {
             text.append(" You have reached the configured military rank ceiling.");

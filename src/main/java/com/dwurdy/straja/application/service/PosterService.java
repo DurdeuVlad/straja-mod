@@ -124,7 +124,7 @@ public final class PosterService {
         spot.z = admin.z();
         data.posterSpots.put(id, spot);
         ctx.setup().write(data);
-        admin.tell(Tr.t("Panou de căutați %s declarat — fața ciclhează singură.", id));
+        admin.tell(Tr.t("Wanted board %s declared; its face changes by itself.", id));
         audit.record(AuditActions.CAMP_SPAWN, admin.name(), uuidOf(admin), id, "",
                 AuditResults.SUCCESS, "poster_spot");
         return true;
@@ -144,7 +144,7 @@ public final class PosterService {
         ctx.setup().write(data);
         states.remove(id);
         board.remove(id, spot.dimension, spot.x, spot.y, spot.z);
-        admin.tell(Tr.t("Panoul de căutați %s eliminat.", id));
+        admin.tell(Tr.t("Wanted board %s removed.", id));
         return true;
     }
 

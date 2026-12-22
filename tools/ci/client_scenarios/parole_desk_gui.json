@@ -73,7 +73,7 @@
       "type": "rcon",
       "setup": true,
       "command": "straja npc spawn jailer {px} {py} {pz}",
-      "capture": {"name": "jailer_uuid", "regex": "creat: ([0-9a-f-]{36})"}
+      "capture": {"name": "jailer_uuid", "regex": "created: ([0-9a-f-]{36})"}
     },
     {
       "name": "interact-jailer",
@@ -98,7 +98,7 @@
       "name": "parole-rows-present",
       "type": "rcon",
       "command": "straja test desk-actions {account}",
-      "expectRegex": "Statutul eliber.{1,2}rii[\\s\\S]*Cere eliberarea condi.{1,2}ionat"
+      "expectRegex": "Release status[\\s\\S]*Request parole"
     },
     {
       "name": "desk-root-evidence",
@@ -108,7 +108,7 @@
     {
       "name": "open-status-page",
       "type": "npc-action",
-      "label": "Statutul eliberării"
+      "label": "Release status"
     },
     {
       "name": "status-settle",
@@ -120,7 +120,7 @@
       "name": "status-checks-render",
       "type": "rcon",
       "command": "straja test desk-actions {account}",
-      "expectRegex": "custodie[\\s\\S]*reputa.{1,2}ie|reputa.{1,2}ie[\\s\\S]*custodie"
+      "expectRegex": "custody[\\s\\S]*reputation|reputation[\\s\\S]*custody"
     },
     {
       "name": "status-page-evidence",
@@ -130,7 +130,7 @@
     {
       "name": "back-to-root",
       "type": "npc-action",
-      "label": "Înapoi"
+      "label": "« Back"
     },
     {
       "name": "back-settle",
@@ -141,13 +141,13 @@
     {
       "name": "open-file-form",
       "type": "npc-action",
-      "label": "Cere eliberarea condiționată"
+      "label": "Request parole"
     },
     {
       "name": "file-form-fill",
       "type": "form",
-      "fill": ["Munca si linistea"],
-      "expectTitleRegex": "Cerere de eliberare"
+      "fill": ["Work and quiet"],
+      "expectTitleRegex": "Release request"
     },
     {
       "name": "file-form-evidence",
@@ -187,7 +187,7 @@
       "name": "advocate-row-shows",
       "type": "rcon",
       "command": "straja test desk-actions {account}",
-      "expectRegex": "Desemneaz.{1,2} un avocat|Dosar PAR-\\d+"
+      "expectRegex": "Name an advocate|Case PAR-\\d+"
     },
     {
       "name": "filed-evidence",
@@ -223,12 +223,12 @@
       "name": "docket-row-present",
       "type": "rcon",
       "command": "straja test desk-actions {account}",
-      "expectRegex": "Dosare de eliberare"
+      "expectRegex": "Release cases"
     },
     {
       "name": "open-docket",
       "type": "npc-action",
-      "label": "Dosare de eliberare"
+      "label": "Release cases"
     },
     {
       "name": "docket-settle",

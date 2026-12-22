@@ -192,7 +192,7 @@
     {
       "name": "confirm",
       "type": "npc-action",
-      "label": "Confirmă înregistrarea celulei"
+      "label": "Confirm the cell"
     },
     {
       "name": "settle-28",
@@ -211,7 +211,7 @@
       ],
       "expect": [
         {
-          "rawRegex": "a fost creat"
+          "rawRegex": "was created"
         }
       ]
     },
@@ -281,7 +281,7 @@
     {
       "name": "section",
       "type": "npc-action",
-      "label": "Serviciu și tură"
+      "label": "Duty and shifts"
     },
     {
       "name": "settle-39",
@@ -296,7 +296,7 @@
     {
       "name": "start",
       "type": "npc-action",
-      "label": "Începe serviciul"
+      "label": "Start duty"
     },
     {
       "name": "settle-42",
@@ -334,7 +334,7 @@
       ],
       "expect": [
         {
-          "rawRegex": "Primul beat: Checkpoint 1"
+          "rawRegex": "First beat: Checkpoint 1"
         }
       ]
     },
@@ -371,7 +371,7 @@
       ],
       "expect": [
         {
-          "rawRegex": "Checkpoint atins. Următorul: Checkpoint 2"
+          "rawRegex": "Checkpoint reached. Next: Checkpoint 2"
         }
       ]
     },
@@ -420,7 +420,7 @@
       "name": "arrest",
       "type": "rcon",
       "command": "straja prison arrest {account} 1",
-      "expectRegex": "Sentin"
+      "expectRegex": "Sentence"
     },
     {
       "name": "settle-58",

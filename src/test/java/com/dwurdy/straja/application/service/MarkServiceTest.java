@@ -204,7 +204,7 @@ class MarkServiceTest {
         assertNotNull(bounty);
         assertEquals(BountyStatus.ACTIVE, bounty.status);
         assertEquals("Straja", bounty.postedBy);
-        assertEquals("emisa de Straja", bounty.reason);
+        assertEquals("issued by Straja", bounty.reason);
         // The state bounty carries its own warrant.
         assertNotNull(bounty.linkedBoloId);
         // Idempotent: a second sweep does not stack a second bounty.

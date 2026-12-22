@@ -47,7 +47,7 @@ class ParoleServiceTest {
 
         ((TestWorld) ctx.world()).room("minecraft:overworld", -1, 59, -1, 6, 66, 6,
                 -1, 61, 2);
-        assertTrue(prison.createCell(officer, "celula_1",
+        assertTrue(prison.createCell(officer, "cell_1",
                 "minecraft:overworld", 0, 60, 0, 5, 65, 5));
         inmate = server.add("inmate");
         inmate.dimension = "minecraft:overworld";
@@ -445,7 +445,7 @@ class ParoleServiceTest {
         makeEligible();
         var h = file();
         assertEquals("CLEAN", parole.matchValue(inmate.uuid().toString()));
-        assertTrue(parole.decideDelegated("comisar-uuid", "Comisar", h.id));
+        assertTrue(parole.decideDelegated("comisar-uuid", "Commissioner", h.id));
         assertEquals("PAROLED", ctx.paroles().read().hearing(h.id).status);
         assertEquals("PAROLED", status(inmate));
     }
@@ -465,7 +465,7 @@ class ParoleServiceTest {
 
         var h = file();
         assertEquals("CONTESTED", parole.matchValue(inmate.uuid().toString()));
-        assertFalse(parole.decideDelegated("comisar-uuid", "Comisar", h.id),
+        assertFalse(parole.decideDelegated("comisar-uuid", "Commissioner", h.id),
                 "a victim exists to notify — the case waits for a human");
         assertEquals("FILED", ctx.paroles().read().hearing(h.id).status);
     }

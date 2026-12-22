@@ -65,7 +65,7 @@ public class AdminService implements AdminRoleplayUseCase {
             if (state.rank < Rank.COLONEL.level()) {
                 actions.add(new AvailableAction(Action.PROMOTE, uuid, name));
             }
-            if (state.rank > Rank.STAGIAR.level()) {
+            if (state.rank > Rank.TRAINEE.level()) {
                 actions.add(new AvailableAction(Action.DEMOTE, uuid, name));
             }
             actions.add(new AvailableAction(Action.SUSPEND, uuid, name));
@@ -96,7 +96,7 @@ public class AdminService implements AdminRoleplayUseCase {
             actor.refuse("straja.admin.no_sheets", "straja.remedy.reception");
             return;
         }
-        actor.tell(Tr.t("%sPersonal înregistrat (%s):", Text.STRAJA_PREFIX, rows.size()));
+        actor.tell(Tr.t("%sRegistered personnel (%s):", Text.STRAJA_PREFIX, rows.size()));
         for (UUID id : rows) {
             actor.tell("  " + dossierLine(id));
         }
@@ -110,8 +110,8 @@ public class AdminService implements AdminRoleplayUseCase {
             GuardState state = players.state(id);
             if (state.duty) lines.add(dossierLine(id));
         }
-        actor.tell(lines.isEmpty() ? Tr.t("%sNimeni în serviciu acum.", Text.STRAJA_PREFIX)
-                : Tr.t("%sÎn serviciu (%s):", Text.STRAJA_PREFIX, lines.size()));
+        actor.tell(lines.isEmpty() ? Tr.t("%sNobody is on duty right now.", Text.STRAJA_PREFIX)
+                : Tr.t("%sOn duty (%s):", Text.STRAJA_PREFIX, lines.size()));
         lines.forEach(l -> actor.tell("  " + l));
     }
 
@@ -122,11 +122,11 @@ public class AdminService implements AdminRoleplayUseCase {
         if (id == null) return;
         GuardState state = players.state(id);
         state.refreshLifecycle();
-        actor.tell(Tr.t("%sDosar %s:", Text.STRAJA_PREFIX, displayName(state, id)));
-        actor.tell(Tr.t("  Rang: %s · Stare: %s · Fracțiune: %s%s", (state.rank > 0 ? ctx.policies().rankName(state.rank) : "civil"), state.lifecycle, (state.nativeFaction != null ? state.nativeFaction : "—"), (state.specializations != null && !state.specializations.isEmpty()
+        actor.tell(Tr.t("%sFile %s:", Text.STRAJA_PREFIX, displayName(state, id)));
+        actor.tell(Tr.t("  Rank: %s · State: %s · Faction: %s%s", (state.rank > 0 ? ctx.policies().rankName(state.rank) : "civil"), state.lifecycle, (state.nativeFaction != null ? state.nativeFaction : "—"), (state.specializations != null && !state.specializations.isEmpty()
                         ? " · Spec.: " + String.join(", ", state.specializations) : "")));
-        actor.tell(Tr.t("  Blocuri serviciu: %s · Sold: %s B%s", state.serviceBlocks, state.unpaidSalary,
-                (state.duty ? Tr.t(" · ÎN SERVICIU (%s)", state.mode) : "")));
+        actor.tell(Tr.t("  Duty blocks: %s · Balance: %s B%s", state.serviceBlocks, state.unpaidSalary,
+                (state.duty ? Tr.t(" · ON DUTY (%s)", state.mode) : "")));
     }
 
     // ------------------------------------------------------------ mutations
@@ -157,7 +157,7 @@ public class AdminService implements AdminRoleplayUseCase {
             v2Personnel.authorize(actor.uuid().toString(), target.uuid().toString(), grade,
                     grade.fullTimeRequired() ? EmploymentMode.FULL_TIME : EmploymentMode.PART_TIME,
                     "COMMISSIONER_DIRECT", "hq", "authorize:" + target.uuid());
-            actor.tell(Tr.t("%s autorizat la gradul %s.", name, ctx.policies().rankName(grade)));
+            actor.tell(Tr.t("%s authorized at grade %s.", name, ctx.policies().rankName(grade)));
         } catch (RuntimeException error) {
             actor.refuse("straja.admin.auth_refused", "straja.remedy.retry", error.getMessage());
         }
@@ -213,7 +213,7 @@ public class AdminService implements AdminRoleplayUseCase {
 
     private void mutate(PlayerGateway actor, String memberId, String op) {
         if (!gate(actor)) return;
-        if (!isStillValid(actor, Action.valueOf(op.toUpperCase()), memberId)) {
+        if (!isStillValid(actor, Action.valueOf(op.toUpperCase(java.util.Locale.ROOT)), memberId)) {
             actor.refuse("straja.admin.action_stale", "straja.remedy.retry");
             return;
         }
@@ -238,7 +238,7 @@ public class AdminService implements AdminRoleplayUseCase {
 
     private boolean gate(PlayerGateway actor) {
         if (authorized(actor)) return true;
-        actor.refuse("straja.admin.interface_comisar", "straja.remedy.ask_comisar");
+        actor.refuse("straja.admin.interface_commissioner", "straja.remedy.ask_commissioner");
         return false;
     }
 
@@ -262,7 +262,7 @@ public class AdminService implements AdminRoleplayUseCase {
         state.refreshLifecycle();
         return displayName(state, id) + " — "
                 + (state.rank > 0 ? ctx.policies().rankName(state.rank) : "civil")
-                + " · " + state.lifecycle + (state.duty ? Tr.t(" · în serviciu") : "");
+                + " · " + state.lifecycle + (state.duty ? Tr.t(" · on duty") : "");
     }
 
     private String displayName(GuardState state, UUID id) {

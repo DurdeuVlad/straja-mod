@@ -152,7 +152,7 @@ class DebtGateLevyTest {
     private LaborCampRecord camp() {
         var existing = ctx.laborCamps().read().camp("mine");
         if (existing != null) return existing;
-        assertTrue(camps.register(boss, "mine", "Cariera", "0,50,0", "100,80,100"));
+        assertTrue(camps.register(boss, "mine", "The career", "0,50,0", "100,80,100"));
         var camp = ctx.laborCamps().read().camp("mine");
         camp.intakeSpawn = new StoragePoint(DIM, 10, 60, 10);
         camp.releaseSpawn = new StoragePoint(DIM, 5, 60, -20);
@@ -259,7 +259,7 @@ class DebtGateLevyTest {
         assertEquals(1, chestCount(new StoragePoint(DIM, 300, 60, 300), "test:brass"));
         var notices = ctx.prisonerRegister().read().pendingNotices().get(inmateUuid());
         assertNotNull(notices, "an offline debtor's receipt is queued");
-        assertTrue(notices.get(0).title.contains("sechestru"));
+        assertTrue(notices.get(0).title.contains("Seizure report"));
     }
 
     @Test
@@ -273,7 +273,7 @@ class DebtGateLevyTest {
 
         assertFalse(inmate.books.isEmpty(), "the prisoner gets the levy receipt");
         String book = inmate.books.get(inmate.books.size() - 1);
-        assertTrue(book.contains("Proces-verbal de sechestru"));
+        assertTrue(book.contains("Seizure report"));
         assertTrue(book.contains("30"), "the seized amount is on the receipt");
         assertTrue(book.contains("F1") && book.contains("F2"),
                 "both fine applications are listed");
@@ -296,7 +296,7 @@ class DebtGateLevyTest {
         assertEquals(Math.min(amount, 50), fine.paidAmount,
                 "the levy hits the fine as soon as it lands in custody");
         assertEquals("LEVY", fine.contributions.get(0).source);
-        assertTrue(inmate.books.stream().anyMatch(b -> b.contains("sechestru")));
+        assertTrue(inmate.books.stream().anyMatch(b -> b.contains("Seizure report")));
     }
 
     @Test
@@ -309,7 +309,7 @@ class DebtGateLevyTest {
         assertTrue(fines.issueFromDraft(jailer, inmate));
         var fine = ctx.fines().read().fines.get(0);
         assertEquals(0, fine.paidAmount, "a free citizen is never levied");
-        assertTrue(inmate.books.stream().noneMatch(b -> b.contains("sechestru")));
+        assertTrue(inmate.books.stream().noneMatch(b -> b.contains("Seizure report")));
     }
 
     // ----------------------------------------------------- transfer levy
@@ -363,8 +363,8 @@ class DebtGateLevyTest {
                 "one unit over the threshold blocks the release");
         assertEquals(PrisonerStatus.IN_CELL, rec().status, "custody is kept");
         assertEquals("ACTIVE", ctx.prison().read().sentences.get(0).status);
-        assertTrue(jailer.told("datorie"), "the releaser gets a keyed refusal");
-        assertTrue(inmate.books.stream().anyMatch(b -> b.contains("Refuz de eliberare")
+        assertTrue(jailer.told("debt"), "the releaser gets a keyed refusal");
+        assertTrue(inmate.books.stream().anyMatch(b -> b.contains("Release refused")
                         && b.contains("51") && b.contains("50")),
                 "the denial statement names debt and threshold");
         assertTrue(ctx.audit().tail(20).stream().anyMatch(
@@ -386,8 +386,8 @@ class DebtGateLevyTest {
         assertEquals("mine", rec.assignedCampId);
         assertEquals("ACTIVE", ctx.prison().read().sentences.get(0).status,
                 "the sentence stays open — custody was never released");
-        assertTrue(inmate.books.stream().anyMatch(b -> b.contains("Ordin de transfer")
-                        && b.contains("Cariera")),
+        assertTrue(inmate.books.stream().anyMatch(b -> b.contains("Transfer order")
+                        && b.contains("The career")),
                 "the transfer order names the camp");
         assertTrue(inmate.x == 10.5 && inmate.z == 10.5,
                 "the prisoner is delivered at the camp intake");
@@ -403,7 +403,7 @@ class DebtGateLevyTest {
         assertFalse(prison.release(jailer, inmate, "served"));
         assertEquals(PrisonerStatus.IN_CELL, rec().status,
                 "no camp → the prisoner keeps cell custody like a CELL block");
-        assertTrue(inmate.books.stream().anyMatch(b -> b.contains("Refuz de eliberare")));
+        assertTrue(inmate.books.stream().anyMatch(b -> b.contains("Release refused")));
     }
 
     @Test
@@ -433,7 +433,7 @@ class DebtGateLevyTest {
         assertEquals("ACTIVE", ctx.prison().read().sentences.get(0).status);
         var notices = ctx.prisonerRegister().read().pendingNotices().get(inmateUuid());
         assertNotNull(notices, "the offline prisoner's denial is queued");
-        assertEquals("Refuz de eliberare", notices.get(0).title);
+        assertEquals("Release refused", notices.get(0).title);
     }
 
     @Test
@@ -474,7 +474,7 @@ class DebtGateLevyTest {
 
         assertEquals("ACTIVE", ctx.prison().read().sentences.get(0).status,
                 "the gate also blocks the automatic served release");
-        assertTrue(inmate.books.stream().anyMatch(b -> b.contains("Refuz de eliberare")));
+        assertTrue(inmate.books.stream().anyMatch(b -> b.contains("Release refused")));
         assertEquals(PrisonerStatus.IN_CELL, rec().status);
     }
 

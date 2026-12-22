@@ -12,8 +12,7 @@ public final class SecretaryService implements SecretaryRoleplayUseCase {
 
         PlayerGateway.BookCopyResult result = player.copyMainHandBook();
         switch (result) {
-            case COPIED -> player.tell(Tr.t("Secretarul ți-a dat o copie a cărții. Originalul a rămas la "
-                    + "tine."));
+            case COPIED -> player.tell(Tr.t("The Secretary gave you a copy of the book. You still have the original."));
             case NO_SPACE -> player.refuse("straja.secretary.copy_full", "straja.remedy.retry");
             case NOT_A_BOOK -> { }
         }

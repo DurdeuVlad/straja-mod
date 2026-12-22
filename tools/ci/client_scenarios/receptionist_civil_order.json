@@ -2,7 +2,7 @@
   "name": "receptionist-civil-order",
   "group": "client-proof",
   "timeoutSeconds": 180,
-  "observable": "a civilian interacting with the receptionist opens the native desk GUI; the desk exposes the civilian actions «Depune cererea», «Regulament» and «Am o întrebare»; member bookkeeping (Fișa mea V2 etc.) renders as gated tiles on the same page; the FAQ tile opens a sub-page with « Înapoi, and the back tile returns to the root desk page",
+  "observable": "a civilian interacting with the receptionist opens the native desk GUI; the desk exposes the civilian actions \"Apply to join\", \"Rules\" and \"I have a question\"; member bookkeeping renders as gated tiles on the same page; the FAQ tile opens a sub-page with a Back tile, and that tile returns to the root desk page",
   "failure": "the desk does not open, a civilian action is missing from the desk surface, or the sub-page/back navigation is unreachable",
   "prerequisites": [
     "combined server running",
@@ -45,7 +45,7 @@
       "command": "straja npc spawn receptionist {px} {py} {pz}",
       "capture": {
         "name": "receptionist_uuid",
-        "regex": "creat: ([0-9a-f-]{36})"
+        "regex": "created: ([0-9a-f-]{36})"
       }
     },
     {
@@ -88,18 +88,18 @@
       "name": "primary-actions-present",
       "type": "rcon",
       "command": "straja test desk-actions {account}",
-      "expectRegex": "Depune cererea[\\s\\S]*Regulament|Regulament[\\s\\S]*Depune cererea"
+      "expectRegex": "Apply to join[\\s\\S]*Rules|Rules[\\s\\S]*Apply to join"
     },
     {
       "name": "faq-action-present",
       "type": "rcon",
       "command": "straja test desk-actions {account}",
-      "expectRegex": "Am o întrebare"
+      "expectRegex": "I have a question"
     },
     {
       "name": "open-faq",
       "type": "npc-action",
-      "label": "Am o întrebare"
+      "label": "I have a question"
     },
     {
       "name": "faq-settle",
@@ -111,12 +111,12 @@
       "name": "faq-page-contents",
       "type": "rcon",
       "command": "straja test desk-actions {account}",
-      "expectRegex": "Înapoi"
+      "expectRegex": "« Back"
     },
     {
       "name": "back-to-primary",
       "type": "npc-action",
-      "label": "Înapoi"
+      "label": "« Back"
     },
     {
       "name": "back-settle",
@@ -128,7 +128,7 @@
       "name": "primary-restored",
       "type": "rcon",
       "command": "straja test desk-actions {account}",
-      "expectRegex": "title=Recepție[\\s\\S]*Depune cererea"
+      "expectRegex": "title=Reception[\\s\\S]*Apply to join"
     },
     {
       "name": "close-desk",

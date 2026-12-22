@@ -187,10 +187,10 @@ public final class JoinRequestService implements com.dwurdy.straja.application.p
         }
         if (decided == null) return;
         if (decided.status == JoinRequestStatus.APPROVED) {
-            player.tell(Tr.t("%sCererea ta de muncă %s a fost aprobată — ești acum Zilier (%s).",
+            player.tell(Tr.t("%sYour job request %s was approved; you are now a Day Laborer (%s).",
                     Text.STRAJA_PREFIX, decided.requestId, Text.displayLower(decided.profession)));
         } else {
-            player.tell(Tr.t("%sCererea ta de muncă %s a fost respinsă%s", Text.STRAJA_PREFIX,
+            player.tell(Tr.t("%sYour job request %s was rejected%s", Text.STRAJA_PREFIX,
                     decided.requestId,
                     (decided.decisionReason.isBlank() ? "." : ": " + decided.decisionReason)));
         }

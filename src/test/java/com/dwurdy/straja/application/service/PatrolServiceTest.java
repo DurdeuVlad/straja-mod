@@ -165,8 +165,8 @@ class PatrolServiceTest {
         flagWanted(suspect);
         place(suspect, 20, 0, 0);   // inside postRadius of the post
         // The arrest point (target position) sits between two cells.
-        addCell("celula_departe", 120);
-        addCell("celula_apropiata", 28);
+        addCell("cell_departe", 120);
+        addCell("cell_apropiata", 28);
         var officer = new FakeOfficer(0, 0, 0);
         officer.x = 18.2; officer.y = 0; officer.z = 0; // in cuff range
         patrols.tick(officer);
@@ -174,9 +174,9 @@ class PatrolServiceTest {
         var sentence = data.sentences.stream()
                 .filter(s -> suspect.uuid().toString().equals(s.targetUuid))
                 .findFirst().orElseThrow();
-        assertEquals("celula_apropiata", sentence.cellId,
+        assertEquals("cell_apropiata", sentence.cellId,
                 "booking picks the nearest free cell to the arrest point");
-        assertTrue(data.assignments.containsKey("celula_apropiata"));
+        assertTrue(data.assignments.containsKey("cell_apropiata"));
         assertTrue(ctx.custody().read().cuffed
                 .containsKey(suspect.uuid().toString()));
         // The custody sweep must not reap an institutional restraint — the

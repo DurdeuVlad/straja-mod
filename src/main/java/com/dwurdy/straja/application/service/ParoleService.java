@@ -250,13 +250,13 @@ public final class ParoleService implements com.dwurdy.straja.application.port.i
 
     private String checkLabel(Check c) {
         return switch (c.key()) {
-            case "custody" -> Tr.t("custodie");
-            case "standing" -> Tr.t("reputație");
-            case "served" -> Tr.t("timp ispășit");
-            case "debts" -> Tr.t("datorii");
-            case "clean" -> Tr.t("cazier curat");
-            case "cooldown" -> Tr.t("așteptare refuz");
-            default -> Tr.t("dosar liber");
+            case "custody" -> Tr.t("custody");
+            case "standing" -> Tr.t("reputation");
+            case "served" -> Tr.t("time served");
+            case "debts" -> Tr.t("debts");
+            case "clean" -> Tr.t("clean record");
+            case "cooldown" -> Tr.t("refusal waiting period");
+            default -> Tr.t("no open case");
         };
     }
 
@@ -352,7 +352,7 @@ public final class ParoleService implements com.dwurdy.straja.application.port.i
                 // lives exactly as long as the objection window it gates.
                 g.tellAction("straja.parole.victim_notice",
                         List.of(new PlayerGateway.ActionLink(
-                                Tr.t("Obiectează"), "parole-object:" + h.id,
+                                Tr.t("Object"), "parole-object:" + h.id,
                                 ctx.policies().paroleObjectionMinutes * 60_000L)),
                         h.id, h.prisonerName,
                         String.valueOf(ctx.policies().paroleObjectionMinutes));
@@ -413,10 +413,10 @@ public final class ParoleService implements com.dwurdy.straja.application.port.i
         long advocateLinkTtl = 24L * 3_600_000L;
         adv.tellAction("straja.parole.advocate_asked",
                 List.of(new PlayerGateway.ActionLink(
-                                Tr.t("Acceptă"), "parole-advocate-answer:accept",
+                                Tr.t("Accept"), "parole-advocate-answer:accept",
                                 advocateLinkTtl),
                         new PlayerGateway.ActionLink(
-                                Tr.t("Refuză"), "parole-advocate-answer:decline",
+                                Tr.t("Refuse"), "parole-advocate-answer:decline",
                                 advocateLinkTtl)),
                 prisoner.name(), h.id);
         tell(prisoner, "straja.parole.advocate_sent", adv.name());
@@ -481,7 +481,7 @@ public final class ParoleService implements com.dwurdy.straja.application.port.i
                     // The pay link lives for the whole conditional window.
                     prisoner.tellAction("straja.parole.conditional_offer",
                             List.of(new PlayerGateway.ActionLink(
-                                    Tr.t("Plătește cauțiunea"), "parole-settle",
+                                    Tr.t("Pay bail"), "parole-settle",
                                     ctx.policies().paroleConditionalHours * 3_600_000L)),
                             h.bailAmount,
                             String.valueOf(ctx.policies().paroleConditionalHours));

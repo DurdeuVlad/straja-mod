@@ -71,9 +71,9 @@ class NpcSecretarySurfaceTest {
                                 false, false, false, false, false, false),
                         new ComplaintRoleplayUseCase.Limits(120, 240, 180),
                         new FineRoleplayUseCase.Limits(80, 240, 200, 160, 180),
-                        "Locotenent",
+                        "Lieutenant",
                         List.of(new NpcSecretarySurfaceService.PetitionEntry(
-                                "PROM-9", "Applicant Nine", "Locotenent")),
+                                "PROM-9", "Applicant Nine", "Lieutenant")),
                         com.dwurdy.straja.application.port.in.DelegationUseCase.SurfaceView.empty()));
 
         assertTrue(action(surface, "mission-draft-write").enabled());
@@ -123,7 +123,7 @@ class NpcSecretarySurfaceTest {
                         List.of(new com.dwurdy.straja.application.port.in.DelegationUseCase.OrderView(
                                 "SO-JOIN_PETITION-1", "dwurdy", "FIERAR", true)))),
                 List.of(new com.dwurdy.straja.application.port.in.DelegationUseCase.OrderOption(
-                        "JOIN_PETITION", "FIERAR", "meseria fierar")));
+                        "JOIN_PETITION", "FIERAR", "trade fierar")));
 
         NpcSurfaceSnapshot surface = new NpcSecretarySurfaceService().resolve(
                 profile.bind(binding),

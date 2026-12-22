@@ -79,7 +79,7 @@ public final class DeskMenuService {
      * dispatches {@code NpcRoles.performAction} directly — no chat tokens
      * are minted — and a {@code tool-npc-remove:<uuid>} row is rewritten to
      * its confirm op so the destructive click passes through the in-GUI
-     * DA/NU page (the chat fallback keeps its own two-step confirm).
+     * YES/NO page (the chat fallback keeps its own two-step confirm).
      */
     public static boolean openList(Player player, String title, List<ListItem> items) {
         try {
@@ -165,7 +165,7 @@ public final class DeskMenuService {
     /**
      * The chat surface turns {@code tool-npc-remove:<uuid>} into a second
      * clickable confirm line; the desk renders that gate in-page, so the
-     * grid row targets the confirm op directly and DA/NU does the rest.
+     * grid row targets the confirm op directly and YES/NO does the rest.
      */
     private static String toolActionFor(String actionId) {
         return actionId.startsWith("tool-npc-remove:")

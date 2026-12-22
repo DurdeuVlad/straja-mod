@@ -124,7 +124,7 @@ class SetupChecklistTest {
         var probes = new SetupChecklist.Probes(noCommissioner, 1, List.of());
         String step = SetupChecklist.nextStep(setup, registry, List.of(), probes);
         assertNotNull(step);
-        assertTrue(step.contains("Comisar"), "commissioner comes first — it gates setup here: " + step);
+        assertTrue(step.contains("Commissioner"), "commissioner comes first — it gates setup here: " + step);
         assertTrue(step.contains("setup commissioner"), "points at the in-world command: " + step);
 
         step = SetupChecklist.nextStep(new SetupData(), registry, List.of(), probes());

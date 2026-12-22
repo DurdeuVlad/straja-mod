@@ -18,7 +18,7 @@ class DutyEngineTest {
 
     private GuardState juniorOnDuty() {
         GuardState state = new GuardState();
-        state.rank = Rank.STAGIAR.level();
+        state.rank = Rank.TRAINEE.level();
         state.invited = true;
         state.quizPassed = true;
         Result result = DutyEngine.startDuty(state, ROUTE, 0, Map.of(), POLICY);
@@ -33,7 +33,7 @@ class DutyEngineTest {
         GuardState state = new GuardState();
         assertEquals("rank_required", DutyEngine.startDuty(state, ROUTE, 0, Map.of(), POLICY).code());
 
-        state.rank = Rank.STAGIAR.level();
+        state.rank = Rank.TRAINEE.level();
         state.suspended = true;
         assertEquals("suspended", DutyEngine.startDuty(state, ROUTE, 0, Map.of(), POLICY).code());
 
@@ -45,7 +45,7 @@ class DutyEngineTest {
     @Test
     void startDutyRejectsDuplicateOrEmptyRoutes() {
         GuardState state = new GuardState();
-        state.rank = Rank.STAGIAR.level();
+        state.rank = Rank.TRAINEE.level();
         assertEquals("route_invalid", DutyEngine.startDuty(state,
                 List.of("a", "a", "b", "c"), 0, Map.of(), POLICY).code());
         assertEquals("route_invalid", DutyEngine.startDuty(state, List.of(), 0, Map.of(), POLICY).code());
@@ -53,10 +53,10 @@ class DutyEngineTest {
         // variable-length routes are legal at engine level — the minimum is a
         // service/policy concern enforced before the engine runs
         GuardState two = new GuardState();
-        two.rank = Rank.STAGIAR.level();
+        two.rank = Rank.TRAINEE.level();
         assertTrue(DutyEngine.startDuty(two, List.of("a", "b"), 0, Map.of(), POLICY).ok());
         GuardState six = new GuardState();
-        six.rank = Rank.STAGIAR.level();
+        six.rank = Rank.TRAINEE.level();
         assertTrue(DutyEngine.startDuty(six,
                 List.of("a", "b", "c", "d", "e", "f"), 0, Map.of(), POLICY).ok());
     }
@@ -64,7 +64,7 @@ class DutyEngineTest {
     @Test
     void startDutySetsDeadlineFromMissionMinutes() {
         GuardState state = new GuardState();
-        state.rank = Rank.STAGIAR.level();
+        state.rank = Rank.TRAINEE.level();
         var result = DutyEngine.startDuty(state, ROUTE, 1_000, Map.of("checkpoint_1", 45), POLICY);
         assertTrue(result.ok());
         assertEquals(1_000 + 45 * DutyEngine.MINUTE_MS, state.deadlineAt);
@@ -80,7 +80,7 @@ class DutyEngineTest {
         custom.serviceBlockMinutes = 5;
         custom.dutyRouteMode = "ROUTE";
         GuardState state = new GuardState();
-        state.rank = Rank.STAGIAR.level();
+        state.rank = Rank.TRAINEE.level();
         var result = DutyEngine.startDuty(state, ROUTE, 0, Map.of(), custom);
         assertTrue(result.ok());
         assertEquals(60 * DutyEngine.MINUTE_MS, state.deadlineAt);
@@ -154,7 +154,7 @@ class DutyEngineTest {
         StrajaPolicies route = new StrajaPolicies();
         route.dutyRouteMode = "ROUTE"; // patrolRounds is a route-mode knob
         GuardState state = new GuardState();
-        state.rank = Rank.STAGIAR.level();
+        state.rank = Rank.TRAINEE.level();
         state.invited = true;
         state.quizPassed = true;
         assertTrue(DutyEngine.startDuty(state, ROUTE, 0, Map.of(), route).ok());
@@ -176,7 +176,7 @@ class DutyEngineTest {
         StrajaPolicies free = new StrajaPolicies();
         free.patrolRounds = 1; // ignored under FREE_BEAT — presence is open-ended
         GuardState state = new GuardState();
-        state.rank = Rank.STAGIAR.level();
+        state.rank = Rank.TRAINEE.level();
         state.invited = true;
         state.quizPassed = true;
         assertTrue(DutyEngine.startDuty(state, ROUTE, 0, Map.of(), free).ok());
@@ -214,7 +214,7 @@ class DutyEngineTest {
         looping.patrolRounds = 0;
         looping.patrolMaxMinutes = 0; // disable the cap for the loop contract
         GuardState state = new GuardState();
-        state.rank = Rank.STAGIAR.level();
+        state.rank = Rank.TRAINEE.level();
         assertTrue(DutyEngine.startDuty(state, ROUTE, 0, Map.of(), looping).ok());
         for (int i = 0; i < 3; i++) {
             DutyEngine.activateCheckpoint(state, ROUTE.get(i), 60_000, 20, Map.of(), looping);
@@ -243,7 +243,7 @@ class DutyEngineTest {
         StrajaPolicies route = new StrajaPolicies();
         route.dutyRouteMode = "ROUTE";
         GuardState state = new GuardState();
-        state.rank = Rank.STAGIAR.level();
+        state.rank = Rank.TRAINEE.level();
         state.invited = true;
         state.quizPassed = true;
         DutyEngine.startDuty(state, ROUTE, 0, Map.of(), route);
@@ -269,7 +269,7 @@ class DutyEngineTest {
     @Test
     void patrolTimeCapIgnoresFreeDuty() {
         GuardState state = new GuardState();
-        state.rank = Rank.LOCOTENENT.level();
+        state.rank = Rank.LIEUTENANT.level();
         assertTrue(DutyEngine.startFreeDuty(state, 0, POLICY, false).ok());
         DutyEngine.tickDuty(state,
                 (POLICY.patrolMaxMinutes + 5L) * DutyEngine.MINUTE_MS, 36, Map.of(), POLICY, null);
@@ -290,7 +290,7 @@ class DutyEngineTest {
         StrajaPolicies route = new StrajaPolicies();
         route.dutyRouteMode = "ROUTE";
         GuardState state = new GuardState();
-        state.rank = Rank.STAGIAR.level();
+        state.rank = Rank.TRAINEE.level();
         state.invited = true;
         state.quizPassed = true;
         DutyEngine.startDuty(state, ROUTE, 0, Map.of(), route);
@@ -393,7 +393,7 @@ class DutyEngineTest {
     @Test
     void freeDutyAccruesSameHourlyWage() {
         GuardState state = new GuardState();
-        state.rank = Rank.LOCOTENENT.level();
+        state.rank = Rank.LIEUTENANT.level();
         state.invited = true;
         var started = DutyEngine.startFreeDuty(state, 0, POLICY, false);
         assertTrue(started.ok());
@@ -440,7 +440,7 @@ class DutyEngineTest {
         assertTrue(state.resigned);
         assertEquals(0, state.rank);
         assertFalse(state.invited);
-        assertEquals(Rank.STAGIAR.level(), state.formerRank);
+        assertEquals(Rank.TRAINEE.level(), state.formerRank);
     }
 
     @Test

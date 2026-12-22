@@ -79,12 +79,9 @@ Brigadier parse helpers (`parseGrade`/`parseDocumentType`/
 | `application/service/ReputationService.java` | 2 | commissioner-only reputation ops |
 | `application/service/*` (Secretary/RpExpansion/etc.) | ~5 | remaining services + convention definitions |
 
-The codemod that performed the sweep is auditable under `tools/`:
-`refusal-map.py` (the RO text → key + remedy + EN table),
-`refusal-apply.py` (mechanical rewrite), `refusal-census.py` and
-`refusal-remaining.py`/`refusal-literals.py` (literal inventory),
-`refusal-lang-merge.py` (lang regeneration + parity),
-`refusal-map-additions.py` (round-2 vocabulary additions).
+The scripts that performed the sweep (`tools/refusal-*.py`) worked on Romanian
+source text. They were removed in 1.2.0, when English became the source
+language; the git history before v1.2.0 has them.
 
 ## Intentionally left literal
 

@@ -98,7 +98,7 @@ class ValidateScenarioTests(unittest.TestCase):
         self.assertTrue(any("expectation" in e for e in errors))
 
     def test_npc_action_is_expectation_bearing(self):
-        raw = _scenario([{"type": "npc-action", "label": "Depune cererea"}])
+        raw = _scenario([{"type": "npc-action", "label": "Apply to join"}])
         self.assertEqual(cu.validate_scenario(raw, "p"), [])
 
     def test_npc_action_needs_label(self):
@@ -447,16 +447,33 @@ class InterpCaptureTests(unittest.TestCase):
             cu._capture({"capture": {"name": "a", "regex": "zzz"}}, "abc", ctx)
 
 
+class ClientLanguageTests(unittest.TestCase):
+    def test_the_launcher_starts_in_the_manifest_language(self):
+        with tempfile.TemporaryDirectory() as root:
+            scripts = os.path.join(root, "node_modules", "@a", "mct", "scripts")
+            os.makedirs(scripts)
+            launcher = os.path.join(scripts, "launch-fabric-client.mjs")
+            with open(launcher, "w", encoding="utf-8") as fh:
+                fh.write('const DEFAULT_CLIENT_LANGUAGE = "zh_cn";\n')
+            self.assertTrue(cu.pin_client_language(root, "ro_ro"))
+            with open(launcher, encoding="utf-8") as fh:
+                self.assertIn('LANGUAGE = "ro_ro"', fh.read())
+
+    def test_an_unknown_launcher_is_reported(self):
+        with tempfile.TemporaryDirectory() as root:
+            self.assertFalse(cu.pin_client_language(root, "en_us"))
+
+
 class VarStepTests(unittest.TestCase):
     def test_var_rules(self):
         ctx = _ctx()
-        ctx.vars["q"] = "Care este regula de bază? (scrie: disciplina)"
+        ctx.vars["q"] = "What is the basic rule? (write: discipline)"
         step = {"name": "a", "from": "q",
-                "rules": [{"regex": "regula", "value": "disciplina"},
+                "rules": [{"regex": "rule", "value": "discipline"},
                           {"regex": "minute", "value": "30"}]}
         steps = []
         cu._exec_step({"type": "var", **step}, ctx, steps)
-        self.assertEqual(ctx.vars["a"], "disciplina")
+        self.assertEqual(ctx.vars["a"], "discipline")
 
     def test_var_no_match_no_default_fails(self):
         ctx = _ctx()
@@ -474,19 +491,19 @@ class VarStepTests(unittest.TestCase):
 
 
 class NpcActionTests(unittest.TestCase):
-    RAW = ("{\"text\":\"[Straja] Recepționistă: ceva\",\"extra\":["
+    RAW = ("{\"text\":\"[Straja] Receptionist: something\",\"extra\":["
            "{\"text\":\" \"},"
-           "{\"text\":\"[Depune cererea]\",\"clickEvent\":{\"action\":"
+           "{\"text\":\"[Apply to join]\",\"clickEvent\":{\"action\":"
            "\"run_command\",\"value\":\"/straja npc-action tok-1\"}},"
            "{\"text\":\" \"},"
-           "{\"text\":\"[Regulament]\",\"clickEvent\":{\"action\":"
+           "{\"text\":\"[Rules]\",\"clickEvent\":{\"action\":"
            "\"run_command\",\"value\":\"/straja npc-action tok-2\"}}]}")
 
     def test_extracts_label_command(self):
         mct = _FakeMct({("chat", "history", "--last", "20"):
                         {"messages": [{"plain": "x", "raw": self.RAW}]}})
         ctx = _ctx(mct=mct)
-        cu._exec_step({"type": "npc-action", "label": "Depune cererea"},
+        cu._exec_step({"type": "npc-action", "label": "Apply to join"},
                       ctx, [])
         self.assertIn(["chat", "send", "/straja npc-action tok-1"],
                       mct.calls)
@@ -496,7 +513,7 @@ class NpcActionTests(unittest.TestCase):
                         {"messages": [{"plain": "x", "raw": self.RAW}]}})
         ctx = _ctx(mct=mct)
         with self.assertRaises(cu.ClientUiError) as cm:
-            cu._exec_step({"type": "npc-action", "label": "Nu există"},
+            cu._exec_step({"type": "npc-action", "label": "Missing"},
                           ctx, [])
         self.assertEqual(cm.exception.kind, "assertion")
 
@@ -509,7 +526,7 @@ class NpcActionTests(unittest.TestCase):
                         {"messages": [{"plain": "a", "raw": old},
                                       {"plain": "b", "raw": new}]}})
         ctx = _ctx(mct=mct)
-        cu._exec_step({"type": "npc-action", "label": "Depune cererea"},
+        cu._exec_step({"type": "npc-action", "label": "Apply to join"},
                       ctx, [])
         self.assertIn(["chat", "send", "/straja npc-action tok-fresh"],
                       mct.calls)

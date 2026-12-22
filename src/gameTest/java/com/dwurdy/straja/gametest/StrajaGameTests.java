@@ -221,7 +221,7 @@ public final class StrajaGameTests {
 
         // A known-role NPC self-registers through the join hook on spawn.
         var npc = StrajaNpcEntity.spawn(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5,
-                "receptionist", "skin_a", "Receptie");
+                "receptionist", "skin_a", "Reception");
         helper.assertTrue(npc.isAlive() && level.getEntity(npc.getUUID()) == npc,
                 "spawned NPC must be tracked by the level");
         var registration = runtime.npcRegistry().registration(npc.getStringUUID());
@@ -348,7 +348,7 @@ public final class StrajaGameTests {
         helper.succeed();
     }
 
-    /** COR-1 smoke: a pocketed bribe leaves a trail; a citizen denunț turns it into a warrant. */
+    /** COR-1 smoke: a pocketed bribe leaves a trail; a citizen report turns it into a warrant. */
     @GameTest(template = "empty")
     public static void denuntFindsTheMoneyTrail(GameTestHelper helper) {
         var runtime = runtime(helper);
@@ -370,7 +370,7 @@ public final class StrajaGameTests {
         helper.succeed();
     }
 
-    /** ITEM-1: denunț against a registered officer with no native entity relieves it — no BOLO a patrol could never serve. */
+    /** ITEM-1: report against a registered officer with no native entity relieves it — no BOLO a patrol could never serve. */
     @GameTest(template = "empty")
     public static void denuntDismissesRegisteredNpc(GameTestHelper helper) {
         var runtime = runtime(helper);
@@ -378,7 +378,7 @@ public final class StrajaGameTests {
         var payer = mockPlayer(helper);
         String npcUuid = java.util.UUID.randomUUID().toString();
         runtime.npcs().register(npcUuid, NpcRoles.PATRULIER);
-        runtime.corruptions().recordBribe(npcUuid, "Oficerul Legat",
+        runtime.corruptions().recordBribe(npcUuid, "Bound Officer",
                 gateway(payer), 120, false);
         helper.assertTrue(runtime.corruptions().denunt(gateway(reporter), npcUuid),
                 "a citizen report must run");
@@ -516,7 +516,7 @@ public final class StrajaGameTests {
         String dimension = level.dimension().location().toString();
         var pos = helper.absolutePos(new BlockPos(2, 1, 2));
         var npc = StrajaNpcEntity.spawn(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5,
-                "archivist", null, "Arhivista");
+                "archivist", null, "Archivist");
 
         // The offhand follow-up packet is claimed but must not dispatch twice.
         var offhand = new PlayerInteractEvent.EntityInteract(player, InteractionHand.OFF_HAND, npc);
@@ -580,7 +580,7 @@ public final class StrajaGameTests {
         try {
             // Unregistered native entity — the mobInteract leg.
             var npc = StrajaNpcEntity.spawn(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5,
-                    "secretary", null, "Secretara");
+                    "secretary", null, "Secretary");
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WRITTEN_BOOK));
             NpcInteractionService.interact(npc, player, level,
                     InteractionHand.MAIN_HAND);
@@ -767,7 +767,7 @@ public final class StrajaGameTests {
         commissioner.selectSlot(0);
         helper.assertTrue(runtime.custodyRoleplay().applyRope(commissioner, victim),
                 "re-applying rope to a bound target stays a success");
-        helper.assertTrue(commissioner.messageLog().stream().anyMatch(m -> m.contains("deja legat")),
+        helper.assertTrue(commissioner.messageLog().stream().anyMatch(m -> m.contains("already bound")),
                 "re-applying rope must hit the already-bound path");
 
         // Recovery may legitimately apply or clear restraint effects — the
@@ -802,7 +802,7 @@ public final class StrajaGameTests {
         forged.selectSlot(0);
         helper.assertTrue(StrajaEvents.usePhysicalItem(runtime, forged),
                 "a registered paper item must be routed");
-        helper.assertTrue(forged.messageLog().stream().anyMatch(m -> m.contains("referință validă")),
+        helper.assertTrue(forged.messageLog().stream().anyMatch(m -> m.contains("valid reference")),
                 "forged document metadata must fail closed");
 
         var scholar = new VirtualPlayerGateway("scholar");
@@ -811,7 +811,7 @@ public final class StrajaGameTests {
         scholar.selectSlot(0);
         helper.assertTrue(StrajaEvents.usePhysicalItem(runtime, scholar),
                 "a well-formed document id must be routed");
-        helper.assertTrue(scholar.messageLog().stream().anyMatch(m -> m.contains("Foaia nu există")),
+        helper.assertTrue(scholar.messageLog().stream().anyMatch(m -> m.contains("The sheet does not exist")),
                 "the service must answer a well-formed unknown id");
 
         var civilian = new VirtualPlayerGateway("civilian");
@@ -843,7 +843,7 @@ public final class StrajaGameTests {
         helper.succeed();
     }
 
-    /** A real server-issued buletin is routed back to its UUID-bound record. */
+    /** A real server-issued ID card is routed back to its UUID-bound record. */
     @GameTest(template = "empty")
     public static void identityCardIssueAndPhysicalRead(GameTestHelper helper) {
         var runtime = runtime(helper);
@@ -860,7 +860,7 @@ public final class StrajaGameTests {
                 "the registered buletin item must be claimed by the physical-item router");
         helper.assertTrue(holder.getInventory().getItem(0).getOrDefault(
                 net.minecraft.core.component.DataComponents.CUSTOM_NAME,
-                net.minecraft.network.chat.Component.empty()).getString().contains("Buletin"),
+                net.minecraft.network.chat.Component.empty()).getString().contains("Identity Card"),
                 "the delivered item must carry a readable buletin name");
         helper.succeed();
     }
@@ -1022,7 +1022,7 @@ public final class StrajaGameTests {
             lines.clear();
             helper.assertTrue(dispatcher.execute("straja station create gt_done Test", admin) == 1,
                     "the station must be created");
-            assertLine(helper, lines, "Executat: /straja station create gt_done Test");
+            assertLine(helper, lines, "Done: /straja station create gt_done Test");
             helper.assertTrue(dispatcher.execute("straja station remove gt_done", admin) == 1,
                     "the station must be removed");
         } catch (CommandSyntaxException e) {
@@ -1041,20 +1041,20 @@ public final class StrajaGameTests {
 
         // Whatever the leftover world state, every category must render.
         run(helper, dispatcher, admin, "straja setup");
-        assertLine(helper, lines, "Comisar:");
-        assertLine(helper, lines, "Locații administrative:");
-        assertLine(helper, lines, "Checkpoint-uri patrulare:");
-        assertLine(helper, lines, "NPC-uri:");
-        assertLine(helper, lines, "Celule de detenție:");
-        assertLine(helper, lines, "Economie");
-        assertLine(helper, lines, "Stații:");
-        helper.assertTrue(lines.stream().anyMatch(line -> line.contains("Următorul pas:")
-                        || line.contains("Configurare completă")),
+        assertLine(helper, lines, "Commissioner:");
+        assertLine(helper, lines, "Admin locations:");
+        assertLine(helper, lines, "Patrol checkpoints:");
+        assertLine(helper, lines, "NPCs:");
+        assertLine(helper, lines, "Detention cells:");
+        assertLine(helper, lines, "Economy");
+        assertLine(helper, lines, "Stations:");
+        helper.assertTrue(lines.stream().anyMatch(line -> line.contains("Next step:")
+                        || line.contains("Setup complete")),
                 "the checklist must end with a next step or the complete marker, got: " + lines);
         lines.clear();
         run(helper, dispatcher, admin, "straja setup verify");
-        assertLine(helper, lines, "Verificare post-instalare");
-        helper.assertTrue(lines.stream().anyMatch(line -> line.contains("gata")),
+        assertLine(helper, lines, "Post-install check");
+        helper.assertTrue(lines.stream().anyMatch(line -> line.contains("ready")),
                 "verify must print a verdict, got: " + lines);
         lines.clear();
 
@@ -1083,22 +1083,22 @@ public final class StrajaGameTests {
         }
 
         run(helper, dispatcher, admin, "straja setup");
-        assertLine(helper, lines, "Configurare completă");
+        assertLine(helper, lines, "Setup complete");
         lines.clear();
         run(helper, dispatcher, admin, "straja setup verify");
-        assertLine(helper, lines, "Checklist configurare: complet");
-        assertLine(helper, lines, "Validare stații: OK");
+        assertLine(helper, lines, "Setup checklist: complete");
+        assertLine(helper, lines, "Station check: OK");
         // The verdict must correlate with the live doctor report either way.
         assertLine(helper, lines, runtime.v2Consistency().check("consistency").isEmpty()
-                ? "gata pentru jucători"
-                : "NU este gata");
+                ? "ready for players"
+                : "is NOT ready");
         helper.succeed();
     }
 
     /**
      * #203: the receptionist surface reorders around the player's state —
-     * civilians lead with «Depune cererea», sworn members lead with duty
-     * bookkeeping and admission sinks under «Mai multe…». Seeded through the
+     * civilians lead with Apply to join, sworn members lead with duty
+     * bookkeeping and admission sinks under the More button. Seeded through the
      * real players store so {@code readState} observes the transition.
      */
     @GameTest(template = "empty")
@@ -1123,7 +1123,7 @@ public final class StrajaGameTests {
 
         // Same player sworn in: the surface reorders without losing actions.
         var state = runtime.players().state(player.getUUID());
-        state.rank = Rank.STAGIAR.level();
+        state.rank = Rank.TRAINEE.level();
         runtime.players().save(player.getUUID(), state);
         var memberIds = NpcRoles.orderedActionIds(
                 NpcRoles.RECEPTIONIST, player, helper.getLevel());
@@ -1724,7 +1724,7 @@ public final class StrajaGameTests {
 
             var outcome = detection.npcInspect(traveler,
                     com.dwurdy.straja.application.service.ForgeryDetectionService.Expertise.JUNIOR,
-                    "Inspectorul", runtime.seizure(), bolos);
+                    "The Inspector", runtime.seizure(), bolos);
             helper.assertTrue(outcome.flagged(), "the booth must flag the far-fetched claim");
             helper.assertTrue(outcome.seized() == 1, "exactly the flagged stack leaves");
             helper.assertTrue(travelerEntity.getInventory().getItem(0).isEmpty(),
@@ -1803,7 +1803,7 @@ public final class StrajaGameTests {
 
             // ---- officer parity on a live GuardState
             var officerState = runtime.context().players().read(travelerEntity.getUUID());
-            officerState.rank = com.dwurdy.straja.domain.model.Rank.STAGIAR.level();
+            officerState.rank = com.dwurdy.straja.domain.model.Rank.TRAINEE.level();
             officerState.duty = true;
             runtime.context().players().write(travelerEntity.getUUID(), officerState);
             helper.assertTrue(detection.officerExpertise(traveler)

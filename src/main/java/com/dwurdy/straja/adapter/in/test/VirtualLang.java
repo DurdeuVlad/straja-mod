@@ -9,7 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Resolves lang keys against the bundled ro_ro.json so headless gateways render
- * the same Romanian text a player would see, including refusal remedies.
+ * the same English text a player would see, including refusal remedies.
  */
 public final class VirtualLang {
     private static final Map<String, String> STRINGS = load();
@@ -18,7 +18,7 @@ public final class VirtualLang {
     }
 
     private static Map<String, String> load() {
-        try (var in = VirtualLang.class.getResourceAsStream("/assets/straja/lang/ro_ro.json")) {
+        try (var in = VirtualLang.class.getResourceAsStream("/assets/straja/lang/en_us.json")) {
             Map<String, String> out = new ConcurrentHashMap<>();
             if (in == null) {
                 return out;

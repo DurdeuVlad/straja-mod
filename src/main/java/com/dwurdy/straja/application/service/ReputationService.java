@@ -117,7 +117,7 @@ public final class ReputationService {
         event.scoreAfter = after;
         event.at = now();
         event.actorUuid = uuid(actor);
-        event.actorName = actor == null ? Tr.t("Sistem") : actor.name();
+        event.actorName = actor == null ? Tr.t("System") : actor.name();
         event.reason = clean(reason, 240);
         event.cappedAtNeutral = capped;
         state.score = after;
@@ -169,9 +169,9 @@ public final class ReputationService {
         if (killerGuard && restrained) {
             apply(killer, killer, "GUARD_EXECUTION", deathId,
                     ctx.policies().reputationGuardExecutionDelta,
-                    Tr.t("Uciderea unei persoane aflate în custodie"), false);
+                    Tr.t("Killing a person in custody"), false);
             incidents.createDisciplinaryFlag(killer, victim,
-                    Tr.t("Execuție în custodie; necesită analiză Comisar."));
+                    Tr.t("Execution in custody; needs the Commissioner's review."));
             audit.record(AuditActions.GUARD_LETHAL_FORCE_FLAG, killer.name(), uuid(killer),
                     victim.name(), uuid(victim), AuditResults.SUCCESS, "restrained_target");
             return;
@@ -193,8 +193,8 @@ public final class ReputationService {
             source = "PLAYER_KILL";
         }
         apply(killer, killer, source, deathId, delta,
-                lawful ? Tr.t("Forță letală în context ostil și autoritate activă")
-                        : Tr.t("Moartea finală a unui jucător"), false);
+                lawful ? Tr.t("Lethal force in a hostile context with active authority")
+                        : Tr.t("Final death of a player"), false);
         audit.record(AuditActions.LETHAL_FORCE, killer.name(), uuid(killer),
                 victim.name(), uuid(victim), AuditResults.SUCCESS, lawful ? "lawful_context" : source);
         // FUN-6: an unlawful kill raises an urgent call — the killer is the
@@ -202,8 +202,8 @@ public final class ReputationService {
         if (!lawful && dispatch != null) {
             try {
                 dispatch.raise(DispatchService.SOURCE_OFFENSE, deathId,
-                        Tr.t("Ucidere: %s", victim.name()),
-                        Tr.t("Moarte finală raportată — %s", source),
+                        Tr.t("Killing: %s", victim.name()),
+                        Tr.t("Final death reported: %s", source),
                         victim.dimension(), victim.x(), victim.y(), victim.z(), "",
                         uuid(killer), killer.name(), uuid(killer),
                         "URGENT", "ENLISTED");
@@ -245,7 +245,7 @@ public final class ReputationService {
         return apply(attacker, attacker, killed ? "JAILER_KILL" : "JAILER_ASSAULT",
                 jailerId, killed ? ctx.policies().reputationJailerKillDelta
                         : ctx.policies().reputationJailerAssaultDelta,
-                killed ? Tr.t("Uciderea Temnicerului") : Tr.t("Atac asupra Temnicerului"), false);
+                killed ? Tr.t("Killing the Jailer") : Tr.t("Attack on the Jailer"), false);
     }
 
     /** Applies a single negative event for a confirmed custody/sentence escape. */
@@ -258,22 +258,22 @@ public final class ReputationService {
                 stableId(transitionId, escapee),
                 prisonEscape ? ctx.policies().reputationPrisonEscapeDelta
                         : ctx.policies().reputationCustodyEscapeDelta,
-                prisonEscape ? Tr.t("Evadare dintr-o sentință activă")
-                        : Tr.t("Tăiere/eliberare neautorizată din custodie"), false);
+                prisonEscape ? Tr.t("Escape from an active sentence")
+                        : Tr.t("Unauthorized cutting/release from custody"), false);
     }
 
     public synchronized ReputationEvent recordFineRefusal(PlayerGateway subject,
                                                             String taskId) {
         return apply(subject, subject, "FINE_REFUSAL", taskId,
                 ctx.policies().reputationFineRefusalDelta,
-                Tr.t("Refuz explicit al unei amenzi executorii"), false);
+                Tr.t("Explicit refusal of an enforceable fine"), false);
     }
 
     public synchronized ReputationEvent completeSentence(PlayerGateway player, String sentenceId) {
         if (sentenceId == null || sentenceId.isBlank()) return null;
         return apply(null, player, "SENTENCE_SERVED", sentenceId,
                 ctx.policies().reputationSentenceCompletionDelta,
-                Tr.t("Sentință executată; reabilitare până la neutral"), true);
+                Tr.t("Sentence served; rehabilitation up to neutral"), true);
     }
 
     public synchronized ReputationEvent completeSentence(java.util.UUID playerUuid,
@@ -281,7 +281,7 @@ public final class ReputationService {
         if (playerUuid == null || sentenceId == null || sentenceId.isBlank()) return null;
         return applyToUuid(null, playerUuid.toString(), playerName, "SENTENCE_SERVED",
                 sentenceId, ctx.policies().reputationSentenceCompletionDelta,
-                Tr.t("Sentință executată; reabilitare până la neutral"), true);
+                Tr.t("Sentence served; rehabilitation up to neutral"), true);
     }
 
     /** Positive prison-task credit is capped per authoritative sentence. */
@@ -300,7 +300,7 @@ public final class ReputationService {
         int remaining = Math.max(0, ctx.policies().reputationPrisonTaskCap - earned);
         int requested = Math.min(Math.max(0, ctx.policies().reputationPrisonTaskDelta), remaining);
         ReputationEvent event = apply(player, player, "PRISON_TASK", sourceId,
-                requested, Tr.t("Sarcină de penitenciar finalizată; reabilitare până la neutral"), true);
+                requested, Tr.t("Prison task completed; rehabilitation up to neutral"), true);
         data = store();
         ReputationState stored = data.states.get(uuid(player));
         if (stored != null) {
@@ -317,7 +317,7 @@ public final class ReputationService {
     public synchronized ReputationEvent completeFinePayment(PlayerGateway player, String fineId) {
         return apply(null, player, "FINE_PAID", fineId,
                 ctx.policies().reputationFinePaymentDelta,
-                Tr.t("Amendă achitată; reabilitare până la neutral"), true);
+                Tr.t("Fine paid; rehabilitation up to neutral"), true);
     }
 
     public synchronized ReputationEvent completeFinePayment(java.util.UUID playerUuid,
@@ -325,13 +325,13 @@ public final class ReputationService {
         if (playerUuid == null || fineId == null || fineId.isBlank()) return null;
         return applyToUuid(null, playerUuid.toString(), playerName, "FINE_PAID",
                 fineId, ctx.policies().reputationFinePaymentDelta,
-                Tr.t("Amendă achitată; reabilitare până la neutral"), true);
+                Tr.t("Fine paid; rehabilitation up to neutral"), true);
     }
 
     public synchronized ReputationEvent commend(PlayerGateway actor, PlayerGateway subject,
                                                 int delta, String reason) {
         if (actor == null || !players.isCommissioner(actor) || reason == null || reason.isBlank()) {
-            if (actor != null) actor.refuse("straja.reputation.comisar_reason", "straja.remedy.ask_comisar");
+            if (actor != null) actor.refuse("straja.reputation.commissioner_reason", "straja.remedy.ask_commissioner");
             return null;
         }
         int bounded = Math.max(-ctx.policies().reputationMaxScore,
@@ -344,7 +344,7 @@ public final class ReputationService {
                                                        String sourceId) {
         ReputationStore data = store();
         if (actor == null || !players.isCommissioner(actor)) {
-            if (actor != null) actor.refuse("straja.reputation.reverse_comisar", "straja.remedy.ask_comisar");
+            if (actor != null) actor.refuse("straja.reputation.reverse_commissioner", "straja.remedy.ask_commissioner");
             return null;
         }
         String requestedSourceType = sourceType == null ? "" : sourceType;
@@ -357,13 +357,13 @@ public final class ReputationService {
         if (original == null) return null;
         ReputationEvent reversal = applyToUuid(actor, original.playerUuid, original.playerName,
                 "REVERSAL", original.id, -original.delta,
-                Tr.t("Reversarea evenimentului %s", original.id), false);
+                Tr.t("Reversal of event %s", original.id), false);
         if (reversal != null) {
             data = store();
             ReputationEvent stored = data.events.get(original.id);
             if (stored != null) stored.voided = true;
             ctx.reputation().write(data);
-            audit.record(AuditActions.REPUTATION_REVERSAL, actor == null ? Tr.t("Sistem") : actor.name(),
+            audit.record(AuditActions.REPUTATION_REVERSAL, actor == null ? Tr.t("System") : actor.name(),
                     uuid(actor), original.id, original.playerUuid, AuditResults.SUCCESS, reversal.id);
         }
         return reversal;

@@ -51,7 +51,7 @@ public class ReportService implements ReportUseCase {
     private boolean isMember(PlayerGateway player) {
         var state = players.state(player);
         return players.isCommissioner(player)
-                || (state.rank >= Rank.STAGIAR.level() && !state.fired && !state.resigned);
+                || (state.rank >= Rank.TRAINEE.level() && !state.fired && !state.resigned);
     }
 
     /**
@@ -132,7 +132,7 @@ public class ReportService implements ReportUseCase {
             if (!(uuid.equals(i.leadGuardUuid) || (i.supportingGuardUuids != null
                     && i.supportingGuardUuids.contains(uuid)))) continue;
             if (i.createdAt < windowStart || i.createdAt > now) continue;
-            incidentLines.add(i.id + (i.resolvedAt != null ? Tr.t(" (rezolvat)") : Tr.t(" (în desfășurare)")));
+            incidentLines.add(i.id + (i.resolvedAt != null ? Tr.t(" (resolved)") : Tr.t(" (under way)")));
         }
 
         int arrests = 0;
@@ -146,17 +146,16 @@ public class ReportService implements ReportUseCase {
                     && f.issuedAt >= windowStart && f.issuedAt <= now) fines++;
         }
 
-        String activity = Tr.t("Puncte de serviciu în perioadă: +%s (total %s). Arestări efectuate: %s. "
-                + "Amenzi emise: %s.", blocksDelta, state.serviceBlocks, arrests, fines);
+        String activity = Tr.t("Service points in the period: +%s (total %s). Arrests made: %s. Fines issued: %s.", blocksDelta, state.serviceBlocks, arrests, fines);
         String missions = missionLines.isEmpty()
-                ? Tr.t("Nicio misiune finalizată în perioadă.")
-                : Tr.t("Misiuni finalizate (%s): %s.", missionLines.size(), String.join("; ", missionLines));
+                ? Tr.t("No mission completed in the period.")
+                : Tr.t("Missions completed (%s): %s.", missionLines.size(), String.join("; ", missionLines));
         String incidents = incidentLines.isEmpty()
-                ? Tr.t("Niciun incident condus în perioadă.")
-                : Tr.t("Incidente (%s): %s.", incidentLines.size(), String.join("; ", incidentLines));
+                ? Tr.t("No incident led in the period.")
+                : Tr.t("Incidents (%s): %s.", incidentLines.size(), String.join("; ", incidentLines));
         if (blocksDelta == 0 && missionLines.isEmpty() && incidentLines.isEmpty()
                 && arrests == 0 && fines == 0) {
-            activity = Tr.t("Nu există activitate înregistrată în perioada raportată.");
+            activity = Tr.t("No activity was recorded in the reporting period.");
         }
         return new ReportDraft(capBytes(activity, FIELD_LIMIT),
                 capBytes(missions, FIELD_LIMIT), capBytes(incidents, FIELD_LIMIT),
@@ -191,7 +190,7 @@ public class ReportService implements ReportUseCase {
                     continue;
                 }
                 var state = players.state(uid);
-                if (state.rank < Rank.STAGIAR.level() || state.fired || state.resigned) continue;
+                if (state.rank < Rank.TRAINEE.level() || state.fired || state.resigned) continue;
                 // Seed a missing snapshot so the first auto-filed window
                 // reports an honest delta instead of lifetime totals.
                 changed |= ActivityReports.ensureBlockSnapshot(store, uuid, state.serviceBlocks);
@@ -264,7 +263,7 @@ public class ReportService implements ReportUseCase {
         ActivityReport report = store.openFor(uuid);
         boolean resubmission;
         if (report != null && ActivityReport.COMISAR_REVIEW.equals(report.status)) {
-            player.refuse("straja.report.pending", "straja.remedy.ask_comisar", report.id);
+            player.refuse("straja.report.pending", "straja.remedy.ask_commissioner", report.id);
             return false;
         }
         if (report == null) {
@@ -297,8 +296,8 @@ public class ReportService implements ReportUseCase {
         ctx.reports().write(store);
         audit.record(AuditActions.REPORT_SUBMIT, player.name(), uuid, report.id, uuid, AuditResults.SUCCESS,
                 resubmission ? "revision_" + report.revision : "filed");
-        player.tell(Tr.t("Raportul %s a fost depus la Secretariat%s. Următoarea raportare: peste %s zile.",
-                report.id, (resubmission ? Tr.t(" (revizia %s)", report.revision) : ""),
+        player.tell(Tr.t("Report %s was filed at the Secretary%s. Next report: in %s days.",
+                report.id, (resubmission ? Tr.t(" (revision %s)", report.revision) : ""),
                 p().reportIntervalDays));
         return true;
     }
@@ -318,25 +317,25 @@ public class ReportService implements ReportUseCase {
         if (latest == null) {
             player.refuse("straja.report.none_mine", "straja.remedy.secretary");
         } else {
-            player.tell(Tr.t("Ultimul raport: %s (revizia %s) — %s.", latest.id, latest.revision,
+            player.tell(Tr.t("Last report: %s (revision %s): %s.", latest.id, latest.revision,
                     describeStatus(latest)));
             if (latest.reviewNote != null && !latest.reviewNote.isBlank()) {
-                player.tell(Tr.t("Nota Comisarului: %s", latest.reviewNote));
+                player.tell(Tr.t("The Commissioner's note: %s", latest.reviewNote));
             }
         }
         long due = ActivityReports.dueAt(store, uuid, now(), intervalMillis());
         long daysLeft = (due - now()) / DAY_MS;
         if (ActivityReports.isOverdue(store, uuid, now(), intervalMillis())) {
-            player.tell(Tr.t("Raportul de activitate este RESTANT — depune-l la Secretariat."));
+            player.tell(Tr.t("Your activity report is OVERDUE; file it at the Secretary."));
         } else {
-            player.tell(Tr.t("Următorul raport e așteptat în %s zile.", Math.max(0, daysLeft)));
+            player.tell(Tr.t("The next report is due in %s days.", Math.max(0, daysLeft)));
         }
     }
 
     @Override
     public void listForReview(PlayerGateway player) {
         if (!players.isCommissioner(player)) {
-            player.refuse("straja.report.verify_comisar", "straja.remedy.ask_comisar");
+            player.refuse("straja.report.verify_commissioner", "straja.remedy.ask_commissioner");
             return;
         }
         var pending = ctx.reports().read().pendingReview();
@@ -344,17 +343,17 @@ public class ReportService implements ReportUseCase {
             player.refuse("straja.report.none_pending", "straja.remedy.wait");
             return;
         }
-        player.tell(Tr.t("Rapoarte în așteptare: %s", pending.size()));
+        player.tell(Tr.t("Pending reports: %s", pending.size()));
         for (ActivityReport r : pending) {
             String marker = ActivityReport.AUTO_FILED.equals(r.source) ? " [AUTO]" : "";
-            player.tell(Tr.t("  %s — %s (revizia %s)%s", r.id, r.authorName, r.revision, marker));
+            player.tell(Tr.t("  %s: %s (revision %s)%s", r.id, r.authorName, r.revision, marker));
         }
     }
 
     @Override
     public boolean review(PlayerGateway player, String id, String decision, String note) {
         if (!players.isCommissioner(player)) {
-            player.refuse("straja.report.verify_comisar", "straja.remedy.ask_comisar");
+            player.refuse("straja.report.verify_commissioner", "straja.remedy.ask_commissioner");
             return false;
         }
         ActivityReportStore store = ctx.reports().read();
@@ -386,9 +385,9 @@ public class ReportService implements ReportUseCase {
         audit.record(AuditActions.REPORT_REVIEW, player.name(), player.uuid().toString(),
                 report.id, report.authorUuid, AuditResults.SUCCESS, status);
         player.tell(switch (status) {
-            case ActivityReport.ACCEPTED -> Tr.t("Raportul %s a fost acceptat.", report.id);
-            case ActivityReport.RETURNED -> Tr.t("Raportul %s a fost returnat cu notă.", report.id);
-            default -> Tr.t("%s este chemat la audiență pentru raportul %s.", report.authorName, report.id);
+            case ActivityReport.ACCEPTED -> Tr.t("Report %s was accepted.", report.id);
+            case ActivityReport.RETURNED -> Tr.t("Report %s was returned with a note.", report.id);
+            default -> Tr.t("%s is called to an audience about report %s.", report.authorName, report.id);
         });
         return true;
     }
@@ -428,10 +427,10 @@ public class ReportService implements ReportUseCase {
 
     private static String describeStatus(ActivityReport r) {
         return switch (r.status) {
-            case ActivityReport.ACCEPTED -> Tr.t("ACCEPTAT");
-            case ActivityReport.RETURNED -> Tr.t("RETURNAT — corectează și retrimite");
-            case ActivityReport.COMISAR_REVIEW -> Tr.t("ești așteptat la Comisar");
-            default -> Tr.t("DEPUS, în așteptarea verificării");
+            case ActivityReport.ACCEPTED -> Tr.t("ACCEPTED");
+            case ActivityReport.RETURNED -> Tr.t("RETURNED: correct it and send it again");
+            case ActivityReport.COMISAR_REVIEW -> Tr.t("the Commissioner is expecting you");
+            default -> Tr.t("FILED, waiting for review");
         };
     }
 

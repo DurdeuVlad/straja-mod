@@ -44,7 +44,7 @@ public class AudienceService implements AudienceUseCase {
     private boolean isMember(PlayerGateway player) {
         var state = players.state(player);
         return players.isCommissioner(player)
-                || (state.rank >= Rank.STAGIAR.level() && !state.fired && !state.resigned);
+                || (state.rank >= Rank.TRAINEE.level() && !state.fired && !state.resigned);
     }
 
     @Override
@@ -92,7 +92,7 @@ public class AudienceService implements AudienceUseCase {
         // Coalesced Comisar notification: one tell per cooldown window.
         store.unnotifiedCount++;
         if (now - store.lastComisarNotifiedAt >= p().audienceNotifyCooldownSeconds * 1000L) {
-            notifyComisar(store.unnotifiedCount);
+            notifyCommissioner(store.unnotifiedCount);
             store.unnotifiedCount = 0;
             store.lastComisarNotifiedAt = now;
         }
@@ -100,8 +100,8 @@ public class AudienceService implements AudienceUseCase {
         audit.record(AuditActions.AUDIENCE_REQUEST, player.name(), uuid, request.id, uuid, AuditResults.SUCCESS,
                 updated ? "reason_updated" : "filed");
         player.tell(updated
-                ? Tr.t("Motivul cererii %s a fost actualizat.", request.id)
-                : Tr.t("Cererea de audiență %s a fost trimisă Comisarului.", request.id));
+                ? Tr.t("The reason of request %s was updated.", request.id)
+                : Tr.t("Audience request %s was sent to the Commissioner.", request.id));
         return true;
     }
 
@@ -115,7 +115,7 @@ public class AudienceService implements AudienceUseCase {
         AudienceStore store = ctx.audiences().read();
         AudienceRequest open = store.openFor(uuid);
         if (open != null) {
-            player.tell(Tr.t("Cererea %s așteaptă decizia Comisarului: \"%s\"", open.id, open.reason));
+            player.tell(Tr.t("Request %s is waiting for the Commissioner's decision: \"%s\"", open.id, open.reason));
         }
         AudienceRequest decided = store.latestDecidedFor(uuid);
         if (decided == null) {
@@ -129,7 +129,7 @@ public class AudienceService implements AudienceUseCase {
     @Override
     public void listForReview(PlayerGateway player) {
         if (!players.isCommissioner(player)) {
-            player.refuse("straja.audience.list_comisar", "straja.remedy.ask_comisar");
+            player.refuse("straja.audience.list_commissioner", "straja.remedy.ask_commissioner");
             return;
         }
         var pending = ctx.audiences().read().pending();
@@ -137,7 +137,7 @@ public class AudienceService implements AudienceUseCase {
             player.refuse("straja.audience.none_pending", "straja.remedy.wait");
             return;
         }
-        player.tell(Tr.t("Cereri de audiență în așteptare: %s", pending.size()));
+        player.tell(Tr.t("Pending audience requests: %s", pending.size()));
         for (AudienceRequest r : pending) {
             player.tell("  " + r.id + " — " + r.requesterName + ": \"" + r.reason + "\"");
         }
@@ -146,7 +146,7 @@ public class AudienceService implements AudienceUseCase {
     @Override
     public boolean resolve(PlayerGateway player, String id, String decision, String note) {
         if (!players.isCommissioner(player)) {
-            player.refuse("straja.audience.decide_comisar", "straja.remedy.ask_comisar");
+            player.refuse("straja.audience.decide_commissioner", "straja.remedy.ask_commissioner");
             return false;
         }
         AudienceStore store = ctx.audiences().read();
@@ -176,8 +176,8 @@ public class AudienceService implements AudienceUseCase {
         audit.record(AuditActions.AUDIENCE_REVIEW, player.name(), player.uuid().toString(),
                 request.id, request.requesterUuid, AuditResults.SUCCESS, status);
         player.tell(AudienceRequest.RESOLVED.equals(status)
-                ? Tr.t("Cererea %s a fost rezolvată.", request.id)
-                : Tr.t("Cererea %s a fost respinsă.", request.id));
+                ? Tr.t("Request %s was resolved.", request.id)
+                : Tr.t("Request %s was rejected.", request.id));
         deliverToRequester(request.id);
         return true;
     }
@@ -244,17 +244,17 @@ public class AudienceService implements AudienceUseCase {
     private void deliverOutcome(AudienceStore store, AudienceRequest request,
                                 PlayerGateway requester) {
         String verdict = AudienceRequest.RESOLVED.equals(request.status)
-                ? Tr.t("rezolvată") : Tr.t("respinsă");
-        requester.tell(Tr.t("%sCererea ta de audiență %s a fost %s de Comisar.%s", Text.STRAJA_PREFIX,
+                ? Tr.t("resolved") : Tr.t("rejected");
+        requester.tell(Tr.t("%sYour audience request %s was %s by the Commissioner.%s", Text.STRAJA_PREFIX,
                 request.id, verdict,
-                (request.resolutionNote.isBlank() ? "" : Tr.t(" Notă: %s", request.resolutionNote))));
+                (request.resolutionNote.isBlank() ? "" : Tr.t(" Note: %s", request.resolutionNote))));
         request.outcomeDelivered = true;
     }
 
-    private void notifyComisar(int newCount) {
+    private void notifyCommissioner(int newCount) {
         for (PlayerGateway online : ctx.server().onlinePlayers()) {
             if (players.isCommissioner(online)) {
-                online.tell(Tr.t("%s cereri de audiență noi așteaptă la Secretariat.",
+                online.tell(Tr.t("%s new audience requests are waiting at the Secretary.",
                         Text.STRAJA_PREFIX + newCount));
             }
         }

@@ -144,9 +144,9 @@ class GuardServiceTest {
     void fullQuizPromotesToJunior() {
         TestPlayer p = recruitToStagiar();
         var state = players.state(p.uuid());
-        assertEquals(Rank.STAGIAR.level(), state.rank);
+        assertEquals(Rank.TRAINEE.level(), state.rank);
         assertTrue(state.quizPassed);
-        assertTrue(p.told("Stagiar"));
+        assertTrue(p.told("Trainee"));
     }
 
     @Test
@@ -160,7 +160,7 @@ class GuardServiceTest {
         assertEquals(1, state.quizIndex);
         assertEquals(0, state.quizCorrect);
         assertNull(state.quizCooldownAt, "one affordable miss must not cooldown the attempt");
-        assertTrue(p.told("Răspuns greșit"));
+        assertTrue(p.told("Wrong answer"));
         // second miss: threshold (5/6) is unreachable -> fail fast, cooldown, reset
         guards.quiz(p, "tot greșit");
         state = players.state(p.uuid());
@@ -168,9 +168,9 @@ class GuardServiceTest {
         assertTrue(state.quizCooldownAt > clock.nowMillis());
         assertEquals(0, state.quizIndex, "failed attempt restarts from the first question");
         assertEquals(0, state.quizCorrect);
-        assertTrue(p.told("Examen picat"));
+        assertTrue(p.told("Exam failed"));
         // cooling down: further answers are refused
-        guards.quiz(p, "comisarul");
+        guards.quiz(p, "the commissioner");
         assertEquals(0, players.state(p.uuid()).quizIndex);
         // after cooldown the retake starts clean at the first question
         clock.advance(ctx.policies().quizCooldownMinutes * 60_000L + 1);
@@ -195,9 +195,9 @@ class GuardServiceTest {
         }
         var state = players.state(p.uuid());
         assertEquals(quiz.size() - 1, state.quizCorrect, "one miss out of six still passes");
-        assertEquals(Rank.STAGIAR.level(), state.rank);
+        assertEquals(Rank.TRAINEE.level(), state.rank);
         assertTrue(state.quizPassed);
-        assertTrue(p.told("Examen promovat"));
+        assertTrue(p.told("Exam passed"));
     }
 
     @Test
@@ -212,7 +212,7 @@ class GuardServiceTest {
     void uninvitedCannotQuiz() {
         TestPlayer p = server.add("stranger");
         guards.quiz(p, "disciplina");
-        assertTrue(p.told("Recepție"), "no application → directed to Recepție");
+        assertTrue(p.told("Reception"), "no application → directed to Recepție");
         assertEquals(0, players.state(p.uuid()).quizIndex);
     }
 
@@ -223,7 +223,7 @@ class GuardServiceTest {
         TestPlayer p = invitedRecruit();
         var prompt = guards.currentQuizPrompt(p).orElseThrow();
         assertFalse(prompt.questionId().isBlank());
-        assertEquals("Recrutare Straja", prompt.title());
+        assertEquals("Straja Recruitment", prompt.title());
         assertEquals(120, prompt.maxLength());
         var state = players.state(p.uuid());
         assertEquals(prompt.questionId(), state.quizOrder.get(state.quizIndex),
@@ -278,7 +278,7 @@ class GuardServiceTest {
         assertTrue(state.quizCooldownAt > clock.nowMillis());
         assertEquals(0, state.quizIndex);
         assertTrue(guards.currentQuizPrompt(p).isEmpty());
-        assertFalse(guards.answerQuiz(p, next.questionId(), "comisarul"),
+        assertFalse(guards.answerQuiz(p, next.questionId(), "the commissioner"),
                 "answers during cooldown must fail closed");
     }
 
@@ -286,7 +286,7 @@ class GuardServiceTest {
     void promptRequiresEligibleStatus() {
         TestPlayer stranger = server.add("stranger");
         assertTrue(guards.currentQuizPrompt(stranger).isEmpty());
-        assertTrue(stranger.told("Recepție"));
+        assertTrue(stranger.told("Reception"));
 
         TestPlayer p = invitedRecruit();
         var state = players.state(p.uuid());
@@ -330,7 +330,7 @@ class GuardServiceTest {
     void trainingPromptPersistsAndBoundAnswerPasses() {
         TestPlayer p = recruitToStagiar();
         var prompt = guards.currentQuizPrompt(p).orElseThrow();
-        assertEquals("Instruire Straja", prompt.title());
+        assertEquals("Straja Training", prompt.title());
         assertEquals(prompt.questionId(), players.state(p.uuid()).trainingQuizId,
                 "the exposed training id must be the persisted server-selected one");
         var item = policyTraining(prompt.questionId());
@@ -394,7 +394,7 @@ class GuardServiceTest {
         var after = players.state(p.uuid());
         assertFalse(after.duty);
         assertEquals("patrol_time_cap", after.lastEndReason);
-        assertTrue(p.told("Serviciul s-a încheiat"));
+        assertTrue(p.told("Your shift ended"));
         assertEquals(1, countItem(p, "minecraft:iron_sword"), "gear is kept at the cap");
     }
 
@@ -480,13 +480,13 @@ class GuardServiceTest {
                 .filter(q -> q.id().equals(last.quizOrder.get(last.quizIndex))).findFirst().orElseThrow();
         guards.quiz(p, lastQuestion.answers().get(0));
         var state = players.state(p.uuid());
-        assertEquals(Rank.STAGIAR.level(), state.rank);
+        assertEquals(Rank.TRAINEE.level(), state.rank);
         assertEquals(0, state.kitClaimedRank, "undeliverable kit stays claimable");
-        assertTrue(p.told("Kitul nu încape"));
+        assertTrue(p.told("The kit does not fit"));
         // free slots -> /straja kit delivers it
         for (int i = 0; i < p.inventory.slots(); i++) p.inventory.extract(i, 64);
         guards.kit(p);
-        assertEquals(Rank.STAGIAR.level(), players.state(p.uuid()).kitClaimedRank);
+        assertEquals(Rank.TRAINEE.level(), players.state(p.uuid()).kitClaimedRank);
         assertEquals(1, countItem(p, "minecraft:iron_sword"));
     }
 
@@ -497,7 +497,7 @@ class GuardServiceTest {
         TestPlayer p = recruitToStagiar();
         guards.startDuty(p);
         assertFalse(players.state(p.uuid()).duty);
-        assertTrue(p.told("Checkpoint-urile nu sunt configurate"));
+        assertTrue(p.told("Checkpoints are not configured"));
     }
 
     @Test
@@ -529,7 +529,7 @@ class GuardServiceTest {
         guards.checkpoint(p, "checkpoint_1");
         assertEquals("ACTIVE", players.state(p.uuid()).patrolState);
         assertEquals(1, players.state(p.uuid()).patrolIndex);
-        assertTrue(p.told("Checkpoint atins. Următorul: Checkpoint 2 (2, 64, 0)"));
+        assertTrue(p.told("Checkpoint 2 (2, 64, 0)"));
     }
 
     @Test
@@ -555,12 +555,12 @@ class GuardServiceTest {
         assertTrue(guards.invite(commissioner(), p));
         assertTrue(guards.nextExamQuestion(p).isEmpty(), "nothing is under way yet");
         for (var question : ctx.policies().quiz) {
-            assertFalse(question.question().contains("scrie"), question.question());
+            assertFalse(question.question().contains("write:"), question.question());
             assertEquals(1, question.answers().stream().filter(a -> a.matches("[abc]")).count());
         }
         var prompt = guards.currentQuizPrompt(p).orElseThrow();
         for (int i = 0; i < ctx.policies().quiz.size(); i++) {
-            assertTrue(prompt.progress().contains((i + 1) + " din 6"), prompt.progress());
+            assertTrue(prompt.progress().contains((i + 1) + " of 6"), prompt.progress());
             var letters = policyQuiz(prompt.questionId()).answers();
             assertTrue(guards.answerQuiz(p, prompt.questionId(), letters.getLast() + ")"));
             if (i < 5) prompt = guards.nextExamQuestion(p).orElseThrow();
@@ -575,7 +575,8 @@ class GuardServiceTest {
         var configured = com.dwurdy.straja.domain.model.StrajaPolicies.parseQuiz(java.util.List.of(
                 "comisar|0|Cine conduce Straja? (scrie: comisarul)|comisarul;sefu",
                 "comisar|0|Cine e șeful? (scrie: sefu)|sefu"));
-        var modern = com.dwurdy.straja.domain.model.StrajaPolicies.modernQuiz(configured, shipped);
+        var modern = com.dwurdy.straja.domain.model.StrajaPolicies.modernQuiz(configured, shipped,
+                com.dwurdy.straja.config.StrajaLanguage::wordings);
         assertEquals(shipped.get(0).question(), modern.get(0).question());
         assertTrue(modern.get(0).accepts("b") && modern.get(0).accepts("sefu"));
         assertEquals("Cine e șeful? (scrie: sefu)", modern.get(1).question(), "the owner's question stays");
@@ -592,7 +593,7 @@ class GuardServiceTest {
         guards.guidePatrol(p);
         assertEquals("ACTIVE", players.state(p.uuid()).patrolState);
         // 99 blocks to the west while looking south: turn right
-        assertEquals("Checkpoint 1: 99 blocuri, la dreapta", p.actionbarMessages.getLast());
+        assertEquals("Checkpoint 1: 99 blocks to the right", p.actionbarMessages.getLast());
         standAt(p, 1);
         var second = players.state(p.uuid());
         second.patrolRounds = 1;
@@ -618,9 +619,9 @@ class GuardServiceTest {
             guards.tickPlayerDuty(p);
         }
         guards.stopDuty(p);
-        var lines = p.messages.stream().filter(m -> m.startsWith("Ai acumulat +")).toList();
+        var lines = p.messages.stream().filter(m -> m.startsWith("You earned +")).toList();
         assertEquals(3, lines.size(), "the first minute, one block, the rest: " + lines);
-        long told = lines.stream().mapToLong(m -> Long.parseLong(m.replaceAll("^Ai acumulat \\+(\\d+).*", "$1"))).sum();
+        long told = lines.stream().mapToLong(m -> Long.parseLong(m.replaceAll("^You earned \\+(\\d+).*", "$1"))).sum();
         assertEquals(players.state(p.uuid()).unpaidSalary - before, told, "the lines add up to the balance");
     }
 
@@ -653,7 +654,7 @@ class GuardServiceTest {
         assertTrue(state.duty);
         assertNull(state.lastEndReason);
         assertNull(state.deadlineAt);
-        assertTrue(p.told("serviciul continuă"), "the missed beat is told, not silent");
+        assertTrue(p.told("your shift continues"), "the missed beat is told, not silent");
     }
 
     @Test
@@ -697,7 +698,7 @@ class GuardServiceTest {
         // replay: the same payout must not double-deliver
         guards.salary(p);
         assertEquals(expected, currency.balance);
-        assertTrue(p.told("Nu ai salariu disponibil"));
+        assertTrue(p.told("You have no salary available"));
     }
 
     @Test
@@ -715,7 +716,7 @@ class GuardServiceTest {
         assertEquals("REVIEW", state.salaryPaymentStatus);
         assertEquals(50, state.unpaidSalary, "unconfirmed attempt must not clear the balance");
         assertEquals(before, currency.depositCalls, "no second payout may be attempted");
-        assertTrue(p.told("verificarea Comisarului"));
+        assertTrue(p.told("the Commissioner's review"));
         // subsequent attempts stay locked
         guards.salary(p);
         assertEquals("REVIEW", players.state(p.uuid()).salaryPaymentStatus);
@@ -761,7 +762,7 @@ class GuardServiceTest {
     void foodRequiresActiveDuty() {
         TestPlayer p = recruitToStagiar();
         guards.food(p);
-        assertTrue(p.told("numai în timpul unei ture active"));
+        assertTrue(p.told("only issued during an active shift"));
     }
 
     @Test
@@ -771,11 +772,11 @@ class GuardServiceTest {
         assertEquals(6, p.inventory.slots.stream().filter(s -> !s.isEmpty()).count());
         assertEquals(1, countItem(p, "minecraft:iron_sword"));
         var state = players.state(p.uuid());
-        assertEquals(Rank.STAGIAR.level(), state.kitClaimedRank);
+        assertEquals(Rank.TRAINEE.level(), state.kitClaimedRank);
         long bonus = ctx.policies().promotionBonusHours * ctx.policies().salaryPerHour(1);
         assertEquals(bonus, state.unpaidSalary, "rank-up pays the configured salary bonus");
         guards.kit(p);
-        assertTrue(p.told("deja ridicat"));
+        assertTrue(p.told("already claimed"));
     }
 
     // ---------------------------------------------------------------- status hooks
@@ -789,7 +790,7 @@ class GuardServiceTest {
         guards.onStatusChange((target, reason) -> calls.add("second:" + reason));
         guards.suspend(c, p);
         assertEquals(2, calls.size(), "every registered status hook must run");
-        assertEquals(java.util.List.of("first:suspendat din Strajă", "second:suspendat din Strajă"), calls);
+        assertEquals(java.util.List.of("first:suspended from Straja", "second:suspended from Straja"), calls);
     }
 
     // ---------------------------------------------------------------- resignation
@@ -817,7 +818,7 @@ class GuardServiceTest {
         guards.resign(p, null);
         clock.advance(ctx.policies().resignationNoticeMinutes * 60_000L + 1);
         guards.resign(p, "confirm");
-        assertEquals(java.util.List.of(p.uuid() + ":demisie în preaviz", p.uuid() + ":demisie semnată"), calls,
+        assertEquals(java.util.List.of(p.uuid() + ":resignation notice", p.uuid() + ":resignation signed"), calls,
                 "both resignation status transitions must notify room and mission lifecycle hooks");
     }
 
@@ -825,7 +826,7 @@ class GuardServiceTest {
     void rejoinCapsAtSergent() {
         TestPlayer p = recruitToStagiar();
         var state = players.state(p.uuid());
-        state.rank = Rank.CAPITAN.level();
+        state.rank = Rank.CAPTAIN.level();
         players.save(p.uuid(), state);
         guards.resign(p, null);
         clock.advance(ctx.policies().resignationNoticeMinutes * 60_000L + 1);
@@ -833,7 +834,7 @@ class GuardServiceTest {
         clock.advance(ctx.policies().resignationCooldownDays * 24L * 3600_000L + 1);
         guards.rejoin(p);
         state = players.state(p.uuid());
-        assertEquals(Rank.LOCOTENENT.level(), state.rank);
+        assertEquals(Rank.LIEUTENANT.level(), state.rank);
         assertFalse(state.resigned);
     }
 
@@ -844,8 +845,8 @@ class GuardServiceTest {
         TestPlayer c = v2Comisar();
         TestPlayer p = recruitToStagiar();
         guards.promote(c, p); // no petition filed — nothing to approve
-        assertEquals(Rank.STAGIAR.level(), players.state(p.uuid()).rank);
-        assertTrue(c.told("refuzată"));
+        assertEquals(Rank.TRAINEE.level(), players.state(p.uuid()).rank);
+        assertTrue(c.told("refused"));
         // The member files the petition; the comisar's promote stamps it.
         setBlocks(p, 60);
         guards.requestPetition(p, "motiv");
@@ -877,7 +878,7 @@ class GuardServiceTest {
     @Test
     void suspendOnV2MemberPersistsThroughProjection() {
         TestPlayer c = v2Comisar();
-        TestPlayer p = v2Member(com.dwurdy.straja.domain.model.CareerGrade.MILITARY_STRAJER);
+        TestPlayer p = v2Member(com.dwurdy.straja.domain.model.CareerGrade.MILITARY_GUARD);
         guards.suspend(c, p);
         assertEquals(com.dwurdy.straja.domain.model.PersonnelStatus.SUSPENDED,
                 v2Personnel.find(p.uuid().toString()).membershipStatus);
@@ -889,7 +890,7 @@ class GuardServiceTest {
     @Test
     void fireOnV2MemberTerminatesRecord() {
         TestPlayer c = v2Comisar();
-        TestPlayer p = v2Member(com.dwurdy.straja.domain.model.CareerGrade.MILITARY_STRAJER);
+        TestPlayer p = v2Member(com.dwurdy.straja.domain.model.CareerGrade.MILITARY_GUARD);
         guards.fire(c, p);
         assertEquals(com.dwurdy.straja.domain.model.PersonnelStatus.TERMINATED,
                 v2Personnel.find(p.uuid().toString()).membershipStatus);
@@ -899,7 +900,7 @@ class GuardServiceTest {
     @Test
     void reinstateOnV2MemberReactivatesRecord() {
         TestPlayer c = v2Comisar();
-        TestPlayer p = v2Member(com.dwurdy.straja.domain.model.CareerGrade.MILITARY_STRAJER);
+        TestPlayer p = v2Member(com.dwurdy.straja.domain.model.CareerGrade.MILITARY_GUARD);
         guards.suspend(c, p);
         assertTrue(guards.reinstate(c, p));
         assertEquals(com.dwurdy.straja.domain.model.PersonnelStatus.AUTHORIZED_ACTIVE,
@@ -910,17 +911,17 @@ class GuardServiceTest {
     @Test
     void demoteOnV2MemberDropsRecordGrade() {
         TestPlayer c = v2Comisar();
-        TestPlayer p = v2Member(com.dwurdy.straja.domain.model.CareerGrade.MILITARY_STRAJER);
+        TestPlayer p = v2Member(com.dwurdy.straja.domain.model.CareerGrade.MILITARY_GUARD);
         guards.demote(c, p);
-        assertEquals(com.dwurdy.straja.domain.model.CareerGrade.MILITARY_STAGIAR,
+        assertEquals(com.dwurdy.straja.domain.model.CareerGrade.MILITARY_TRAINEE,
                 v2Personnel.find(p.uuid().toString()).careerGrade);
-        assertEquals(Rank.STAGIAR.level(), players.state(p.uuid()).rank);
+        assertEquals(Rank.TRAINEE.level(), players.state(p.uuid()).rank);
     }
 
     @Test
     void demoteEntryGradeV2MemberTerminatesRecord() {
         TestPlayer c = v2Comisar();
-        TestPlayer p = v2Member(com.dwurdy.straja.domain.model.CareerGrade.MILITARY_STAGIAR);
+        TestPlayer p = v2Member(com.dwurdy.straja.domain.model.CareerGrade.MILITARY_TRAINEE);
         guards.demote(c, p);
         assertEquals(com.dwurdy.straja.domain.model.PersonnelStatus.TERMINATED,
                 v2Personnel.find(p.uuid().toString()).membershipStatus);
@@ -939,7 +940,7 @@ class GuardServiceTest {
     @Test
     void suspendOnTerminatedV2MemberRefuses() {
         TestPlayer c = v2Comisar();
-        TestPlayer p = v2Member(com.dwurdy.straja.domain.model.CareerGrade.MILITARY_STRAJER);
+        TestPlayer p = v2Member(com.dwurdy.straja.domain.model.CareerGrade.MILITARY_GUARD);
         guards.fire(c, p);
         guards.suspend(c, p);
         // A terminated record must not be resurrected into a suspension.
@@ -956,19 +957,19 @@ class GuardServiceTest {
     @Test
     void demoteLocotenentToProfessionalEndsDuty() {
         TestPlayer c = v2Comisar();
-        TestPlayer p = v2Member(com.dwurdy.straja.domain.model.CareerGrade.PROFESSIONAL_ZILIER);
+        TestPlayer p = v2Member(com.dwurdy.straja.domain.model.CareerGrade.PROFESSIONAL_DAY_LABORER);
         // Promotion path: grade written on the record, careerOrigin stays PROFESSIONAL.
         var personnelStore = personnelRepo.read();
         var record = personnelStore.records.get(p.uuid().toString());
-        record.careerGrade = com.dwurdy.straja.domain.model.CareerGrade.OFFICER_LOCOTENENT;
+        record.careerGrade = com.dwurdy.straja.domain.model.CareerGrade.OFFICER_LIEUTENANT;
         record.employmentMode = com.dwurdy.straja.domain.model.EmploymentMode.FULL_TIME;
         personnelRepo.write(personnelStore);
-        assertEquals(Rank.LOCOTENENT.level(), players.state(p.uuid()).rank);
+        assertEquals(Rank.LIEUTENANT.level(), players.state(p.uuid()).rank);
         var state = players.state(p.uuid());
         state.duty = true;
         players.save(p.uuid(), state);
         guards.demote(c, p);
-        assertEquals(com.dwurdy.straja.domain.model.CareerGrade.PROFESSIONAL_MESTER,
+        assertEquals(com.dwurdy.straja.domain.model.CareerGrade.PROFESSIONAL_MASTER,
                 v2Personnel.find(p.uuid().toString()).careerGrade);
         // MESTER projects to civilian rank — the member left the sworn corps:
         // duty must be ended, not left running on a trades member.
@@ -978,7 +979,7 @@ class GuardServiceTest {
     @Test
     void tradesMemberReinstateWorks() {
         TestPlayer c = v2Comisar();
-        TestPlayer p = v2Member(com.dwurdy.straja.domain.model.CareerGrade.PROFESSIONAL_ZILIER);
+        TestPlayer p = v2Member(com.dwurdy.straja.domain.model.CareerGrade.PROFESSIONAL_DAY_LABORER);
         guards.suspend(c, p);
         assertTrue(players.state(p.uuid()).suspended);
         assertTrue(guards.reinstate(c, p));
@@ -992,7 +993,7 @@ class GuardServiceTest {
         // flag-commissioner has no V2 appointment, so the personnel write is
         // denied and the legacy state must be spared.
         TestPlayer c = commissioner();
-        TestPlayer p = v2Member(com.dwurdy.straja.domain.model.CareerGrade.MILITARY_STRAJER);
+        TestPlayer p = v2Member(com.dwurdy.straja.domain.model.CareerGrade.MILITARY_GUARD);
         v2Personnel.useAuthorization(
                 new AuthorizationService(personnelRepo, clock));
         guards.suspend(c, p);
@@ -1005,7 +1006,7 @@ class GuardServiceTest {
     void lieutenantHasElevatedPermissionButNotCommissioner() {
         TestPlayer lt = server.add("locotenent");
         var state = players.state(lt.uuid());
-        state.rank = Rank.CAPITAN.level();
+        state.rank = Rank.CAPTAIN.level();
         players.save(lt.uuid(), state);
         assertEquals(PermissionLevel.LIEUTENANT, players.permissionLevel(lt, players.state(lt.uuid())));
         assertFalse(players.isCommissioner(lt));
@@ -1159,14 +1160,14 @@ class GuardServiceTest {
         guards.checkpoint(p, "nonexistent");
         assertEquals("ACTIVE", players.state(p.uuid()).patrolState,
                 "an unknown checkpoint id must not advance the patrol");
-        assertTrue(p.told("Nu ești la checkpoint"));
+        assertTrue(p.told("You are not at checkpoint"));
     }
 
     @Test
     void setupErrorDoesNotAdvertiseTypedCommand() {
         TestPlayer p = recruitToStagiar();
         guards.startDuty(p);
-        assertTrue(p.told("puncte de patrulare"));
+        assertTrue(p.told("patrol points"));
         assertFalse(p.messages.stream().anyMatch(m -> m.contains("/straja")),
                 "player-facing setup errors must not advertise typed commands");
     }
@@ -1205,12 +1206,12 @@ class GuardServiceTest {
     @Test
     void seniorStartsFreeDutyWithoutConfiguredCheckpoints() {
         // No checkpoints placed at all — patrol guards are blocked, seniors are not.
-        TestPlayer senior = guardAtRank(Rank.LOCOTENENT.level());
+        TestPlayer senior = guardAtRank(Rank.LIEUTENANT.level());
         guards.startDuty(senior);
         var state = players.state(senior.uuid());
         assertTrue(state.duty, "senior must start a free shift without checkpoints");
         assertEquals("FREE", state.mode);
-        assertTrue(senior.told("Tură liberă"));
+        assertTrue(senior.told("Free duty"));
     }
 
     @Test
@@ -1227,12 +1228,12 @@ class GuardServiceTest {
         TestPlayer junior = recruitToStagiar();
         guards.startDuty(junior);
         assertFalse(players.state(junior.uuid()).duty);
-        assertTrue(junior.told("puncte de patrulare"));
+        assertTrue(junior.told("patrol points"));
     }
 
     @Test
     void freeDutyAccruesHourlyAndIgnoresAfkGate() {
-        TestPlayer senior = guardAtRank(Rank.LOCOTENENT.level());
+        TestPlayer senior = guardAtRank(Rank.LIEUTENANT.level());
         guards.startDuty(senior);
         // One real hour — far beyond the 90s AFK grace, with zero movement.
         clock.advance(3600_000L);
@@ -1240,14 +1241,14 @@ class GuardServiceTest {
         var state = players.state(senior.uuid());
         assertTrue(state.duty);
         long bonus = ctx.policies().promotionBonusHours * ctx.policies().salaryPerHour(1);
-        assertEquals(ctx.policies().salaryPerHour(Rank.LOCOTENENT.level()) + bonus,
+        assertEquals(ctx.policies().salaryPerHour(Rank.LIEUTENANT.level()) + bonus,
                 state.unpaidSalary, "one real hour of free duty pays the hourly wage");
         assertFalse(state.salaryActivityPaused, "trusted ranks never hit the AFK salary gate");
     }
 
     @Test
     void freeDutyEndsAtWill() {
-        TestPlayer senior = guardAtRank(Rank.LOCOTENENT.level());
+        TestPlayer senior = guardAtRank(Rank.LIEUTENANT.level());
         guards.startDuty(senior);
         clock.advance(5 * 60_000L);
         guards.stopDuty(senior);
@@ -1270,7 +1271,7 @@ class GuardServiceTest {
 
     @Test
     void workShiftPaysTheProfessionalHourlyRate() {
-        TestPlayer p = tradesman(com.dwurdy.straja.domain.model.CareerGrade.PROFESSIONAL_MESERIAS,
+        TestPlayer p = tradesman(com.dwurdy.straja.domain.model.CareerGrade.PROFESSIONAL_TRADESMAN,
                 "meserias");
         guards.startWorkShift(p);
         var state = players.state(p.uuid());
@@ -1292,7 +1293,7 @@ class GuardServiceTest {
 
     @Test
     void workShiftStopsWithRegularStopAndSkipsSecretary() {
-        TestPlayer p = tradesman(com.dwurdy.straja.domain.model.CareerGrade.PROFESSIONAL_MESTER,
+        TestPlayer p = tradesman(com.dwurdy.straja.domain.model.CareerGrade.PROFESSIONAL_MASTER,
                 "maistru");
         guards.startWorkShift(p);
         guards.tickPlayerDuty(p); // stamps the movement marker before the shift ages
@@ -1310,7 +1311,7 @@ class GuardServiceTest {
 
     @Test
     void workShiftAfkPausesAndResumesAccrual() {
-        TestPlayer p = tradesman(com.dwurdy.straja.domain.model.CareerGrade.PROFESSIONAL_ZILIER,
+        TestPlayer p = tradesman(com.dwurdy.straja.domain.model.CareerGrade.PROFESSIONAL_DAY_LABORER,
                 "zilier");
         guards.startWorkShift(p);
         guards.tickPlayerDuty(p); // first tick stamps the movement marker
@@ -1327,7 +1328,7 @@ class GuardServiceTest {
 
     @Test
     void chatOnDutyCountsAsActivity() {
-        TestPlayer p = tradesman(com.dwurdy.straja.domain.model.CareerGrade.PROFESSIONAL_ZILIER,
+        TestPlayer p = tradesman(com.dwurdy.straja.domain.model.CareerGrade.PROFESSIONAL_DAY_LABORER,
                 "zilier_chat");
         guards.startWorkShift(p);
         guards.tickPlayerDuty(p); // stamp the marker
@@ -1375,7 +1376,7 @@ class GuardServiceTest {
         assertEquals("offline_auto_end", ended.lastEndReason);
         assertEquals(earnedOnline, ended.unpaidSalary,
                 "a disconnect is a pause — the absence pays nothing");
-        assertTrue(p.told("Tura s-a încheiat automat"));
+        assertTrue(p.told("The shift ended automatically"));
     }
 
     @Test
@@ -1406,7 +1407,7 @@ class GuardServiceTest {
 
     @Test
     void workShiftHonorsMemberStateSuspensions() {
-        TestPlayer p = tradesman(com.dwurdy.straja.domain.model.CareerGrade.PROFESSIONAL_ZILIER,
+        TestPlayer p = tradesman(com.dwurdy.straja.domain.model.CareerGrade.PROFESSIONAL_DAY_LABORER,
                 "zilier_state");
         // V2 lifecycle flags are projected from the personnel record —
         // suspend the member the authoritative way.
@@ -1426,7 +1427,7 @@ class GuardServiceTest {
 
     @Test
     void dutyViewOffersWorkShiftToTrades() {
-        TestPlayer p = tradesman(com.dwurdy.straja.domain.model.CareerGrade.PROFESSIONAL_ZILIER,
+        TestPlayer p = tradesman(com.dwurdy.straja.domain.model.CareerGrade.PROFESSIONAL_DAY_LABORER,
                 "zilier_view");
         var view = guards.dutyView(p);
         assertTrue(view.canStartWork());
@@ -1441,13 +1442,13 @@ class GuardServiceTest {
 
     @Test
     void absenceNoticeIsRecordedAuditedAndBounded() {
-        TestPlayer p = tradesman(com.dwurdy.straja.domain.model.CareerGrade.PROFESSIONAL_MESERIAS,
+        TestPlayer p = tradesman(com.dwurdy.straja.domain.model.CareerGrade.PROFESSIONAL_TRADESMAN,
                 "plecat");
         guards.declareAbsence(p, 5, "concediu");
         var record = v2Personnel.find(p.uuid().toString());
         assertEquals(clock.nowMillis() + 5L * 86_400_000L, record.absentUntil);
         assertEquals("concediu", record.absenceReason);
-        assertTrue(p.told("Absență înregistrată"));
+        assertTrue(p.told("Absence recorded"));
 
         guards.declareAbsence(p, 0, "");
         guards.declareAbsence(p, ctx.policies().absenceMaxNoticeDays + 1, "");
@@ -1461,12 +1462,12 @@ class GuardServiceTest {
         guards.declareAbsence(p, 3, "");
         assertNull(v2Personnel.find(p.uuid().toString()),
                 "a civilian never gains a personnel record through the notice");
-        assertTrue(p.told("membrii activi"), "the refusal names the member-only rule");
+        assertTrue(p.told("Only active Straja members"), "the refusal names the member-only rule");
     }
 
     @Test
     void freeDutyIsNotCappedByThePatrolTimer() {
-        TestPlayer senior = guardAtRank(Rank.LOCOTENENT.level());
+        TestPlayer senior = guardAtRank(Rank.LIEUTENANT.level());
         guards.startDuty(senior);
         var state = players.state(senior.uuid());
         state.dutyStartedAt =
@@ -1485,7 +1486,7 @@ class GuardServiceTest {
         assertTrue(guards.declareNativeFaction(p, "Gilda Mercenarilor"));
         assertEquals("Gilda Mercenarilor", players.state(p.uuid()).nativeFaction);
         guards.showStatus(p);
-        assertTrue(p.told("Facțiune nativă: Gilda Mercenarilor"));
+        assertTrue(p.told("Native faction: Gilda Mercenarilor"));
     }
 
     @Test
@@ -1534,11 +1535,11 @@ class GuardServiceTest {
         // without the points the ask is refused with a how-to-earn remedy.
         TestPlayer p = recruitToStagiar();
         guards.requestPromotion(p);
-        assertEquals(Rank.STAGIAR.level(), players.state(p.uuid()).rank);
+        assertEquals(Rank.TRAINEE.level(), players.state(p.uuid()).rank);
         assertNull(players.state(p.uuid()).examGrade);
         assertNull(v2Promotions.findOpen(p.uuid().toString(),
-                com.dwurdy.straja.domain.model.CareerGrade.MILITARY_STRAJER));
-        assertTrue(p.told("puncte de serviciu"));
+                com.dwurdy.straja.domain.model.CareerGrade.MILITARY_GUARD));
+        assertTrue(p.told("service points"));
     }
 
     @Test
@@ -1548,9 +1549,9 @@ class GuardServiceTest {
         guards.requestPromotion(p);
         assertEquals("MILITARY_STRAJER", players.state(p.uuid()).examGrade);
         assertNull(v2Promotions.findOpen(p.uuid().toString(),
-                com.dwurdy.straja.domain.model.CareerGrade.MILITARY_STRAJER));
-        assertTrue(p.told("Examen de avansare"));
-        assertTrue(p.told("Întrebarea 1/"));
+                com.dwurdy.straja.domain.model.CareerGrade.MILITARY_GUARD));
+        assertTrue(p.told("Promotion exam"));
+        assertTrue(p.told("Question 1/"));
     }
 
     @Test
@@ -1566,10 +1567,10 @@ class GuardServiceTest {
         }
         assertNull(players.state(p.uuid()).examGrade);
         var record = v2Personnel.find(p.uuid().toString());
-        assertEquals(com.dwurdy.straja.domain.model.CareerGrade.MILITARY_STRAJER,
+        assertEquals(com.dwurdy.straja.domain.model.CareerGrade.MILITARY_GUARD,
                 record.careerGrade);
         assertEquals(Rank.GUARD.level(), players.state(p.uuid()).rank);
-        assertTrue(p.told("Examen promovat"));
+        assertTrue(p.told("Exam passed"));
     }
 
     @Test
@@ -1587,7 +1588,7 @@ class GuardServiceTest {
         var state = players.state(p.uuid());
         assertNull(state.examGrade);
         assertNotNull(state.examCooldownAt);
-        assertTrue(p.told("Examen picat"));
+        assertTrue(p.told("Exam failed"));
         // Cooldown elapsed → a fresh exam can start.
         clock.advance(120L * 60 * 1000);
         guards.requestPromotion(p);
@@ -1598,19 +1599,19 @@ class GuardServiceTest {
     void specialistAskNeedsServiceBlocksToo() {
         TestPlayer p = server.add("zilier");
         v2Personnel.authorize("bootstrap", p.uuid().toString(),
-                com.dwurdy.straja.domain.model.CareerGrade.PROFESSIONAL_ZILIER,
+                com.dwurdy.straja.domain.model.CareerGrade.PROFESSIONAL_DAY_LABORER,
                 com.dwurdy.straja.domain.model.EmploymentMode.PART_TIME,
                 "TEST", "hq", "auth:zilier");
         setBlocks(p, 0);
         guards.requestPromotion(p);
-        assertTrue(p.told("puncte de serviciu"));
+        assertTrue(p.told("service points"));
         assertNull(v2Promotions.findOpen(p.uuid().toString(),
-                com.dwurdy.straja.domain.model.CareerGrade.PROFESSIONAL_MESERIAS));
+                com.dwurdy.straja.domain.model.CareerGrade.PROFESSIONAL_TRADESMAN));
         // With the XP banked, the ask files into the officer review queue.
         setBlocks(p, 60);
         guards.requestPromotion(p);
         assertNotNull(v2Promotions.findOpen(p.uuid().toString(),
-                com.dwurdy.straja.domain.model.CareerGrade.PROFESSIONAL_MESERIAS));
+                com.dwurdy.straja.domain.model.CareerGrade.PROFESSIONAL_TRADESMAN));
     }
 
     @Test
@@ -1620,14 +1621,14 @@ class GuardServiceTest {
         setBlocks(p, 60);
         guards.requestPetition(p, "motiv");
         var application = v2Promotions.findOpen(p.uuid().toString(),
-                com.dwurdy.straja.domain.model.CareerGrade.MILITARY_STRAJER);
+                com.dwurdy.straja.domain.model.CareerGrade.MILITARY_GUARD);
         assertNotNull(application);
         v2Promotions.approve(comisar.uuid().toString(), application.applicationId,
                 application.version);
         assertEquals(Rank.GUARD.level(), players.state(p.uuid()).rank,
                 "V2 approval projects onto the legacy rank on next read");
         assertTrue(v2Personnel.find(p.uuid().toString()).careerGrade
-                == com.dwurdy.straja.domain.model.CareerGrade.MILITARY_STRAJER);
+                == com.dwurdy.straja.domain.model.CareerGrade.MILITARY_GUARD);
     }
 
     @Test
@@ -1637,9 +1638,9 @@ class GuardServiceTest {
         setBlocks(p, 60);
         guards.requestPetition(p, "motiv");
         var application = v2Promotions.findOpen(p.uuid().toString(),
-                com.dwurdy.straja.domain.model.CareerGrade.MILITARY_STRAJER);
+                com.dwurdy.straja.domain.model.CareerGrade.MILITARY_GUARD);
         v2Promotions.reject(comisar.uuid().toString(), application.applicationId, "mai ai nevoie");
-        assertEquals(Rank.STAGIAR.level(), players.state(p.uuid()).rank);
+        assertEquals(Rank.TRAINEE.level(), players.state(p.uuid()).rank);
         assertEquals("mai ai nevoie",
                 v2Promotions.find(application.applicationId).decisionReason);
     }
@@ -1654,23 +1655,23 @@ class GuardServiceTest {
                 "TEST", "hq", "auth:senior");
         assertTrue(guards.petitionTarget(senior).isEmpty());
         guards.requestPromotion(senior);
-        assertTrue(senior.told("permite avansarea"));
+        assertTrue(senior.told("allows promotion"));
     }
 
     @Test
     void trainerPromotionRefusesCiviliansAndSuspended() {
         TestPlayer civilian = server.add("civil");
         guards.requestPromotion(civilian);
-        assertTrue(civilian.told("permite avansarea"));
+        assertTrue(civilian.told("allows promotion"));
 
         TestPlayer p = recruitToStagiar();
         var state = players.state(p.uuid());
         state.suspended = true;
         players.save(p.uuid(), state);
         guards.requestPromotion(p);
-        assertEquals(Rank.STAGIAR.level(), players.state(p.uuid()).rank);
+        assertEquals(Rank.TRAINEE.level(), players.state(p.uuid()).rank);
         assertNull(v2Promotions.findOpen(p.uuid().toString(),
-                com.dwurdy.straja.domain.model.CareerGrade.MILITARY_STRAJER));
+                com.dwurdy.straja.domain.model.CareerGrade.MILITARY_GUARD));
     }
 
     @Test
@@ -1681,7 +1682,7 @@ class GuardServiceTest {
         // Under petitions the request is always available; modules stay advisory.
         assertTrue(view.canPromote());
 
-        passModulesUpTo(p, Rank.STAGIAR.level());
+        passModulesUpTo(p, Rank.TRAINEE.level());
         setBlocks(p, ctx.policies().promotionServiceBlocks.get(2));
         view = guards.trainingView(p);
         assertTrue(view.canPromote());
@@ -1693,8 +1694,8 @@ class GuardServiceTest {
         TestPlayer p = recruitToStagiar();
         setBlocks(p, 10);
         guards.showProgress(p);
-        assertTrue(p.told("puncte de serviciu: 10"));
-        assertTrue(p.told("depune cererea de avansare la Secretară"));
+        assertTrue(p.told("service points: 10"));
+        assertTrue(p.told("file the promotion request at the Secretary"));
     }
 
     @Test
@@ -1705,7 +1706,7 @@ class GuardServiceTest {
         guards.giveManual(p);
         assertEquals(1, countItem(p, ctx.policies().trainingManualItem),
                 "the manual is not duplicated while the player holds one");
-        assertTrue(p.told("Ai deja Manualul"));
+        assertTrue(p.told("You already have the Training Manual"));
     }
 
     @Test
@@ -1728,7 +1729,7 @@ class GuardServiceTest {
         }
         guards.giveManual(p);
         assertEquals(0, countItem(p, ctx.policies().trainingManualItem));
-        assertTrue(p.told("Inventarul este plin"));
+        assertTrue(p.told("Your inventory is full"));
     }
 
     // ------------------------------------------------------------ guided setup
@@ -1774,7 +1775,7 @@ class GuardServiceTest {
         TestPlayer p = server.add("someone");
         guards.setupLocationsHere(p);
         assertTrue(ctx.setup().read().locations.isEmpty());
-        assertTrue(p.told("Doar Comisaru'"));
+        assertTrue(p.told("Only the Commissioner"));
     }
 
     @Test
@@ -1822,21 +1823,21 @@ class GuardServiceTest {
     void setupChecklistGuidesThroughMissingPieces() {
         TestPlayer c = commissioner();
         guards.showSetup(c, probes());
-        assertTrue(c.told("Comisar: config dwurdy"),
+        assertTrue(c.told("Commissioner: config dwurdy"),
                 "the configured commissioner name is shown, not just a flag");
-        assertTrue(c.told("Locații administrative: 0/" + SetupData.LOCATION_KEYS.length));
-        assertTrue(c.told("Celule de detenție: 0"), "cells category is listed");
-        assertTrue(c.told("Economie (itemi monedă):"), "currency category is listed");
-        assertTrue(c.told("Stații:"), "station health category is listed");
-        assertTrue(c.told("Următorul pas:"));
+        assertTrue(c.told("Admin locations: 0/" + SetupData.LOCATION_KEYS.length));
+        assertTrue(c.told("Detention cells: 0"), "cells category is listed");
+        assertTrue(c.told("Economy (coin items):"), "currency category is listed");
+        assertTrue(c.told("Stations:"), "station health category is listed");
+        assertTrue(c.told("Next step:"));
 
         stampAllLocations();
         placeCheckpoints();
         registerAllNpcs();
         addCell();
         guards.showSetup(c, probes());
-        assertTrue(c.told("✓ Celule de detenție: 1"));
-        assertTrue(c.told("Configurare completă"));
+        assertTrue(c.told("✓ Detention cells: 1"));
+        assertTrue(c.told("Setup complete"));
         assertTrue(c.told("setup verify"), "a complete checklist points at the smoke step");
     }
 
@@ -1846,8 +1847,8 @@ class GuardServiceTest {
         ctx.policies().commissionerUuid = "";
         TestPlayer c = commissioner();
         guards.showSetup(c, probes());
-        assertTrue(c.told("✗ Comisar: nesetat"));
-        assertTrue(c.told("Comisarul nu este numit"),
+        assertTrue(c.told("✗ Commissioner: not set"));
+        assertTrue(c.told("No Commissioner is appointed"),
                 "the commissioner step leads because it gates setup here");
     }
 
@@ -1855,21 +1856,21 @@ class GuardServiceTest {
     void setupVerifyReportsReadiness() {
         TestPlayer c = commissioner();
         guards.showSetupVerify(c, probes(), java.util.List.of());
-        assertTrue(c.told("Verificare post-instalare"));
-        assertTrue(c.told("NU este gata"), "incomplete checklist is not ready");
+        assertTrue(c.told("Post-install check"));
+        assertTrue(c.told("is NOT ready"), "incomplete checklist is not ready");
 
         stampAllLocations();
         placeCheckpoints();
         registerAllNpcs();
         addCell();
         guards.showSetupVerify(c, probes(), java.util.List.of());
-        assertTrue(c.told("Checklist configurare: complet"));
-        assertTrue(c.told("Validare stații: OK"));
-        assertTrue(c.told("gata pentru jucători"));
+        assertTrue(c.told("Setup checklist: complete"));
+        assertTrue(c.told("Station check: OK"));
+        assertTrue(c.told("ready for players"));
 
         guards.showSetupVerify(c, probes(), java.util.List.of("personnel.null:x"));
-        assertTrue(c.told("Consistență (doctor): 1 probleme"));
-        assertTrue(c.told("NU este gata"), "doctor issues block the ready verdict");
+        assertTrue(c.told("Consistency (doctor): 1 problems"));
+        assertTrue(c.told("is NOT ready"), "doctor issues block the ready verdict");
     }
 
     @Test
@@ -1918,12 +1919,12 @@ class GuardServiceTest {
         ctx.policies().dutyRouteMode = "ROUTE"; // secretary-return is route discipline
         placeCheckpoints();
         placeSecretary(0, 0, 0);
-        TestPlayer p = guardAtRank(Rank.STAGIAR.level());
+        TestPlayer p = guardAtRank(Rank.TRAINEE.level());
 
         p.x = 100; p.z = 100;
         guards.startDuty(p);
         assertFalse(players.state(p.uuid()).duty, "patrol start away from the secretary is refused");
-        assertTrue(p.told("secretară"));
+        assertTrue(p.told("secretary"));
 
         p.x = 1; p.z = 1;
         guards.startDuty(p);
@@ -1933,7 +1934,7 @@ class GuardServiceTest {
         p.x = 100; p.z = 100;
         guards.stopDuty(p);
         assertTrue(players.state(p.uuid()).duty, "stop away from the secretary is refused");
-        assertTrue(p.told("secretară"));
+        assertTrue(p.told("secretary"));
 
         p.x = 2; p.z = 2;
         guards.stopDuty(p);
@@ -1946,7 +1947,7 @@ class GuardServiceTest {
         // not by walking back to a desk.
         placeCheckpoints();
         placeSecretary(0, 0, 0);
-        TestPlayer p = guardAtRank(Rank.STAGIAR.level());
+        TestPlayer p = guardAtRank(Rank.TRAINEE.level());
         p.x = 1; p.z = 1;
         guards.startDuty(p);
         assertTrue(players.state(p.uuid()).duty);
@@ -1959,7 +1960,7 @@ class GuardServiceTest {
     @Test
     void freeDutyStopsAtWillAwayFromSecretary() {
         placeSecretary(0, 0, 0);
-        TestPlayer senior = guardAtRank(Rank.LOCOTENENT.level());
+        TestPlayer senior = guardAtRank(Rank.LIEUTENANT.level());
         senior.x = 100; senior.z = 100;
         guards.startDuty(senior);
         assertEquals("FREE", players.state(senior.uuid()).mode);
@@ -1972,7 +1973,7 @@ class GuardServiceTest {
         placeCheckpoints();
         placeSecretary(0, 0, 0);
         var factions = (Fakes.TestFactions) ctx.factions();
-        TestPlayer p = guardAtRank(Rank.STAGIAR.level());
+        TestPlayer p = guardAtRank(Rank.TRAINEE.level());
         factions.joinTeam(p, "Vladicani");
         p.x = 1; p.z = 1;
 
@@ -1991,7 +1992,7 @@ class GuardServiceTest {
         placeCheckpoints();
         placeSecretary(0, 0, 0);
         var factions = (Fakes.TestFactions) ctx.factions();
-        TestPlayer p = guardAtRank(Rank.STAGIAR.level());
+        TestPlayer p = guardAtRank(Rank.TRAINEE.level());
         p.x = 1; p.z = 1;
 
         guards.startDuty(p);
@@ -2017,7 +2018,7 @@ class GuardServiceTest {
 
         guards.recruit(p);
         assertFalse(players.state(p.uuid()).invited);
-        assertTrue(p.told("Recepție"), "no application → directed to Recepție");
+        assertTrue(p.told("Reception"), "no application → directed to Recepție");
 
         guards.applyForStraja(p);
         var state = players.state(p.uuid());
@@ -2026,11 +2027,11 @@ class GuardServiceTest {
         assertEquals("applicant", state.applicationRecordedBy);
 
         guards.applyForStraja(p);
-        assertTrue(p.told("deja înregistrată"), "re-applying while APPLIED is an idempotent tell");
+        assertTrue(p.told("already registered"), "re-applying while APPLIED is an idempotent tell");
 
         answerAdmissionQuiz(p);
         state = players.state(p.uuid());
-        assertEquals(Rank.STAGIAR.level(), state.rank);
+        assertEquals(Rank.TRAINEE.level(), state.rank);
         assertEquals("AUTHORIZED", state.applicationState);
         assertTrue(state.invited, "authorization enters the Straja pipeline");
     }
@@ -2039,24 +2040,24 @@ class GuardServiceTest {
     void invitedApplicantSkipsTheApplicationStep() {
         TestPlayer p = invitedRecruit();
         guards.applyForStraja(p);
-        assertTrue(p.told("invitație"), "invited recruits are sent straight to the Recrutor");
+        assertTrue(p.told("invitation"), "invited recruits are sent straight to the Recrutor");
         guards.recruit(p);
         answerAdmissionQuiz(p);
-        assertEquals(Rank.STAGIAR.level(), players.state(p.uuid()).rank);
+        assertEquals(Rank.TRAINEE.level(), players.state(p.uuid()).rank);
     }
 
     @Test
     void firedAndAuthorizedCannotApply() {
-        TestPlayer p = guardAtRank(Rank.STAGIAR.level());
+        TestPlayer p = guardAtRank(Rank.TRAINEE.level());
         guards.applyForStraja(p);
-        assertTrue(p.told("Ești deja"), "guards cannot re-apply");
+        assertTrue(p.told("You are already"), "guards cannot re-apply");
 
         var state = players.state(p.uuid());
         state.fired = true;
         state.rank = 0;
         players.save(p.uuid(), state);
         guards.applyForStraja(p);
-        assertTrue(p.told("îndepărtat"));
+        assertTrue(p.told("removed"));
         assertEquals("AUTHORIZED", players.state(p.uuid()).applicationState,
                 "the recorded chain stays intact even after firing");
     }
@@ -2171,7 +2172,7 @@ class GuardServiceTest {
         setBlocks(p, 100);
         guards.demote(c, p);
         var state = players.state(p.uuid());
-        assertEquals(Rank.STAGIAR.level(), state.rank);
+        assertEquals(Rank.TRAINEE.level(), state.rank);
         assertEquals(100 - ctx.policies().demotionServiceBlockCost, state.serviceBlocks,
                 "demotion docks promotion progress, not spendable points");
     }
@@ -2217,7 +2218,7 @@ class GuardServiceTest {
         placeCheckpoints();
         placeSecretary(0, 0, 0);
         var factions = (Fakes.TestFactions) ctx.factions();
-        TestPlayer p = guardAtRank(Rank.STAGIAR.level());
+        TestPlayer p = guardAtRank(Rank.TRAINEE.level());
         factions.joinTeam(p, "Vladicani");
         p.x = 1; p.z = 1;
 
@@ -2225,6 +2226,6 @@ class GuardServiceTest {
         factions.teams.remove("Vladicani");
         guards.stopDuty(p);
         assertNull(factions.teamOf(p), "a dissolved team is never re-joined");
-        assertTrue(p.told("nu mai există"));
+        assertTrue(p.told("no longer exists"));
     }
 }

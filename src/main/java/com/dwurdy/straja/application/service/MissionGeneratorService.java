@@ -18,9 +18,9 @@ public final class MissionGeneratorService {
 
     /** Registers the contract's initial repeatable work generators. */
     public void registerDefaults() {
-        register(defaultGenerator("MINER", Tr.t("Extrage minereu pentru campania activă.")));
-        register(defaultGenerator("BLACKSMITH", Tr.t("Prelucrează materiale pentru echipamentul Străjii.")));
-        register(defaultGenerator("LOGISTICIAN", Tr.t("Livrează materiale între stații.")));
+        register(defaultGenerator("MINER", Tr.t("Mine ore for the active campaign.")));
+        register(defaultGenerator("BLACKSMITH", Tr.t("Process materials for Straja equipment.")));
+        register(defaultGenerator("LOGISTICIAN", Tr.t("Deliver materials between stations.")));
     }
 
     public Mission generate(String profession, String creatorUuid, String stationId, String jurisdiction,

@@ -1,100 +1,84 @@
-# Registrul Central al Garnizoanei
+# The central artifact registry
 
-Registrul de artefacte este sursa de adevăr pentru obiectele reglementate:
-arme, documente oficiale și alte bunuri care poartă o marcă de serie Straja.
-La înregistrare, itemul fizic primește în datele lui marca (`ArtifactSerial`,
-`ArtifactMark` = `#RC-<n>`), iar registrul serverului păstrează titularul după
-UUID, emitentul, momentul înregistrării și revocarea. Redenumirea sau copierea
-itemului nu schimbă aceste date — legătura reală este seria din datele itemului
-versus înregistrarea din registru.
+The registry is the source of truth for regulated items: weapons, official
+documents and other goods that carry a Straja serial mark. Registering an item
+writes the mark into its data (`ArtifactSerial`, and `ArtifactMark` =
+`#RC-<n>`). The server's registry keeps the holder (by UUID), the issuer, the
+time and any revocation. Renaming or copying the item changes none of that: what
+counts is the serial in the item compared with the record in the registry.
 
-## Marcarea și maturarea
+## Marks and the waiting time
 
-Un artefact nou înregistrat primește o marcă serială alocată de registru în
-formatul `<prefix><număr>` (prefixul implicit `RC-`, deci `RC-1`, `RC-2`, …).
-Înregistrarea nu înseamnă legalitate imediată: obiectul stă în `pending` timp
-de `pendingMaturationHours` (implicit 24 de ore reale). Până la maturare,
-verificările de legalitate îl tratează ca încă nelegal — legalitatea costă o
-zi, iar asta este presiunea care face piața neagră să existe.
+A newly registered item gets the next free serial, `<prefix><number>`. The
+prefix is `RC-` by default, so `RC-1`, `RC-2` and so on. Registered does not
+mean legal at once: the item is `pending` for `pendingMaturationHours` (24 real
+hours by default), and until then checks treat it as illegal. Being legal costs
+a day, and that is the pressure that keeps a black market alive.
 
-După maturare artefactul devine `active`. Revocarea îl face permanent nelegal,
-dar înregistrarea rămâne în registru împreună cu motivul.
+After that the item is `active`. Revoking makes it illegal for good, but the
+record stays, with the reason.
 
-## Licențe
+## Licenses
 
-Două licențe guvernează suprafețele autorizate:
+- **Inspector**: may register and strike authentic marks, with
+  `/straja inspector register` or with a seal stamp on an anvil (see
+  [forgery.md](forgery.md)).
+- **Transporter**: may seal military crates. A licensed transporter with a
+  sealed crate has a legal way through checkpoints.
 
-- **Inspector** — poate înregistra și marca artefacte autentice cu
-  `/straja inspector register`. Lovitura de nicovală ca verb fizic sosește în
-  milestone-ul M2.
-- **Transporter** — poate sigila lăzi militare. Un transportator licențiat cu o
-  ladă sigilată este culoarul legal prin punctele de control (integrarea cu
-  scanerele sosește în M3).
-
-Licențele se administrează de autoritate (OP 3 — Comisar sau operatori):
+An authority (the Commissioner or an operator, level 3) manages them:
 
 ```text
-/straja inspector grant|revoke <jucător>
-/straja transporter grant|revoke <jucător>
+/straja inspector grant|revoke <player>
+/straja transporter grant|revoke <player>
 /straja inspector list | /straja transporter list
 ```
 
-Orice jucător își poate verifica propriile licențe cu `/straja license`,
-`/straja inspector status` sau `/straja transporter status`.
+Any player can see their own licenses with `/straja license`,
+`/straja inspector status` or `/straja transporter status`.
 
-## Înregistrarea și verificarea artefactelor
-
-```text
-/straja inspector register [jucător]  — un inspector licențiat (sau o
-                                        autoritate, pentru staging) înregistrează
-                                        itemul din mâna lui și îi imprimă marca
-                                        serială; fără argument se înregistrează
-                                        pentru sine, cu argument îl certifică
-                                        pentru jucătorul dat
-/straja artifact check <marcă>        — adevărul din registru pentru o marcă
-                                        (autoritate, OP 3)
-/straja artifact revoke <marcă>       — revocare (autoritate)
-```
-
-`register` respinge un obiect care poartă deja o marcă — o armă nu poate
-colecționa serii. Dacă marcarea fizică eșuează, înregistrarea este revocată
-automat: registrul nu pretinde niciodată o marcă pe care niciun item nu o
-poartă. Suprafețele de inspecție pentru titulari și ofițeri la datorie (citirea
-mărcii de pe item direct) sosesc în M3; în M1 `check` este unealta autorității.
-Această verificare item-vs-registru este detectorul de minciuni pe care se
-sprijină întreaga economie a falsurilor: obiectul pretinde un lucru, registrul
-știe altul.
-
-## Sigilarea lăzilor
+## Registering and checking
 
 ```text
-/straja transporter seal    — sigilează lada militară ținută în mână
-/straja transporter unseal  — desigilează propria ladă (autoritatea poate orice)
+/straja inspector register [player]   a licensed inspector (or an authority)
+                                      registers the item in their hand and marks
+                                      it, for themselves or for the named player
+/straja artifact check <mark>         what the registry knows about a mark
+                                      (authority, level 3)
+/straja artifact revoke <mark>        revokes it (authority)
 ```
 
-Sigiliul este dată pe item (`SealBy`, `SealName`, `SealId`, `SealAt`), nu un
-item separat — lada sigilată rămâne aceeași ladă. Desigilarea unei lăzi sigilate
-de altcineva este refuzată transportatorilor; autoritățile pot.
+`register` refuses an item that already carries a mark. If marking the item
+fails, the registration is revoked by itself, so the registry never claims a
+mark that no item carries. Comparing item and registry is the lie detector the
+whole forgery economy rests on: the item claims one thing, the registry knows
+another.
 
-## Configurație
+## Sealing crates
 
-În config-ul serverului:
+```text
+/straja transporter seal      seals the military crate in your hand
+/straja transporter unseal    opens your own crate (an authority: any crate)
+```
+
+The seal is data on the item (`SealBy`, `SealName`, `SealId`, `SealAt`), not a
+separate item. A transporter cannot open a crate someone else sealed.
+
+## Configuration
 
 ```toml
 [artifactRegistry]
     enabled = true
     pendingMaturationHours = 24
     serialPrefix = "RC-"
-    regulatedItemIds = []   # id-urile de item considerate arme reglementate
+    regulatedItemIds = []   # item ids that count as regulated weapons
 ```
 
-`regulatedItemIds` decide clasificarea `weapon` vs `document` vs `other` la
-înregistrare; documentele oficiale Straja sunt recunoscute automat.
+`regulatedItemIds` decides whether an item is registered as `weapon`,
+`document` or `other`. Straja's own documents are recognized by themselves.
 
-## Audit și drumul spre falsuri
+## Audit
 
-Fiecare acordare sau revocare de licență, înregistrare, revocare și sigilare
-lasă o înregistrare de audit. Acest registru este fundația sistemului de
-falsuri „Papers, Please" din #245: falsurile din M2 poartă marci malformate sau
-serii care nu apar în acest registru, iar detectarea din M3 compară marca fizică
-cu adevărul serverului.
+Every license granted or revoked, every registration, revocation and seal is in
+the audit log. [Forgery](forgery.md) builds on this registry: a fake carries a
+malformed mark or a serial that is not here, and a check compares the two.

@@ -331,7 +331,7 @@ public final class StrajaRuntime {
                 settlementRepository, campaignRepository, outboxRepository);
         this.v2ComplaintEscalation = new com.dwurdy.straja.application.service.ComplaintEscalationService(
                 this.ctx.complaints(), clock, ids, v2Authorization,
-                jurisdiction -> v2Personnel.findFirstByGrade(com.dwurdy.straja.domain.model.CareerGrade.OFFICER_CAPITAN,
+                jurisdiction -> v2Personnel.findFirstByGrade(com.dwurdy.straja.domain.model.CareerGrade.OFFICER_CAPTAIN,
                         jurisdiction, clock.nowMillis()), policies.complaintSlaMillis);
         this.v2Stations.ensureDefault(this.ctx.setup().read());
 
@@ -374,7 +374,7 @@ public final class StrajaRuntime {
             try {
                 var grade = com.dwurdy.straja.domain.model.CareerGrade.fromLegacyRank(
                         com.dwurdy.straja.domain.model.Rank.of(rank));
-                if (grade == null) grade = com.dwurdy.straja.domain.model.CareerGrade.MILITARY_STAGIAR;
+                if (grade == null) grade = com.dwurdy.straja.domain.model.CareerGrade.MILITARY_TRAINEE;
                 v2Personnel.authorize(actor.uuid().toString(), target.uuid().toString(), grade,
                         grade.fullTimeRequired() ? com.dwurdy.straja.domain.model.EmploymentMode.FULL_TIME
                                 : com.dwurdy.straja.domain.model.EmploymentMode.PART_TIME,
@@ -618,8 +618,8 @@ public final class StrajaRuntime {
                 try {
                     this.dispatch.raise(com.dwurdy.straja.application.service.DispatchService.SOURCE_OFFENSE,
                             target.uuid() + ":escape:" + ctx.clock().nowMillis(),
-                            Tr.t("Evadare din custodie: %s", target.name()),
-                            Tr.t("Subiectul a ieșit din custodie fără autorizare."),
+                            Tr.t("Escape from custody: %s", target.name()),
+                            Tr.t("The subject left custody without authorization."),
                             target.dimension(), target.x(), target.y(), target.z(), "",
                             String.valueOf(target.uuid()), target.name(),
                             actor != null && actor.uuid() != null

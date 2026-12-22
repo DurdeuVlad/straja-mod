@@ -256,7 +256,7 @@ class NpcProviderContractTest {
                         NpcContentId.of("application-submit"), "Submit application")),
                 List.of(new NpcSurfaceSnapshot.DialogueNode(
                         NpcContentId.of("straja.reception.introduction"),
-                        "Welcome to the Straja.",
+                        "Welcome to Straja.",
                         List.of(new NpcSurfaceSnapshot.Choice(
                                 NpcContentId.of("missing-action"), "Missing", true)))),
                 List.of(),
@@ -318,7 +318,7 @@ class NpcProviderContractTest {
                         NpcContentId.of("application-submit"), "Submit application")),
                 List.of(new NpcSurfaceSnapshot.DialogueNode(
                         NpcContentId.of("straja.reception.introduction"),
-                        "Welcome to the Straja.",
+                        "Welcome to Straja.",
                         List.of())),
                 List.of(new NpcSurfaceSnapshot.QuestEntry(
                         NpcContentId.of("training-basic"),

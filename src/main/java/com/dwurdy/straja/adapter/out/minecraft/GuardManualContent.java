@@ -14,8 +14,7 @@ import com.dwurdy.straja.domain.model.Text;
 
 /** Loads the guard manual in the server language from data so the handbook is maintainable content. */
 public final class GuardManualContent {
-    private static final String ROMANIAN = "/data/straja/manual/guard_manual_ro.json";
-    private static final String ENGLISH = "/data/straja/manual/guard_manual_en.json";
+    private static final String MANUALS = "/data/straja/manual/";
     private static final Gson GSON = new Gson();
     private static WrittenBookContent cached;
     private static String cachedResource = "";
@@ -23,7 +22,10 @@ public final class GuardManualContent {
     private GuardManualContent() {}
 
     public static WrittenBookContent content() {
-        String resource = Tr.SOURCE_LANGUAGE.equals(Tr.language()) ? ROMANIAN : ENGLISH;
+        String resource = MANUALS + Tr.language() + ".json";
+        if (GuardManualContent.class.getResource(resource) == null) {
+            resource = MANUALS + Tr.SOURCE_LANGUAGE + ".json";
+        }
         synchronized (GuardManualContent.class) {
             if (cached == null || !resource.equals(cachedResource)) {
                 cached = load(resource);
@@ -59,10 +61,10 @@ public final class GuardManualContent {
 
     private static WrittenBookContent fallback() {
         return new WrittenBookContent(
-                Filterable.passThrough(Tr.t("Manualul Străjii")),
+                Filterable.passThrough(Tr.t("The Straja Manual")),
                 "Straja", 0,
                 List.of(Filterable.<Component>passThrough(Component.literal(
-                        Tr.t("Manual indisponibil\n\nContactează Comisarul pentru o copie nouă.")))),
+                        Tr.t("Manual unavailable\n\nAsk the Commissioner for a new copy.")))),
                 true);
     }
 

@@ -86,7 +86,7 @@ class PlayerServiceTest {
                 name -> rawStores.computeIfAbsent(name, ignored -> new com.dwurdy.straja.support.MemoryStore()));
         var personnel = new PersonnelService(people, new FixedClock(0), new Fakes.SeqIds());
         personnel.authorize("bootstrap", p.uuid().toString(),
-                com.dwurdy.straja.domain.model.CareerGrade.MILITARY_STAGIAR,
+                com.dwurdy.straja.domain.model.CareerGrade.MILITARY_TRAINEE,
                 com.dwurdy.straja.domain.model.EmploymentMode.PART_TIME,
                 "TEST", "hq", "auth:tester");
         players.useV2Authority(personnel,
@@ -139,7 +139,7 @@ class PlayerServiceTest {
         // mandate; the pin still bootstraps until the first appointment.
         var other = server.add("civilian");
         personnel.authorize("bootstrap", other.uuid().toString(),
-                com.dwurdy.straja.domain.model.CareerGrade.MILITARY_STAGIAR,
+                com.dwurdy.straja.domain.model.CareerGrade.MILITARY_TRAINEE,
                 com.dwurdy.straja.domain.model.EmploymentMode.PART_TIME,
                 "TEST", "hq", "auth:civ");
         assertTrue(players.isCommissioner("former", pinned));
@@ -160,7 +160,7 @@ class PlayerServiceTest {
         TestPlayer p = server.add("former");
         policies.commissionerUuid = p.uuid().toString();
         personnel.authorize("bootstrap", p.uuid().toString(),
-                com.dwurdy.straja.domain.model.CareerGrade.MILITARY_STAGIAR,
+                com.dwurdy.straja.domain.model.CareerGrade.MILITARY_TRAINEE,
                 com.dwurdy.straja.domain.model.EmploymentMode.PART_TIME,
                 "TEST", "hq", "auth:former");
         assertFalse(players.isCommissioner(p));
@@ -252,10 +252,10 @@ class PlayerServiceTest {
         st.rank = 3;
         ctx.players().write(p.uuid(), st);
         // Off duty → still prefixed.
-        assertEquals("[Locotenent]", players.rankPrefixFor(p));
+        assertEquals("[Lieutenant]", players.rankPrefixFor(p));
         st.suspended = true;
         ctx.players().write(p.uuid(), st);
-        assertEquals("[Locotenent]", players.rankPrefixFor(p));
+        assertEquals("[Lieutenant]", players.rankPrefixFor(p));
     }
 
     @Test
@@ -264,7 +264,7 @@ class PlayerServiceTest {
         var st = ctx.players().read(p.uuid());
         st.rank = 2;
         ctx.players().write(p.uuid(), st);
-        assertEquals("[Străjer]", players.rankPrefixFor(p));
+        assertEquals("[Guard]", players.rankPrefixFor(p));
         // Renaming a rank updates the prefix — the numeric rank stays 2.
         policies.rankNames.put(2, "Plutonier");
         assertEquals("[Plutonier]", players.rankPrefixFor(p));
@@ -274,8 +274,8 @@ class PlayerServiceTest {
     @Test
     void rankPrefixForCommissionerUsesComisarTitle() {
         TestPlayer dwurdy = server.add("dwurdy");
-        assertEquals("[Comisar]", players.rankPrefixFor(dwurdy));
-        policies.comisarTitle = "Șef";
+        assertEquals("[Commissioner]", players.rankPrefixFor(dwurdy));
+        policies.commissionerPrefix = "Șef";
         assertEquals("[Șef]", players.rankPrefixFor(dwurdy));
     }
 }

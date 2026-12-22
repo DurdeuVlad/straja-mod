@@ -46,7 +46,7 @@ class MissionBoardServiceTest {
         chests = (TestContainers) ctx.containers();
         currency = (TestCurrency) ctx.currency();
         wire();
-        officer = guard("officer", Rank.CAPITAN);
+        officer = guard("officer", Rank.CAPTAIN);
         guard = guard("guard", Rank.GUARD);
         other = guard("other", Rank.GUARD);
         chests.placeContainer(WORLD, 0, 0, 0);
@@ -78,7 +78,7 @@ class MissionBoardServiceTest {
             officer.give(ItemSpec.of(MissionService.ORDER_BOOK, 1));
             officer.selectSlot(0);
         }
-        missions.draftWrite(officer, 60, "acum", reward, 0, objective);
+        missions.draftWrite(officer, 60, "now", reward, 0, objective);
         missions.draftScope(officer, "junior", 1, false);
         missions.draftSign(officer);
         missions.draftPackage(officer);
