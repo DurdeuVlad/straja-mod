@@ -179,6 +179,8 @@ public class StrajaPolicies {
 
     // downed
     public boolean downedEnabled = true;
+    /** Falls, mobs, lava and the like kill normally; only people knock players out. */
+    public boolean downedOnlyFromPeople = true;
     /** Canonical downed deadline; downedCooldownSeconds remains a legacy alias. */
     public int downedDurationSeconds = 60;
     public int downedCooldownSeconds = 60;

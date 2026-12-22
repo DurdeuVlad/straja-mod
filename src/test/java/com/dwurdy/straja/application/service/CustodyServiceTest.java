@@ -368,7 +368,7 @@ class CustodyServiceTest {
         assertFalse(custody.isDowned(civilian));
         assertEquals(LethalEventResolver.Outcome.PROTECTED_BY_CUSTODY,
                 custody.resolveLethalEvent(civilian, guard, DamageCategory.ORDINARY,
-                        false, false, false).outcome());
+                        false, false, false, true).outcome());
     }
 
     @Test
@@ -614,7 +614,7 @@ class CustodyServiceTest {
     @Test
     void lethalResolverStartsDownedOnlyForTheStrajaOwner() {
         var decision = custody.resolveLethalEvent(civilian, guard,
-                DamageCategory.ORDINARY, false, false, false);
+                DamageCategory.ORDINARY, false, false, false, true);
 
         assertEquals(LethalEventResolver.Outcome.STRAJA_DOWNED, decision.outcome());
         assertTrue(decision.cancelVanillaDeath());
@@ -625,11 +625,64 @@ class CustodyServiceTest {
     }
 
     @Test
+    void aPlayerWhoDiedDownedCanDieAgainAfterRespawning() {
+        custody.startDowned(civilian, guard, "test");
+        clock.advance(ctx.policies().downedDurationSeconds * 1000L + 1);
+        custody.tick();
+        assertEquals(PlayerCondition.DEAD, condition(civilian));
+
+        civilian.setHealth(20);
+        custody.recoverOnRespawn(civilian);
+        assertEquals(PlayerCondition.ALIVE, condition(civilian));
+        assertFalse(custody.resolveLethalEvent(civilian, null, DamageCategory.NON_WEAPON,
+                false, false, false, false).cancelVanillaDeath());
+        assertEquals(LethalEventResolver.Outcome.STRAJA_DOWNED,
+                custody.resolveLethalEvent(civilian, guard, DamageCategory.ORDINARY,
+                        false, false, false, true).outcome());
+    }
+
+    @Test
+    void savesThatRecordALivingPlayerAsDeadAreRepaired() {
+        custody.startDowned(civilian, guard, "test");
+        custody.recoverAfterDeath(civilian);
+        assertEquals(PlayerCondition.DEAD, condition(civilian));
+
+        civilian.setHealth(0);
+        custody.recoverOnLogin(civilian);
+        assertEquals(PlayerCondition.DEAD, condition(civilian), "still on the death screen");
+
+        civilian.setHealth(20);
+        assertFalse(custody.resolveLethalEvent(civilian, null, DamageCategory.NON_WEAPON,
+                false, false, false, false).cancelVanillaDeath());
+        custody.recoverAfterDeath(civilian);
+        custody.recoverOnLogin(civilian);
+        assertEquals(PlayerCondition.ALIVE, condition(civilian));
+    }
+
+    @Test
+    void anArrestKeptThroughDeathContinuesAfterRespawn() {
+        ctx.policies().deathRecoveryBehavior = "RETAIN";
+        custody.requestCuffs(guard, civilian);
+        custody.accept(civilian, ctx.custody().read().cuffRequests.values().iterator().next().id);
+        custody.recoverAfterDeath(civilian);
+
+        custody.recoverOnRespawn(civilian);
+
+        var state = ctx.custody().read().states.get(civilian.uuid().toString());
+        assertEquals(PlayerCondition.CONSCIOUS_RESTRAINED, state.condition);
+        assertTrue(state.wellFormed(), () -> String.join(",", state.violations()));
+    }
+
+    private PlayerCondition condition(com.dwurdy.straja.application.port.out.PlayerGateway player) {
+        return ctx.custody().read().states.get(player.uuid().toString()).condition;
+    }
+
+    @Test
     void lethalResolverLeavesSecondWeaponHitTerminalAndUnrestrained() {
         custody.startDowned(civilian, guard, "test");
 
         var decision = custody.resolveLethalEvent(civilian, guard,
-                DamageCategory.SECOND_WEAPON_HIT, false, false, false);
+                DamageCategory.SECOND_WEAPON_HIT, false, false, false, true);
 
         assertEquals(LethalEventResolver.Outcome.STRAJA_DEATH, decision.outcome());
         assertTrue(!decision.cancelVanillaDeath());
@@ -832,25 +885,18 @@ class CustodyServiceTest {
     @Test
     void canonicalDeadlineContinuesAcrossLogoutAndResolvesOnLogin() {
         ctx.policies().downedDurationSeconds = 1;
-        var state = new CustodyState();
-        state.playerId = civilian.uuid().toString();
-        state.playerUuid = civilian.uuid().toString();
-        state.playerName = civilian.name();
-        assertTrue(CustodyTransitionEngine.apply(state,
-                CustodyTransition.of("down-1", CustodyTransition.Action.ENTER_DOWNED,
-                        clock.now, "weapon"), ctx.policies()).ok());
-        var store = ctx.custody().read();
-        store.states.put(state.playerId, state);
-        ctx.custody().write(store);
+        assertNotNull(custody.startDowned(civilian, guard, "test"));
 
         civilian.online = false;
         custody.recoverOnLogout(civilian); // default RETAIN does not reset the deadline
         clock.advance(1_001);
+        custody.tick();
+        assertEquals(0, civilian.kills);
         civilian.online = true;
         custody.recoverOnLogin(civilian);
 
-        assertEquals(PlayerCondition.DEAD,
-                ctx.custody().read().states.get(state.playerId).condition);
+        assertEquals(1, civilian.kills, "logging out does not dodge the death");
+        assertEquals(PlayerCondition.DEAD, condition(civilian));
     }
 
     // ------------------------------------------------------------ projection

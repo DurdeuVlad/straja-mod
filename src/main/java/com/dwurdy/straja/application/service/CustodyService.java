@@ -1034,7 +1034,9 @@ public class CustodyService implements CustodyRoleplayUseCase {
             if (state.condition == PlayerCondition.DEAD) {
                 if (downed != null) {
                     var target = findStored(state.playerUuid, state.playerName);
-                    if (target != null && target.health() > 0) target.kill();
+                    // Logging out must not save them: the record waits for the next login.
+                    if (target == null || !target.isOnline()) continue;
+                    if (target.health() > 0) target.kill();
                     store.downed.remove(entry.getKey());
                     changed = true;
                 }
@@ -1155,6 +1157,7 @@ public class CustodyService implements CustodyRoleplayUseCase {
         String playerKey = key(player);
         var carried = carriedSnapshots(store);
         boolean changed = processCanonicalDeadlines(store);
+        changed |= endRecordedDeath(store, player);
         changed |= reconcileCarried(store, carried);
         changed |= processResuscitations(store);
         var record = store.cuffed.get(playerKey);
@@ -1252,6 +1255,32 @@ public class CustodyService implements CustodyRoleplayUseCase {
         changed |= stopCarriesInvolving(store, player, "dimension_change");
         changed |= processCanonicalDeadlines(store);
         if (changed) ctx.custody().write(store);
+    }
+
+    @Override
+    public void recoverOnRespawn(PlayerGateway player) {
+        var store = store();
+        if (endRecordedDeath(store, player)) ctx.custody().write(store);
+    }
+
+    /**
+     * A living player must not stay recorded as dead: every later lethal hit
+     * would be dropped as a duplicate and they could never die again. Besides
+     * the respawn this covers saves from before 0.8.0 and mods that cancel or
+     * undo a death after Straja recorded it.
+     */
+    private boolean endRecordedDeath(CustodyStore store, PlayerGateway player) {
+        String playerKey = key(player);
+        var state = store.states.get(playerKey);
+        if (state == null || state.condition != PlayerCondition.DEAD || player.health() <= 0) {
+            return false;
+        }
+        long at = now();
+        return CustodyTransitionEngine.apply(state,
+                new CustodyTransition("respawn:" + playerKey + ":" + at,
+                        CustodyTransition.Action.RESPAWN, at, uuidOf(player),
+                        "", "", StateProvider.NATIVE, "respawn", 0),
+                ctx.policies()).ok();
     }
 
     /**
@@ -1942,7 +1971,13 @@ public class CustodyService implements CustodyRoleplayUseCase {
         player.closeMenu();
         player.applyEffect("minecraft:slowness",
                 Math.max(20, ctx.policies().downedSlownessTicks), ctx.policies().downedSlownessAmplifier);
-        player.tell(Tr.t("Ai leșinat. Te vei trezi peste %s secunde în același loc.", (cooldown / 1000)));
+        if (canonical.condition == PlayerCondition.DOWNED) {
+            player.tell(Tr.t("Ai leșinat. Ai %s secunde să fii resuscitat, altfel mori.",
+                    (cooldown / 1000)));
+        } else {
+            player.tell(Tr.t("Ai leșinat. Te vei trezi peste %s secunde în același loc.",
+                    Math.max(1, ctx.policies().unconsciousCustodyDurationSeconds)));
+        }
         if (source != null) source.tell(Tr.t("%s a leșinat și nu poate fi ucis de mecanica Străjii.",
                 player.name()));
         audit.record(AuditActions.DOWNED_START, record.source, record.sourceUuid,
@@ -2459,12 +2494,14 @@ public class CustodyService implements CustodyRoleplayUseCase {
             DamageCategory category,
             boolean explicitHardKill,
             boolean vampireEligible,
-            boolean vampireDbnoActive) {
+            boolean vampireDbnoActive,
+            boolean causedByPerson) {
         if (target == null) {
             return LethalEventResolver.resolve(null, ctx.policies());
         }
         var store = store();
         String targetKey = key(target);
+        if (endRecordedDeath(store, target)) ctx.custody().write(store);
         CustodyState state = store.states.get(targetKey);
         if (state == null) {
             state = newCanonicalState(target);
@@ -2483,7 +2520,7 @@ public class CustodyService implements CustodyRoleplayUseCase {
         }
         var context = new LethalEventResolver.Context(
                 state.condition, state.custody, state.restraint, category,
-                explicitHardKill, vampireEligible, vampireDbnoActive);
+                explicitHardKill, vampireEligible, vampireDbnoActive, causedByPerson);
         var decision = LethalEventResolver.resolve(context, ctx.policies());
         if (decision.outcome() != LethalEventResolver.Outcome.STRAJA_DOWNED) {
             audit.record(AuditActions.LETHAL_RESOLVE,

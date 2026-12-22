@@ -124,6 +124,7 @@ public final class StrajaServerConfig {
     public static final ModConfigSpec.BooleanValue RESTRAINT_ACTION_LOCK;
 
     public static final ModConfigSpec.BooleanValue DOWNED_ENABLED;
+    public static final ModConfigSpec.BooleanValue DOWNED_ONLY_FROM_PEOPLE;
     public static final ModConfigSpec.IntValue DOWNED_COOLDOWN_SECONDS;
     public static final ModConfigSpec.IntValue DOWNED_SLOWNESS_TICKS;
     public static final ModConfigSpec.IntValue DOWNED_SLOWNESS_AMPLIFIER;
@@ -751,7 +752,13 @@ public final class StrajaServerConfig {
         B.pop();
 
         B.push("downed");
-        DOWNED_ENABLED = B.define("enabled", true);
+        DOWNED_ENABLED = B.comment("A lethal hit knocks a player out instead of killing them at once.")
+                .define("enabled", true);
+        DOWNED_ONLY_FROM_PEOPLE = B.comment(
+                        "Only hits by players and Straja NPCs knock players out. Falls, mobs, lava and",
+                        "other causes kill as usual. Set to false to knock players out on any lethal hit.",
+                        "/kill and the void always kill.")
+                .define("onlyFromPeople", defaults.downedOnlyFromPeople);
         DOWNED_COOLDOWN_SECONDS = B.defineInRange("cooldownSeconds", 60, 1, 3600);
         DOWNED_SLOWNESS_TICKS = B.defineInRange("slownessTicks", 40, 1, 1200);
         DOWNED_SLOWNESS_AMPLIFIER = B.defineInRange("slownessAmplifier", 255, 0, 255);
@@ -1762,6 +1769,7 @@ public final class StrajaServerConfig {
         p.restraintActionLock = RESTRAINT_ACTION_LOCK.get();
 
         p.downedEnabled = DOWNED_ENABLED.get();
+        p.downedOnlyFromPeople = DOWNED_ONLY_FROM_PEOPLE.get();
         p.downedCooldownSeconds = DOWNED_COOLDOWN_SECONDS.get();
         p.downedSlownessTicks = DOWNED_SLOWNESS_TICKS.get();
         p.downedSlownessAmplifier = DOWNED_SLOWNESS_AMPLIFIER.get();

@@ -103,7 +103,8 @@ public interface CustodyRoleplayUseCase {
             DamageCategory category,
             boolean explicitHardKill,
             boolean vampireEligible,
-            boolean vampireDbnoActive);
+            boolean vampireDbnoActive,
+            boolean causedByPerson);
 
     boolean actionBlocked(PlayerGateway player, String action);
 
@@ -114,6 +115,8 @@ public interface CustodyRoleplayUseCase {
     void recoverOnLogout(PlayerGateway player);
     void recoverOnDimensionChange(PlayerGateway player);
     void recoverAfterDeath(PlayerGateway player);
+    /** The player lives again: ends the recorded death so later hits can kill them. */
+    void recoverOnRespawn(PlayerGateway player);
 
     void tick();
 }

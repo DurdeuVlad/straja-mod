@@ -131,6 +131,43 @@ public final class StrajaGameTests {
         helper.succeed();
     }
 
+    /** Only people knock players out, /kill always kills, and nobody stays unkillable. */
+    @GameTest(template = "empty")
+    public static void deathWorksAgainAfterDyingDowned(GameTestHelper helper) {
+        var runtime = runtime(helper);
+        var attacker = mockPlayer(helper);
+        var target = mockPlayer(helper);
+        var sources = target.damageSources();
+
+        helper.assertFalse(lethalHit(target, sources.lava()).isCanceled(),
+                "lava must kill a healthy player as usual");
+        helper.assertTrue(lethalHit(target, sources.playerAttack(attacker)).isCanceled(),
+                "a player's lethal hit must knock out instead");
+        helper.assertTrue(runtime.custodyRoleplay().isDowned(gateway(target)),
+                "the target must be downed");
+        helper.assertFalse(lethalHit(target, sources.genericKill()).isCanceled(),
+                "/kill must work on a downed player");
+
+        runtime.custodyRoleplay().recoverAfterDeath(gateway(target));
+        target.setHealth(target.getMaxHealth());
+        NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerEvent
+                .PlayerRespawnEvent(target, false));
+        helper.assertFalse(lethalHit(target, sources.lava()).isCanceled(),
+                "a respawned player must be able to die again");
+        helper.assertTrue(lethalHit(target, sources.playerAttack(attacker)).isCanceled(),
+                "a respawned player must be knocked out like anyone else");
+        runtime.custodyRoleplay().recoverAfterDeath(gateway(target));
+        helper.succeed();
+    }
+
+    private static LivingIncomingDamageEvent lethalHit(
+            net.minecraft.server.level.ServerPlayer target,
+            net.minecraft.world.damagesource.DamageSource source) {
+        var event = new LivingIncomingDamageEvent(target, new DamageContainer(source, 200.0f));
+        NeoForge.EVENT_BUS.post(event);
+        return event;
+    }
+
     /** The whip uses the same guarded, non-lethal custody pipeline as the baton. */
     @GameTest(template = "empty")
     public static void whipDamageRouting(GameTestHelper helper) {

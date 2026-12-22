@@ -2328,5 +2328,6 @@
  "Scoate de pe panou": "Take down",
  "Predă": "Turn in",
  "/straja mission board | deposit — alege cufărul care devine panou de misiuni sau depozit": "/straja mission board | deposit — pick the chest that becomes a mission board or a deposit",
- "Obiectiv numărat automat: [kill zombie 10] | [fetch bread 32] | [player <nume> 1], apoi textul": "Counted objective: [kill zombie 10] | [fetch bread 32] | [player <name> 1], then the text"
+ "Obiectiv numărat automat: [kill zombie 10] | [fetch bread 32] | [player <nume> 1], apoi textul": "Counted objective: [kill zombie 10] | [fetch bread 32] | [player <name> 1], then the text",
+ "Ai leșinat. Ai %s secunde să fii resuscitat, altfel mori.": "You passed out. You will die in %s seconds unless someone resuscitates you."
 }

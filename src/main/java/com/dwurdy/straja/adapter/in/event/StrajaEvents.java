@@ -338,8 +338,9 @@ public final class StrajaEvents {
         // Respawn moves the player without a walking crossing — stale prev
         // position would otherwise evaluate the death→spawn jump.
         runtime.checkpoints().clearPlayer(player.getUUID());
-        runtime.prisonRoleplay().onRespawn(
-                new MinecraftPlayerGateway(player.getServer(), player.getUUID()));
+        var gateway = new MinecraftPlayerGateway(player.getServer(), player.getUUID());
+        runtime.custodyRoleplay().recoverOnRespawn(gateway);
+        runtime.prisonRoleplay().onRespawn(gateway);
     }
 
     @SubscribeEvent
@@ -361,6 +362,8 @@ public final class StrajaEvents {
         StrajaRuntime runtime = StrajaRuntime.get();
         if (runtime == null || event.getEntity().level().isClientSide()) return;
         if (!(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer target)) return;
+        // /kill and the void always kill, also in custody.
+        if (event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         var targetGateway = new MinecraftPlayerGateway(target.getServer(), target.getUUID());
         var attackerEntity = event.getSource().getEntity();
         var attacker = attackerEntity instanceof net.minecraft.server.level.ServerPlayer player
@@ -430,7 +433,8 @@ public final class StrajaEvents {
         // absence case and guarantees no accidental Straja/Vampirism overlap.
         var decision = runtime.custodyRoleplay().resolveLethalEvent(
                 targetGateway, attackerGateway, category, explicitHardKill,
-                providerState.eligibleForDbno(), providerState.dbnoActive());
+                providerState.eligibleForDbno(), providerState.dbnoActive(),
+                attacker != null || attackerEntity != null && npcRoleOf(runtime, attackerEntity) != null);
         if (VampirismOwnershipPolicy.cancelIncomingDamage(decision.outcome())) {
             event.setCanceled(true);
         } else {
