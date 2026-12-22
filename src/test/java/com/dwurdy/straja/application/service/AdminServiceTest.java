@@ -71,7 +71,7 @@ class AdminServiceTest {
         member = server.add("guard1");
         setRank(member, 2);
         players.state(member); // stamps lastKnownName so the roster can name them
-        // The Comisar exists on the V2 stack too — approvals require the
+        // The Commissioner exists on the V2 stack too — approvals require the
         // appointment, same as production.
         v2Personnel.authorize("bootstrap", comisar.uuid().toString(),
                 com.dwurdy.straja.domain.model.CareerGrade.OFFICER_COLONEL,

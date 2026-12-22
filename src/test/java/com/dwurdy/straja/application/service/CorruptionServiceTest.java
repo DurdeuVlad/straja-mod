@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * COR-1 — corupția se plătește: a taken bribe lands on the money trail,
- * a witnessed exchange marks on the spot, and a citizen denunț checks
+ * a witnessed exchange marks on the spot, and a citizen report checks
  * the trail — evidence writes the warrant, never the accusation.
  */
 class CorruptionServiceTest {
@@ -113,7 +113,7 @@ class CorruptionServiceTest {
                 "one bribe = one evidence row, not two");
     }
 
-    // ------------------------------------------------------------- denunț
+    // ------------------------------------------------------------- report
 
     @Test
     void denuntFindsTrailAndMarks() {

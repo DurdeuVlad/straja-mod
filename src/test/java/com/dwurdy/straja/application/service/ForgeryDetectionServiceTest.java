@@ -343,7 +343,7 @@ class ForgeryDetectionServiceTest {
 
     @Test
     void commissionerReadsAtExpertEvenOffDuty() {
-        // Rank authority, not duty state: the Comisar inspects at EXPERT
+        // Rank authority, not duty state: the Commissioner inspects at EXPERT
         // whenever they run the check.
         policies.commissionerName = "commissioner";
         var comisar = server.add("commissioner");

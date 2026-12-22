@@ -17,7 +17,7 @@
     {"name": "assert-specialization", "command": "straja test assert per_g1 specializations cartograf", "expectContains": "ASSERT PASS"},
     {"name": "revoke-specialization", "command": "straja test specialization per_com per_g1 remove cartograf", "expectNotContains": "disabled"},
     {"name": "assert-revoked", "command": "straja test assert per_g1 specializations null", "expectRegex": "ASSERT (PASS|FAIL) specializations"},
-    {"name": "resign-notice", "command": "straja test resign per_g1 cerere", "expectNotContains": "disabled"},
+    {"name": "resign-notice", "command": "straja test resign per_g1 request", "expectNotContains": "disabled"},
     {"name": "notice-elapse", "command": "straja test advance-time 7200", "expectContains": "clock advanced"},
     {"name": "resign-confirm", "command": "straja test resign per_g1 confirm", "expectNotContains": "disabled"},
     {"name": "assert-resigned", "command": "straja test assert per_g1 resigned true", "expectContains": "ASSERT PASS"},

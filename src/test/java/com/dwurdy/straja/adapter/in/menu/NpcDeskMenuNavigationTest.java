@@ -104,7 +104,7 @@ class NpcDeskMenuNavigationTest {
 
     /**
      * Issue-4: section drawers page like the role grid — the Comisar
-     * personnel roster can overflow 45 — while «Înapoi» and a cancelled
+     * personnel roster can overflow 45 — while the Back button and a cancelled
      * confirm return to the drawer the player came from.
      */
     @Test
@@ -134,7 +134,7 @@ class NpcDeskMenuNavigationTest {
     }
 
     /**
-     * Issue-5: admin-tool menus anchor on their own flat list — «Înapoi»
+     * Issue-5: admin-tool menus anchor on their own flat list — the Back button
      * and home must never escape into a role grid the session does not own.
      */
     @Test

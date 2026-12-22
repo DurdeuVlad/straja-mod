@@ -10,7 +10,7 @@
     {"name": "officer", "command": "straja test create-player fin_g1", "expectNotContains": "disabled"},
     {"name": "officer-rank", "command": "straja test set-rank fin_g1 4", "expectContains": "rank="},
     {"name": "citizen", "command": "straja test create-player fin_c1", "expectNotContains": "disabled"},
-    {"name": "fine-write", "command": "straja test fine-write fin_g1 fin_c1 100 lege_1 test_fine", "expectNotContains": "disabled"},
+    {"name": "fine-write", "command": "straja test fine-write fin_g1 fin_c1 100 law_1 test_fine", "expectNotContains": "disabled"},
     {"name": "fine-issue", "command": "straja test fine-issue fin_g1 fin_c1", "expectNotContains": "disabled"},
     {"name": "fines-visible", "command": "straja test fine-dump", "expectRegex": "fines="},
     {"name": "fine-tick", "command": "straja test fine-tick", "expectContains": "fines ticked"},

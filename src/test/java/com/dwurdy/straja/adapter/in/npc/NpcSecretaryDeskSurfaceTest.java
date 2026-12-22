@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
  * Issue-4 surface parity: the delegation console emits on the native
  * Secretary surface exactly like the CNPC provider renders it (service-gated
  * view, digest rows reusing native review actions, per-queue policy rows),
- * and Comisar admin rows carry member names so the desk's confirm page can
+ * and Commissioner admin rows carry member names so the desk's confirm page can
  * name its subject.
  */
 class NpcSecretaryDeskSurfaceTest {
@@ -120,7 +120,7 @@ class NpcSecretaryDeskSurfaceTest {
     }
 
     /**
-     * The Comisar drawer only exists while authority exists — the service
+     * The Commissioner drawer only exists while authority exists — the service
      * emits zero admin rows for everyone else, so no drawer and no member
      * picker can ever render for them.
      */

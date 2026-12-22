@@ -184,7 +184,7 @@ class NpcDeskMenuSectionsTest {
 
     @Test
     void sectionContentPagesLikeEveryGrid() {
-        // The Comisar drawer is the dense case: five admin ids per member.
+        // The Commissioner drawer is the dense case: five admin ids per member.
         var ids = new ArrayList<String>();
         for (int i = 0; i < 18; i++) {
             String member = "member-" + i;

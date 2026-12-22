@@ -178,7 +178,7 @@ public class IdentityCardService implements IdentityCardRoleplayUseCase {
         itemData.put("IdentityCardHolder", target.uuid().toString());
         itemData.put("IdentityCardAuthenticity", IdentityCardAuthenticity.AUTHENTIC.name());
         var item = new ItemSpec("straja:identity_card", 1, itemData,
-                Tr.t("ID Card: %s", safeName(target)));
+                Tr.t("Identity Card: %s", safeName(target)));
         if (!target.inventory().canReceive(List.of(item)) || !target.giveVerified(item)) {
             auditActor.refuse("straja.idcard.undelivered", "straja.remedy.retry");
             return false;
@@ -253,7 +253,7 @@ public class IdentityCardService implements IdentityCardRoleplayUseCase {
         itemData.put("IdentityCardHolder", target.uuid().toString());
         itemData.put("IdentityCardAuthenticity", IdentityCardAuthenticity.FORGED.name());
         var item = new ItemSpec("straja:identity_card", 1, itemData,
-                Tr.t("ID Card: %s", safeName(target)));
+                Tr.t("Identity Card: %s", safeName(target)));
         if (!target.inventory().canReceive(List.of(item)) || !target.giveVerified(item)) {
             actor.refuse("straja.idcard.forged_fail", "straja.remedy.retry");
             return false;

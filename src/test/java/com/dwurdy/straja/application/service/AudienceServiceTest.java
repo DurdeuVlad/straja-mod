@@ -46,7 +46,7 @@ class AudienceServiceTest {
         assertNotNull(r);
         assertEquals(AudienceRequest.PENDING, r.status);
         assertEquals(member.uuid().toString(), r.requesterUuid);
-        // Online Comisar was told (coalesced count).
+        // Online Commissioner was told (coalesced count).
         assertTrue(comisar.messages.stream().anyMatch(t -> t.contains("audience requests")));
     }
 

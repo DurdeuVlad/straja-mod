@@ -199,7 +199,7 @@ class NpcDeskMenuStyleTest {
                 actionId + " deserves a themed icon: " + icon.itemId());
     }
 
-    /** Issue-4 desk: no Secretary/Comisar button renders bare paper. */
+    /** Issue-4 desk: no Secretary/Commissioner button renders bare paper. */
     @ParameterizedTest
     @ValueSource(strings = {
             "mission-list", "mission-carnet", "mission-draft-write",

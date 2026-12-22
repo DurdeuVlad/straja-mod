@@ -547,10 +547,10 @@ class V2FoundationTest {
 
         var record = personnel.find("worker");
         assertEquals(CareerGrade.PROFESSIONAL_TRADESMAN, record.careerGrade);
-        // Meseriaș stays part-time; only officer petitions confer full-time.
+        // Tradesman stays part-time; only officer petitions confer full-time.
         assertEquals(EmploymentMode.PART_TIME, record.employmentMode);
 
-        // Middle rung cleared, the tradesman climbs to Maistru — the top
+        // Middle rung cleared, the tradesman climbs to Master — the top
         // part-time rung — still without leaving part-time employment.
         var middle = promotions.submit("worker", CareerGrade.PROFESSIONAL_MASTER);
         promotions.recordCommissionerEvidence(middle.applicationId, "commissioner",
@@ -560,7 +560,7 @@ class V2FoundationTest {
         assertEquals(CareerGrade.PROFESSIONAL_MASTER, personnel.find("worker").careerGrade);
         assertEquals(EmploymentMode.PART_TIME, personnel.find("worker").employmentMode);
 
-        // Final step: Maistru petitions into the officer corps — approval
+        // Final step: Master petitions into the officer corps — approval
         // upgrades the member to full-time employment.
         var top = promotions.submit("worker", CareerGrade.OFFICER_LIEUTENANT);
         promotions.recordCommissionerEvidence(top.applicationId, "commissioner",

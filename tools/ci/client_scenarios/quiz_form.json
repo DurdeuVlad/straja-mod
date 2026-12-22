@@ -39,7 +39,7 @@
       "command": "straja npc spawn receptionist {px} {py} {pz}",
       "capture": {
         "name": "receptionist_uuid",
-        "regex": "creat: ([0-9a-f-]{36})"
+        "regex": "created: ([0-9a-f-]{36})"
       }
     },
     {
@@ -65,7 +65,7 @@
     {
       "name": "apply-via-menu",
       "type": "npc-action",
-      "label": "Depune cererea"
+      "label": "Apply to join"
     },
     {
       "name": "apply-settle",
@@ -111,7 +111,7 @@
       "command": "straja npc spawn trainer {px} {py} {pz}",
       "capture": {
         "name": "trainer_uuid",
-        "regex": "creat: ([0-9a-f-]{36})"
+        "regex": "created: ([0-9a-f-]{36})"
       }
     },
     {
@@ -137,12 +137,12 @@
     {
       "name": "open-exam",
       "type": "npc-action",
-      "label": "Examen de admitere"
+      "label": "Admission exam"
     },
     {
       "name": "answer-1",
       "type": "form",
-      "expectTitleRegex": "Recrutare Straja",
+      "expectTitleRegex": "Straja Recruitment",
       "fill": [
         "b"
       ],
@@ -157,7 +157,7 @@
     {
       "name": "answer-2",
       "type": "form",
-      "expectTitleRegex": "Recrutare Straja",
+      "expectTitleRegex": "Straja Recruitment",
       "fill": [
         "c"
       ],
@@ -172,7 +172,7 @@
     {
       "name": "answer-3",
       "type": "form",
-      "expectTitleRegex": "Recrutare Straja",
+      "expectTitleRegex": "Straja Recruitment",
       "fill": [
         "a"
       ],
@@ -187,7 +187,7 @@
     {
       "name": "answer-4",
       "type": "form",
-      "expectTitleRegex": "Recrutare Straja",
+      "expectTitleRegex": "Straja Recruitment",
       "fill": [
         "b"
       ],
@@ -202,7 +202,7 @@
     {
       "name": "answer-5",
       "type": "form",
-      "expectTitleRegex": "Recrutare Straja",
+      "expectTitleRegex": "Straja Recruitment",
       "fill": [
         "a"
       ],
@@ -217,7 +217,7 @@
     {
       "name": "answer-6",
       "type": "form",
-      "expectTitleRegex": "Recrutare Straja",
+      "expectTitleRegex": "Straja Recruitment",
       "fill": [
         "c"
       ],
@@ -241,7 +241,7 @@
       "timeout": 30,
       "expect": [
         {
-          "rawRegex": "Examen promovat: 6/6"
+          "rawRegex": "Exam passed: 6/6"
         }
       ]
     },

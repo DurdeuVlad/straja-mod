@@ -13,7 +13,7 @@
         {"key": "title", "label": "Folder title", "maxLength": 200, "required": true},
         {"key": "department", "label": "Department", "maxLength": 80, "required": false}
       ]},
-    {"id": "v2-document-status", "label": "View V2 documents", "enabled": true}
+    {"id": "v2-document-status", "label": "View documents", "enabled": true}
   ],
   "dialogue": [
     {
@@ -22,12 +22,12 @@
       "choices": [
         {"actionId": "archive-list", "label": "View archive folders", "enabled": false},
         {"actionId": "archive-folder-create", "label": "Create archive folder", "enabled": false},
-        {"actionId": "v2-document-status", "label": "View my V2 documents", "enabled": true}
+        {"actionId": "v2-document-status", "label": "View my documents", "enabled": true}
       ]
     }
   ],
   "quests": [
     {"id": "archive-records", "title": "Archive records", "state": "LOCKED"},
-    {"id": "v2-document-ledger", "title": "V2 official documents", "state": "AVAILABLE"}
+    {"id": "v2-document-ledger", "title": "Official documents", "state": "AVAILABLE"}
   ]
 }

@@ -20,8 +20,8 @@
     {"id": "training-progress", "label": "View training progress", "enabled": true},
     {"id": "training-promote", "label": "Request promotion", "enabled": false},
     {"id": "training-manual", "label": "Request training manual", "enabled": true},
-    {"id": "v2-promotion-status", "label": "View V2 promotion", "enabled": true},
-    {"id": "v2-personnel-status", "label": "View V2 personnel file", "enabled": true}
+    {"id": "v2-promotion-status", "label": "View promotion", "enabled": true},
+    {"id": "v2-personnel-status", "label": "View personnel file", "enabled": true}
   ],
   "dialogue": [
     {
@@ -33,14 +33,14 @@
         {"actionId": "training-progress", "label": "Show my progress", "enabled": true},
         {"actionId": "training-promote", "label": "Request promotion", "enabled": false},
         {"actionId": "training-manual", "label": "Request the manual", "enabled": true},
-        {"actionId": "v2-promotion-status", "label": "View my V2 promotion", "enabled": true},
-        {"actionId": "v2-personnel-status", "label": "View my V2 personnel file", "enabled": true}
+        {"actionId": "v2-promotion-status", "label": "View my promotion", "enabled": true},
+        {"actionId": "v2-personnel-status", "label": "View my personnel file", "enabled": true}
       ]
     }
   ],
   "quests": [
     {"id": "training-basic", "title": "Admission and first training", "state": "LOCKED"},
     {"id": "career-progression", "title": "Career progression", "state": "LOCKED"},
-    {"id": "v2-career-review", "title": "V2 career review", "state": "AVAILABLE"}
+    {"id": "v2-career-review", "title": "Career review", "state": "AVAILABLE"}
   ]
 }

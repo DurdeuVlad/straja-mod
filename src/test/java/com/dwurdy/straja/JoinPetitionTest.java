@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * RANK-5 — professional join petitions: a civilian files "Depune cerere de
- * muncă" (profession + optional reason), the Comisar reviews at the
+ * muncă" (profession + optional reason), the Commissioner reviews at the
  * Receptionist, approval enrolls a part-time ZILIER. Sworn members and
  * disciplined records cannot petition; stale review forms fail closed.
  */

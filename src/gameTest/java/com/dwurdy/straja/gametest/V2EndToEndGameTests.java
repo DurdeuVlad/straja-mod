@@ -93,7 +93,7 @@ public final class V2EndToEndGameTests {
         if (record.careerGrade == CareerGrade.PROFESSIONAL_DAY_LABORER) {
             runtime.v2Personnel().assignProfession(actor, specialist, "MINING");
             // The announced trades ladder has three rungs: Zilier climbs
-            // through Meseriaș before reaching Maistru.
+            // through Tradesman before reaching Master.
             for (CareerGrade step : new CareerGrade[]{
                     CareerGrade.PROFESSIONAL_TRADESMAN, CareerGrade.PROFESSIONAL_MASTER}) {
                 var application = runtime.v2Promotions().submit(specialist, step);

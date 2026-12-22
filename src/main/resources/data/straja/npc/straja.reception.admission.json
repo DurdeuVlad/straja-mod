@@ -13,9 +13,9 @@
     {"id": "training-progress", "label": "View basic training", "enabled": true},
     {"id": "complaint-submit", "label": "Submit complaint", "enabled": false},
     {"id": "fine-list", "label": "View fines", "enabled": true},
-    {"id": "v2-personnel-status", "label": "View V2 personnel file", "enabled": true},
-    {"id": "v2-promotion-status", "label": "View V2 promotion", "enabled": true},
-    {"id": "v2-document-status", "label": "View V2 documents", "enabled": true}
+    {"id": "v2-personnel-status", "label": "View personnel file", "enabled": true},
+    {"id": "v2-promotion-status", "label": "View promotion", "enabled": true},
+    {"id": "v2-document-status", "label": "View documents", "enabled": true}
   ],
   "dialogue": [
     {
@@ -28,16 +28,16 @@
         {"actionId": "training-progress", "label": "Show me the training path", "enabled": true},
         {"actionId": "complaint-submit", "label": "Submit a complaint", "enabled": false},
         {"actionId": "fine-list", "label": "View my fines", "enabled": true},
-        {"actionId": "v2-personnel-status", "label": "View my V2 personnel file", "enabled": true},
-        {"actionId": "v2-promotion-status", "label": "View my V2 promotion", "enabled": true},
-        {"actionId": "v2-document-status", "label": "View my V2 documents", "enabled": true}
+        {"actionId": "v2-personnel-status", "label": "View my personnel file", "enabled": true},
+        {"actionId": "v2-promotion-status", "label": "View my promotion", "enabled": true},
+        {"actionId": "v2-document-status", "label": "View my documents", "enabled": true}
       ]
     }
   ],
   "quests": [
     {"id": "training-basic", "title": "Basic training", "state": "AVAILABLE"},
     {"id": "civic-accountability", "title": "Civic accountability", "state": "LOCKED"},
-    {"id": "v2-personnel-file", "title": "Open the V2 personnel file", "state": "AVAILABLE"},
+    {"id": "v2-personnel-file", "title": "Open the personnel file", "state": "AVAILABLE"},
     {"id": "v2-documents", "title": "Review official documents", "state": "AVAILABLE"}
   ]
 }

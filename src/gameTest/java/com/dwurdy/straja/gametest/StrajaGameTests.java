@@ -221,7 +221,7 @@ public final class StrajaGameTests {
 
         // A known-role NPC self-registers through the join hook on spawn.
         var npc = StrajaNpcEntity.spawn(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5,
-                "receptionist", "skin_a", "Receptie");
+                "receptionist", "skin_a", "Reception");
         helper.assertTrue(npc.isAlive() && level.getEntity(npc.getUUID()) == npc,
                 "spawned NPC must be tracked by the level");
         var registration = runtime.npcRegistry().registration(npc.getStringUUID());
@@ -348,7 +348,7 @@ public final class StrajaGameTests {
         helper.succeed();
     }
 
-    /** COR-1 smoke: a pocketed bribe leaves a trail; a citizen denunț turns it into a warrant. */
+    /** COR-1 smoke: a pocketed bribe leaves a trail; a citizen report turns it into a warrant. */
     @GameTest(template = "empty")
     public static void denuntFindsTheMoneyTrail(GameTestHelper helper) {
         var runtime = runtime(helper);
@@ -370,7 +370,7 @@ public final class StrajaGameTests {
         helper.succeed();
     }
 
-    /** ITEM-1: denunț against a registered officer with no native entity relieves it — no BOLO a patrol could never serve. */
+    /** ITEM-1: report against a registered officer with no native entity relieves it — no BOLO a patrol could never serve. */
     @GameTest(template = "empty")
     public static void denuntDismissesRegisteredNpc(GameTestHelper helper) {
         var runtime = runtime(helper);
@@ -378,7 +378,7 @@ public final class StrajaGameTests {
         var payer = mockPlayer(helper);
         String npcUuid = java.util.UUID.randomUUID().toString();
         runtime.npcs().register(npcUuid, NpcRoles.PATRULIER);
-        runtime.corruptions().recordBribe(npcUuid, "Oficerul Legat",
+        runtime.corruptions().recordBribe(npcUuid, "Bound Officer",
                 gateway(payer), 120, false);
         helper.assertTrue(runtime.corruptions().denunt(gateway(reporter), npcUuid),
                 "a citizen report must run");
@@ -516,7 +516,7 @@ public final class StrajaGameTests {
         String dimension = level.dimension().location().toString();
         var pos = helper.absolutePos(new BlockPos(2, 1, 2));
         var npc = StrajaNpcEntity.spawn(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5,
-                "archivist", null, "Arhivista");
+                "archivist", null, "Archivist");
 
         // The offhand follow-up packet is claimed but must not dispatch twice.
         var offhand = new PlayerInteractEvent.EntityInteract(player, InteractionHand.OFF_HAND, npc);
@@ -580,7 +580,7 @@ public final class StrajaGameTests {
         try {
             // Unregistered native entity — the mobInteract leg.
             var npc = StrajaNpcEntity.spawn(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5,
-                    "secretary", null, "Secretara");
+                    "secretary", null, "Secretary");
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WRITTEN_BOOK));
             NpcInteractionService.interact(npc, player, level,
                     InteractionHand.MAIN_HAND);
@@ -843,7 +843,7 @@ public final class StrajaGameTests {
         helper.succeed();
     }
 
-    /** A real server-issued buletin is routed back to its UUID-bound record. */
+    /** A real server-issued ID card is routed back to its UUID-bound record. */
     @GameTest(template = "empty")
     public static void identityCardIssueAndPhysicalRead(GameTestHelper helper) {
         var runtime = runtime(helper);
@@ -1041,12 +1041,12 @@ public final class StrajaGameTests {
 
         // Whatever the leftover world state, every category must render.
         run(helper, dispatcher, admin, "straja setup");
-        assertLine(helper, lines, "Comisar:");
-        assertLine(helper, lines, "Locații administrative:");
-        assertLine(helper, lines, "Checkpoint-uri patrulare:");
-        assertLine(helper, lines, "NPC-uri:");
-        assertLine(helper, lines, "Celule de detenție:");
-        assertLine(helper, lines, "Economie");
+        assertLine(helper, lines, "Commissioner:");
+        assertLine(helper, lines, "Admin locations:");
+        assertLine(helper, lines, "Patrol checkpoints:");
+        assertLine(helper, lines, "NPCs:");
+        assertLine(helper, lines, "Detention cells:");
+        assertLine(helper, lines, "Economy");
         assertLine(helper, lines, "Stations:");
         helper.assertTrue(lines.stream().anyMatch(line -> line.contains("Next step:")
                         || line.contains("Setup complete")),
@@ -1054,7 +1054,7 @@ public final class StrajaGameTests {
         lines.clear();
         run(helper, dispatcher, admin, "straja setup verify");
         assertLine(helper, lines, "Post-install check");
-        helper.assertTrue(lines.stream().anyMatch(line -> line.contains("gata")),
+        helper.assertTrue(lines.stream().anyMatch(line -> line.contains("ready")),
                 "verify must print a verdict, got: " + lines);
         lines.clear();
 
@@ -1086,8 +1086,8 @@ public final class StrajaGameTests {
         assertLine(helper, lines, "Setup complete");
         lines.clear();
         run(helper, dispatcher, admin, "straja setup verify");
-        assertLine(helper, lines, "Checklist configurare: complet");
-        assertLine(helper, lines, "Station validation: OK");
+        assertLine(helper, lines, "Setup checklist: complete");
+        assertLine(helper, lines, "Station check: OK");
         // The verdict must correlate with the live doctor report either way.
         assertLine(helper, lines, runtime.v2Consistency().check("consistency").isEmpty()
                 ? "ready for players"
@@ -1097,8 +1097,8 @@ public final class StrajaGameTests {
 
     /**
      * #203: the receptionist surface reorders around the player's state —
-     * civilians lead with «Depune cererea», sworn members lead with duty
-     * bookkeeping and admission sinks under «Mai multe…». Seeded through the
+     * civilians lead with Apply to join, sworn members lead with duty
+     * bookkeeping and admission sinks under the More button. Seeded through the
      * real players store so {@code readState} observes the transition.
      */
     @GameTest(template = "empty")

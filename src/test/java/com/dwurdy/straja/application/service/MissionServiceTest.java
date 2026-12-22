@@ -882,7 +882,7 @@ class MissionServiceTest {
     void inviteByNameRefusesOfflineTargetsAndNonAuthority() {
         Mission m = issueTeamMission(2);
         assertFalse(missions.inviteByName(commissar, m.id, "ghost-player"));
-        assertTrue(commissar.told("nu este conectat") || commissar.told("online"));
+        assertTrue(commissar.told("not connected") || commissar.told("online"));
         assertFalse(missions.inviteByName(g2, m.id, "g1"),
                 "non-issuers with no mission authority cannot assign");
     }

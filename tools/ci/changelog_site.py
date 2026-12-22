@@ -70,11 +70,11 @@ def render_release(rel: dict) -> str:
 
 
 PAGE = """<!DOCTYPE html>
-<html lang="ro">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Straja — Descărcări &amp; Changelog</title>
+<title>Straja: downloads and changelog</title>
 <style>
   :root { color-scheme: light dark; }
   body { font-family: system-ui, sans-serif; max-width: 860px; margin: 0 auto;
@@ -100,31 +100,32 @@ PAGE = """<!DOCTYPE html>
 </style>
 </head>
 <body>
-<h1>Straja — Descărcări &amp; Changelog</h1>
-<p class="muted">Generat __GENERATED__ · sursa:
+<h1>Straja: downloads and changelog</h1>
+<p class="muted">Generated __GENERATED__ · source:
 <a href="https://github.com/__REPO__">github.com/__REPO__</a></p>
 
 <section class="card">
-<h2>Pentru testeri</h2>
+<h2>For testers</h2>
 <ol>
   <li><strong>Minecraft 1.21.1</strong> + <strong>NeoForge 21.1.x</strong> +
       <strong>Java 21</strong>.</li>
-  <li>Descarcă <code>straja-&lt;versiune&gt;.jar</code> din release-ul dorit de
-      mai jos și pune-l în <code>mods/</code>, pe server și pe fiecare client.
-      Nu are nevoie de alt mod.</li>
-  <li>Pentru textul în română pune <code>language = "ro_ro"</code> la
-      <code>[general]</code> în <code>config/straja-server.toml</code>.</li>
+  <li>Download <code>straja-&lt;version&gt;.jar</code> from a release below and
+      put it in <code>mods/</code> on the server and on every client. It needs
+      no other mod.</li>
+  <li>The server writes English. For Romanian set
+      <code>language = "ro_ro"</code> under <code>[general]</code> in
+      <code>config/straja-server.toml</code>.</li>
 </ol>
-<p>Ghizi de pornire:
+<p>Getting started:
   <a href="https://github.com/__REPO__/blob/main/docs/admin-quickstart.md">admin quick-start</a> ·
   <a href="https://github.com/__REPO__/blob/main/docs/player-quickstart.md">player quick-start</a>.
 </p>
-<p>Admini: după instalare rulează <code>/straja setup</code> și urmează
-checklist-ul; criteriul de „gata" este <code>/straja setup verify</code> →
-<em>„Instalare funcțională — gata pentru jucători."</em></p>
+<p>Admins: after installing, run <code>/straja setup</code> and follow the
+checklist. You are done when <code>/straja setup verify</code> says
+<em>The installation works: ready for players.</em></p>
 </section>
 
-<h2>Release-uri</h2>
+<h2>Releases</h2>
 __RELEASES__
 </body>
 </html>
