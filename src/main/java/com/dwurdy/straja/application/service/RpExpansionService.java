@@ -15,9 +15,12 @@ import com.dwurdy.straja.domain.model.GuardState;
 import com.dwurdy.straja.domain.model.Rank;
 import com.dwurdy.straja.domain.model.Sentence;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 
 /** Small facade for adapters; each concern remains in its own application service. */
 public final class RpExpansionService implements RoleplayExpansionUseCase {
@@ -56,10 +59,11 @@ public final class RpExpansionService implements RoleplayExpansionUseCase {
             return List.of();
         }
         List<RosterEntry> result = new ArrayList<>();
+        Map<UUID, String> callsigns = callsigns();
         for (PlayerGateway player : ctx.server().onlinePlayers()) {
             if (!players.isOnDutyGuard(player)) continue;
             GuardState state = players.state(player);
-            String callsign = ensureCallsign(player, state);
+            String callsign = ensureCallsign(player, state, callsigns);
             String incidentId = incidentFor(player);
             result.add(new RosterEntry(callsign, player.name(), ctx.policies().rankName(state.rank),
                     operationalState(player, state, incidentId), incidentId));
@@ -257,7 +261,7 @@ public final class RpExpansionService implements RoleplayExpansionUseCase {
             PlayerGateway leadPlayer = ctx.server().findPlayer(incident.leadGuardUuid);
             if (leadPlayer != null) {
                 GuardState leadState = players.state(leadPlayer.uuid());
-                if (leadState != null) lead = ensureCallsign(leadPlayer, leadState);
+                if (leadState != null) lead = ensureCallsign(leadPlayer, leadState, callsigns());
             }
         }
         return new IncidentView(incident.id,
@@ -268,30 +272,32 @@ public final class RpExpansionService implements RoleplayExpansionUseCase {
                 incident.expiresAt);
     }
 
-    private String ensureCallsign(PlayerGateway player, GuardState state) {
-        String current = state.callsign == null ? "" : state.callsign.trim();
-        boolean currentUsedElsewhere = false;
-        for (var known : ctx.players().knownIds()) {
-            if (known.equals(player.uuid())) continue;
-            GuardState knownState = ctx.players().read(known);
-            if (knownState != null && current.equals(knownState.callsign)) {
-                currentUsedElsewhere = true;
-                break;
-            }
+    /** Every known player's callsign, read once so a roster does not read the whole store per guard. */
+    private Map<UUID, String> callsigns() {
+        Map<UUID, String> result = new HashMap<>();
+        for (UUID known : ctx.players().knownIds()) {
+            GuardState state = ctx.players().read(known);
+            if (state != null && state.callsign != null) result.put(known, state.callsign);
         }
+        return result;
+    }
+
+    private String ensureCallsign(PlayerGateway player, GuardState state, Map<UUID, String> callsigns) {
+        String current = state.callsign == null ? "" : state.callsign.trim();
+        boolean currentUsedElsewhere = callsigns.entrySet().stream()
+                .anyMatch(known -> !known.getKey().equals(player.uuid()) && current.equals(known.getValue()));
         if (!currentUsedElsewhere && current.matches("S-\\d{3,6}")) return current;
         int next = 1;
-        for (var known : ctx.players().knownIds()) {
-            GuardState knownState = ctx.players().read(known);
-            if (knownState == null || knownState.callsign == null) continue;
+        for (String known : callsigns.values()) {
             try {
-                next = Math.max(next, Integer.parseInt(knownState.callsign.substring(2)) + 1);
+                next = Math.max(next, Integer.parseInt(known.substring(2)) + 1);
             } catch (RuntimeException ignored) {
                 // Legacy/non-standard callsigns do not participate in allocation.
             }
         }
         state.callsign = String.format(Locale.ROOT, "S-%03d", next);
         players.save(player.uuid(), state);
+        callsigns.put(player.uuid(), state.callsign);
         return state.callsign;
     }
 

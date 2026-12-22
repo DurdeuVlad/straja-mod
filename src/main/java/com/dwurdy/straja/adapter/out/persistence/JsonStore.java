@@ -12,25 +12,34 @@ import org.jetbrains.annotations.NotNull;
  */
 public final class JsonStore extends SavedData {
     private CompoundTag data = new CompoundTag();
+    private final LiveValue live = new LiveValue();
+
+    /** Object form of the payload; {@link #data()} always includes its changes. */
+    public LiveValue live() {
+        return live;
+    }
 
     public CompoundTag data() {
+        live.flush();
         return data;
     }
 
     /** Returns the mutable payload and marks the store dirty. */
     public CompoundTag edit() {
+        live.rawChange();
         setDirty();
         return data;
     }
 
     public void replace(CompoundTag next) {
+        live.rawChange();
         this.data = next == null ? new CompoundTag() : next;
         setDirty();
     }
 
     @Override
     public @NotNull CompoundTag save(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider provider) {
-        tag.put("straja", data);
+        tag.put("straja", data());
         return tag;
     }
 

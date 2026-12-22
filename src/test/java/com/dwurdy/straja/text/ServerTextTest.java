@@ -44,6 +44,23 @@ class ServerTextTest {
         Tr.reset();
     }
 
+    /** Without a name the player reads the raw key, such as item.straja.official_document. */
+    @Test
+    void everyItemHasANameInBothLanguages() throws IOException {
+        Path assets = Path.of("src/main/resources/assets/straja");
+        for (String language : List.of("en_us", "ro_ro")) {
+            var names = com.google.gson.JsonParser.parseString(
+                    Files.readString(assets.resolve("lang/" + language + ".json"))).getAsJsonObject();
+            var missing = new TreeSet<String>();
+            try (var models = Files.list(assets.resolve("models/item"))) {
+                models.map(model -> model.getFileName().toString().replace(".json", ""))
+                        .filter(id -> !names.has("item.straja." + id) && !names.has("block.straja." + id))
+                        .forEach(missing::add);
+            }
+            assertTrue(missing.isEmpty(), () -> "No name in " + language + ".json for " + missing);
+        }
+    }
+
     @Test
     void everyMessageHasEnglishText() throws IOException {
         var missing = new TreeSet<String>();

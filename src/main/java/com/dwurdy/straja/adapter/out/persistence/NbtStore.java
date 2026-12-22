@@ -28,4 +28,12 @@ public final class NbtStore implements KeyValueStore {
     @Override public Set<String> keys() {
         return store.data().getAllKeys();
     }
+
+    @Override public void markChanged() {
+        store.setDirty();
+    }
+
+    @Override public LiveValue live() {
+        return store.live();
+    }
 }

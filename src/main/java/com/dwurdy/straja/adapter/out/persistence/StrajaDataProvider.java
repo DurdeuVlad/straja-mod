@@ -31,7 +31,9 @@ public final class StrajaDataProvider {
                 "mobilizations", "campaigns", "settlements", "operations", "outbox", "army",
                 "storage_watch", "law_checkpoints", "inspection_ledger",
                 "prisoner_register", "labor_camps", "merchant_desks", "npc_bindings",
-                "protocol", "artifact_registry");
+                "protocol", "artifact_registry",
+                "payroll", "letters", "join_requests", "delegations", "dispatch", "manhunts",
+                "transfers", "escapes", "jobs", "paroles");
 
         private BackupPolicy() {}
     }

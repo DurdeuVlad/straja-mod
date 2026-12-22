@@ -158,6 +158,9 @@ class PersistenceTest {
             @Override public void put(String key, String value) { inner.put(key, value); }
             @Override public void remove(String key) { inner.remove(key); }
             @Override public java.util.Set<String> keys() { return inner.keys(); }
+            @Override public void markChanged() {}
+            private final LiveValue live = new LiveValue();
+            @Override public LiveValue live() { return live; }
         };
         StoreAccess emptyAccess = name -> emptyStringStore;
         var repo = new SavedStores.Setup(emptyAccess);
@@ -168,6 +171,7 @@ class PersistenceTest {
             data.locations.put("room_" + i + "_" + "x".repeat(200), loc);
         }
         repo.write(data);
+        emptyStringStore.live().rawChange(); // as after a restart: only the text is left
 
         SetupData loaded = repo.read();
         assertEquals(data.locations.size(), loaded.locations.size(),
@@ -241,16 +245,13 @@ class PersistenceTest {
     @Test
     void backupManifestCoversEverySourceStoreWithoutRecursion() {
         var stores = StrajaDataProvider.BackupPolicy.SOURCE_STORES;
-        assertEquals(java.util.Set.of("setup", "audit", "inbox", "missions", "fines",
-                "prisons", "rooms", "complaints", "custody", "archive", "identity_cards", "npcs",
-                "test", "players", "mission_templates", "emergency", "audiences", "reports",
-                "admin_tools", "incidents", "bolos", "bounties", "evidence", "arrest_records", "reputation",
-                "personnel", "promotions", "stations", "documents", "equipment_ledger",
-                "mobilizations", "campaigns", "settlements", "operations", "outbox",
-                "army",
-                "storage_watch", "law_checkpoints", "inspection_ledger", "prisoner_register",
-                "labor_camps", "merchant_desks", "npc_bindings", "protocol",
-                "artifact_registry"), java.util.Set.copyOf(stores),
+        var persisted = new java.util.TreeSet<String>(java.util.List.of(
+                SavedPlayerStateRepository.STORE, "npc_bindings"));
+        StoreRoundTripTest.repositories(name -> {
+            persisted.add(name);
+            return new MemoryStore();
+        });
+        assertEquals(persisted, new java.util.TreeSet<>(stores),
                 "the snapshot must retain every persisted source store");
         assertFalse(stores.contains("backup"),
                 "the backup store must never snapshot itself");

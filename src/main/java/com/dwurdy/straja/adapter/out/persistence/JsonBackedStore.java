@@ -24,6 +24,8 @@ import com.dwurdy.straja.domain.model.Text;
 public abstract class JsonBackedStore {
     private static final Logger LOGGER = LoggerFactory.getLogger("Straja");
     protected static final Gson GSON = new GsonBuilder().serializeNulls()
+            // A stray NaN must not stop the whole store from being saved.
+            .serializeSpecialFloatingPointValues()
             .registerTypeAdapter(com.dwurdy.straja.domain.model.CareerGrade.class, new CareerGradeJson())
             .create();
 
@@ -68,11 +70,20 @@ public abstract class JsonBackedStore {
     }
 
     protected <T> T readJson(Class<T> type, Supplier<T> fallback) {
+        return readJson((java.lang.reflect.Type) type, fallback);
+    }
+
+    @SuppressWarnings("unchecked")
+    protected <T> T readJson(java.lang.reflect.Type type, Supplier<T> fallback) {
+        Object live = store().live().get();
+        if (live != null) return (T) copy(live);
         String raw = getChunked("json");
         if (raw == null || raw.isEmpty()) return fallback.get();
         try {
             T value = GSON.fromJson(JsonParser.parseString(raw), type);
-            return value != null ? value : fallback.get();
+            if (value == null) return fallback.get();
+            store().live().set(copy(value), null);
+            return value;
         } catch (RuntimeException error) {
             LOGGER.error(Text.STRAJA_PREFIX + "corrupt store '{}' — backing up raw payload and starting fresh", storeName);
             putChunked("corrupt_backup", raw);
@@ -103,8 +114,16 @@ public abstract class JsonBackedStore {
         return value;
     }
 
+    /** Keeps {@code value}; the world save, a backup or a raw read turns it into text. */
     protected void writeJson(Object value) {
-        putChunked("json", GSON.toJson(value));
+        KeyValueStore store = store();
+        Object kept = copy(value);
+        store.markChanged();
+        store.live().set(kept, () -> putChunked("json", GSON.toJson(kept)));
+    }
+
+    protected static <T> T copy(T value) {
+        return DeepCopy.of(value, other -> GSON.fromJson(GSON.toJson(other), other.getClass()));
     }
 
     /** Reads a possibly-chunked value; absent keys and single-key values behave as before. */

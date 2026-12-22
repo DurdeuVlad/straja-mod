@@ -1971,21 +1971,13 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
             return;
         }
         bankSalary(player.uuid());
-        var due = v2SettlementService.pendingFor(player.uuid().toString());
+        var payment = v2SettlementService.payAll(player.uuid().toString(), player);
         GuardState state = players.state(player);
-        boolean waiting = false;
-        boolean review = false;
-        for (var settlement : due) {
-            var status = v2SettlementService.payout(settlement, player).status;
-            review |= status == com.dwurdy.straja.domain.model.Settlement.SettlementStatus.REVIEW;
-            waiting |= status != com.dwurdy.straja.domain.model.Settlement.SettlementStatus.PAID
-                    && status != com.dwurdy.straja.domain.model.Settlement.SettlementStatus.REVIEW;
-        }
-        state.salaryPaymentStatus = waiting ? "PENDING" : due.isEmpty() ? "NONE" : "PAID";
+        state.salaryPaymentStatus = payment.waiting() ? "PENDING" : payment.due() == 0 ? "NONE" : "PAID";
         players.save(player.uuid(), state);
-        if (due.isEmpty()) player.refuse("straja.duty.no_salary", "straja.remedy.duty");
-        else if (review) player.tell(Tr.t("Plata salariului este blocată pentru verificarea Comisarului."));
-        else if (waiting) player.tell(Tr.t("Plata salariului rămâne în coada de decontare."));
+        if (payment.due() == 0) player.refuse("straja.duty.no_salary", "straja.remedy.duty");
+        else if (payment.review()) player.tell(Tr.t("Plata salariului este blocată pentru verificarea Comisarului."));
+        else if (payment.waiting()) player.tell(Tr.t("Plata salariului rămâne în coada de decontare."));
         else player.tell(Tr.t("Salariu plătit în monede fizice."));
     }
 

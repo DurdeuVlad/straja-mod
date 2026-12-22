@@ -488,6 +488,8 @@ public final class Fakes {
         public int depositCalls;
         public int lastAmount;
         public boolean returnPartialDeposit;
+        /** Deposits above this many coins find no room. */
+        public int room = Integer.MAX_VALUE;
 
         @Override public String name() { return "TestCoins"; }
         @Override public boolean available() { return available; }
@@ -504,6 +506,7 @@ public final class Fakes {
             depositCalls++;
             lastAmount = amount;
             if (returnPartialDeposit) return new Deposit(false, 1, "delivery_failed_at_denomination");
+            if (amount > room) return new Deposit(false, 0, "inventory_full");
             if (payoutId != null) {
                 if (receipts.contains(payoutId)) return Deposit.ok(0);
                 receipts.add(payoutId);

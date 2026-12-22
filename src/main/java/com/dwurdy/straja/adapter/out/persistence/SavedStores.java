@@ -30,12 +30,8 @@ public final class SavedStores {
             writeJson(entries);
         }
 
-        @Override @SuppressWarnings("unchecked")
-        public List<AuditEntry> entries() {
-            List<AuditEntry> list = readJson(List.class, ArrayList::new);
-            // Gson deserializes raw list entries to LinkedTreeMap; re-parse for typing.
-            return GSON.fromJson(GSON.toJsonTree(list),
-                    new com.google.gson.reflect.TypeToken<List<AuditEntry>>() {}.getType());
+        @Override public List<AuditEntry> entries() {
+            return readJson(new com.google.gson.reflect.TypeToken<List<AuditEntry>>() {}.getType(), ArrayList::new);
         }
 
         @Override public List<AuditEntry> tail(int count) {
@@ -47,9 +43,7 @@ public final class SavedStores {
     public static class Inbox extends JsonBackedStore implements InboxRepository {
         public Inbox(StoreAccess access) { super(access, "inbox"); }
         @Override public List<InboxMessage> read() {
-            List<InboxMessage> list = readJson(List.class, ArrayList::new);
-            return GSON.fromJson(GSON.toJsonTree(list),
-                    new com.google.gson.reflect.TypeToken<List<InboxMessage>>() {}.getType());
+            return readJson(new com.google.gson.reflect.TypeToken<List<InboxMessage>>() {}.getType(), ArrayList::new);
         }
         @Override public void write(List<InboxMessage> messages) { writeJson(messages); }
     }
@@ -367,9 +361,7 @@ public final class SavedStores {
     public static class Outbox extends JsonBackedStore implements OutboxRepository {
         public Outbox(StoreAccess access) { super(access, "outbox"); }
         @Override public List<OutboxEvent> read() {
-            List<OutboxEvent> list = readJson(List.class, ArrayList::new);
-            return GSON.fromJson(GSON.toJsonTree(list),
-                    new com.google.gson.reflect.TypeToken<List<OutboxEvent>>() {}.getType());
+            return readJson(new com.google.gson.reflect.TypeToken<List<OutboxEvent>>() {}.getType(), ArrayList::new);
         }
         @Override public void write(List<OutboxEvent> events) { writeJson(events); }
     }
