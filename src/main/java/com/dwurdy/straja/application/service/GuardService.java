@@ -150,12 +150,47 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
                 && !state.resigned && !state.resignationPending;
     }
 
+    /** Pay earned on this shift that the guard has not been told about yet. */
+    private static final class UnreportedPay {
+        private long coins;
+        private long minutes;
+        private DomainEvent last;
+    }
+
+    private final java.util.Map<java.util.UUID, UnreportedPay> unreportedPay = new java.util.HashMap<>();
+
+    /**
+     * Pay accrues every minute, but a line in chat every minute buries everything
+     * else. The first one of a shift shows at once, later ones are added up per
+     * service block.
+     */
+    private void notePay(PlayerGateway player, DomainEvent event) {
+        var pay = unreportedPay.get(player.uuid());
+        boolean first = pay == null;
+        if (first) unreportedPay.put(player.uuid(), pay = new UnreportedPay());
+        pay.coins += ((Number) event.data().get("amount")).longValue();
+        pay.minutes += ((Number) event.data().get("paidMinutes")).longValue();
+        pay.last = event;
+        if (first || pay.minutes >= ctx.policies().serviceBlockMinutes) tellPay(player);
+    }
+
+    private void tellPay(PlayerGateway player) {
+        var pay = unreportedPay.get(player.uuid());
+        if (pay == null || pay.coins == 0) return;
+        var data = pay.last.data();
+        player.tell(Tr.t("Ai acumulat +%s monede în sold (%s min plătite, %s/h%s%s).", pay.coins, pay.minutes,
+                data.get("hourlyWage"),
+                ctx.emergency().read().active ? Tr.t(", primă de urgență inclusă") : "",
+                Boolean.TRUE.equals(data.get("responseActive"))
+                        ? Tr.t(", ×%s răspuns", data.get("responseMultiplier")) : ""));
+        pay.coins = 0;
+        pay.minutes = 0;
+    }
+
     private void notifyEvents(PlayerGateway player, List<DomainEvent> events) {
         for (DomainEvent event : events) {
             switch (event.type()) {
-                case "salary_accrual" -> player.tell(Tr.t("Ai acumulat +%s monede în sold (%s min plătite, %s/h%s%s).", event.data().get("amount"), event.data().get("paidMinutes"), event.data().get("hourlyWage"), (ctx.emergency().read().active ? Tr.t(", primă de urgență "
-                        + "inclusă") : ""), (Boolean.TRUE.equals(event.data().get("responseActive"))
-                                ? Tr.t(", ×%s răspuns", event.data().get("responseMultiplier")) : "")));
+                case "salary_accrual" -> notePay(player, event);
                 case "checkpoint_activated" -> player.tell(Tr.t("Checkpoint atins. Următorul devine "
                         + "disponibil peste %s minute.", ctx.policies().checkpointUnlockMinutes));
                 case "checkpoint_next" -> player.tell(Tr.t("Checkpoint atins. Următorul: %s.",
@@ -172,8 +207,12 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
                         checkpointPlace(event.data().get("checkpoint")), ctx.policies().checkpointUnlockMinutes));
                 case "patrol_complete" -> player.tell(Tr.t("Patrulare încheiată: %s runde complete. "
                         + "Serviciul se încheie.", event.data().get("rounds")));
-                case "duty_ended" -> player.tell(Tr.t("Serviciul s-a încheiat: %s. Soldul acumulat a fost "
-                        + "păstrat.", event.data().get("reason")));
+                case "duty_ended" -> {
+                    tellPay(player);
+                    unreportedPay.remove(player.uuid());
+                    player.tell(Tr.t("Serviciul s-a încheiat: %s. Soldul acumulat a fost "
+                            + "păstrat.", event.data().get("reason")));
+                }
                 case "special_started" -> player.tell(Tr.t("Special Duty activ. Cronometrele "
                         + "checkpoint-urilor sunt suspendate."));
                 case "patrol_resumed" -> player.tell(DutyEngine.freeBeat(ctx.policies())

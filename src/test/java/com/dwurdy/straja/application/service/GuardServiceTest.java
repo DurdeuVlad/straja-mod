@@ -606,6 +606,25 @@ class GuardServiceTest {
     }
 
     @Test
+    void payIsReportedOncePerServiceBlockAndAddsUp() {
+        placeCheckpoints();
+        TestPlayer p = recruitToStagiar();
+        standAt(p, 1);
+        guards.startDuty(p);
+        long before = players.state(p.uuid()).unpaidSalary;
+        for (int minute = 0; minute < 14; minute++) {
+            p.x += 1; // moving, so the idle rule does not pause the pay
+            clock.advance(60_000L);
+            guards.tickPlayerDuty(p);
+        }
+        guards.stopDuty(p);
+        var lines = p.messages.stream().filter(m -> m.startsWith("Ai acumulat +")).toList();
+        assertEquals(3, lines.size(), "the first minute, one block, the rest: " + lines);
+        long told = lines.stream().mapToLong(m -> Long.parseLong(m.replaceAll("^Ai acumulat \\+(\\d+).*", "$1"))).sum();
+        assertEquals(players.state(p.uuid()).unpaidSalary - before, told, "the lines add up to the balance");
+    }
+
+    @Test
     void anIdleGuardDoesNotCollectCheckpoints() {
         placeCheckpoints();
         TestPlayer p = recruitToStagiar();

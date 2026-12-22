@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.2 - 2026-12-22
+
+### Changed
+
+- **Pay no longer fills the chat.** The first coins of a shift are announced at
+  once. After that you get one line per service block (10 minutes by default)
+  and one with the rest when the shift ends. What you earn is the same.
+
+### Fixed
+
+- Moving a prisoner to a cell in another dimension, or back on release, made
+  the server pause while it generated land nobody needed.
+
 ## 1.1.1 - 2026-12-22
 
 The small things that were left when the same player tried 1.1.0.
