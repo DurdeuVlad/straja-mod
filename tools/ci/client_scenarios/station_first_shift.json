@@ -420,7 +420,7 @@
       "name": "arrest",
       "type": "rcon",
       "command": "straja prison arrest {account} 1",
-      "expectRegex": "Sentin"
+      "expectRegex": "Sentence"
     },
     {
       "name": "settle-58",

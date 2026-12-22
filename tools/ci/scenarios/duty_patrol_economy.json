@@ -12,7 +12,7 @@
     {"name": "wand-cp1", "command": "straja test tool-patrol duty_com 0 64 0", "expectNotContains": "disabled"},
     {"name": "wand-cp2", "command": "straja test tool-patrol duty_com 8 64 0", "expectNotContains": "disabled"},
     {"name": "route-finish", "command": "straja test tool-patrol-finish duty_com", "expectNotContains": "disabled"},
-    {"name": "route-visible", "command": "straja test tell-log duty_com", "expectRegex": "[Tt]raseu|checkpoint"},
+    {"name": "route-visible", "command": "straja test tell-log duty_com", "expectRegex": "checkpoint"},
     {"name": "guard", "command": "straja test create-player duty_g1", "expectNotContains": "disabled"},
     {"name": "guard-rank", "command": "straja test set-rank duty_g1 2", "expectContains": "rank="},
     {"name": "start-duty", "command": "straja test start-duty duty_g1", "expectNotContains": "disabled"},
