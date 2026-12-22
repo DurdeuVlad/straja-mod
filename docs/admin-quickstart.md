@@ -61,13 +61,16 @@ start without a Commissioner, so appoint one first.
 
 1. **Commissioner.** See above.
 2. **Locations.** Stand where the station should be and run
-   `/straja setup here`. It places all of them there. Move one with
+   `/straja setup here`. It places all of them there, and the officials will
+   stand around that spot. Move one with
    `/straja set-location <name>`.
 3. **Patrol checkpoints.** `/straja setup patrol` lays a ring around you. Adjust
    it with `/straja set-checkpoint <id>` and `/straja checkpoint add|remove`.
 4. **NPCs.** `/straja setup npcs` spawns the officials that are missing. Move
    them, or turn another mod's NPC into one, with the NPC Wand.
-5. **Cells.** Mark two opposite corners with the Prison Marker.
+5. **Cells.** Build a closed room with one door; iron bars and glass count as
+   walls. Click two opposite corners with the Prison Marker, from inside or
+   outside.
 6. **Economy.** The configured coins exist.
 7. **Stations.** Every station has a valid fallback.
 

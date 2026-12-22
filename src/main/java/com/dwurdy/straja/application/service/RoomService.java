@@ -137,6 +137,13 @@ public class RoomService implements RoomRoleplayUseCase {
             return null;
         }
         var geometry = discoverGeometry(dimension, seedX, seedY, seedZ);
+        if (selection != null && "SELECTION_NOT_INTERIOR".equals(geometry.code)) {
+            // The marker selects the floor or wall block that was clicked; the room is next to it.
+            int[] clicked = {seedX, seedY, seedZ};
+            var space = EnclosedSpace.around(world, dimension, clicked, clicked,
+                    p().roomMaxDimension, p().roomMaxBlocks);
+            if (space != null) geometry = discoverGeometry(dimension, space.minX(), space.minY(), space.minZ());
+        }
         if (!geometry.ok) {
             String remedy = "straja.remedy.fix_retry";
             switch (geometry.code) {

@@ -2,6 +2,7 @@ package com.dwurdy.straja.application.service;
 
 import com.dwurdy.straja.application.StrajaContext;
 import com.dwurdy.straja.application.port.out.PlayerGateway;
+import com.dwurdy.straja.domain.model.HeldStack;
 import com.dwurdy.straja.domain.model.LawCheckpointRecord;
 import com.dwurdy.straja.domain.model.LawCheckpointStore;
 import com.dwurdy.straja.domain.model.PrisonerRegisterRecord;
@@ -87,24 +88,18 @@ public final class SeizureService {
             try {
                 boolean illegal = checkpoints.isIllegal(site, stack.itemId())
                         || containsContraband(stack, site, checkpoints);
-                int leftover;
-                if (illegal) {
-                    contraband += stack.count();
-                    contrabandLines.add(stack.count() + " x " + stack.itemId());
-                    leftover = routeEvidence(site, checkpoints, stack);
-                } else {
+                if (!illegal) {
                     personal += stack.count();
-                    leftover = routeLocker(rec, stack);
-                    if (leftover > 0) {
-                        // Locker overflow spills to evidence, never back on the prisoner.
-                        leftover = routeEvidence(site, checkpoints,
-                                withCount(stack, leftover));
-                    }
+                    keepPersonal(rec, stack);
+                    continue;
                 }
+                contraband += stack.count();
+                contrabandLines.add(stack.count() + " x " + stack.itemId());
+                int leftover = routeEvidence(site, checkpoints, stack);
                 if (leftover > 0) {
                     dropped += leftover;
                     dropAtEvidenceOrPlayer(target, site, checkpoints,
-                            stack.itemId(), leftover);
+                            stack, leftover);
                 }
             } catch (RuntimeException ex) {
                 // A broken container must never void a seized stack — drop
@@ -112,7 +107,7 @@ public final class SeizureService {
                 dropped += stack.count();
                 try {
                     dropAtEvidenceOrPlayer(target, site, checkpoints,
-                            stack.itemId(), stack.count());
+                            stack, stack.count());
                 } catch (RuntimeException ignored) {}
                 audit.record(AuditActions.SEIZURE_ROUTE_FAILURE, "system", "", target.name(),
                         uuid, AuditResults.FAIL, stack.itemId() + " x" + stack.count());
@@ -152,8 +147,14 @@ public final class SeizureService {
      */
     public void releaseLocker(com.dwurdy.straja.domain.model.PrisonerRegisterStore reg,
                               PlayerGateway target, PrisonerRegisterRecord rec) {
-        if (rec == null || rec.personalLocker == null || rec.personalLocker.isEmpty()) return;
+        if (rec == null) return;
+        if (rec.personalLocker == null) rec.personalLocker = new ArrayList<>();
+        if (rec.heldGoods == null) rec.heldGoods = new ArrayList<>();
+        if (rec.personalLocker.isEmpty() && rec.heldGoods.isEmpty()) return;
         if (target == null || !target.isOnline()) {
+            reg.reserveGoods(rec.detaineeUuid, rec.heldGoods);
+            rec.heldGoods = new ArrayList<>();
+            if (rec.personalLocker.isEmpty()) return;
             reg.reserveLockers(rec.detaineeUuid, rec.personalLocker.stream()
                     .map(StoragePoint::key).toList());
             rec.personalLocker = new ArrayList<>();
@@ -168,7 +169,9 @@ public final class SeizureService {
                 restored += stack.count();
             }
         }
+        restored += giveBack(target, rec.heldGoods);
         rec.personalLocker = new ArrayList<>();
+        rec.heldGoods = new ArrayList<>();
         audit.record(AuditActions.LOCKER_RELEASE, "system", "", target.name(),
                 uuidOf(target), AuditResults.SUCCESS, "restored=" + restored);
     }
@@ -203,7 +206,46 @@ public final class SeizureService {
                         maxValue - extracted, denominations);
             }
         }
+        int fromChests = extracted;
+        if (rec != null) extracted += extractHeldCoins(rec.heldGoods, maxValue - extracted, denominations);
+        extracted += extractHeldCoins(reg.pendingGoods().get(targetUuid), maxValue - extracted, denominations);
+        if (extracted > fromChests) ctx.prisonerRegister().write(reg);
         return extracted;
+    }
+
+    /** The same levy on goods the office keeps: whole coins first, then one larger coin with change. */
+    private static int extractHeldCoins(List<HeldStack> goods, int maxValue,
+                                        java.util.TreeMap<Integer, String> denominations) {
+        if (goods == null || maxValue <= 0) return 0;
+        int remaining = maxValue;
+        for (var entry : denominations.descendingMap().entrySet()) {
+            int value = entry.getKey();
+            if (value > 0) remaining -= takeHeld(goods, entry.getValue(), remaining / value) * value;
+        }
+        for (var entry : denominations.tailMap(remaining).entrySet()) {
+            if (remaining <= 0 || takeHeld(goods, entry.getValue(), 1) != 1) continue;
+            int change = entry.getKey() - remaining;
+            remaining = 0;
+            for (var coin : denominations.descendingMap().entrySet()) {
+                int count = coin.getKey() <= 0 ? 0 : change / coin.getKey();
+                if (count > 0) goods.add(new HeldStack(coin.getValue(), count, ""));
+                change -= count * coin.getKey();
+            }
+        }
+        return maxValue - remaining;
+    }
+
+    private static int takeHeld(List<HeldStack> goods, String itemId, int want) {
+        int taken = 0;
+        for (HeldStack held : goods) {
+            if (taken >= want) break;
+            if (!itemId.equals(held.itemId)) continue;
+            int take = Math.min(held.count, want - taken);
+            held.count -= take;
+            taken += take;
+        }
+        goods.removeIf(held -> held.count <= 0);
+        return taken;
     }
 
     /** Levy extraction on one chest: whole coins descending, then one break-coin with change back. */
@@ -255,13 +297,14 @@ public final class SeizureService {
         return extracted;
     }
 
-    /** Delivers locker contents reserved for a player who was released while offline. */
+    /** Delivers lockers and kept goods reserved for a player who was released while offline. */
     public void deliverPendingLockers(PlayerGateway target) {
         if (target == null || target.uuid() == null) return;
         var reg = ctx.prisonerRegister().read();
         var keys = reg.drainPendingLockers(target.uuid().toString());
-        if (keys.isEmpty()) return;
-        int restored = 0;
+        var goods = reg.pendingGoods().remove(target.uuid().toString());
+        if (keys.isEmpty() && goods == null) return;
+        int restored = giveBack(target, goods);
         for (String key : keys) {
             StoragePoint point = StoragePoint.fromKey(key);
             if (point == null) continue;
@@ -273,7 +316,7 @@ public final class SeizureService {
         }
         ctx.prisonerRegister().write(reg);
         if (restored > 0) {
-            target.tell(Tr.t("Bunurile tale din dulapul personal au fost restituite."));
+            target.tell(Tr.t("Bunurile tale personale au fost restituite."));
             audit.record(AuditActions.LOCKER_RELEASE, "system", "", target.name(),
                     uuidOf(target), AuditResults.SUCCESS, "pending restored=" + restored);
         }
@@ -320,7 +363,7 @@ public final class SeizureService {
             if (leftover > 0) {
                 dropped += leftover;
                 try {
-                    dropAtEvidenceOrPlayer(target, site, checkpoints, taken.id(), leftover);
+                    dropAtEvidenceOrPlayer(target, site, checkpoints, seized_, leftover);
                 } catch (RuntimeException ignored) {}
             }
         }
@@ -387,7 +430,7 @@ public final class SeizureService {
             if (leftover > 0) {
                 dropped += leftover;
                 try {
-                    dropAtEvidenceOrPlayer(target, site, checkpoints, taken.id(), leftover);
+                    dropAtEvidenceOrPlayer(target, site, checkpoints, seized_, leftover);
                 } catch (RuntimeException ignored) {}
             }
         }
@@ -431,7 +474,7 @@ public final class SeizureService {
         }
         if (leftover > 0) {
             try {
-                dropAtEvidenceOrPlayer(target, site, checkpoints, taken.itemId(), leftover);
+                dropAtEvidenceOrPlayer(target, site, checkpoints, seized, leftover);
             } catch (RuntimeException ignored) {}
         }
         return taken.count();
@@ -500,8 +543,34 @@ public final class SeizureService {
     }
 
     /**
+     * Personal goods always come back on release: the locker takes what fits, the
+     * office keeps the rest. They never mix with evidence and never lie on the ground.
+     */
+    private void keepPersonal(PrisonerRegisterRecord rec, SeizedStack stack) {
+        int leftover;
+        try {
+            leftover = routeLocker(rec, stack);
+        } catch (RuntimeException brokenContainer) {
+            leftover = stack.count();
+        }
+        if (leftover <= 0) return;
+        if (rec.heldGoods == null) rec.heldGoods = new ArrayList<>();
+        rec.heldGoods.add(new HeldStack(stack.itemId(), leftover, stack.snbt()));
+    }
+
+    private static int giveBack(PlayerGateway target, List<HeldStack> goods) {
+        int restored = 0;
+        if (goods == null) return restored;
+        for (HeldStack held : goods) {
+            target.giveStack(held.itemId, held.count, held.snbt);
+            restored += held.count;
+        }
+        return restored;
+    }
+
+    /**
      * Personal-locker fill; allocates locker chests from the prison pool on
-     * first use. Returns leftover count (caller spills it to evidence).
+     * first use. Returns the count that did not fit.
      */
     private int routeLocker(PrisonerRegisterRecord rec, SeizedStack stack) {
         if (rec.personalLocker == null) rec.personalLocker = new ArrayList<>();
@@ -549,15 +618,16 @@ public final class SeizureService {
     /** Overflow spill: beside the first evidence point when configured, else at the prisoner. */
     private void dropAtEvidenceOrPlayer(PlayerGateway target, LawCheckpointRecord site,
                                         LawCheckpointStore checkpoints,
-                                        String itemId, int count) {
+                                        SeizedStack stack, int count) {
         var evidence = evidenceChain(site, checkpoints);
         if (!evidence.isEmpty()) {
             var first = evidence.get(0);
-            ctx.containers().dropItem(first.dimension(), first.x(), first.y(), first.z(),
-                    itemId, count);
+            ctx.containers().dropStack(first.dimension(), first.x(), first.y(), first.z(),
+                    stack.itemId(), count, stack.snbt());
         } else {
-            ctx.containers().dropItem(target.dimension(), (int) Math.floor(target.x()),
-                    (int) Math.floor(target.y()), (int) Math.floor(target.z()), itemId, count);
+            ctx.containers().dropStack(target.dimension(), (int) Math.floor(target.x()),
+                    (int) Math.floor(target.y()), (int) Math.floor(target.z()),
+                    stack.itemId(), count, stack.snbt());
         }
     }
 
@@ -566,7 +636,7 @@ public final class SeizureService {
                             LawCheckpointRecord site, int contraband, int personal, int dropped) {
         List<String> pages = new ArrayList<>();
         pages.add(Tr.t("PROCES-VERBAL DE CONFISCARE\n\nDeținut: %s\nMotiv: %s%s", target.name(),
-                (rec.detentionReason.isBlank() ? "arest" : rec.detentionReason),
+                (rec.detentionReason.isBlank() ? Tr.t("arest") : rec.detentionReason),
                 (site != null ? Tr.t("\nLoc: %s", site.id) : "")));
         StringBuilder inventoryPage = new StringBuilder();
         inventoryPage.append(Tr.t("Contraband: ")).append(contraband).append(Tr.t(" obiecte\n"))
@@ -578,7 +648,7 @@ public final class SeizureService {
             inventoryPage.append("\n\n").append(String.join("\n", rec.confiscatedSummary));
         }
         pages.add(inventoryPage.toString());
-        pages.add(Tr.t("Bunurile personale sunt păstrate în dulapul personal și îți sunt restituite la "
+        pages.add(Tr.t("Bunurile personale sunt păstrate de Straja și îți sunt restituite la "
                 + "eliberare. Contrabandul este reținut ca probă."));
         try {
             target.giveWrittenBook(Tr.t("Proces-verbal Straja"), "Straja", pages);

@@ -2085,7 +2085,8 @@ public class CustodyService implements CustodyRoleplayUseCase {
             player.stopRiding();
             player.closeMenu();
             double ratio = Math.max(0.1, Math.min(1, ctx.policies().downedWakeHealthRatio));
-            player.setHealth(Math.max(1, player.maxHealth() * ratio));
+            // Lifts a downed prisoner back up; a healthy one keeps their health.
+            player.setHealth(Math.max(player.health(), Math.max(1, player.maxHealth() * ratio)));
         }
         ctx.custody().write(store);
         audit.record(AuditActions.JAIL_RELEASE, "system", "", player.name(), uuidOf(player),

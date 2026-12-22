@@ -46,7 +46,7 @@ class NpcInteractionSurfaceTest {
                 NpcInteractionService.routeFor(NpcRoles.RECRUITER));
         var surface = NpcPlayerSurface.surfaceFor(NpcRoles.RECRUITER);
         assertEquals("Instructor", surface.title());
-        assertTrue(surface.visibleText().contains("recrutarea"));
+        assertTrue(surface.visibleText().contains("Examenul de admitere"));
     }
 
     @Test
@@ -159,7 +159,7 @@ class NpcInteractionSurfaceTest {
         var trainer = NpcPlayerSurface.surfaceFor(NpcRoles.TRAINER);
         var trainerIds = trainer.actions().stream().map(NpcPlayerSurface.ChatAction::actionId).toList();
         assertTrue(trainerIds.containsAll(java.util.List.of("training-progress", "training-manual")));
-        assertTrue(trainer.visibleText().contains("recrutarea"),
+        assertTrue(trainer.visibleText().contains("Examenul de admitere"),
                 "the Instructor also owns the admission exam");
     }
 

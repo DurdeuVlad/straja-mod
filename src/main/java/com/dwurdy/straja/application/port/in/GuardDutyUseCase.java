@@ -41,6 +41,9 @@ public interface GuardDutyUseCase {
     void noteChat(PlayerGateway player);
     /** Per-tick duty maintenance for one player (patrol cap, salary accrual). */
     com.dwurdy.straja.domain.model.DutyEngine.TickResult tickPlayerDuty(PlayerGateway player);
+
+    /** Registers the active checkpoint when the guard is there, otherwise points the way to it. */
+    void guidePatrol(PlayerGateway player);
     void showRules(PlayerGateway player);
     void showStatus(PlayerGateway player);
 }

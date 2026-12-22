@@ -63,13 +63,28 @@ public final class FormSubmissionRouter {
         this.parole = parole;
     }
 
+    public static void openQuiz(ServerPlayer player,
+                                com.dwurdy.straja.application.port.in.GuardRecruitmentUseCase.QuizPrompt prompt) {
+        String text = prompt.progress().isEmpty() ? prompt.question()
+                : prompt.progress() + "\n\n" + prompt.question();
+        FormSessionBridge.open(player, new FormSessionUseCase.Request(
+                FormSessionUseCase.Action.QUIZ_ANSWER, prompt.questionId(), prompt.title(), text,
+                java.util.List.of(new FormSessionUseCase.Field(FormField.ANSWER,
+                        prompt.question().contains(" a) ") ? Tr.t("Răspuns (scrie litera)") : Tr.t("Răspuns"),
+                        prompt.maxLength(), false))));
+    }
+
     public void submit(ServerPlayer player, FormSessionUseCase.Submission submission) {
         if (player == null || submission == null) return;
         var gateway = new MinecraftPlayerGateway(player.getServer(), player.getUUID());
         var values = submission.values();
         switch (submission.action()) {
-            case QUIZ_ANSWER ->
-                    guards.answerQuiz(gateway, submission.recordId(), values.get(FormField.ANSWER));
+            case QUIZ_ANSWER -> {
+                // An exam goes on until its last question; nobody reopens the desk for each one.
+                if (guards.answerQuiz(gateway, submission.recordId(), values.get(FormField.ANSWER))) {
+                    guards.nextExamQuestion(gateway).ifPresent(prompt -> openQuiz(player, prompt));
+                }
+            }
             case FACTION_DECLARE ->
                     guards.declareNativeFaction(gateway, values.get(FormField.FACTION));
             case MISSION_REPORT ->

@@ -49,7 +49,7 @@ class PrisonServiceTest {
     void cellRejectsOpenOrDoorlessGeometry() {
         assertFalse(prison.createCell(boss, "open_cell", "minecraft:overworld",
                 20, 60, 20, 25, 65, 25));
-        assertTrue(boss.told("Pereții") || boss.told("ușă"));
+        assertTrue(boss.told("Celula este deschisă la 19, 59, 19"));
         assertNull(ctx.prison().read().cell("open_cell"));
     }
 

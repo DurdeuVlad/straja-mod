@@ -332,8 +332,8 @@ class NpcDeskMenuStyleTest {
         }
         assertTrue(DeskActionStyle.lore("quiz-answer").contains("Deschide formularul."));
         assertTrue(DeskActionStyle.lore("arrest-handoff").contains("Deschide formularul."));
-        assertTrue(DeskActionStyle.lore("cuffs-item").contains("Primești obiectul."));
-        assertTrue(DeskActionStyle.lore("training-manual").contains("Primești obiectul."));
+        assertTrue(DeskActionStyle.lore("cuffs-item").contains("Primești o pereche de cătușe."));
+        assertTrue(DeskActionStyle.lore("training-manual").contains("Primești manualul străjerului."));
     }
 
     @Test

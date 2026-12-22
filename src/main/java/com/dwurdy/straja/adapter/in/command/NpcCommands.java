@@ -8,6 +8,7 @@ import com.dwurdy.straja.bootstrap.NpcPresentationRuntime;
 import com.dwurdy.straja.domain.model.NpcRegistry;
 import com.dwurdy.straja.domain.model.NpcProviderId;
 import com.dwurdy.straja.domain.model.SetupData;
+import com.dwurdy.straja.domain.model.StandingSpots;
 import com.dwurdy.straja.domain.model.Tr;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -362,15 +363,46 @@ final class NpcCommands {
         for (String role : missing) {
             var location = roleLocations.get(role);
             var level = roleLevels.get(role);
-            var pos = new Vec3(location.x + 0.5, location.y, location.z + 0.5);
+            var origin = new StandingSpots.Spot((int) Math.floor(location.x), (int) Math.floor(location.y),
+                    (int) Math.floor(location.z));
+            var center = new Vec3(origin.x() + 0.5, origin.y(), origin.z() + 0.5);
+            long sharing = roleLocations.values().stream().filter(other -> other.x == location.x
+                    && other.y == location.y && other.z == location.z
+                    && java.util.Objects.equals(other.dimension, location.dimension)).count();
+            var others = level.getEntitiesOfClass(StrajaNpcEntity.class,
+                    new net.minecraft.world.phys.AABB(center, center).inflate(8));
+            var pos = center;
+            // One location for several officials: they stand around it instead of inside each other.
+            if (sharing > 1 || others.stream().anyMatch(npc -> npc.distanceToSqr(center) < 1)) {
+                var taken = others.stream().map(npc -> new StandingSpots.Spot(npc.getBlockX(), npc.getBlockY(),
+                        npc.getBlockZ())).toList();
+                var free = StandingSpots.around(origin, 1, taken, spot -> canStand(level, spot));
+                if (!free.isEmpty()) {
+                    var spot = free.getFirst();
+                    pos = new Vec3(spot.x() + 0.5, spot.y(), spot.z() + 0.5);
+                }
+            }
             var entity = spawnRoleEntity(runtime, level, role, pos);
-            entity.setYRot(0f);
+            entity.face(pos.equals(center) ? ctx.getSource().getPosition() : center);
             ctx.getSource().sendSystemMessage(Component.literal(
-                    Tr.t("NPC %s creat la %s, %s, %s", role, (int) pos.x, (int) pos.y, (int) pos.z)));
+                    Tr.t("NPC %s creat la %s, %s, %s", role, (int) Math.floor(pos.x), (int) Math.floor(pos.y),
+                            (int) Math.floor(pos.z))));
         }
         ctx.getSource().sendSystemMessage(Component.literal(
                 Tr.t("%s NPC-uri spawnate în locațiile configurate ale sediului.", missing.size())));
         return 1;
+    }
+
+    private static boolean canStand(net.minecraft.server.level.ServerLevel level, StandingSpots.Spot spot) {
+        var feet = new net.minecraft.core.BlockPos(spot.x(), spot.y(), spot.z());
+        var floor = level.getBlockState(feet.below());
+        return floor.isFaceSturdy(level, feet.below(), net.minecraft.core.Direction.UP)
+                && passable(level, feet) && passable(level, feet.above());
+    }
+
+    private static boolean passable(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos) {
+        var state = level.getBlockState(pos);
+        return state.getCollisionShape(level, pos).isEmpty() && state.getFluidState().isEmpty();
     }
 
     private static StrajaNpcEntity spawnRoleEntity(StrajaRuntime runtime,

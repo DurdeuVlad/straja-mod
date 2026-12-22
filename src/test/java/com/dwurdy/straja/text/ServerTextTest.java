@@ -165,11 +165,9 @@ class ServerTextTest {
         policies.mapTexts(Tr::data);
         var questions = new ArrayList<>(policies.quiz);
         questions.addAll(policies.trainingQuiz);
-        Pattern asked = Pattern.compile("\\(write: (.+)\\)$");
         for (var item : questions) {
-            Matcher answer = asked.matcher(item.question());
-            assertTrue(answer.find(), item.question());
-            assertTrue(item.accepts(answer.group(1)), item.question());
+            assertTrue(item.question().matches(".+\\? a\\) .+ b\\) .+ c\\) .+"), item.question());
+            assertEquals(1, List.of("a", "b", "c").stream().filter(item::accepts).count(), item.question());
         }
         assertTrue(policies.quiz.get(0).accepts("comisarul"));
     }

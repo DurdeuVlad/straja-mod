@@ -27,6 +27,7 @@ class AdminToolServiceTest {
     private GuardService guards;
     private NpcAdminService npcs;
     private AdminToolService tools;
+    private PrisonService prison;
     private TestPlayer comisar;
     private TestPlayer civil;
     private String npcUuid;
@@ -40,7 +41,7 @@ class AdminToolServiceTest {
         EquipmentService equipment = new EquipmentService(ctx);
         CustodyService custody = new CustodyService(ctx, players, audit);
         guards = new GuardService(ctx, players, audit, equipment);
-        PrisonService prison = new PrisonService(ctx, players, audit, custody);
+        prison = new PrisonService(ctx, players, audit, custody);
         npcs = new NpcAdminService(ctx);
         tools = new AdminToolService(ctx, players, npcs, guards, prison);
         comisar = server.add("dwurdy");
@@ -438,6 +439,56 @@ class AdminToolServiceTest {
         assertEquals(3, cell.maxY, "corner order is normalized");
         assertNull(state(comisar) == null ? null : state(comisar).cellCornerA,
                 "the selection is consumed by the confirm");
+    }
+
+    @Test
+    void cellMarkerTakesTheBlocksAPlayerCanClick() {
+        String dim = "minecraft:overworld";
+        // shell 0..3 x 0..4 x 0..4, inside 1..2 x 1..3 x 1..3
+        int[][][] clicks = {
+                {{0, 0, 0}, {3, 4, 4}},   // outer corners
+                {{1, 0, 1}, {2, 0, 3}},   // two floor blocks, from the inside
+                {{0, 2, 2}, {3, 2, 2}},   // two opposite walls
+                {{1, 0, 1}, {2, 4, 3}},   // floor and ceiling
+        };
+        for (var click : clicks) {
+            solidCellShell();
+            var prisonData = ctx.prison().read();
+            prisonData.cells.clear();
+            ctx.prison().write(prisonData);
+            tools.cellClick(comisar, dim, click[0][0], click[0][1], click[0][2]);
+            tools.cellClick(comisar, dim, click[1][0], click[1][1], click[1][2]);
+            tools.cellConfirm(comisar);
+            var cells = ctx.prison().read().cells;
+            assertEquals(1, cells.size(), java.util.Arrays.deepToString(click) + comisar.messages);
+            var cell = cells.get(0);
+            assertEquals("1 1 1 2 3 3", cell.minX + " " + cell.minY + " " + cell.minZ + " "
+                    + cell.maxX + " " + cell.maxY + " " + cell.maxZ);
+        }
+        tools.cellClick(comisar, dim, 0, 0, 0);
+        tools.cellClick(comisar, dim, 3, 4, 4);
+        tools.cellConfirm(comisar);
+        assertEquals(1, ctx.prison().read().cells.size(), "one room is one cell");
+        assertTrue(comisar.told("deja celula"), comisar.messages.toString());
+        assertTrue(prison.removeCell(comisar, ctx.prison().read().cells.get(0).id));
+        assertTrue(ctx.prison().read().cells.isEmpty());
+        assertFalse(prison.removeCell(comisar, "celula_9"));
+    }
+
+    @Test
+    void cellMarkerSaysWhereTheRoomIsOpen() {
+        String dim = "minecraft:overworld";
+        solidCellShell();
+        ctx.world().removeBlock(dim, 3, 2, 2);
+        tools.cellClick(comisar, dim, 0, 0, 0);
+        tools.cellClick(comisar, dim, 3, 4, 4);
+        tools.cellConfirm(comisar);
+        assertTrue(ctx.prison().read().cells.isEmpty());
+        assertTrue(comisar.told("3, 2, 2"), comisar.messages.toString());
+        tools.cellClick(comisar, dim, 1, 0, 1);
+        tools.cellClick(comisar, dim, 2, 0, 3);
+        tools.cellConfirm(comisar);
+        assertTrue(comisar.told("Nicio cameră închisă"), comisar.messages.toString());
     }
 
     @Test

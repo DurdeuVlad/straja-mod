@@ -1043,7 +1043,9 @@ public final class StrajaCommands {
                                 .executes(c -> {
                                     var actor = actor(c);
                                     var runtime = StrajaRuntime.get();
-                                    if (!runtime.players().isCommissioner(actor)
+                                    // The console and RCON are the server owner; players need the rank.
+                                    if (c.getSource().getPlayer() != null
+                                            && !runtime.players().isCommissioner(actor)
                                             && !runtime.players().hasCapability(actor,
                                                     com.dwurdy.straja.domain.model.Capability.EXECUTE_ARRESTS)) {
                                         c.getSource().sendFailure(refusal("straja.cmd.arrest_rank", "straja.remedy.duty"));
@@ -1079,6 +1081,10 @@ public final class StrajaCommands {
                         .executes(c -> StrajaRuntime.get().prison().releaseById(actor(c),
                                 StringArgumentType.getString(c, "name")) ? 1 : 0)));
         node.then(Commands.literal("cell")
+                .then(Commands.literal("remove")
+                        .then(Commands.argument("id", StringArgumentType.word())
+                                .executes(c -> player(c, p -> StrajaRuntime.get().prison()
+                                        .removeCell(p, StringArgumentType.getString(c, "id"))))))
                 .then(Commands.literal("create")
                         .then(Commands.argument("id", StringArgumentType.word())
                                 .then(Commands.argument("minX", IntegerArgumentType.integer())

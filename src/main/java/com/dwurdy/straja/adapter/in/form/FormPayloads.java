@@ -93,8 +93,9 @@ public final class FormPayloads {
         var submission = FormSessionBridge.consume(
                 player.getUUID(), payload.sessionId(), payload.values());
         submission.ifPresent(s -> {
-            submissionConsumer.accept(player, s);
+            // Close first: handling the answer may open the next form.
             player.closeContainer();
+            submissionConsumer.accept(player, s);
         });
         if (submission.isEmpty()) {
             player.sendSystemMessage(com.dwurdy.straja.adapter.in.StrajaText.refusal(

@@ -209,7 +209,7 @@ class CustodySeizureServiceTest {
     }
 
     @Test
-    void lockerOverflowSpillsToEvidence() {
+    void lockerOverflowIsKeptByTheOfficeAndReturned() {
         var site = siteWithEvidence("border");
         site.evidenceChests.add(new StoragePoint(DIM, 100, 60, 100));
         containers.placeContainer(DIM, 100, 60, 100);
@@ -223,25 +223,46 @@ class CustodySeizureServiceTest {
         data.lockerPool.add(locker);
         ctx.prison().write(data);
 
-        carry(suspect, "minecraft:bread", 10); // legal goods, locker full → evidence
+        carry(suspect, "minecraft:bread", 10); // legal goods, locker full → the office keeps them
         prison.arrest(suspect, null, 1, boss, "checkpoint:border", "locker overflow", "border");
 
-        assertEquals(10, countIn(containers.slots.get("minecraft:overworld|100,60,100"),
-                "minecraft:bread"), "locker overflow lands in the evidence chain");
-        assertTrue(containers.drops.isEmpty(), "nothing dropped while evidence absorbs it");
+        assertEquals(0, countIn(containers.slots.get("minecraft:overworld|100,60,100"),
+                "minecraft:bread"), "legal goods never mix with evidence, which stays seized");
+        assertTrue(containers.drops.isEmpty(), "nothing lies on the ground");
+        assertTrue(prison.release(boss, suspect, "served"));
+        assertEquals(10, countIn(suspect.inventory.slots, "minecraft:bread"));
     }
 
     @Test
-    void arrestWithoutDestinationsNeverVoidsItems() {
-        // no evidence chests, no locker pool — items drop at the prisoner,
-        // visible and recoverable, but never disappear.
+    void arrestWithoutLockersKeepsItemsUntilRelease() {
         carry(suspect, "minecraft:bread", 12);
+        carrySlot(suspect, 1, "minecraft:diamond_chestplate", 1);
         prison.arrest(suspect, null, 1, boss, null);
 
-        assertFalse(containers.drops.isEmpty());
-        assertTrue(containers.drops.get(0).contains("minecraft:bread x12"));
+        assertTrue(containers.drops.isEmpty(), "nothing lies on the ground for others to take");
+        assertEquals(0, countIn(suspect.inventory.slots, "minecraft:bread"));
         var rec = ctx.prisonerRegister().read().prisoner(suspect.uuid().toString());
-        assertFalse(rec.confiscatedFully);
+        assertTrue(rec.confiscatedFully);
+
+        suspect.setHealth(20);
+        assertTrue(prison.release(boss, suspect, "served"));
+        assertEquals(12, countIn(suspect.inventory.slots, "minecraft:bread"));
+        assertEquals(1, countIn(suspect.inventory.slots, "minecraft:diamond_chestplate"));
+        assertEquals(20, suspect.health(), "release does not cost a healthy prisoner health");
+        assertTrue(ctx.prisonerRegister().read().prisoner(suspect.uuid().toString()).heldGoods.isEmpty());
+    }
+
+    @Test
+    void offlineReleaseWithoutLockersReturnsItemsAtLogin() {
+        carry(suspect, "minecraft:bread", 12);
+        prison.arrest(suspect, null, 1, boss, null);
+        suspect.online = false;
+        assertTrue(prison.releaseById(boss, "civ"));
+        suspect.online = true;
+        prison.recoverOnLogin(suspect);
+        assertEquals(12, countIn(suspect.inventory.slots, "minecraft:bread"));
+        prison.recoverOnLogin(suspect);
+        assertEquals(12, countIn(suspect.inventory.slots, "minecraft:bread"), "returned once, not twice");
     }
 
     // ------------------------------------------------------------ AT4: immutable snapshot

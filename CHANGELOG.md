@@ -1,5 +1,45 @@
 # Changelog
 
+## 1.1.0 - 2026-12-22
+
+Someone who had never seen Straja set it up and played it from start to finish.
+This version fixes everything that stood in their way.
+
+### Added
+
+- **Patrols guide you.** The direction and distance to your next checkpoint show
+  above the hotbar, and messages about a checkpoint say where it is. Turn it
+  off with `duty.checkpointGuide`.
+- **Officials have faces, names and manners.** Ten new skins, one per role. They
+  show their role above their head and turn to whoever walks up to them.
+- `/straja prison cell remove <id>` forgets an empty cell.
+- The console and RCON can arrest a player with `/straja prison arrest`.
+
+### Changed
+
+- **A checkpoint registers when you reach it.** Before, you had to press a button
+  at the Secretary's desk while standing at the checkpoint.
+- **The admission exam is multiple choice.** The questions no longer print the
+  answer, you type a letter, and the next question opens by itself. Questions you
+  wrote yourself stay as they are.
+- **The Prison Marker finds the room.** Click any two blocks of its floor, walls
+  or ceiling. Iron bars, glass and wall blocks close a cell too. If the room is
+  open, the message says where. The Room Marker works from the floor as well.
+- `/straja setup npcs` stands the officials around a shared location instead of
+  inside each other.
+- `/straja status`, the desk introductions and the button tooltips use plain
+  words and are no longer cut off.
+- `/straja setup patrol` puts checkpoints on the ground when the land is not flat.
+- English messages read better: about 400 of them lost their long dashes.
+
+### Fixed
+
+- **An arrest without a free locker threw the prisoner's items on the ground.**
+  The Straja now keeps what does not fit in a locker and returns it on release,
+  or at the next login if the prisoner was offline.
+- Release from jail no longer lowers the prisoner's health to 10.
+- Contraband dropped for lack of a locker keeps its enchantments and other data.
+
 ## 1.0.2 - 2026-12-22
 
 ### Fixed

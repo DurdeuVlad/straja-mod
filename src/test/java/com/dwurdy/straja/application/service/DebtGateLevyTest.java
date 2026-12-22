@@ -222,6 +222,22 @@ class DebtGateLevyTest {
     }
 
     @Test
+    void levyTakesCoinsTheOfficeKeeps() {
+        jail(PrisonerStatus.IN_CELL);
+        addFine("F1", 15, 100, "ISSUED");
+        var reg = ctx.prisonerRegister().read();
+        reg.prisoner(inmateUuid()).heldGoods.add(
+                new com.dwurdy.straja.domain.model.HeldStack("test:brass", 4, ""));
+        ctx.prisonerRegister().write(reg);
+
+        assertEquals(15, debt.levy(inmateUuid()));
+        var kept = new java.util.TreeMap<String, Integer>();
+        rec().heldGoods.forEach(held -> kept.merge(held.itemId, held.count, Integer::sum));
+        assertEquals(java.util.Map.of("test:brass", 2, "test:bronze", 5), kept,
+                "one brass whole, one broken with its change kept");
+    }
+
+    @Test
     void levyIsSafeNoOpAtZeroDebtOrZeroCoins() {
         jail(PrisonerStatus.IN_CELL);
         assertEquals(0, debt.levy(inmateUuid()), "no debt — nothing to levy");

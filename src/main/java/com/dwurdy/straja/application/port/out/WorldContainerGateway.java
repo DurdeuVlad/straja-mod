@@ -25,6 +25,11 @@ public interface WorldContainerGateway {
     /** Spawns an item entity just above the position (overflow delivery). */
     void dropItem(String dimension, int x, int y, int z, String itemId, int count);
 
+    /** Like {@link #dropItem} but keeps the serialized component data of the stack. */
+    default void dropStack(String dimension, int x, int y, int z, String itemId, int count, String snbt) {
+        dropItem(dimension, x, y, z, itemId, count);
+    }
+
     /**
      * Like {@link #insert} but preserves the full serialized component data
      * ({@code snbt}, as produced by a seizure/drain) so evidence and locker

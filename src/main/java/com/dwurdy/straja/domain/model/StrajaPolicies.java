@@ -387,6 +387,8 @@ public class StrajaPolicies {
     /** FUN-5: ROUTE keeps the legacy checkpoint-deadline shift; FREE_BEAT
      *  keeps the route as guidance but a missed deadline never ends duty. */
     public String dutyRouteMode = "FREE_BEAT";
+    /** Action bar direction and distance to the active patrol checkpoint. */
+    public boolean dutyCheckpointGuide = true;
     /** FUN-5: wage multiplier while a response credit is active (accepting or
      *  joining someone else's incident grants the credit). */
     public double dutyResponseMultiplier = 2.0;
@@ -577,39 +579,39 @@ public class StrajaPolicies {
     public int quizPassThreshold = 5;
     public List<QuizQuestion> quiz = new ArrayList<>(List.of(
             new QuizQuestion("comisar", 0,
-                    "Cine conduce Straja? (scrie: comisarul)",
-                    List.of("comisarul", "comisar")),
+                    "Cine conduce Straja? a) secretara b) comisarul c) temnicerul",
+                    List.of("comisarul", "comisar", "b")),
             new QuizQuestion("tura", 0,
-                    "La cine începi serviciul? (scrie: secretara)",
-                    List.of("secretara", "secretară", "la secretara", "la secretară", "secretariat")),
+                    "La cine începi serviciul? a) la armurier b) la temnicer c) la secretară",
+                    List.of("secretara", "secretară", "la secretara", "la secretară", "secretariat", "c")),
             new QuizQuestion("checkpoint", 0,
-                    "Unde îți petreci tura? (scrie: la checkpoint)",
-                    List.of("la checkpoint", "checkpoint")),
+                    "Unde îți petreci tura? a) la checkpoint-uri b) în celulă c) acasă",
+                    List.of("la checkpoint", "checkpoint", "a")),
             new QuizQuestion("uniforma", 0,
-                    "Ce porți în timpul turei? (scrie: uniforma)",
-                    List.of("uniforma", "uniformă")),
+                    "Ce porți în timpul turei? a) haine civile b) uniforma c) nimic anume",
+                    List.of("uniforma", "uniformă", "b")),
             new QuizQuestion("ordine", 0,
-                    "Asculți ordinele ofițerilor și ale comisarului? (scrie: da)",
-                    List.of("da")),
+                    "Asculți ordinele ofițerilor și ale comisarului? a) da b) numai dacă îmi convin c) nu",
+                    List.of("da", "a")),
             new QuizQuestion("raport", 0,
-                    "Cui dai raportul la final de tură? (scrie: comisarului)",
-                    List.of("comisarului", "comisar"))));
+                    "Cui dai raportul la final de tură? a) nimănui b) deținuților c) comisarului",
+                    List.of("comisarului", "comisar", "c"))));
     public List<QuizQuestion> trainingQuiz = new ArrayList<>(List.of(
             new QuizQuestion("junior_fines_standard", 1,
-                    "Cum alegi cuantumul unei amenzi? (scrie: tarif standard)",
-                    List.of("tarif standard", "standard", "suma standard")),
+                    "Cum alegi cuantumul unei amenzi? a) cât vreau b) după tariful standard c) cât are omul la el",
+                    List.of("tarif standard", "standard", "suma standard", "b")),
             new QuizQuestion("junior_fines_reception", 1,
-                    "Unde se plătește amenda? (scrie: recepționistă)",
-                    List.of("receptionista", "recepționistă", "receptie", "recepție")),
+                    "Unde se plătește amenda? a) în mâna străjerului b) la armurier c) la recepție",
+                    List.of("receptionista", "recepționistă", "receptie", "recepție", "c")),
             new QuizQuestion("guard_cuffs_consent", 2,
-                    "Ce precede încătușarea normală? (scrie: acordul)",
-                    List.of("acordul", "consimțământul", "acceptarea")),
+                    "Ce precede încătușarea normală? a) acordul persoanei b) o lovitură c) o amendă",
+                    List.of("acordul", "consimțământul", "acceptarea", "a")),
             new QuizQuestion("guard_arrest_process", 2,
-                    "Ce condiție trebuie înaintea arestării? (scrie: misiune)",
-                    List.of("misiune", "mandat", "misiune sau mandat")),
+                    "Ce condiție trebuie înaintea arestării? a) o bănuială b) o misiune sau un mandat c) nimic",
+                    List.of("misiune", "mandat", "misiune sau mandat", "b")),
             new QuizQuestion("senior_orders_lower", 3,
-                    "Ce face un Locotenent într-o plângere? (scrie: investigheaza)",
-                    List.of("investigheaza", "investighează", "investigatie", "investigație"))));
+                    "Ce face un Locotenent într-o plângere? a) investighează b) o aruncă c) o vinde",
+                    List.of("investigheaza", "investighează", "investigatie", "investigație", "a"))));
 
     // trainer
     public String trainingManualItem = "straja:training_manual";
@@ -944,6 +946,8 @@ public class StrajaPolicies {
     public record QuizQuestion(String id, int minRank, String question, List<String> answers) {
         public boolean accepts(String answer) {
             String normalized = answer == null ? "" : answer.trim().toLowerCase();
+            // "b)" and "b." mean the same choice as "b"
+            if (normalized.matches("\\w[).]")) normalized = normalized.substring(0, 1);
             for (String expected : answers) {
                 if (expected.toLowerCase().equals(normalized)) return true;
             }
@@ -1088,6 +1092,27 @@ public class StrajaPolicies {
                         parts[2].trim(), answers));
             } catch (NumberFormatException ignored) {
             }
+        }
+        return out;
+    }
+
+    /**
+     * Config files written before 1.1.0 hold the shipped questions with the answer printed in
+     * them. Those become the current question of the same id; questions of the owner stay.
+     */
+    public static List<QuizQuestion> modernQuiz(List<QuizQuestion> configured, List<QuizQuestion> shipped) {
+        List<QuizQuestion> out = new ArrayList<>();
+        for (var item : configured) {
+            int hint = item.question().indexOf(" (scrie: ");
+            var current = hint < 0 ? null : shipped.stream().filter(q -> q.id().equals(item.id())
+                    && q.question().startsWith(item.question().substring(0, hint))).findFirst().orElse(null);
+            if (current == null) {
+                out.add(item);
+                continue;
+            }
+            var answers = new java.util.LinkedHashSet<>(item.answers());
+            answers.addAll(current.answers());
+            out.add(new QuizQuestion(item.id(), item.minRank(), current.question(), List.copyOf(answers)));
         }
         return out;
     }

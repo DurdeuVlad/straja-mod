@@ -1326,13 +1326,7 @@ public final class NpcRoles {
         if (!(player instanceof ServerPlayer serverPlayer)) return true;
         var prompt = runtime.guardRecruitment().currentQuizPrompt(gw);
         if (prompt.isEmpty()) return true;
-        FormSessionBridge.open(serverPlayer, new FormSessionUseCase.Request(
-                FormSessionUseCase.Action.QUIZ_ANSWER,
-                prompt.get().questionId(),
-                prompt.get().title(),
-                prompt.get().question(),
-                java.util.List.of(new FormSessionUseCase.Field(
-                        FormField.ANSWER, Tr.t("Răspuns"), prompt.get().maxLength(), false))));
+        com.dwurdy.straja.adapter.in.form.FormSubmissionRouter.openQuiz(serverPlayer, prompt.get());
         return true;
     }
 
@@ -2417,9 +2411,7 @@ public final class NpcRoles {
                 if (guardState != null && !guardState.fired && !guardState.suspended && !guardState.resigned
                         && guardState.rank < com.dwurdy.straja.domain.model.Rank.STAGIAR.level()
                         && (guardState.invited || "APPLIED".equals(guardState.applicationState))) {
-                    actions.add(new NpcPlayerSurface.ChatAction(Tr.t("Examen de admitere"), "recruit"));
-                    actions.add(new NpcPlayerSurface.ChatAction(
-                            Tr.t("Răspunde la examen (formular)"), "quiz-answer"));
+                    actions.add(new NpcPlayerSurface.ChatAction(Tr.t("Examen de admitere"), "quiz-answer"));
                 }
                 actions.addAll(NpcPlayerSurface.trainingActions(
                         runtime.guardRecruitment().trainingView(gateway)));

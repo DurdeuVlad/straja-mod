@@ -268,6 +268,55 @@ public final class DeskActionStyle {
     private static final Set<String> GIVE_PREFIXES = Set.of(
             "armory-buy:", "armory-reserve:", "mission-template-issue:");
 
+    /** What an immediate action does, by id or, with a trailing separator, by prefix. */
+    private static final Map<String, String> EFFECTS = Map.ofEntries(
+            Map.entry("application-submit", Tr.n("Ceri să intri în Strajă.")),
+            Map.entry("duty-start", Tr.n("Pornești tura; ești plătit pe oră.")),
+            Map.entry("duty-stop", Tr.n("Închei tura; salariul rămâne în sold.")),
+            Map.entry("duty-checkpoint:", Tr.n("Se înregistrează și singur, la fața locului.")),
+            Map.entry("duty-salary", Tr.n("Primești salariul strâns.")),
+            Map.entry("duty-food", Tr.n("Primești o porție de mâncare.")),
+            Map.entry("duty-kit", Tr.n("Primești echipamentul rangului tău.")),
+            Map.entry("work-start", Tr.n("Pornești tura de meseriaș, plătită pe oră.")),
+            Map.entry("identity-request", Tr.n("Primești buletinul tău.")),
+            Map.entry("mission-carnet", Tr.n("Primești un carnet pentru ordine.")),
+            Map.entry("training-manual", Tr.n("Primești manualul străjerului.")),
+            Map.entry("cuffs-item", Tr.n("Primești o pereche de cătușe.")),
+            Map.entry("rejoin", Tr.n("Revii în Strajă după demisie.")),
+            Map.entry("resignation-start", Tr.n("Anunți că pleci din Strajă.")),
+            Map.entry("resignation-cancel", Tr.n("Rămâi în Strajă.")),
+            Map.entry("resignation-confirm", Tr.n("Pleci definitiv din Strajă.")),
+            Map.entry("army-enlist", Tr.n("Intri în unitatea militară.")),
+            Map.entry("army-signup:", Tr.n("Te înscrii la această operație.")),
+            Map.entry("army-report:", Tr.n("Confirmi că ai ajuns la adunare.")),
+            Map.entry("army-plan-", Tr.n("Anunți operația întregii unități.")),
+            Map.entry("mission-accept:", Tr.n("Primești misiunea.")),
+            Map.entry("mission-join:", Tr.n("Te alături celor din misiune.")),
+            Map.entry("mission-decline:", Tr.n("Refuzi misiunea.")),
+            Map.entry("mission-complete:", Tr.n("Raportezi că misiunea e gata.")),
+            Map.entry("mission-reward:", Tr.n("Primești recompensa misiunii.")),
+            Map.entry("mission-draft-sign", Tr.n("Semnezi ordinul scris de tine.")),
+            Map.entry("mission-draft-package", Tr.n("Sigilezi ordinul ca să-l poți preda.")),
+            Map.entry("bribe-decline", Tr.n("Refuzi mita; se raportează.")),
+            Map.entry("trade-decline", Tr.n("Nu se schimbă nimic.")),
+            Map.entry("cell-search", Tr.n("Cauți obiecte ascunse în celulă.")),
+            Map.entry("custody-remove-head-sack", Tr.n("Persoana vede din nou.")),
+            Map.entry("custody-wake-downed", Tr.n("Îți revii din leșin.")),
+            Map.entry("parole-checkin", Tr.n("Confirmi că respecți eliberarea.")),
+            Map.entry("admin-emergency-end", Tr.n("Turele revin la normal.")),
+            Map.entry("incident-accept:", Tr.n("Preiei incidentul.")),
+            Map.entry("dispatch-accept:", Tr.n("Preiei apelul.")));
+
+    private static String effect(String actionId) {
+        String exact = EFFECTS.get(actionId);
+        if (exact != null) return Tr.t(exact);
+        for (var entry : EFFECTS.entrySet()) {
+            String key = entry.getKey();
+            if ((key.endsWith(":") || key.endsWith("-")) && actionId.startsWith(key)) return Tr.t(entry.getValue());
+        }
+        return null;
+    }
+
     /** Immediate money-spending or record-destroying mutations gated by a DA/NU page. */
     private static final Set<String> CONFIRM_ACTIONS = Set.of(
             "room-release", "army-leave", "parole-settle",
@@ -320,6 +369,8 @@ public final class DeskActionStyle {
         if (actionId.startsWith("faq:")) return faqLore(actionId);
         if (isPage(actionId)) return List.of(Tr.t("Deschide pagina."));
         if (isForm(actionId)) return List.of(Tr.t("Deschide formularul."));
+        String effect = effect(actionId);
+        if (effect != null) return List.of(effect);
         if (isGive(actionId)) return List.of(Tr.t("Primești obiectul."), Tr.t("Se execută imediat."));
         if (isChat(actionId)) return List.of(Tr.t("Afișează rezultatul în chat."));
         return List.of(Tr.t("Se execută imediat."));
