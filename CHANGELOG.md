@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `/straja setup npcs` called the Commander by the old name "comandant".
+
 ## 1.2.0 - 2026-12-22
 
 Straja is now written in English first. Romanian stays complete, as one
