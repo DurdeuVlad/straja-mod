@@ -353,19 +353,22 @@ final class NpcCommands {
             String locationKey = SetupData.npcLocationKey(role);
             var location = setup.location(locationKey);
             if (location == null) {
-                missingLocations.add(role + " (" + locationKey + ")");
+                missingLocations.add(com.dwurdy.straja.application.service.NpcAdminService.roleName(role)
+                        + " (" + locationKey + ")");
             } else {
                 roleLocations.put(role, location);
                 String dimensionName = location.dimension == null ? "" : location.dimension;
                 ResourceLocation dimensionId = ResourceLocation.tryParse(dimensionName);
                 if (dimensionId == null) {
-                    missingLocations.add(Tr.t("%s (invalid dimension: %s)", role, dimensionName));
+                    missingLocations.add(Tr.t("%s (invalid dimension: %s)",
+                            com.dwurdy.straja.application.service.NpcAdminService.roleName(role), dimensionName));
                 } else {
                     ResourceKey<Level> dimensionKey = ResourceKey.create(
                             net.minecraft.core.registries.Registries.DIMENSION, dimensionId);
                     var level = ctx.getSource().getServer().getLevel(dimensionKey);
                     if (level == null) {
-                        missingLocations.add(Tr.t("%s (dimension not loaded: %s)", role, dimensionName));
+                        missingLocations.add(Tr.t("%s (dimension not loaded: %s)",
+                                com.dwurdy.straja.application.service.NpcAdminService.roleName(role), dimensionName));
                     } else {
                         roleLevels.put(role, level);
                     }
@@ -402,7 +405,8 @@ final class NpcCommands {
             var entity = spawnRoleEntity(runtime, level, role, pos);
             entity.face(pos.equals(center) ? ctx.getSource().getPosition() : center);
             ctx.getSource().sendSystemMessage(Component.literal(
-                    Tr.t("NPC %s created at %s, %s, %s", role, (int) Math.floor(pos.x), (int) Math.floor(pos.y),
+                    Tr.t("NPC %s created at %s, %s, %s",
+                            com.dwurdy.straja.application.service.NpcAdminService.roleName(role), (int) Math.floor(pos.x), (int) Math.floor(pos.y),
                             (int) Math.floor(pos.z))));
         }
         ctx.getSource().sendSystemMessage(Component.literal(

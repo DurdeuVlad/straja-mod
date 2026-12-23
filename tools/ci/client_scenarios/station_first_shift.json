@@ -53,6 +53,13 @@
       "setup": true
     },
     {
+      "name": "npcs-named-in-english",
+      "type": "mct",
+      "args": ["chat", "history", "--last", "20"],
+      "timeout": 30,
+      "expect": [{"rawRegex": "NPC commander created"}]
+    },
+    {
       "name": "where",
       "type": "rcon",
       "command": "execute as @e[type=straja:straja_npc,distance=0..] run data get entity @s Pos",
