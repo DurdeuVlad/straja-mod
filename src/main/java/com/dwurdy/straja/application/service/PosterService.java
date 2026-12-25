@@ -61,6 +61,7 @@ public final class PosterService {
         long cycleMs = Math.max(1, ctx.policies().posterCycleSeconds) * 1_000L;
         for (var spot : spots.values()) {
             if (spot == null || spot.id == null || spot.id.isBlank()) continue;
+            if (!board.isLoaded(spot.dimension, spot.x, spot.y, spot.z)) continue;
             var st = states.computeIfAbsent(spot.id, k -> new SpotState());
 
             // A resolved hunt comes down immediately — never advertise a

@@ -92,8 +92,9 @@ public final class EscapeService {
         var data = store();
         var t = data.at(dimension, x, y, z);
         if (t != null && t.progress >= t.required) {
-            player.tell(Tr.t("§7The hole is open: slip through."));
-            return true;
+            // Dug through once, and somebody has filled the hole since: start over.
+            data.tunnels.remove(t);
+            t = null;
         }
         if (t == null) {
             t = new TunnelRecord();

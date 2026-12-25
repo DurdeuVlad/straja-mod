@@ -588,8 +588,16 @@ public final class Fakes {
             blocks.put(key(dimension, x, y, z), new BlockInfo("minecraft:air", true, false, false));
         }
 
+        /** Doors that stand open right now — "dim,x,y,z". */
+        public final java.util.Set<String> openDoors = new java.util.HashSet<>();
+
+        @Override public void openDoor(String dimension, int x, int y, int z) {
+            openDoors.add(key(dimension, x, y, z));
+        }
+
         @Override public void closeDoor(String dimension, int x, int y, int z) {
             closedDoors.add(key(dimension, x, y, z));
+            openDoors.remove(key(dimension, x, y, z));
         }
 
         @Override public void playSoundAt(String dimension, double x, double y, double z,

@@ -23,6 +23,12 @@ public interface WorldGateway {
     default void closeDoor(String dimension, int x, int y, int z) {}
 
     /**
+     * Swings a door block open (both halves for a full door), iron doors
+     * included. No-op for non-door blocks and doors that already stand open.
+     */
+    default void openDoor(String dimension, int x, int y, int z) {}
+
+    /**
      * Removes a block without drops (FUN-9: a finished tunnel turns to air —
      * the dug block is consumed, not looted). No-op when unreadable.
      */
