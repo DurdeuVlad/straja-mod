@@ -125,6 +125,7 @@ class ManhuntServiceTest {
         clock.advance(ctx.policies().cellTamperQuickSeconds * 1_000L + 50);
         prison.tick();
         assertTrue(cell().brokenUntil > clock.nowMillis(), "weak lock fell to the crowbar");
+        assertFalse(((TestWorld) ctx.world()).openDoors.isEmpty(), "and the door swung open");
     }
 
     @Test

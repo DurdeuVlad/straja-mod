@@ -25,6 +25,12 @@ public interface PosterBoardGateway {
     /** Players currently close enough to read this spot. */
     int watchersNear(String dimension, double x, double y, double z, double radius);
 
+    /**
+     * True when the spot's entities can be found and replaced. Rendering into
+     * an unloaded area would add a poster on top of the saved ones.
+     */
+    default boolean isLoaded(String dimension, double x, double y, double z) { return true; }
+
     PosterBoardGateway NONE = new PosterBoardGateway() {
         @Override public void renderFace(String spotId, String dimension,
                 double x, double y, double z, String targetUuid,

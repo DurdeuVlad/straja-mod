@@ -704,6 +704,42 @@ public final class StrajaEvents {
         };
     }
 
+    /**
+     * Prisoners are in adventure mode, where the client swings the arm but
+     * never reports the block it hit, so {@link #onLeftClickBlock} stays
+     * silent. The dig is read from the swing itself: {@code swingTime} is -1
+     * only between the swing packet and the player's next tick.
+     */
+    @SubscribeEvent
+    public void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.START
+                || !(event.player instanceof net.minecraft.server.level.ServerPlayer player)
+                || !player.swinging || player.swingTime != -1
+                || player.swingingArm != net.minecraft.world.InteractionHand.MAIN_HAND) return;
+        StrajaRuntime runtime = StrajaRuntime.get();
+        if (runtime == null) return;
+        var pos = blockHitWithoutPacket(player);
+        if (pos == null) return;
+        runtime.escapes().onDigSwing(new MinecraftPlayerGateway(player.getServer(), player.getUUID()),
+                player.level().dimension().location().toString(), pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    /** The block a swing lands on when the client keeps the hit to itself, else null. */
+    private static net.minecraft.core.BlockPos blockHitWithoutPacket(
+            net.minecraft.server.level.ServerPlayer player) {
+        double reach = player.getBlockReach();
+        if (!(player.pick(reach, 1f, false) instanceof net.minecraft.world.phys.BlockHitResult hit)
+                || hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) return null;
+        var pos = hit.getBlockPos();
+        if (!player.blockActionRestricted(player.level(), pos, player.gameMode.getGameModeForPlayer())) return null;
+        // A swing at someone standing in front of the wall is not a dig.
+        var eye = player.getEyePosition();
+        var body = net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(player, eye,
+                hit.getLocation(), player.getBoundingBox().inflate(reach),
+                entity -> !entity.isSpectator() && entity.isPickable(), eye.distanceToSqr(hit.getLocation()));
+        return body == null ? pos : null;
+    }
+
     @SubscribeEvent
     public void onLeftClickBlock(
             net.minecraftforge.event.entity.player.PlayerInteractEvent.LeftClickBlock event) {

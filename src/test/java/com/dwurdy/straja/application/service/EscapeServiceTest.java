@@ -90,6 +90,72 @@ class EscapeServiceTest {
         return g;
     }
 
+    private boolean doorOpen() {
+        var cell = ctx.prison().read().cell("cell_1");
+        return ((TestWorld) ctx.world()).openDoors.contains(
+                cell.dimension + "," + cell.doorX + "," + cell.doorY + "," + cell.doorZ);
+    }
+
+    private void pickWeakLock() {
+        var data = ctx.prison().read();
+        data.cell("cell_1").lockTier = "WEAK";
+        ctx.prison().write(data);
+        inmate.give(ItemSpec.of("straja:lockpick", 1));
+        inmate.selectedSlot = 1; // slot 0 holds the arrest book
+        var cell = data.cell("cell_1");
+        inmate.x = cell.doorX; inmate.y = cell.doorY; inmate.z = cell.doorZ;
+        prison.onCellTamper(inmate, cell.dimension, cell.doorX, cell.doorY, cell.doorZ);
+        clock.advance(ctx.policies().cellPickSeconds * 1_000L + 50);
+        prison.tick();
+    }
+
+    @Test
+    void aPickedDoorSwingsOpenAndShutsWhenTheLockWorksAgain() {
+        assertFalse(doorOpen());
+        pickWeakLock();
+        assertTrue(doorOpen(), "a broken lock on a shut iron door frees nobody");
+        clock.advance(ctx.policies().cellPickOpenMinutes * 60_000L + 1_100);
+        prison.tick();
+        assertFalse(doorOpen(), "an iron door left open would leave the cell useless");
+    }
+
+    @Test
+    void aToolReopensABrokenDoorThatWasPushedShut() {
+        pickWeakLock();
+        var cell = ctx.prison().read().cell("cell_1");
+        ctx.world().closeDoor(cell.dimension, cell.doorX, cell.doorY, cell.doorZ);
+        assertTrue(prison.onCellTamper(inmate, cell.dimension, cell.doorX, cell.doorY, cell.doorZ));
+        assertTrue(doorOpen(), "the message says you can walk in, so the door has to open");
+    }
+
+    @Test
+    void recaptureShutsTheDoorBehindTheRunner() {
+        pickWeakLock();
+        inmate.x = 50; inmate.z = 50;
+        clock.advance(1_100);
+        prison.tick();
+        assertEquals(PrisonerStatus.FUGITIVE,
+                ctx.prisonerRegister().read().prisoner(inmate.uuid().toString()).status);
+        prison.arrest(inmate, null, 1, admin, null);
+        assertFalse(doorOpen(), "the runner must not walk straight back out");
+        assertEquals(0, ctx.prison().read().cell("cell_1").brokenUntil, "the lock holds again");
+    }
+
+    @Test
+    void standingAtTheFarWallIsNotAnEscape() {
+        // Block 5 is the last interior block; a body on it stands between 5.0 and 6.0.
+        inmate.x = 5.5; inmate.y = 60; inmate.z = 5.5;
+        clock.advance(1_100);
+        prison.tick();
+        assertEquals(PrisonerStatus.IN_CELL,
+                ctx.prisonerRegister().read().prisoner(inmate.uuid().toString()).status);
+        inmate.x = 6.5; // inside the wall: the tunnel mouth
+        clock.advance(1_100);
+        prison.tick();
+        assertEquals(PrisonerStatus.FUGITIVE,
+                ctx.prisonerRegister().read().prisoner(inmate.uuid().toString()).status);
+    }
+
     private void swingDig() {
         // A tunnel-eligible wall block inside the cell's padded bounds.
         ((TestWorld) ctx.world()).set("minecraft:overworld", 0, 61, 2,
@@ -125,6 +191,16 @@ class EscapeServiceTest {
         var calls = ctx.dispatch().read().calls;
         assertTrue(calls.stream().anyMatch(c -> "ESCAPE".equals(c.sourceType)),
                 "the completed dig pings the dispatch board");
+    }
+
+    @Test
+    void aRefilledHoleCanBeDugAgain() {
+        for (int i = 0; i < ctx.policies().escapeDigClicks; i++) swingDig();
+        assertTrue(ctx.world().blockAt("minecraft:overworld", 0, 61, 2).air());
+        swingDig(); // swingDig puts the block back first
+        var tunnels = ctx.escapes().read().tunnels;
+        assertEquals(1, tunnels.size());
+        assertEquals(1, tunnels.get(0).progress, "the new block needs the full work again");
     }
 
     @Test
@@ -270,6 +346,7 @@ class EscapeServiceTest {
         assertEquals(75, ((TestCurrency) ctx.currency()).balance, "the post took the price");
         var cell = ctx.prison().read().cell("cell_1");
         assertTrue(cell.brokenUntil > clock.nowMillis(), "the bribed guard opens the door");
+        assertTrue(doorOpen());
         assertTrue(ctx.dispatch().read().calls.stream()
                 .noneMatch(c -> "ESCAPE".equals(c.sourceType)),
                 "an unwatched bribe stays quiet");
@@ -297,6 +374,7 @@ class EscapeServiceTest {
         assertTrue(escapes.bribeAnswer(g, true));
         var cell = ctx.prison().read().cell("cell_1");
         assertTrue(cell.brokenUntil > clock.nowMillis(), "the corrupt guard opens the door");
+        assertTrue(doorOpen());
         assertTrue(g.told("§6You took") || g.told("B"), "the guard is paid");
         assertEquals(1, corruptions.trailFor(g.uuid().toString()).size(),
                 "a taken bribe lands once on the guard's money trail");
@@ -350,6 +428,7 @@ class EscapeServiceTest {
         assertEquals(EscapeService.NpcBribeOutcome.ACCEPTED_UNSEEN, outcome);
         var cell = ctx.prison().read().cell("cell_1");
         assertTrue(cell.brokenUntil > clock.nowMillis(), "the corrupt officer opens the door");
+        assertTrue(doorOpen());
         assertFalse(corruptions.trailFor("npc-1").isEmpty(),
                 "the npc's pocket is on the money trail");
         assertTrue(((TestCurrency) ctx.currency()).balance < 100, "coins left the pocket");

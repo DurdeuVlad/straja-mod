@@ -1226,6 +1226,83 @@ public final class StrajaGameTests {
     }
 
     /**
+     * The dig a real prisoner makes: adventure mode, one swing packet and no
+     * block hit, because the client keeps that to itself.
+     */
+    @GameTest(template = "empty")
+    public static void prisonerSwingDigs(GameTestHelper helper) {
+        var runtime = runtime(helper);
+        ServerLevel level = helper.getLevel();
+        var dimension = level.dimension().location().toString();
+        var floor = helper.absolutePos(new BlockPos(2, 1, 2));
+        var dirt = floor.offset(0, 1, 2);
+        level.setBlock(floor.below(), Blocks.STONE.defaultBlockState(), 3);
+        level.setBlock(dirt, Blocks.DIRT.defaultBlockState(), 3);
+        var player = mockPlayer(helper);
+        var uuid = player.getStringUUID();
+        player.setGameMode(net.minecraft.world.level.GameType.ADVENTURE);
+        player.moveTo(floor.getX() + 0.5, floor.getY(), floor.getZ() + 0.5, 0f, 0f);
+
+        var cell = new com.dwurdy.straja.domain.model.Cell();
+        cell.id = "gt-dig";
+        cell.dimension = dimension;
+        cell.minX = floor.getX() - 1; cell.maxX = floor.getX() + 1;
+        cell.minY = floor.getY(); cell.maxY = floor.getY() + 2;
+        cell.minZ = floor.getZ() - 1; cell.maxZ = floor.getZ() + 1;
+        var sentence = new com.dwurdy.straja.domain.model.Sentence();
+        sentence.id = "gt-dig";
+        sentence.targetUuid = uuid;
+        sentence.status = "ACTIVE";
+        sentence.cellId = cell.id;
+        var prison = runtime.context().prison().read();
+        prison.cells.add(cell);
+        prison.sentences.add(sentence);
+        runtime.context().prison().write(prison);
+        var register = runtime.context().prisonerRegister().read();
+        var record = new com.dwurdy.straja.domain.model.PrisonerRegisterRecord(uuid, "digger", "test");
+        record.status = com.dwurdy.straja.domain.model.PrisonerStatus.IN_CELL;
+        register.put(record);
+        runtime.context().prisonerRegister().write(register);
+        try {
+            player.connection.handleAnimate(new net.minecraft.network.protocol.game.ServerboundSwingPacket(
+                    net.minecraft.world.InteractionHand.MAIN_HAND));
+            player.doTick();
+            var tunnel = runtime.context().escapes().read()
+                    .at(dimension, dirt.getX(), dirt.getY(), dirt.getZ());
+            helper.assertTrue(tunnel != null && tunnel.progress == 1, "the swing must count as one dig");
+        } finally {
+            var after = runtime.context().prison().read();
+            after.cells.removeIf(c -> c != null && "gt-dig".equals(c.id));
+            after.sentences.removeIf(s -> s != null && "gt-dig".equals(s.id));
+            runtime.context().prison().write(after);
+            var escapes = runtime.context().escapes().read();
+            escapes.tunnels.removeIf(t -> "gt-dig".equals(t.cellId));
+            runtime.context().escapes().write(escapes);
+        }
+        helper.succeed();
+    }
+
+    /** A sprung cell lock swings a real iron door open, whichever half the cell remembers. */
+    @GameTest(template = "empty")
+    public static void sprungCellDoorOpens(GameTestHelper helper) {
+        var runtime = StrajaRuntime.get();
+        var level = helper.getLevel();
+        var lower = helper.absolutePos(new BlockPos(2, 1, 2));
+        var shut = Blocks.IRON_DOOR.defaultBlockState().setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER);
+        level.setBlock(lower.below(), Blocks.STONE.defaultBlockState(), 3);
+        for (var registered : new BlockPos[]{lower, lower.above()}) {
+            level.setBlock(lower, shut, 18);
+            level.setBlock(lower.above(), shut.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), 18);
+            runtime.context().world().openDoor(level.dimension().location().toString(),
+                    registered.getX(), registered.getY(), registered.getZ());
+            helper.assertTrue(level.getBlockState(lower).getValue(DoorBlock.OPEN)
+                            && level.getBlockState(lower.above()).getValue(DoorBlock.OPEN),
+                    "both halves must open");
+        }
+        helper.succeed();
+    }
+
+    /**
      * LAW-005 / AT5: a real end-to-end desk sale — coal leaves the seller's
      * inventory, lands in the placed chest through the real container gateway,
      * pays physical coins, and appends one immutable ledger row.
@@ -1875,6 +1952,11 @@ public final class StrajaGameTests {
                             .map(Display.ItemDisplay.class::cast)
                             .findFirst().orElse(null);
                     helper.assertTrue(head != null, "an ItemDisplay carries the face");
+                    var tag = new net.minecraft.nbt.CompoundTag();
+                    head.saveWithoutId(tag);
+                    var turn = tag.getCompound("transformation").getList("left_rotation", 5);
+                    helper.assertTrue(Math.abs(turn.getFloat(1)) > 0.99f,
+                            "half a turn around the upright axis, or the poster shows the back of the head");
                     var stack = head.getSlot(0).get();
                     helper.assertTrue(stack.is(Items.PLAYER_HEAD),
                             "the poster wears a player head");
