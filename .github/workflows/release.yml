@@ -136,8 +136,8 @@ jobs:
 
       - name: Finalize GitHub stable release (last)
         # GitHub is the release ledger: created only after CurseForge has the
-        # file. Never marked latest, that badge belongs to the 1.21.1 line.
-        if: always()
+        # file, so a failed step above stops here. Never marked latest, that
+        # badge belongs to the 1.21.1 line.
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -153,7 +153,7 @@ jobs:
           bad = [e for e in entries
                  if e["platform"] == "curseforge"
                  and e["state"] not in ("published", "noop")]
-          if bad:
+          if bad or not any(e["platform"] == "curseforge" for e in entries):
               sys.exit(f"external promotion incomplete: "
                        f"{[(e['platform'], e['state']) for e in bad]}")
           PYEOF

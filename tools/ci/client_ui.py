@@ -987,7 +987,8 @@ def create_client(mct: Mct, manifest: dict, jar_path: str,
         client.setdefault("wsPorts", {})[name] = int(out["wsPort"])
     # mct has no locale flag — pin the language via options.txt so
     # assertions never depend on the host OS locale.
-    minecraft_dir = out.get("minecraftDir")
+    # MC Pilot 0.14 reports only modsDir, which sits in the game folder.
+    minecraft_dir = out.get("minecraftDir") or os.path.dirname(mods_dir)
     if minecraft_dir and os.path.isdir(minecraft_dir):
         options = os.path.join(minecraft_dir, "options.txt")
         existing = ""
@@ -998,6 +999,14 @@ def create_client(mct: Mct, manifest: dict, jar_path: str,
         lines.append(f"lang:{client.get('language', 'en_us')}")
         with open(options, "w", encoding="utf-8") as fh:
             fh.write("\n".join(lines) + "\n")
+        # FML's early loading window can lose a race with Minecraft's own
+        # window and crash the client before any mod loads
+        # (DisplayWindow.setupMinecraftWindow, "windowTick" is null).
+        config_dir = os.path.join(minecraft_dir, "config")
+        os.makedirs(config_dir, exist_ok=True)
+        with open(os.path.join(config_dir, "fml.toml"), "w",
+                  encoding="utf-8") as fh:
+            fh.write("earlyWindowControl = false\n")
     # checksum-verify the injected automation bridge
     bridge = os.path.join(mods_dir, manifest["clientMod"]["file"])
     if not os.path.exists(bridge):
