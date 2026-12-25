@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.2.3 - 2026-12-25
+
+One bug fix, for worlds that move from Minecraft 1.20.1 to 1.21.1. Only the
+server needs it, and there is no 1.2.3 for Minecraft 1.20.1.
+
+### Fixed
+
+- Mobs near a Straja official keep their gear when the world moves from
+  Minecraft 1.20.1. One official in a chunk made the game skip its upgrade for
+  everything else there: weapons and armor on zombies and armor stands, items in
+  item frames and items on the ground lost their enchantments, names and damage.
+  The official's own gear did too. Update Straja before you open the old world.
+  Places nobody has visited since the move are still saved in the old form and
+  come through fine; items that already lost their data stay plain.
+
 ## 1.2.2 - 2026-12-25
 
 Bug fixes only: every way out of a cell works now, the wanted poster shows the
