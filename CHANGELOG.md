@@ -20,6 +20,12 @@ fixes; its release tag is `v1.2.2-mc1.20.1`.
   The face looks at you now and stands above WANTED, the name and the reward.
 - A wanted poster far from every player added a copy of itself every few
   seconds.
+- When a world moved here from Minecraft 1.20.1, parcels waiting in the post and
+  the belongings held for prisoners came back as plain items: no name, no
+  enchantments, empty shulker boxes. They keep everything now. Update Straja
+  before you open the old world; items already handed out plain stay plain.
+- When an evidence chest was nearly full, the rest of a seized stack fell to the
+  ground as a whole stack, so a few items were duplicated.
 
 ## 1.2.1 - 2026-12-25
 

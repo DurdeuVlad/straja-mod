@@ -1,6 +1,7 @@
 package com.dwurdy.straja.adapter.in.crafting;
 
 import com.dwurdy.straja.adapter.out.minecraft.MinecraftPlayerGateway;
+import com.dwurdy.straja.adapter.out.minecraft.SavedStack;
 import com.dwurdy.straja.application.service.ForgeryService;
 import com.dwurdy.straja.bootstrap.StrajaRuntime;
 import com.dwurdy.straja.domain.model.Tr;
@@ -79,7 +80,7 @@ public final class ForgeCrafting {
         if (!(saved instanceof CompoundTag tag) || tag.isEmpty()) {
             return ItemStack.EMPTY;
         }
-        return ItemStack.parse(player.registryAccess(), tag).orElse(ItemStack.EMPTY);
+        return SavedStack.read(player.registryAccess(), tag);
     }
 
     private static void clearMarker(ItemStack stack) {
