@@ -58,7 +58,7 @@ class NpcArchiveSurfaceTest {
                 surface.quests().stream()
                         .filter(entry -> entry.questId().equals(NpcContentId.of("archive-records")))
                         .findFirst().orElseThrow().state());
-        assertEquals(surface.actions().size(), surface.dialogue().getFirst().choices().size());
+        assertEquals(surface.actions().size(), surface.dialogue().get(0).choices().size());
         assertTrue(surface.actions().stream().flatMap(action -> action.inputs().stream())
                 .allMatch(input -> input.maxLength() <= 512));
     }
@@ -100,7 +100,7 @@ class NpcArchiveSurfaceTest {
                 new ArchiveRoleplayUseCase.Limits(200, 2400, 160, 240, 80));
 
         assertEquals(NpcSurfaceSnapshot.QuestState.LOCKED,
-                surface.quests().getFirst().state());
+                surface.quests().get(0).state());
     }
 
     private static NpcSurfaceAction action(NpcSurfaceSnapshot surface, String id) {

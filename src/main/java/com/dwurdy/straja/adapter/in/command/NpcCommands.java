@@ -398,7 +398,7 @@ final class NpcCommands {
                         npc.getBlockZ())).toList();
                 var free = StandingSpots.around(origin, 1, taken, spot -> canStand(level, spot));
                 if (!free.isEmpty()) {
-                    var spot = free.getFirst();
+                    var spot = free.get(0);
                     pos = new Vec3(spot.x() + 0.5, spot.y(), spot.z() + 0.5);
                 }
             }

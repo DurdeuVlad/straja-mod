@@ -1,4 +1,4 @@
-# This is an example neoforge.mods.toml file. It contains the data relating to the loading mods.
+# This is an example mods.toml file. It contains the data relating to the loading mods.
 # There are several mandatory fields (#mandatory), and many more that are optional (#optional).
 # The overall format is standard TOML format, v0.5.0.
 # Note that there are a couple of TOML lists in this file.
@@ -46,11 +46,6 @@ authors="${mod_authors}" #optional
 # The description text for the mod (multi line!) (#mandatory)
 description='''${mod_description}'''
 
-# The [[mixins]] block allows you to declare your mixin config to FML so that it gets loaded.
-[[mixins]]
-config="${mod_id}.mixins.json"
-requiredMods=["customnpcs"]
-
 # The [[accessTransformers]] block allows you to declare where your AT file is.
 # If this block is omitted, a fallback attempt will be made to load an AT from META-INF/accesstransformer.cfg
 #[[accessTransformers]]
@@ -58,58 +53,26 @@ requiredMods=["customnpcs"]
 
 # The coremods config file path is not configurable and is always loaded from META-INF/coremods.json
 
-# A dependency - use the . to indicate dependency for a specific modid. Dependencies are optional.
-[[dependencies.${mod_id}]] #optional
-    # the modid of the dependency
-    modId="neoforge" #mandatory
-    # The type of the dependency. Can be one of "required", "optional", "incompatible" or "discouraged" (case insensitive).
-    # 'required' requires the mod to exist, 'optional' does not
-    # 'incompatible' will prevent the game from loading when the mod exists, and 'discouraged' will show a warning
-    type="required" #mandatory
-    # Optional field describing why the dependency is required or why it is incompatible
-    # reason="..."
-    # The version range of the dependency
-    versionRange="${neo_version_range}" #mandatory
-    # An ordering relationship for the dependency.
-    # BEFORE - This mod is loaded BEFORE the dependency
-    # AFTER - This mod is loaded AFTER the dependency
+[[dependencies.${mod_id}]]
+    modId="forge"
+    mandatory=true
+    versionRange="${forge_version_range}"
     ordering="NONE"
-    # Side this dependency is applied on - BOTH, CLIENT, or SERVER
     side="BOTH"
 
-# Here's another dependency
 [[dependencies.${mod_id}]]
     modId="minecraft"
-    type="required"
-    # This version range declares a minimum of the current minecraft version up to but not including the next major version
+    mandatory=true
     versionRange="${minecraft_version_range}"
     ordering="NONE"
-    side="BOTH"
-
-# Envelope, when installed, carries Straja's mail through its mailboxes. Without
-# it, letters arrive as books in the recipient's inventory.
-[[dependencies.${mod_id}]]
-    modId="envelope"
-    type="optional"
-    versionRange="[0.6.2,)"
-    ordering="AFTER"
     side="BOTH"
 
 # Vampirism owns vampire DBNO/resurrection and stake finishing when present.
 # Straja loads its adapter reflectively and remains usable without Vampirism.
 [[dependencies.${mod_id}]]
     modId="vampirism"
-    type="optional"
+    mandatory=false
     versionRange="[1.10.13,)"
-    ordering="AFTER"
-    side="BOTH"
-
-# Ady's Decorations coins can replace Straja's own coins under [economy]. Load
-# after it so its items exist when Straja checks the configured coins.
-[[dependencies.${mod_id}]]
-    modId="adys_decorations"
-    type="optional"
-    versionRange="[1.0.0,)"
     ordering="AFTER"
     side="BOTH"
 

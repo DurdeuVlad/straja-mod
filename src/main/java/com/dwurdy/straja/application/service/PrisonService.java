@@ -1276,8 +1276,12 @@ public class PrisonService implements PrisonRoleplayUseCase {
                 && rec.status != PrisonerStatus.IN_CAMP)) return false;
         if (custody.isCuffed(target)) return false;
         var spawn = camp.intakeSpawn != null ? camp.intakeSpawn : camp.dormitorySpawn;
-        double dx = (spawn != null ? spawn.x() : 0) - target.x();
-        double dz = (spawn != null ? spawn.z() : 0) - target.z();
+        if (spawn == null && camp.boundary == null) return false;
+        // Without a spawn point the ride ends in the middle of the camp (TransferService.order).
+        double dx = (spawn != null ? spawn.x()
+                : (camp.boundary.minX() + camp.boundary.maxX()) / 2.0) - target.x();
+        double dz = (spawn != null ? spawn.z()
+                : (camp.boundary.minZ() + camp.boundary.maxZ()) / 2.0) - target.z();
         if (!target.dimension().equals(camp.dimension)
                 || Math.sqrt(dx * dx + dz * dz) < Math.max(0, ctx.policies().transferMinRideBlocks)) {
             return false; // same-station hops stay instant

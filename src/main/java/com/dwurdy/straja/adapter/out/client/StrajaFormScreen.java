@@ -1,5 +1,6 @@
 package com.dwurdy.straja.adapter.out.client;
 
+import com.dwurdy.straja.compat.Net;
 import com.dwurdy.straja.adapter.in.form.FormPayloads;
 import com.dwurdy.straja.adapter.in.form.StrajaFormMenu;
 import com.dwurdy.straja.adapter.out.theme.GuiTheme;
@@ -21,7 +22,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 /** Native client form: renders the server-provided view, sends payloads only. */
@@ -60,7 +60,7 @@ public class StrajaFormScreen extends AbstractContainerScreen<StrajaFormMenu> {
         if (itemId == null) {
             return ItemStack.EMPTY;
         }
-        Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(itemId));
+        Item item = BuiltInRegistries.ITEM.get(new ResourceLocation(itemId));
         return item == null ? ItemStack.EMPTY : new ItemStack(item);
     }
 
@@ -133,11 +133,7 @@ public class StrajaFormScreen extends AbstractContainerScreen<StrajaFormMenu> {
         refreshSubmitState();
         addRenderableWidget(Button.builder(Component.translatable("straja.form.cancel"), b -> onClose())
                 .bounds(x + 88, footerY, 80, 20).build());
-    }
-
-    /** The player can type at once, without a click into the first box. */
-    @Override
-    protected void setInitialFocus() {
+        // The player can type at once, without a click into the first box.
         if (!inputs.isEmpty()) setInitialFocus(inputs.get(0).box());
     }
 
@@ -179,6 +175,11 @@ public class StrajaFormScreen extends AbstractContainerScreen<StrajaFormMenu> {
     @Override
     protected void containerTick() {
         super.containerTick();
+        // Text boxes blink their cursor only when the screen ticks them on 1.20.1.
+        for (Input input : inputs) {
+            if (input.box() instanceof EditBox box) box.tick();
+            else if (input.box() instanceof MultiLineEditBox box) box.tick();
+        }
         refreshSubmitState();
     }
 
@@ -202,7 +203,7 @@ public class StrajaFormScreen extends AbstractContainerScreen<StrajaFormMenu> {
             values.put(input.field().id(), value);
         }
         submitted = true;
-        PacketDistributor.sendToServer(
+        Net.sendToServer(
                 new FormPayloads.Submit(getMenu().view().sessionId(), values));
     }
 
@@ -210,10 +211,17 @@ public class StrajaFormScreen extends AbstractContainerScreen<StrajaFormMenu> {
     public void onClose() {
         if (!submitted && !cancelSent) {
             cancelSent = true;
-            PacketDistributor.sendToServer(
+            Net.sendToServer(
                     new FormPayloads.Cancel(getMenu().view().sessionId()));
         }
         super.onClose();
+    }
+
+    /** 1.20.1 container screens darken the world behind them only when asked. */
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        renderBackground(graphics);
+        super.render(graphics, mouseX, mouseY, partialTick);
     }
 
     @Override

@@ -42,9 +42,9 @@ class NpcProviderContractTest {
         assertEquals(NpcProviderResult.Status.ACCEPTED, provider.bind(binding).status());
         assertEquals(NpcProviderResult.Status.ACCEPTED, provider.publish(surface(binding)).status());
         assertEquals(1, output.size());
-        assertTrue(output.getFirst().contains("straja.reception.admission"));
-        assertTrue(output.getFirst().contains("application-submit"));
-        assertTrue(output.getFirst().contains("training-basic"));
+        assertTrue(output.get(0).contains("straja.reception.admission"));
+        assertTrue(output.get(0).contains("application-submit"));
+        assertTrue(output.get(0).contains("training-basic"));
     }
 
     @Test

@@ -24,16 +24,16 @@ import com.dwurdy.straja.domain.model.Capability;
 import com.dwurdy.straja.domain.model.Tr;
 import net.minecraft.network.chat.Component;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.TickEvent;
 import com.dwurdy.straja.domain.model.Text;
 
 
 /**
- * NeoForge event adapter: server lifecycle, per-tick duty timers, and
+ * Forge event adapter: server lifecycle, per-tick duty timers, and
  * login-time restart recovery. No business rules live here — everything is
  * delegated to application services. The give-up form is a one-off
  * presentation of the custody port's read-only eligibility result.
@@ -55,7 +55,8 @@ public final class StrajaEvents {
     }
 
     @SubscribeEvent
-    public void onServerTick(ServerTickEvent.Post event) {
+    public void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
         StrajaRuntime runtime = StrajaRuntime.get();
         if (runtime == null) return;
         runtime.serverGateway().tick();
@@ -287,7 +288,7 @@ public final class StrajaEvents {
 
     /** A closed deposit chest hands in what the player left for their missions. */
     @SubscribeEvent
-    public void onContainerClose(net.neoforged.neoforge.event.entity.player.PlayerContainerEvent.Close event) {
+    public void onContainerClose(net.minecraftforge.event.entity.player.PlayerContainerEvent.Close event) {
         StrajaRuntime runtime = StrajaRuntime.get();
         if (runtime == null
                 || !(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)) return;
@@ -325,7 +326,7 @@ public final class StrajaEvents {
     }
 
     @SubscribeEvent
-    public void onChat(net.neoforged.neoforge.event.ServerChatEvent event) {
+    public void onChat(net.minecraftforge.event.ServerChatEvent event) {
         StrajaRuntime runtime = StrajaRuntime.get();
         if (runtime == null) return;
         // A talking member is not AFK — on an RP server the patrol *is* the
@@ -356,12 +357,12 @@ public final class StrajaEvents {
 
     /**
      * Classifies damage before it can resolve. The custody service owns the
-     * one-outcome decision; this adapter only translates the NeoForge event
+     * one-outcome decision; this adapter only translates the Forge event
      * into domain inputs and cancels the event when a non-vanilla provider
      * owns it.
      */
     @SubscribeEvent(priority = EventPriority.NORMAL)
-    public void onIncomingDamage(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
+    public void onIncomingDamage(com.dwurdy.straja.compat.LivingIncomingDamageEvent event) {
         StrajaRuntime runtime = StrajaRuntime.get();
         if (runtime == null || event.getEntity().level().isClientSide()) return;
         if (!(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer target)) return;
@@ -476,7 +477,7 @@ public final class StrajaEvents {
      */
     @SubscribeEvent
     public void onEntityInteract(
-            net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract event) {
+            net.minecraftforge.event.entity.player.PlayerInteractEvent.EntityInteract event) {
         StrajaRuntime runtime = StrajaRuntime.get();
         if (runtime == null || event.getLevel().isClientSide()
                 || !(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)) return;
@@ -652,7 +653,7 @@ public final class StrajaEvents {
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onAttackEntity(
-            net.neoforged.neoforge.event.entity.player.AttackEntityEvent event) {
+            net.minecraftforge.event.entity.player.AttackEntityEvent event) {
         if (event.getEntity().level().isClientSide()
                 || !(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)) return;
         if (NpcPresentationRuntime.handleCustomNpcAdminAttack(player, event.getTarget())) {
@@ -664,7 +665,7 @@ public final class StrajaEvents {
     /** Restrained players cannot use items, blocks or entities. */
     @SubscribeEvent
     public void onRightClickItem(
-            net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem event) {
+            net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickItem event) {
         StrajaRuntime runtime = StrajaRuntime.get();
         if (runtime == null || event.getLevel().isClientSide()
                 || !(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)) return;
@@ -705,7 +706,7 @@ public final class StrajaEvents {
 
     @SubscribeEvent
     public void onLeftClickBlock(
-            net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock event) {
+            net.minecraftforge.event.entity.player.PlayerInteractEvent.LeftClickBlock event) {
         StrajaRuntime runtime = StrajaRuntime.get();
         if (runtime == null || event.getLevel().isClientSide()
                 || !(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)) return;
@@ -724,7 +725,7 @@ public final class StrajaEvents {
 
     @SubscribeEvent
     public void onRightClickBlock(
-            net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
+            net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
         StrajaRuntime runtime = StrajaRuntime.get();
         if (runtime == null || event.getLevel().isClientSide()
                 || !(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)) return;
@@ -921,20 +922,20 @@ public final class StrajaEvents {
 
     /** #247 — anvil stamp strike preview: regulated item + seal_stamp. */
     @SubscribeEvent
-    public void onAnvilUpdate(net.neoforged.neoforge.event.AnvilUpdateEvent event) {
+    public void onAnvilUpdate(net.minecraftforge.event.AnvilUpdateEvent event) {
         com.dwurdy.straja.adapter.in.crafting.AnvilForgeSurface.onAnvilUpdate(event);
     }
 
     /** #247 — anvil strike take: the only moment a forgery roll is legal. */
     @SubscribeEvent
-    public void onAnvilRepair(net.neoforged.neoforge.event.entity.player.AnvilRepairEvent event) {
+    public void onAnvilRepair(net.minecraftforge.event.entity.player.AnvilRepairEvent event) {
         if (event.getEntity().level().isClientSide()) return;
         com.dwurdy.straja.adapter.in.crafting.AnvilForgeSurface.onAnvilRepair(event);
     }
 
     /** Occupied room blocks cannot be modified by placed blocks. */
     @SubscribeEvent
-    public void onBlockPlace(net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent event) {
+    public void onBlockPlace(net.minecraftforge.event.level.BlockEvent.EntityPlaceEvent event) {
         StrajaRuntime runtime = StrajaRuntime.get();
         if (runtime == null || event.getLevel().isClientSide()
                 || !(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)) return;
@@ -955,7 +956,7 @@ public final class StrajaEvents {
 
     /** Explosions cannot destroy occupied room blocks or their managed signs. */
     @SubscribeEvent
-    public void onExplosion(net.neoforged.neoforge.event.level.ExplosionEvent.Detonate event) {
+    public void onExplosion(net.minecraftforge.event.level.ExplosionEvent.Detonate event) {
         StrajaRuntime runtime = StrajaRuntime.get();
         if (runtime == null || event.getLevel().isClientSide()) return;
         String dimension = event.getLevel().dimension().location().toString();
@@ -965,7 +966,7 @@ public final class StrajaEvents {
 
     /** Blocks inside a configured cell are protected from non-admin players. */
     @SubscribeEvent
-    public void onBlockBreak(net.neoforged.neoforge.event.level.BlockEvent.BreakEvent event) {
+    public void onBlockBreak(net.minecraftforge.event.level.BlockEvent.BreakEvent event) {
         StrajaRuntime runtime = StrajaRuntime.get();
         if (runtime == null || event.getLevel().isClientSide()
                 || !(event.getPlayer() instanceof net.minecraft.server.level.ServerPlayer player)) return;
@@ -994,18 +995,17 @@ public final class StrajaEvents {
 
     /** Watched goods picked up inside a protected zone flag the taker. */
     @SubscribeEvent
-    public void onItemPickup(net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent.Post event) {
+    public void onItemPickup(net.minecraftforge.event.entity.player.PlayerEvent.ItemPickupEvent event) {
         StrajaRuntime runtime = StrajaRuntime.get();
-        if (runtime == null || !(event.getPlayer() instanceof net.minecraft.server.level.ServerPlayer player)) return;
-        var itemEntity = event.getItemEntity();
+        if (runtime == null || !(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)) return;
+        var itemEntity = event.getOriginalEntity();
         if (itemEntity.level().isClientSide()) return;
-        // Post fires after the pickup: current is the *remaining* stack, so the
-        // amount taken is original − current.
-        int taken = event.getOriginalStack().getCount() - event.getCurrentStack().getCount();
+        // Fires after the pickup with the part of the stack that was taken.
+        int taken = event.getStack().getCount();
         if (taken <= 0) return;
         var gateway = new MinecraftPlayerGateway(player.getServer(), player.getUUID());
         String itemId = net.minecraft.core.registries.BuiltInRegistries.ITEM
-                .getKey(event.getOriginalStack().getItem()).toString();
+                .getKey(event.getStack().getItem()).toString();
         var pos = itemEntity.blockPosition();
         runtime.storage().onItemPickedUp(gateway,
                 itemEntity.level().dimension().location().toString(),
@@ -1021,7 +1021,7 @@ public final class StrajaEvents {
      */
     @SubscribeEvent
     public void onBoundNpcIncomingDamage(
-            net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
+            com.dwurdy.straja.compat.LivingIncomingDamageEvent event) {
         StrajaRuntime runtime = StrajaRuntime.get();
         if (runtime == null || event.getEntity().level().isClientSide()
                 || event.getEntity() instanceof StrajaNpcEntity) return;
@@ -1043,10 +1043,10 @@ public final class StrajaEvents {
      */
     @SubscribeEvent
     public void onUnarmedGuardTarget(
-            net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent event) {
+            net.minecraftforge.event.entity.living.LivingChangeTargetEvent event) {
         StrajaRuntime runtime = StrajaRuntime.get();
         if (runtime == null || event.getEntity().level().isClientSide()
-                || !(event.getNewAboutToBeSetTarget()
+                || !(event.getNewTarget()
                         instanceof net.minecraft.world.entity.player.Player)) return;
         if (runtime.wantedRoleplay().unarmedGuardTargetBlocked(event.getEntity().getUUID())) {
             event.setCanceled(true);
@@ -1062,7 +1062,7 @@ public final class StrajaEvents {
      */
     @SubscribeEvent
     public void onGuardVsEscortedDamage(
-            net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
+            com.dwurdy.straja.compat.LivingIncomingDamageEvent event) {
         StrajaRuntime runtime = StrajaRuntime.get();
         if (runtime == null || event.getEntity().level().isClientSide()
                 || !(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer target)) {
@@ -1080,15 +1080,15 @@ public final class StrajaEvents {
     }
 
     /** Hurting or killing an institutional officer spawns an assault mission. */
-    @SubscribeEvent
-    public void onNpcDamage(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post event) {
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void onNpcDamage(net.minecraftforge.event.entity.living.LivingDamageEvent event) {
         StrajaRuntime runtime = StrajaRuntime.get();
         if (runtime == null || event.getEntity().level().isClientSide()
                 || !com.dwurdy.straja.adapter.in.npc.NpcRoles.isOfficerRole(
                         npcRoleOf(runtime, event.getEntity()))) return;
         if (!(event.getSource().getEntity() instanceof net.minecraft.server.level.ServerPlayer attacker)) return;
         var gateway = new MinecraftPlayerGateway(attacker.getServer(), attacker.getUUID());
-        String outcome = event.getEntity().getHealth() <= 0.5f ? "KILLED" : "WOUNDED";
+        String outcome = event.getEntity().getHealth() - event.getAmount() <= 0.5f ? "KILLED" : "WOUNDED";
         runtime.fineRoleplay().createJailerAssaultMission(gateway,
                 event.getEntity().getStringUUID(), outcome);
         runtime.incidents().createJailerAssault(gateway,
@@ -1104,7 +1104,7 @@ public final class StrajaEvents {
      * guard's hand closes the arrest task with the reduced death bounty.
      */
     @SubscribeEvent
-    public void onEntityDeath(net.neoforged.neoforge.event.entity.living.LivingDeathEvent event) {
+    public void onEntityDeath(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
         StrajaRuntime runtime = StrajaRuntime.get();
         if (runtime == null || event.getEntity().level().isClientSide()) return;
         net.minecraft.server.level.ServerPlayer attacker = event.getSource().getEntity()
@@ -1152,7 +1152,7 @@ public final class StrajaEvents {
     }
 
     @SubscribeEvent
-    public void onUseItem(net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent.Start event) {
+    public void onUseItem(net.minecraftforge.event.entity.living.LivingEntityUseItemEvent.Start event) {
         StrajaRuntime runtime = StrajaRuntime.get();
         if (runtime == null || event.getEntity().level().isClientSide()
                 || !(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)) return;

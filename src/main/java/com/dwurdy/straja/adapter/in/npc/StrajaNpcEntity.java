@@ -18,8 +18,8 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.DeferredRegister;
 
 import java.util.function.Supplier;
 
@@ -94,10 +94,10 @@ public class StrajaNpcEntity extends PathfinderMob {
     public double postZ() { return hasPost() ? postZ : getZ(); }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(ROLE_ID, "");
-        builder.define(SKIN, "default");
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(ROLE_ID, "");
+        this.entityData.define(SKIN, "default");
     }
 
     public String getRoleId() {
@@ -241,8 +241,8 @@ public class StrajaNpcEntity extends PathfinderMob {
     }
 
     @Override
-    protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recentlyHit) {
-        super.dropCustomDeathLoot(level, source, recentlyHit);
+    protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
+        super.dropCustomDeathLoot(source, looting, recentlyHit);
         if (!isSoldierRole()) return;
         // The officer's pay goes to whoever actually fought it — a soldier
         // dying to lava or a zombie pays the institution nothing.
@@ -263,8 +263,8 @@ public class StrajaNpcEntity extends PathfinderMob {
         if (count > 0) this.spawnAtLocation(new net.minecraft.world.item.ItemStack(item, count));
         int xp = Math.max(0, policies.npcSoldierXp);
         if (xp > 0) {
-            level.addFreshEntity(new net.minecraft.world.entity.ExperienceOrb(
-                    level, getX(), getY() + 0.5, getZ(), xp));
+            level().addFreshEntity(new net.minecraft.world.entity.ExperienceOrb(
+                    level(), getX(), getY() + 0.5, getZ(), xp));
         }
     }
 
@@ -298,7 +298,7 @@ public class StrajaNpcEntity extends PathfinderMob {
 
     public static void register(IEventBus bus) {
         ENTITY_TYPES.register(bus);
-        bus.addListener(net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent.class,
-                event -> event.put(NPC.get(), StrajaNpcEntity.createAttributes().build()));
+        bus.addListener((net.minecraftforge.event.entity.EntityAttributeCreationEvent event) ->
+                event.put(NPC.get(), StrajaNpcEntity.createAttributes().build()));
     }
 }

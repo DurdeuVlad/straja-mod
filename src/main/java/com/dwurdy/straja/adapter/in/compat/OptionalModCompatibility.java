@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
-import net.neoforged.fml.ModList;
+import net.minecraftforge.fml.ModList;
 import com.dwurdy.straja.domain.model.Text;
 
 /** Detects optional mods by ID only; no optional classes or internals are linked. */

@@ -277,7 +277,7 @@ public final class NpcProvisioningService implements NpcProvisioningUseCase {
                             "duplicate-host-assignment",
                             "multiple durable assignments target this host; remove the unintended mapping first"));
         }
-        NpcBinding current = hostAssignments.getFirst().binding();
+        NpcBinding current = hostAssignments.get(0).binding();
         return auditedMutation(
                 NpcProvisioningAuditEntry.Action.UNASSIGN,
                 current.providerId(), hostEntityUuid, actorId, current, "", current.bindingId(), expectedRevision,
@@ -338,7 +338,7 @@ public final class NpcProvisioningService implements NpcProvisioningUseCase {
                     actorId, null, "", stableBindingId(providerId, hostEntityUuid),
                     ProvisioningResult.rejected("duplicate-host-assignment", "multiple host assignments need cleanup"));
         }
-        NpcBinding current = hostAssignments.getFirst().binding();
+        NpcBinding current = hostAssignments.get(0).binding();
         ProvisioningResult result;
         try {
             result = map(lifecycle.reproject(current.bindingId()));

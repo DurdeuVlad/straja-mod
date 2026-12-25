@@ -3,7 +3,7 @@ package com.dwurdy.straja.config;
 import com.dwurdy.straja.domain.model.StrajaPolicies;
 import com.dwurdy.straja.domain.model.Tr;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraftforge.common.ForgeConfigSpec;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -13,428 +13,428 @@ import java.util.List;
  * (checkpoints, locations) live in SavedData, not here.
  */
 public final class StrajaServerConfig {
-    private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
+    private static final ForgeConfigSpec.Builder B = new ForgeConfigSpec.Builder();
 
-    public static final ModConfigSpec.ConfigValue<String> LANGUAGE;
-    public static final ModConfigSpec.BooleanValue PLAYER_LANGUAGE;
-    public static final ModConfigSpec.ConfigValue<String> COMMISSIONER_NAME;
-    public static final ModConfigSpec.ConfigValue<String> COMMISSIONER_UUID;
-    public static final ModConfigSpec.ConfigValue<String> COMMISSIONER_TITLE;
-    public static final ModConfigSpec.IntValue NATIVE_FACTION_MAX_LENGTH;
-    public static final ModConfigSpec.BooleanValue REQUIRE_UUID;
-    public static final ModConfigSpec.BooleanValue ALLOW_NAME_FALLBACK;
-    public static final ModConfigSpec.ConfigValue<String> ENVIRONMENT;
-    public static final ModConfigSpec.ConfigValue<String> NPC_PROVIDER_MODE;
-    public static final ModConfigSpec.BooleanValue NPC_DEBUG_TEXT_ENABLED;
-    public static final ModConfigSpec.IntValue NPC_SOLDIER_COINS_MIN;
-    public static final ModConfigSpec.IntValue NPC_SOLDIER_COINS_MAX;
-    public static final ModConfigSpec.IntValue NPC_SOLDIER_XP;
-    public static final ModConfigSpec.BooleanValue NPC_MENUS_ENABLED;
-    public static final ModConfigSpec.BooleanValue NPC_DESK_PROVIDER_ENABLED;
-    public static final ModConfigSpec.ConfigValue<String> DISCORD_WEBHOOK_URL;
+    public static final ForgeConfigSpec.ConfigValue<String> LANGUAGE;
+    public static final ForgeConfigSpec.BooleanValue PLAYER_LANGUAGE;
+    public static final ForgeConfigSpec.ConfigValue<String> COMMISSIONER_NAME;
+    public static final ForgeConfigSpec.ConfigValue<String> COMMISSIONER_UUID;
+    public static final ForgeConfigSpec.ConfigValue<String> COMMISSIONER_TITLE;
+    public static final ForgeConfigSpec.IntValue NATIVE_FACTION_MAX_LENGTH;
+    public static final ForgeConfigSpec.BooleanValue REQUIRE_UUID;
+    public static final ForgeConfigSpec.BooleanValue ALLOW_NAME_FALLBACK;
+    public static final ForgeConfigSpec.ConfigValue<String> ENVIRONMENT;
+    public static final ForgeConfigSpec.ConfigValue<String> NPC_PROVIDER_MODE;
+    public static final ForgeConfigSpec.BooleanValue NPC_DEBUG_TEXT_ENABLED;
+    public static final ForgeConfigSpec.IntValue NPC_SOLDIER_COINS_MIN;
+    public static final ForgeConfigSpec.IntValue NPC_SOLDIER_COINS_MAX;
+    public static final ForgeConfigSpec.IntValue NPC_SOLDIER_XP;
+    public static final ForgeConfigSpec.BooleanValue NPC_MENUS_ENABLED;
+    public static final ForgeConfigSpec.BooleanValue NPC_DESK_PROVIDER_ENABLED;
+    public static final ForgeConfigSpec.ConfigValue<String> DISCORD_WEBHOOK_URL;
 
-    public static final ModConfigSpec.IntValue CHECKPOINT_UNLOCK_MINUTES;
-    public static final ModConfigSpec.IntValue CHECKPOINT_DEADLINE_MINUTES;
-    public static final ModConfigSpec.IntValue PATROL_MIN_CHECKPOINTS;
-    public static final ModConfigSpec.IntValue PATROL_ROUNDS;
-    public static final ModConfigSpec.IntValue PATROL_MAX_MINUTES;
-    public static final ModConfigSpec.IntValue PATROL_MAX_CHECKPOINTS;
-    public static final ModConfigSpec.IntValue SERVICE_BLOCK_MINUTES;
-    public static final ModConfigSpec.IntValue FOOD_COOLDOWN_MINUTES;
-    public static final ModConfigSpec.IntValue QUIZ_COOLDOWN_MINUTES;
-    public static final ModConfigSpec.IntValue RESIGNATION_COOLDOWN_DAYS;
-    public static final ModConfigSpec.IntValue RESIGNATION_NOTICE_MINUTES;
+    public static final ForgeConfigSpec.IntValue CHECKPOINT_UNLOCK_MINUTES;
+    public static final ForgeConfigSpec.IntValue CHECKPOINT_DEADLINE_MINUTES;
+    public static final ForgeConfigSpec.IntValue PATROL_MIN_CHECKPOINTS;
+    public static final ForgeConfigSpec.IntValue PATROL_ROUNDS;
+    public static final ForgeConfigSpec.IntValue PATROL_MAX_MINUTES;
+    public static final ForgeConfigSpec.IntValue PATROL_MAX_CHECKPOINTS;
+    public static final ForgeConfigSpec.IntValue SERVICE_BLOCK_MINUTES;
+    public static final ForgeConfigSpec.IntValue FOOD_COOLDOWN_MINUTES;
+    public static final ForgeConfigSpec.IntValue QUIZ_COOLDOWN_MINUTES;
+    public static final ForgeConfigSpec.IntValue RESIGNATION_COOLDOWN_DAYS;
+    public static final ForgeConfigSpec.IntValue RESIGNATION_NOTICE_MINUTES;
 
-    public static final ModConfigSpec.IntValue MISSION_MIN_MINUTES;
-    public static final ModConfigSpec.IntValue MISSION_MAX_MINUTES;
-    public static final ModConfigSpec.IntValue MISSION_MAX_SCHEDULE_DAYS;
-    public static final ModConfigSpec.IntValue MISSION_MAX_REWARD;
-    public static final ModConfigSpec.IntValue MISSION_MAX_XP_REWARD;
-    public static final ModConfigSpec.IntValue MISSION_MAX_COPIES_PER_DRAFT;
-    public static final ModConfigSpec.IntValue MISSION_MAX_REWARD_POOL;
-    public static final ModConfigSpec.IntValue MISSION_MAX_REWARD_PER_ISSUER_PER_DAY;
-    public static final ModConfigSpec.IntValue MISSION_MAX_ACTIVE_PER_PLAYER;
-    public static final ModConfigSpec.IntValue MISSION_DEFAULT_MIN_RANK;
-    public static final ModConfigSpec.IntValue MISSION_MAX_ASSIGNEES;
-    public static final ModConfigSpec.IntValue MISSION_RETENTION_LIMIT;
-    public static final ModConfigSpec.BooleanValue MISSION_QUICK_CREATE_ENABLED;
-    public static final ModConfigSpec.BooleanValue MISSION_QUICK_CREATE_LOCAL_ONLY;
-    public static final ModConfigSpec.DoubleValue MISSION_REWARD_OVERRIDE_MARGIN;
+    public static final ForgeConfigSpec.IntValue MISSION_MIN_MINUTES;
+    public static final ForgeConfigSpec.IntValue MISSION_MAX_MINUTES;
+    public static final ForgeConfigSpec.IntValue MISSION_MAX_SCHEDULE_DAYS;
+    public static final ForgeConfigSpec.IntValue MISSION_MAX_REWARD;
+    public static final ForgeConfigSpec.IntValue MISSION_MAX_XP_REWARD;
+    public static final ForgeConfigSpec.IntValue MISSION_MAX_COPIES_PER_DRAFT;
+    public static final ForgeConfigSpec.IntValue MISSION_MAX_REWARD_POOL;
+    public static final ForgeConfigSpec.IntValue MISSION_MAX_REWARD_PER_ISSUER_PER_DAY;
+    public static final ForgeConfigSpec.IntValue MISSION_MAX_ACTIVE_PER_PLAYER;
+    public static final ForgeConfigSpec.IntValue MISSION_DEFAULT_MIN_RANK;
+    public static final ForgeConfigSpec.IntValue MISSION_MAX_ASSIGNEES;
+    public static final ForgeConfigSpec.IntValue MISSION_RETENTION_LIMIT;
+    public static final ForgeConfigSpec.BooleanValue MISSION_QUICK_CREATE_ENABLED;
+    public static final ForgeConfigSpec.BooleanValue MISSION_QUICK_CREATE_LOCAL_ONLY;
+    public static final ForgeConfigSpec.DoubleValue MISSION_REWARD_OVERRIDE_MARGIN;
 
-    public static final ModConfigSpec.BooleanValue INCIDENTS_ENABLED;
-    public static final ModConfigSpec.IntValue INCIDENT_CITIZEN_REPORT_COOLDOWN_SECONDS;
-    public static final ModConfigSpec.IntValue INCIDENT_MAX_ACTIVE_CITIZEN_REPORTS;
-    public static final ModConfigSpec.IntValue INCIDENT_DEFAULT_EXPIRATION_SECONDS;
-    public static final ModConfigSpec.IntValue INCIDENT_MAX_SUPPORTING_GUARDS;
-    public static final ModConfigSpec.IntValue INCIDENT_MAX_DESCRIPTION_LENGTH;
-    public static final ModConfigSpec.BooleanValue WHISTLE_ENABLED;
-    public static final ModConfigSpec.IntValue WHISTLE_COOLDOWN_SECONDS;
-    public static final ModConfigSpec.DoubleValue WHISTLE_SOUND_RADIUS;
+    public static final ForgeConfigSpec.BooleanValue INCIDENTS_ENABLED;
+    public static final ForgeConfigSpec.IntValue INCIDENT_CITIZEN_REPORT_COOLDOWN_SECONDS;
+    public static final ForgeConfigSpec.IntValue INCIDENT_MAX_ACTIVE_CITIZEN_REPORTS;
+    public static final ForgeConfigSpec.IntValue INCIDENT_DEFAULT_EXPIRATION_SECONDS;
+    public static final ForgeConfigSpec.IntValue INCIDENT_MAX_SUPPORTING_GUARDS;
+    public static final ForgeConfigSpec.IntValue INCIDENT_MAX_DESCRIPTION_LENGTH;
+    public static final ForgeConfigSpec.BooleanValue WHISTLE_ENABLED;
+    public static final ForgeConfigSpec.IntValue WHISTLE_COOLDOWN_SECONDS;
+    public static final ForgeConfigSpec.DoubleValue WHISTLE_SOUND_RADIUS;
 
-    public static final ModConfigSpec.BooleanValue BOLOS_ENABLED;
-    public static final ModConfigSpec.IntValue BOLO_MINIMUM_ISSUER_RANK;
-    public static final ModConfigSpec.IntValue BOLO_CANCELLATION_MINIMUM_RANK;
-    public static final ModConfigSpec.IntValue BOLO_DEFAULT_EXPIRATION_SECONDS;
-    public static final ModConfigSpec.IntValue BOLO_MAX_REASON_LENGTH;
-    public static final ModConfigSpec.IntValue BOLO_MAX_ACTIVE_PER_SUBJECT;
+    public static final ForgeConfigSpec.BooleanValue BOLOS_ENABLED;
+    public static final ForgeConfigSpec.IntValue BOLO_MINIMUM_ISSUER_RANK;
+    public static final ForgeConfigSpec.IntValue BOLO_CANCELLATION_MINIMUM_RANK;
+    public static final ForgeConfigSpec.IntValue BOLO_DEFAULT_EXPIRATION_SECONDS;
+    public static final ForgeConfigSpec.IntValue BOLO_MAX_REASON_LENGTH;
+    public static final ForgeConfigSpec.IntValue BOLO_MAX_ACTIVE_PER_SUBJECT;
 
-    public static final ModConfigSpec.BooleanValue EVIDENCE_ENABLED;
-    public static final ModConfigSpec.DoubleValue SEARCH_RANGE_BLOCKS;
-    public static final ModConfigSpec.IntValue EVIDENCE_MAX_REASON_LENGTH;
+    public static final ForgeConfigSpec.BooleanValue EVIDENCE_ENABLED;
+    public static final ForgeConfigSpec.DoubleValue SEARCH_RANGE_BLOCKS;
+    public static final ForgeConfigSpec.IntValue EVIDENCE_MAX_REASON_LENGTH;
 
-    public static final ModConfigSpec.BooleanValue AUTO_MARK_KILLS;
-    public static final ModConfigSpec.BooleanValue AUTO_MARK_WITNESS_ONLY;
-    public static final ModConfigSpec.BooleanValue AUTO_BOUNTY_ENABLED;
-    public static final ModConfigSpec.IntValue AUTO_BOUNTY_AMOUNT;
-    public static final ModConfigSpec.IntValue AUTO_BOUNTY_AFTER_HOURS;
+    public static final ForgeConfigSpec.BooleanValue AUTO_MARK_KILLS;
+    public static final ForgeConfigSpec.BooleanValue AUTO_MARK_WITNESS_ONLY;
+    public static final ForgeConfigSpec.BooleanValue AUTO_BOUNTY_ENABLED;
+    public static final ForgeConfigSpec.IntValue AUTO_BOUNTY_AMOUNT;
+    public static final ForgeConfigSpec.IntValue AUTO_BOUNTY_AFTER_HOURS;
 
-    public static final ModConfigSpec.BooleanValue FRISK_ENABLED;
-    public static final ModConfigSpec.DoubleValue FRISK_RANGE;
-    public static final ModConfigSpec.IntValue FRISK_OFFER_SECONDS;
-    public static final ModConfigSpec.IntValue FRISK_COOLDOWN_SECONDS;
-    public static final ModConfigSpec.BooleanValue PATROL_ENABLED;
-    public static final ModConfigSpec.DoubleValue PATROL_POST_RADIUS;
-    public static final ModConfigSpec.DoubleValue PATROL_SCAN_RANGE;
-    public static final ModConfigSpec.IntValue PATROL_ENGAGE_COOLDOWN_SECONDS;
-    public static final ModConfigSpec.BooleanValue POSTER_ENABLED;
-    public static final ModConfigSpec.DoubleValue POSTER_HOLD_RADIUS;
-    public static final ModConfigSpec.IntValue POSTER_CYCLE_SECONDS;
-    public static final ModConfigSpec.BooleanValue MASK_ENABLED;
-    public static final ModConfigSpec.DoubleValue MASK_RECOGNITION_RADIUS;
-    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> MASK_ITEM_IDS;
-    public static final ModConfigSpec.BooleanValue SURRENDER_ENABLED;
-    public static final ModConfigSpec.IntValue SURRENDER_DISCOUNT_PERCENT;
-    public static final ModConfigSpec.IntValue SURRENDER_OFFER_SECONDS;
-    public static final ModConfigSpec.BooleanValue CORRUPTION_ENABLED;
-    public static final ModConfigSpec.IntValue CORRUPTION_REPORT_COOLDOWN;
-    public static final ModConfigSpec.DoubleValue CORRUPTION_WITNESS_RADIUS;
+    public static final ForgeConfigSpec.BooleanValue FRISK_ENABLED;
+    public static final ForgeConfigSpec.DoubleValue FRISK_RANGE;
+    public static final ForgeConfigSpec.IntValue FRISK_OFFER_SECONDS;
+    public static final ForgeConfigSpec.IntValue FRISK_COOLDOWN_SECONDS;
+    public static final ForgeConfigSpec.BooleanValue PATROL_ENABLED;
+    public static final ForgeConfigSpec.DoubleValue PATROL_POST_RADIUS;
+    public static final ForgeConfigSpec.DoubleValue PATROL_SCAN_RANGE;
+    public static final ForgeConfigSpec.IntValue PATROL_ENGAGE_COOLDOWN_SECONDS;
+    public static final ForgeConfigSpec.BooleanValue POSTER_ENABLED;
+    public static final ForgeConfigSpec.DoubleValue POSTER_HOLD_RADIUS;
+    public static final ForgeConfigSpec.IntValue POSTER_CYCLE_SECONDS;
+    public static final ForgeConfigSpec.BooleanValue MASK_ENABLED;
+    public static final ForgeConfigSpec.DoubleValue MASK_RECOGNITION_RADIUS;
+    public static final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>> MASK_ITEM_IDS;
+    public static final ForgeConfigSpec.BooleanValue SURRENDER_ENABLED;
+    public static final ForgeConfigSpec.IntValue SURRENDER_DISCOUNT_PERCENT;
+    public static final ForgeConfigSpec.IntValue SURRENDER_OFFER_SECONDS;
+    public static final ForgeConfigSpec.BooleanValue CORRUPTION_ENABLED;
+    public static final ForgeConfigSpec.IntValue CORRUPTION_REPORT_COOLDOWN;
+    public static final ForgeConfigSpec.DoubleValue CORRUPTION_WITNESS_RADIUS;
 
-    public static final ModConfigSpec.IntValue CUFF_REQUEST_TIMEOUT_SECONDS;
-    public static final ModConfigSpec.IntValue SURRENDER_TIMEOUT_SECONDS;
-    public static final ModConfigSpec.IntValue CUFF_SLOWNESS_TICKS;
-    public static final ModConfigSpec.IntValue CUFF_SLOWNESS_AMPLIFIER;
-    public static final ModConfigSpec.IntValue CUFF_BREAK_DISTANCE;
-    public static final ModConfigSpec.IntValue CUFF_BREAK_GRACE_SECONDS;
-    public static final ModConfigSpec.BooleanValue CUFF_ACTION_LOCK;
-    public static final ModConfigSpec.BooleanValue HIDE_HELD_ITEM_WHEN_POSSIBLE;
-    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> GENERIC_KEY_TOKENS;
+    public static final ForgeConfigSpec.IntValue CUFF_REQUEST_TIMEOUT_SECONDS;
+    public static final ForgeConfigSpec.IntValue SURRENDER_TIMEOUT_SECONDS;
+    public static final ForgeConfigSpec.IntValue CUFF_SLOWNESS_TICKS;
+    public static final ForgeConfigSpec.IntValue CUFF_SLOWNESS_AMPLIFIER;
+    public static final ForgeConfigSpec.IntValue CUFF_BREAK_DISTANCE;
+    public static final ForgeConfigSpec.IntValue CUFF_BREAK_GRACE_SECONDS;
+    public static final ForgeConfigSpec.BooleanValue CUFF_ACTION_LOCK;
+    public static final ForgeConfigSpec.BooleanValue HIDE_HELD_ITEM_WHEN_POSSIBLE;
+    public static final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>> GENERIC_KEY_TOKENS;
 
-    public static final ModConfigSpec.IntValue ROPE_SLOWNESS_TICKS;
-    public static final ModConfigSpec.IntValue ROPE_SLOWNESS_AMPLIFIER;
-    public static final ModConfigSpec.IntValue HEAD_SACK_BLINDNESS_TICKS;
-    public static final ModConfigSpec.BooleanValue RESTRAINT_ACTION_LOCK;
+    public static final ForgeConfigSpec.IntValue ROPE_SLOWNESS_TICKS;
+    public static final ForgeConfigSpec.IntValue ROPE_SLOWNESS_AMPLIFIER;
+    public static final ForgeConfigSpec.IntValue HEAD_SACK_BLINDNESS_TICKS;
+    public static final ForgeConfigSpec.BooleanValue RESTRAINT_ACTION_LOCK;
 
-    public static final ModConfigSpec.BooleanValue DOWNED_ENABLED;
-    public static final ModConfigSpec.BooleanValue DOWNED_ONLY_FROM_PEOPLE;
-    public static final ModConfigSpec.IntValue DOWNED_COOLDOWN_SECONDS;
-    public static final ModConfigSpec.IntValue DOWNED_SLOWNESS_TICKS;
-    public static final ModConfigSpec.IntValue DOWNED_SLOWNESS_AMPLIFIER;
-    public static final ModConfigSpec.DoubleValue DOWNED_WAKE_HEALTH_RATIO;
-    public static final ModConfigSpec.BooleanValue DOWNED_FREEZE_IN_PLACE;
-    public static final ModConfigSpec.BooleanValue DOWNED_ACTION_LOCK;
+    public static final ForgeConfigSpec.BooleanValue DOWNED_ENABLED;
+    public static final ForgeConfigSpec.BooleanValue DOWNED_ONLY_FROM_PEOPLE;
+    public static final ForgeConfigSpec.IntValue DOWNED_COOLDOWN_SECONDS;
+    public static final ForgeConfigSpec.IntValue DOWNED_SLOWNESS_TICKS;
+    public static final ForgeConfigSpec.IntValue DOWNED_SLOWNESS_AMPLIFIER;
+    public static final ForgeConfigSpec.DoubleValue DOWNED_WAKE_HEALTH_RATIO;
+    public static final ForgeConfigSpec.BooleanValue DOWNED_FREEZE_IN_PLACE;
+    public static final ForgeConfigSpec.BooleanValue DOWNED_ACTION_LOCK;
 
-    public static final ModConfigSpec.IntValue CARRY_TRANSPORT_DEADLINE_SECONDS;
-    public static final ModConfigSpec.IntValue RESUSCITATION_TIMEOUT_SECONDS;
-    public static final ModConfigSpec.IntValue RESUSCITATION_PROGRESS_PERCENT;
-    public static final ModConfigSpec.IntValue UNCONSCIOUS_CUSTODY_DURATION_SECONDS;
-    public static final ModConfigSpec.IntValue JAIL_DELIVERY_DEADLINE_SECONDS;
-    public static final ModConfigSpec.BooleanValue JAIL_AUTOMATIC_REVIVAL_ENABLED;
-    public static final ModConfigSpec.IntValue JAIL_AUTOMATIC_REVIVAL_DELAY_SECONDS;
-    public static final ModConfigSpec.ConfigValue<String> SECOND_WEAPON_HIT_BEHAVIOR;
-    public static final ModConfigSpec.ConfigValue<String> ORDINARY_DAMAGE_BEHAVIOR;
-    public static final ModConfigSpec.ConfigValue<String> NON_WEAPON_DAMAGE_BEHAVIOR;
-    public static final ModConfigSpec.ConfigValue<String> EXCEPTIONAL_DAMAGE_BEHAVIOR;
-    public static final ModConfigSpec.BooleanValue CRIMINAL_ROPE_ENABLED;
-    public static final ModConfigSpec.BooleanValue CRIMINAL_CUTTER_ENABLED;
-    public static final ModConfigSpec.BooleanValue POLICE_CUFFS_ENABLED;
-    public static final ModConfigSpec.BooleanValue UNIVERSAL_KEY_ENABLED;
-    public static final ModConfigSpec.BooleanValue BLACK_SACK_APPLICATION_ENABLED;
-    public static final ModConfigSpec.BooleanValue BLACK_SACK_REMOVAL_ENABLED;
-    public static final ModConfigSpec.BooleanValue BLACK_SACK_SELF_REMOVAL;
-    public static final ModConfigSpec.ConfigValue<String> LOGOUT_RECOVERY_BEHAVIOR;
-    public static final ModConfigSpec.ConfigValue<String> RESTART_RECOVERY_BEHAVIOR;
-    public static final ModConfigSpec.ConfigValue<String> DEATH_RECOVERY_BEHAVIOR;
-    public static final ModConfigSpec.ConfigValue<String> DIMENSION_CHANGE_RECOVERY_BEHAVIOR;
-    public static final ModConfigSpec.ConfigValue<String> MISSING_DESTINATION_RECOVERY_BEHAVIOR;
+    public static final ForgeConfigSpec.IntValue CARRY_TRANSPORT_DEADLINE_SECONDS;
+    public static final ForgeConfigSpec.IntValue RESUSCITATION_TIMEOUT_SECONDS;
+    public static final ForgeConfigSpec.IntValue RESUSCITATION_PROGRESS_PERCENT;
+    public static final ForgeConfigSpec.IntValue UNCONSCIOUS_CUSTODY_DURATION_SECONDS;
+    public static final ForgeConfigSpec.IntValue JAIL_DELIVERY_DEADLINE_SECONDS;
+    public static final ForgeConfigSpec.BooleanValue JAIL_AUTOMATIC_REVIVAL_ENABLED;
+    public static final ForgeConfigSpec.IntValue JAIL_AUTOMATIC_REVIVAL_DELAY_SECONDS;
+    public static final ForgeConfigSpec.ConfigValue<String> SECOND_WEAPON_HIT_BEHAVIOR;
+    public static final ForgeConfigSpec.ConfigValue<String> ORDINARY_DAMAGE_BEHAVIOR;
+    public static final ForgeConfigSpec.ConfigValue<String> NON_WEAPON_DAMAGE_BEHAVIOR;
+    public static final ForgeConfigSpec.ConfigValue<String> EXCEPTIONAL_DAMAGE_BEHAVIOR;
+    public static final ForgeConfigSpec.BooleanValue CRIMINAL_ROPE_ENABLED;
+    public static final ForgeConfigSpec.BooleanValue CRIMINAL_CUTTER_ENABLED;
+    public static final ForgeConfigSpec.BooleanValue POLICE_CUFFS_ENABLED;
+    public static final ForgeConfigSpec.BooleanValue UNIVERSAL_KEY_ENABLED;
+    public static final ForgeConfigSpec.BooleanValue BLACK_SACK_APPLICATION_ENABLED;
+    public static final ForgeConfigSpec.BooleanValue BLACK_SACK_REMOVAL_ENABLED;
+    public static final ForgeConfigSpec.BooleanValue BLACK_SACK_SELF_REMOVAL;
+    public static final ForgeConfigSpec.ConfigValue<String> LOGOUT_RECOVERY_BEHAVIOR;
+    public static final ForgeConfigSpec.ConfigValue<String> RESTART_RECOVERY_BEHAVIOR;
+    public static final ForgeConfigSpec.ConfigValue<String> DEATH_RECOVERY_BEHAVIOR;
+    public static final ForgeConfigSpec.ConfigValue<String> DIMENSION_CHANGE_RECOVERY_BEHAVIOR;
+    public static final ForgeConfigSpec.ConfigValue<String> MISSING_DESTINATION_RECOVERY_BEHAVIOR;
 
-    public static final ModConfigSpec.IntValue ARREST_REWARD_MIN;
-    public static final ModConfigSpec.IntValue ARREST_REWARD_MAX;
-    public static final ModConfigSpec.IntValue ARREST_REWARD_MAX_DAILY;
-    public static final ModConfigSpec.IntValue ARREST_MINOR_DIVIDER;
-    public static final ModConfigSpec.IntValue ARREST_ALIVE_MULTIPLIER;
-    public static final ModConfigSpec.IntValue ARREST_DEATH_MULTIPLIER;
+    public static final ForgeConfigSpec.IntValue ARREST_REWARD_MIN;
+    public static final ForgeConfigSpec.IntValue ARREST_REWARD_MAX;
+    public static final ForgeConfigSpec.IntValue ARREST_REWARD_MAX_DAILY;
+    public static final ForgeConfigSpec.IntValue ARREST_MINOR_DIVIDER;
+    public static final ForgeConfigSpec.IntValue ARREST_ALIVE_MULTIPLIER;
+    public static final ForgeConfigSpec.IntValue ARREST_DEATH_MULTIPLIER;
 
-    public static final ModConfigSpec.ConfigValue<String> COIN_BRONZE_ITEM;
-    public static final ModConfigSpec.ConfigValue<String> COIN_BRASS_ITEM;
-    public static final ModConfigSpec.IntValue COIN_TIER_RATIO;
-    public static final ModConfigSpec.IntValue COIN_BRASS_VALUE;
-    public static final ModConfigSpec.IntValue COIN_SILVER_VALUE;
-    public static final ModConfigSpec.IntValue COIN_GOLD_VALUE;
-    public static final ModConfigSpec.ConfigValue<String> LABOR_FREEDOM_MODE;
-    public static final ModConfigSpec.IntValue LABOR_FREEDOM_FLAT_PRICE;
-    public static final ModConfigSpec.DoubleValue LABOR_FREEDOM_FINE_MULTIPLIER;
-    public static final ModConfigSpec.BooleanValue BOUNTY_ENABLED;
-    public static final ModConfigSpec.IntValue BOUNTY_MIN_AMOUNT;
-    public static final ModConfigSpec.IntValue BOUNTY_MAX_AMOUNT;
-    public static final ModConfigSpec.DoubleValue BOUNTY_FINE_MULTIPLIER;
-    public static final ModConfigSpec.IntValue BOUNTY_TTL_DAYS;
-    public static final ModConfigSpec.DoubleValue BOUNTY_SURRENDER_RADIUS;
-    public static final ModConfigSpec.IntValue BOUNTY_SURRENDER_SECONDS;
-    public static final ModConfigSpec.DoubleValue BOUNTY_TETHER_RADIUS;
-    public static final ModConfigSpec.DoubleValue BOUNTY_TELEPORT_DISTANCE;
-    public static final ModConfigSpec.IntValue BOUNTY_BREAK_GRACE_SECONDS;
-    public static final ModConfigSpec.IntValue BOUNTY_BAIL_WINDOW_HOURS;
-    public static final ModConfigSpec.ConfigValue<String> BOUNTY_DEFAULT_CAMP;
-    public static final ModConfigSpec.BooleanValue DEBT_ENABLED;
-    public static final ModConfigSpec.IntValue DEBT_RELEASE_BLOCK_THRESHOLD;
-    public static final ModConfigSpec.ConfigValue<String> DEBT_ON_BLOCKED;
-    public static final ModConfigSpec.BooleanValue PROTOCOL_ENABLED;
-    public static final ModConfigSpec.ConfigValue<String> PROTOCOL_ACTOR_NAME;
-    public static final ModConfigSpec.IntValue INSPECTION_LEDGER_LIMIT;
-    public static final ModConfigSpec.ConfigValue<String> COIN_SILVER_ITEM;
-    public static final ModConfigSpec.ConfigValue<String> COIN_GOLD_ITEM;
+    public static final ForgeConfigSpec.ConfigValue<String> COIN_BRONZE_ITEM;
+    public static final ForgeConfigSpec.ConfigValue<String> COIN_BRASS_ITEM;
+    public static final ForgeConfigSpec.IntValue COIN_TIER_RATIO;
+    public static final ForgeConfigSpec.IntValue COIN_BRASS_VALUE;
+    public static final ForgeConfigSpec.IntValue COIN_SILVER_VALUE;
+    public static final ForgeConfigSpec.IntValue COIN_GOLD_VALUE;
+    public static final ForgeConfigSpec.ConfigValue<String> LABOR_FREEDOM_MODE;
+    public static final ForgeConfigSpec.IntValue LABOR_FREEDOM_FLAT_PRICE;
+    public static final ForgeConfigSpec.DoubleValue LABOR_FREEDOM_FINE_MULTIPLIER;
+    public static final ForgeConfigSpec.BooleanValue BOUNTY_ENABLED;
+    public static final ForgeConfigSpec.IntValue BOUNTY_MIN_AMOUNT;
+    public static final ForgeConfigSpec.IntValue BOUNTY_MAX_AMOUNT;
+    public static final ForgeConfigSpec.DoubleValue BOUNTY_FINE_MULTIPLIER;
+    public static final ForgeConfigSpec.IntValue BOUNTY_TTL_DAYS;
+    public static final ForgeConfigSpec.DoubleValue BOUNTY_SURRENDER_RADIUS;
+    public static final ForgeConfigSpec.IntValue BOUNTY_SURRENDER_SECONDS;
+    public static final ForgeConfigSpec.DoubleValue BOUNTY_TETHER_RADIUS;
+    public static final ForgeConfigSpec.DoubleValue BOUNTY_TELEPORT_DISTANCE;
+    public static final ForgeConfigSpec.IntValue BOUNTY_BREAK_GRACE_SECONDS;
+    public static final ForgeConfigSpec.IntValue BOUNTY_BAIL_WINDOW_HOURS;
+    public static final ForgeConfigSpec.ConfigValue<String> BOUNTY_DEFAULT_CAMP;
+    public static final ForgeConfigSpec.BooleanValue DEBT_ENABLED;
+    public static final ForgeConfigSpec.IntValue DEBT_RELEASE_BLOCK_THRESHOLD;
+    public static final ForgeConfigSpec.ConfigValue<String> DEBT_ON_BLOCKED;
+    public static final ForgeConfigSpec.BooleanValue PROTOCOL_ENABLED;
+    public static final ForgeConfigSpec.ConfigValue<String> PROTOCOL_ACTOR_NAME;
+    public static final ForgeConfigSpec.IntValue INSPECTION_LEDGER_LIMIT;
+    public static final ForgeConfigSpec.ConfigValue<String> COIN_SILVER_ITEM;
+    public static final ForgeConfigSpec.ConfigValue<String> COIN_GOLD_ITEM;
 
-    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> STORAGE_WATCHED_ITEMS;
-    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> STORAGE_ALLIED_TEAMS;
-    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> STORAGE_EXEMPT_PLAYERS;
-    public static final ModConfigSpec.BooleanValue STORAGE_ALLIES_HANDLE_GOODS;
-    public static final ModConfigSpec.ConfigValue<String> STORAGE_HUNT_TEAM;
-    public static final ModConfigSpec.IntValue STORAGE_HUNT_QUEST_ID;
-    public static final ModConfigSpec.IntValue STORAGE_FACTION_ID;
-    public static final ModConfigSpec.IntValue STORAGE_AGGRO_PERIOD_TICKS;
-    public static final ModConfigSpec.IntValue STORAGE_CHEST_POLL_TICKS;
-    public static final ModConfigSpec.IntValue STORAGE_ENFORCE_PERIOD_TICKS;
-    public static final ModConfigSpec.IntValue STORAGE_SUSPECT_RANGE;
-    public static final ModConfigSpec.IntValue STORAGE_AGGRO_RANGE;
-    public static final ModConfigSpec.BooleanValue STORAGE_UNARMED_GUARDS_PASSIVE;
+    public static final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>> STORAGE_WATCHED_ITEMS;
+    public static final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>> STORAGE_ALLIED_TEAMS;
+    public static final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>> STORAGE_EXEMPT_PLAYERS;
+    public static final ForgeConfigSpec.BooleanValue STORAGE_ALLIES_HANDLE_GOODS;
+    public static final ForgeConfigSpec.ConfigValue<String> STORAGE_HUNT_TEAM;
+    public static final ForgeConfigSpec.IntValue STORAGE_HUNT_QUEST_ID;
+    public static final ForgeConfigSpec.IntValue STORAGE_FACTION_ID;
+    public static final ForgeConfigSpec.IntValue STORAGE_AGGRO_PERIOD_TICKS;
+    public static final ForgeConfigSpec.IntValue STORAGE_CHEST_POLL_TICKS;
+    public static final ForgeConfigSpec.IntValue STORAGE_ENFORCE_PERIOD_TICKS;
+    public static final ForgeConfigSpec.IntValue STORAGE_SUSPECT_RANGE;
+    public static final ForgeConfigSpec.IntValue STORAGE_AGGRO_RANGE;
+    public static final ForgeConfigSpec.BooleanValue STORAGE_UNARMED_GUARDS_PASSIVE;
 
-    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> SALARY_PER_HOUR;
-    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> SALARY_PER_GRADE;
-    public static final ModConfigSpec.IntValue SALARY_COMMISSIONER_PER_HOUR;
-    public static final ModConfigSpec.IntValue SALARY_GRANULARITY_SECONDS;
-    public static final ModConfigSpec.IntValue SALARY_MAX_PAID_MINUTES_PER_DAY;
-    public static final ModConfigSpec.IntValue SALARY_WINDOW_MINUTES;
-    public static final ModConfigSpec.IntValue SALARY_ACTIVITY_GRACE_SECONDS;
-    public static final ModConfigSpec.IntValue DUTY_AUTO_END_OFFLINE_MINUTES;
-    public static final ModConfigSpec.DoubleValue SALARY_ACTIVITY_MOVE_THRESHOLD;
-    public static final ModConfigSpec.BooleanValue WEEKLY_STIPEND_ENABLED;
-    public static final ModConfigSpec.IntValue WEEKLY_STIPEND_AMOUNT;
-    public static final ModConfigSpec.IntValue WEEKLY_STIPEND_REQUIRED_SERVICE_BLOCKS;
-    public static final ModConfigSpec.IntValue WEEKLY_INACTIVITY_DAYS;
-    public static final ModConfigSpec.IntValue ABSENCE_MAX_NOTICE_DAYS;
-    public static final ModConfigSpec.IntValue MOBILIZATION_PAY;
-    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> RANK_NAMES;
-    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> TRADE_RANK_NAMES;
-    public static final ModConfigSpec.BooleanValue RANK_PREFIX_CHAT;
-    public static final ModConfigSpec.BooleanValue RANK_PREFIX_TAB;
-    public static final ModConfigSpec.BooleanValue RANK_PREFIX_NAMEPLATE;
-    public static final ModConfigSpec.ConfigValue<String> COMMISSIONER_PREFIX;
-    public static final ModConfigSpec.IntValue REPORT_INTERVAL_DAYS;
-    public static final ModConfigSpec.BooleanValue REPORT_BLOCK_DUTY_WHEN_OVERDUE;
-    public static final ModConfigSpec.BooleanValue REPORT_AUTO_FILE_OVERDUE;
-    public static final ModConfigSpec.IntValue AUDIENCE_NOTIFY_COOLDOWN;
-    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> PROMOTION_SERVICE_BLOCKS;
+    public static final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>> SALARY_PER_HOUR;
+    public static final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>> SALARY_PER_GRADE;
+    public static final ForgeConfigSpec.IntValue SALARY_COMMISSIONER_PER_HOUR;
+    public static final ForgeConfigSpec.IntValue SALARY_GRANULARITY_SECONDS;
+    public static final ForgeConfigSpec.IntValue SALARY_MAX_PAID_MINUTES_PER_DAY;
+    public static final ForgeConfigSpec.IntValue SALARY_WINDOW_MINUTES;
+    public static final ForgeConfigSpec.IntValue SALARY_ACTIVITY_GRACE_SECONDS;
+    public static final ForgeConfigSpec.IntValue DUTY_AUTO_END_OFFLINE_MINUTES;
+    public static final ForgeConfigSpec.DoubleValue SALARY_ACTIVITY_MOVE_THRESHOLD;
+    public static final ForgeConfigSpec.BooleanValue WEEKLY_STIPEND_ENABLED;
+    public static final ForgeConfigSpec.IntValue WEEKLY_STIPEND_AMOUNT;
+    public static final ForgeConfigSpec.IntValue WEEKLY_STIPEND_REQUIRED_SERVICE_BLOCKS;
+    public static final ForgeConfigSpec.IntValue WEEKLY_INACTIVITY_DAYS;
+    public static final ForgeConfigSpec.IntValue ABSENCE_MAX_NOTICE_DAYS;
+    public static final ForgeConfigSpec.IntValue MOBILIZATION_PAY;
+    public static final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>> RANK_NAMES;
+    public static final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>> TRADE_RANK_NAMES;
+    public static final ForgeConfigSpec.BooleanValue RANK_PREFIX_CHAT;
+    public static final ForgeConfigSpec.BooleanValue RANK_PREFIX_TAB;
+    public static final ForgeConfigSpec.BooleanValue RANK_PREFIX_NAMEPLATE;
+    public static final ForgeConfigSpec.ConfigValue<String> COMMISSIONER_PREFIX;
+    public static final ForgeConfigSpec.IntValue REPORT_INTERVAL_DAYS;
+    public static final ForgeConfigSpec.BooleanValue REPORT_BLOCK_DUTY_WHEN_OVERDUE;
+    public static final ForgeConfigSpec.BooleanValue REPORT_AUTO_FILE_OVERDUE;
+    public static final ForgeConfigSpec.IntValue AUDIENCE_NOTIFY_COOLDOWN;
+    public static final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>> PROMOTION_SERVICE_BLOCKS;
 
-    public static final ModConfigSpec.IntValue FREE_DUTY_MIN_RANK;
-    public static final ModConfigSpec.ConfigValue<String> DUTY_ROUTE_MODE;
-    public static final ModConfigSpec.BooleanValue DUTY_CHECKPOINT_GUIDE;
-    public static final ModConfigSpec.DoubleValue DUTY_RESPONSE_MULTIPLIER;
-    public static final ModConfigSpec.IntValue DUTY_RESPONSE_CREDIT_MINUTES;
-    public static final ModConfigSpec.ConfigValue<String> DISPATCH_PUSH_MIN_SEVERITY;
-    public static final ModConfigSpec.IntValue DISPATCH_CALL_TTL_MINUTES;
-    public static final ModConfigSpec.IntValue DISPATCH_MAX_PUSH_TARGETS;
-    public static final ModConfigSpec.IntValue DISPATCH_ENLISTED_MAX_RANK;
-    public static final ModConfigSpec.IntValue DISPATCH_RETENTION_LIMIT;
-    public static final ModConfigSpec.IntValue SECRETARY_RADIUS_BLOCKS;
-    public static final ModConfigSpec.BooleanValue CAPTURE_DUTY_FACTION;
-    public static final ModConfigSpec.ConfigValue<String> STRAJA_TEAM_NAME;
-    public static final ModConfigSpec.IntValue EMERGENCY_URGENCY_TTL;
-    public static final ModConfigSpec.DoubleValue EMERGENCY_PAY_MULTIPLIER;
-    public static final ModConfigSpec.DoubleValue EMERGENCY_MAX_PAY_MULTIPLIER;
-    public static final ModConfigSpec.IntValue EMERGENCY_PATROL_ROUNDS;
-    public static final ModConfigSpec.IntValue EMERGENCY_MAX_PATROL_ROUNDS;
+    public static final ForgeConfigSpec.IntValue FREE_DUTY_MIN_RANK;
+    public static final ForgeConfigSpec.ConfigValue<String> DUTY_ROUTE_MODE;
+    public static final ForgeConfigSpec.BooleanValue DUTY_CHECKPOINT_GUIDE;
+    public static final ForgeConfigSpec.DoubleValue DUTY_RESPONSE_MULTIPLIER;
+    public static final ForgeConfigSpec.IntValue DUTY_RESPONSE_CREDIT_MINUTES;
+    public static final ForgeConfigSpec.ConfigValue<String> DISPATCH_PUSH_MIN_SEVERITY;
+    public static final ForgeConfigSpec.IntValue DISPATCH_CALL_TTL_MINUTES;
+    public static final ForgeConfigSpec.IntValue DISPATCH_MAX_PUSH_TARGETS;
+    public static final ForgeConfigSpec.IntValue DISPATCH_ENLISTED_MAX_RANK;
+    public static final ForgeConfigSpec.IntValue DISPATCH_RETENTION_LIMIT;
+    public static final ForgeConfigSpec.IntValue SECRETARY_RADIUS_BLOCKS;
+    public static final ForgeConfigSpec.BooleanValue CAPTURE_DUTY_FACTION;
+    public static final ForgeConfigSpec.ConfigValue<String> STRAJA_TEAM_NAME;
+    public static final ForgeConfigSpec.IntValue EMERGENCY_URGENCY_TTL;
+    public static final ForgeConfigSpec.DoubleValue EMERGENCY_PAY_MULTIPLIER;
+    public static final ForgeConfigSpec.DoubleValue EMERGENCY_MAX_PAY_MULTIPLIER;
+    public static final ForgeConfigSpec.IntValue EMERGENCY_PATROL_ROUNDS;
+    public static final ForgeConfigSpec.IntValue EMERGENCY_MAX_PATROL_ROUNDS;
 
 
-    public static final ModConfigSpec.IntValue QUIZ_PASS_THRESHOLD;
-    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> QUIZ_QUESTIONS;
-    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> TRAINING_QUIZ_QUESTIONS;
+    public static final ForgeConfigSpec.IntValue QUIZ_PASS_THRESHOLD;
+    public static final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>> QUIZ_QUESTIONS;
+    public static final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>> TRAINING_QUIZ_QUESTIONS;
 
-    public static final ModConfigSpec.ConfigValue<String> JAILER_NAME;
-    public static final ModConfigSpec.BooleanValue JAILER_GUARD_IMMUNITY;
-    public static final ModConfigSpec.IntValue JAILER_ASSAULT_WOUNDED;
-    public static final ModConfigSpec.IntValue JAILER_ASSAULT_KILLED;
-    public static final ModConfigSpec.IntValue JAILER_ASSAULT_SENTENCE_DAYS;
-    public static final ModConfigSpec.IntValue JAILER_ASSAULT_MISSION_MAX_ASSIGNEES;
-    public static final ModConfigSpec.BooleanValue REPUTATION_ENABLED;
-    public static final ModConfigSpec.IntValue REPUTATION_MIN_SCORE;
-    public static final ModConfigSpec.IntValue REPUTATION_MAX_SCORE;
-    public static final ModConfigSpec.IntValue REPUTATION_ORDINARY_KILL_DELTA;
-    public static final ModConfigSpec.IntValue REPUTATION_RESTRAINED_KILL_DELTA;
-    public static final ModConfigSpec.IntValue REPUTATION_KILL_ON_DUTY_GUARD_DELTA;
-    public static final ModConfigSpec.IntValue REPUTATION_JAILER_KILL_DELTA;
-    public static final ModConfigSpec.IntValue REPUTATION_JAILER_ASSAULT_DELTA;
-    public static final ModConfigSpec.IntValue REPUTATION_GUARD_EXECUTION_DELTA;
-    public static final ModConfigSpec.IntValue REPUTATION_PRISON_ESCAPE_DELTA;
-    public static final ModConfigSpec.IntValue REPUTATION_CUSTODY_ESCAPE_DELTA;
-    public static final ModConfigSpec.IntValue REPUTATION_FINE_REFUSAL_DELTA;
-    public static final ModConfigSpec.IntValue REPUTATION_SENTENCE_COMPLETION_DELTA;
-    public static final ModConfigSpec.IntValue REPUTATION_PRISON_TASK_DELTA;
-    public static final ModConfigSpec.IntValue REPUTATION_PRISON_TASK_CAP;
-    public static final ModConfigSpec.IntValue REPUTATION_FINE_PAYMENT_DELTA;
-    public static final ModConfigSpec.IntValue RECRUITMENT_MIN_REPUTATION;
-    public static final ModConfigSpec.IntValue LAWFUL_HOSTILITY_WINDOW_SECONDS;
+    public static final ForgeConfigSpec.ConfigValue<String> JAILER_NAME;
+    public static final ForgeConfigSpec.BooleanValue JAILER_GUARD_IMMUNITY;
+    public static final ForgeConfigSpec.IntValue JAILER_ASSAULT_WOUNDED;
+    public static final ForgeConfigSpec.IntValue JAILER_ASSAULT_KILLED;
+    public static final ForgeConfigSpec.IntValue JAILER_ASSAULT_SENTENCE_DAYS;
+    public static final ForgeConfigSpec.IntValue JAILER_ASSAULT_MISSION_MAX_ASSIGNEES;
+    public static final ForgeConfigSpec.BooleanValue REPUTATION_ENABLED;
+    public static final ForgeConfigSpec.IntValue REPUTATION_MIN_SCORE;
+    public static final ForgeConfigSpec.IntValue REPUTATION_MAX_SCORE;
+    public static final ForgeConfigSpec.IntValue REPUTATION_ORDINARY_KILL_DELTA;
+    public static final ForgeConfigSpec.IntValue REPUTATION_RESTRAINED_KILL_DELTA;
+    public static final ForgeConfigSpec.IntValue REPUTATION_KILL_ON_DUTY_GUARD_DELTA;
+    public static final ForgeConfigSpec.IntValue REPUTATION_JAILER_KILL_DELTA;
+    public static final ForgeConfigSpec.IntValue REPUTATION_JAILER_ASSAULT_DELTA;
+    public static final ForgeConfigSpec.IntValue REPUTATION_GUARD_EXECUTION_DELTA;
+    public static final ForgeConfigSpec.IntValue REPUTATION_PRISON_ESCAPE_DELTA;
+    public static final ForgeConfigSpec.IntValue REPUTATION_CUSTODY_ESCAPE_DELTA;
+    public static final ForgeConfigSpec.IntValue REPUTATION_FINE_REFUSAL_DELTA;
+    public static final ForgeConfigSpec.IntValue REPUTATION_SENTENCE_COMPLETION_DELTA;
+    public static final ForgeConfigSpec.IntValue REPUTATION_PRISON_TASK_DELTA;
+    public static final ForgeConfigSpec.IntValue REPUTATION_PRISON_TASK_CAP;
+    public static final ForgeConfigSpec.IntValue REPUTATION_FINE_PAYMENT_DELTA;
+    public static final ForgeConfigSpec.IntValue RECRUITMENT_MIN_REPUTATION;
+    public static final ForgeConfigSpec.IntValue LAWFUL_HOSTILITY_WINDOW_SECONDS;
 
-    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> KITS;
-    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> ARMORY_STOCK;
-    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> ARMORY_RESERVES;
-    public static final ModConfigSpec.ConfigValue<String> FOOD_ITEM;
-    public static final ModConfigSpec.IntValue FOOD_AMOUNT;
-    public static final ModConfigSpec.ConfigValue<String> TRAINING_MANUAL_ITEM;
+    public static final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>> KITS;
+    public static final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>> ARMORY_STOCK;
+    public static final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>> ARMORY_RESERVES;
+    public static final ForgeConfigSpec.ConfigValue<String> FOOD_ITEM;
+    public static final ForgeConfigSpec.IntValue FOOD_AMOUNT;
+    public static final ForgeConfigSpec.ConfigValue<String> TRAINING_MANUAL_ITEM;
 
-    public static final ModConfigSpec.IntValue PROMOTION_BONUS_HOURS;
-    public static final ModConfigSpec.IntValue REQUISITION_POINTS_PER_BLOCK;
-    public static final ModConfigSpec.IntValue DEMOTION_SERVICE_BLOCK_COST;
-    public static final ModConfigSpec.IntValue SUSPENSION_REQUISITION_COST;
-    public static final ModConfigSpec.BooleanValue REQUIRE_REAL_COIN_PROVIDER_OUTSIDE_LOCAL;
-    public static final ModConfigSpec.BooleanValue REQUIRE_COMMISSIONER_UUID_OUTSIDE_LOCAL;
-    public static final ModConfigSpec.BooleanValue REQUIRE_DEBUG_DISABLED_OUTSIDE_LOCAL;
+    public static final ForgeConfigSpec.IntValue PROMOTION_BONUS_HOURS;
+    public static final ForgeConfigSpec.IntValue REQUISITION_POINTS_PER_BLOCK;
+    public static final ForgeConfigSpec.IntValue DEMOTION_SERVICE_BLOCK_COST;
+    public static final ForgeConfigSpec.IntValue SUSPENSION_REQUISITION_COST;
+    public static final ForgeConfigSpec.BooleanValue REQUIRE_REAL_COIN_PROVIDER_OUTSIDE_LOCAL;
+    public static final ForgeConfigSpec.BooleanValue REQUIRE_COMMISSIONER_UUID_OUTSIDE_LOCAL;
+    public static final ForgeConfigSpec.BooleanValue REQUIRE_DEBUG_DISABLED_OUTSIDE_LOCAL;
 
-    public static final ModConfigSpec.BooleanValue IDENTITY_CARDS_ENABLED;
-    public static final ModConfigSpec.BooleanValue ARTIFACT_REGISTRY_ENABLED;
-    public static final ModConfigSpec.IntValue ARTIFACT_PENDING_HOURS;
-    public static final ModConfigSpec.ConfigValue<String> ARTIFACT_SERIAL_PREFIX;
-    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> ARTIFACT_REGULATED_ITEMS;
-    public static final ModConfigSpec.BooleanValue FORGERY_ENABLED;
-    public static final ModConfigSpec.ConfigValue<java.util.List<? extends Integer>> FORGERY_TIER_WEIGHTS;
-    public static final ModConfigSpec.IntValue FORGERY_ANVIL_XP_LICENSED;
-    public static final ModConfigSpec.IntValue FORGERY_ANVIL_XP_UNLICENSED;
-    public static final ModConfigSpec.BooleanValue FORGERY_EXEMPLAR_REQUIRED;
-    public static final ModConfigSpec.BooleanValue ARTIFACT_SCAN_AT_GATES;
-    public static final ModConfigSpec.IntValue IDENTITY_CARD_VALIDITY_DAYS;
+    public static final ForgeConfigSpec.BooleanValue IDENTITY_CARDS_ENABLED;
+    public static final ForgeConfigSpec.BooleanValue ARTIFACT_REGISTRY_ENABLED;
+    public static final ForgeConfigSpec.IntValue ARTIFACT_PENDING_HOURS;
+    public static final ForgeConfigSpec.ConfigValue<String> ARTIFACT_SERIAL_PREFIX;
+    public static final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>> ARTIFACT_REGULATED_ITEMS;
+    public static final ForgeConfigSpec.BooleanValue FORGERY_ENABLED;
+    public static final ForgeConfigSpec.ConfigValue<java.util.List<? extends Integer>> FORGERY_TIER_WEIGHTS;
+    public static final ForgeConfigSpec.IntValue FORGERY_ANVIL_XP_LICENSED;
+    public static final ForgeConfigSpec.IntValue FORGERY_ANVIL_XP_UNLICENSED;
+    public static final ForgeConfigSpec.BooleanValue FORGERY_EXEMPLAR_REQUIRED;
+    public static final ForgeConfigSpec.BooleanValue ARTIFACT_SCAN_AT_GATES;
+    public static final ForgeConfigSpec.IntValue IDENTITY_CARD_VALIDITY_DAYS;
 
-    public static final ModConfigSpec.BooleanValue ENVELOPE_ENABLED;
-    public static final ModConfigSpec.BooleanValue ENVELOPE_FALLBACK_TO_CHAT;
-    public static final ModConfigSpec.IntValue ENVELOPE_MAX_BODY_LENGTH;
+    public static final ForgeConfigSpec.BooleanValue ENVELOPE_ENABLED;
+    public static final ForgeConfigSpec.BooleanValue ENVELOPE_FALLBACK_TO_CHAT;
+    public static final ForgeConfigSpec.IntValue ENVELOPE_MAX_BODY_LENGTH;
 
-    public static final ModConfigSpec.BooleanValue ARCHIVE_ENABLED;
-    public static final ModConfigSpec.BooleanValue ARCHIVE_COMMISSIONER_ALWAYS;
-    public static final ModConfigSpec.IntValue ARCHIVE_MAX_FOLDERS_PER_OWNER;
-    public static final ModConfigSpec.IntValue ARCHIVE_MAX_SHEETS_PER_FOLDER;
-    public static final ModConfigSpec.IntValue ARCHIVE_MAX_CATALOG_PER_FOLDER;
-    public static final ModConfigSpec.IntValue ARCHIVE_MAX_TITLE_LENGTH;
-    public static final ModConfigSpec.IntValue ARCHIVE_MAX_CONTENT_LENGTH;
-    public static final ModConfigSpec.IntValue ARCHIVE_MAX_RECIPIENTS;
-    public static final ModConfigSpec.IntValue ARCHIVE_MAX_COPIES_PER_OPERATION;
+    public static final ForgeConfigSpec.BooleanValue ARCHIVE_ENABLED;
+    public static final ForgeConfigSpec.BooleanValue ARCHIVE_COMMISSIONER_ALWAYS;
+    public static final ForgeConfigSpec.IntValue ARCHIVE_MAX_FOLDERS_PER_OWNER;
+    public static final ForgeConfigSpec.IntValue ARCHIVE_MAX_SHEETS_PER_FOLDER;
+    public static final ForgeConfigSpec.IntValue ARCHIVE_MAX_CATALOG_PER_FOLDER;
+    public static final ForgeConfigSpec.IntValue ARCHIVE_MAX_TITLE_LENGTH;
+    public static final ForgeConfigSpec.IntValue ARCHIVE_MAX_CONTENT_LENGTH;
+    public static final ForgeConfigSpec.IntValue ARCHIVE_MAX_RECIPIENTS;
+    public static final ForgeConfigSpec.IntValue ARCHIVE_MAX_COPIES_PER_OPERATION;
 
-    public static final ModConfigSpec.IntValue ROOM_RETENTION_LIMIT;
-    public static final ModConfigSpec.IntValue ROOM_MAX_DIMENSION;
-    public static final ModConfigSpec.IntValue ROOM_MAX_BLOCKS;
-    public static final ModConfigSpec.IntValue ROOM_WAITLIST_RETENTION_DAYS;
-    public static final ModConfigSpec.IntValue ROOM_MIN_INTERIOR_X;
-    public static final ModConfigSpec.IntValue ROOM_MIN_INTERIOR_Y;
-    public static final ModConfigSpec.IntValue ROOM_MIN_INTERIOR_Z;
-    public static final ModConfigSpec.BooleanValue ROOM_REQUIRE_SINGLE_DOOR;
-    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> ROOM_ALLOWED_ACCESS_BLOCKS;
+    public static final ForgeConfigSpec.IntValue ROOM_RETENTION_LIMIT;
+    public static final ForgeConfigSpec.IntValue ROOM_MAX_DIMENSION;
+    public static final ForgeConfigSpec.IntValue ROOM_MAX_BLOCKS;
+    public static final ForgeConfigSpec.IntValue ROOM_WAITLIST_RETENTION_DAYS;
+    public static final ForgeConfigSpec.IntValue ROOM_MIN_INTERIOR_X;
+    public static final ForgeConfigSpec.IntValue ROOM_MIN_INTERIOR_Y;
+    public static final ForgeConfigSpec.IntValue ROOM_MIN_INTERIOR_Z;
+    public static final ForgeConfigSpec.BooleanValue ROOM_REQUIRE_SINGLE_DOOR;
+    public static final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>> ROOM_ALLOWED_ACCESS_BLOCKS;
 
-    public static final ModConfigSpec.BooleanValue FINES_ENABLED;
-    public static final ModConfigSpec.BooleanValue APPEALS_ENABLED;
-    public static final ModConfigSpec.IntValue FINE_ONLINE_DAYS_UNTIL_ESCALATION;
-    public static final ModConfigSpec.IntValue FINE_MINECRAFT_DAY_MINUTES;
-    public static final ModConfigSpec.IntValue FINE_MAX_LAW_LENGTH;
-    public static final ModConfigSpec.IntValue FINE_MAX_DESCRIPTION_LENGTH;
-    public static final ModConfigSpec.BooleanValue FINE_PAYMENT_REQUIRES_RECEPTION;
-    public static final ModConfigSpec.IntValue APPEAL_DECISION_TIMEOUT_REAL_DAYS;
-    public static final ModConfigSpec.IntValue APPEAL_MAX_REASON_LENGTH;
-    public static final ModConfigSpec.IntValue APPEAL_MAX_PER_WINDOW;
-    public static final ModConfigSpec.IntValue APPEAL_ABUSE_WINDOW_DAYS;
-    public static final ModConfigSpec.IntValue APPEAL_ABUSE_BLOCK_DAYS;
-    public static final ModConfigSpec.IntValue FINE_ESCALATION_MISSION_MINUTES;
-    public static final ModConfigSpec.ConfigValue<java.util.List<? extends Integer>> FINE_ALLOWED_AMOUNTS;
-    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> SENTENCE_DAYS_BY_AMOUNT;
+    public static final ForgeConfigSpec.BooleanValue FINES_ENABLED;
+    public static final ForgeConfigSpec.BooleanValue APPEALS_ENABLED;
+    public static final ForgeConfigSpec.IntValue FINE_ONLINE_DAYS_UNTIL_ESCALATION;
+    public static final ForgeConfigSpec.IntValue FINE_MINECRAFT_DAY_MINUTES;
+    public static final ForgeConfigSpec.IntValue FINE_MAX_LAW_LENGTH;
+    public static final ForgeConfigSpec.IntValue FINE_MAX_DESCRIPTION_LENGTH;
+    public static final ForgeConfigSpec.BooleanValue FINE_PAYMENT_REQUIRES_RECEPTION;
+    public static final ForgeConfigSpec.IntValue APPEAL_DECISION_TIMEOUT_REAL_DAYS;
+    public static final ForgeConfigSpec.IntValue APPEAL_MAX_REASON_LENGTH;
+    public static final ForgeConfigSpec.IntValue APPEAL_MAX_PER_WINDOW;
+    public static final ForgeConfigSpec.IntValue APPEAL_ABUSE_WINDOW_DAYS;
+    public static final ForgeConfigSpec.IntValue APPEAL_ABUSE_BLOCK_DAYS;
+    public static final ForgeConfigSpec.IntValue FINE_ESCALATION_MISSION_MINUTES;
+    public static final ForgeConfigSpec.ConfigValue<java.util.List<? extends Integer>> FINE_ALLOWED_AMOUNTS;
+    public static final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>> SENTENCE_DAYS_BY_AMOUNT;
 
-    public static final ModConfigSpec.BooleanValue PRISON_ENABLED;
-    public static final ModConfigSpec.IntValue PRISON_MAX_CELLS;
-    public static final ModConfigSpec.IntValue PRISON_ACTIVE_MINUTES_PER_DAY;
-    public static final ModConfigSpec.IntValue PRISON_DEFAULT_SENTENCE_DAYS;
-    public static final ModConfigSpec.IntValue PRISON_AFK_GRACE_SECONDS;
-    public static final ModConfigSpec.IntValue PRISON_MAX_SENTENCE_DAYS;
-    public static final ModConfigSpec.IntValue PRISON_ARREST_RADIUS;
-    public static final ModConfigSpec.IntValue PRISON_RETENTION_LIMIT;
-    public static final ModConfigSpec.IntValue CELL_TAMPER_SECONDS;
-    public static final ModConfigSpec.IntValue CELL_TAMPER_QUICK_SECONDS;
-    public static final ModConfigSpec.DoubleValue CELL_TAMPER_RANGE;
-    public static final ModConfigSpec.IntValue CELL_BROKEN_MINUTES;
-    public static final ModConfigSpec.DoubleValue MANHUNT_GUARD_DETECT_RADIUS;
-    public static final ModConfigSpec.IntValue MANHUNT_MINUTES;
-    public static final ModConfigSpec.IntValue MANHUNT_HINT_SECONDS;
-    public static final ModConfigSpec.IntValue MANHUNT_HINT_BASE_RADIUS;
-    public static final ModConfigSpec.DoubleValue MANHUNT_HINT_GROWTH_PER_MINUTE;
-    public static final ModConfigSpec.IntValue MANHUNT_RECAPTURE_PENALTY_DAYS;
-    public static final ModConfigSpec.BooleanValue TRANSFER_RIDE_ENABLED;
-    public static final ModConfigSpec.DoubleValue TRANSFER_MIN_RIDE_BLOCKS;
-    public static final ModConfigSpec.IntValue TRANSFER_ESCORT_WAIT_MINUTES;
-    public static final ModConfigSpec.IntValue TRANSFER_MAX_ESCORTS;
-    public static final ModConfigSpec.DoubleValue TRANSFER_WALK_BLOCKS_PER_HOUR;
-    public static final ModConfigSpec.DoubleValue TRANSFER_RISK_MULTIPLIER;
-    public static final ModConfigSpec.IntValue ESCAPE_DIG_CLICKS;
-    public static final ModConfigSpec.IntValue ESCAPE_DIG_COOLDOWN_MS;
-    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> ESCAPE_TUNNEL_BLOCKS;
-    public static final ModConfigSpec.IntValue CELL_PICK_SECONDS;
-    public static final ModConfigSpec.IntValue CELL_PICK_JAM_PERCENT;
-    public static final ModConfigSpec.IntValue CELL_JAMMED_MINUTES;
-    public static final ModConfigSpec.IntValue CELL_PICK_OPEN_MINUTES;
-    public static final ModConfigSpec.IntValue BRIBE_POST_PRICE;
-    public static final ModConfigSpec.DoubleValue BRIBE_RADIUS;
-    public static final ModConfigSpec.IntValue BRIBE_DOOR_OPEN_SECONDS;
-    public static final ModConfigSpec.IntValue BRIBE_OFFER_MS;
-    public static final ModConfigSpec.IntValue BRIBE_NPC_ACCEPT_PERCENT;
-    public static final ModConfigSpec.IntValue BLEND_GRACE_SECONDS;
-    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> CONTRABAND_ITEMS;
-    public static final ModConfigSpec.IntValue TUNNEL_FOUND_PENALTY_MINUTES;
-    public static final ModConfigSpec.DoubleValue INSPECTION_RADIUS;
-    public static final ModConfigSpec.IntValue ESCAPE_RETENTION_LIMIT;
-    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> JOB_DEFS;
-    public static final ModConfigSpec.IntValue TRADE_OFFER_MS;
-    public static final ModConfigSpec.IntValue STANDING_TUNNEL_PENALTY;
-    public static final ModConfigSpec.IntValue STANDING_JAM_PENALTY;
-    public static final ModConfigSpec.IntValue INSPECTION_CALL_INTERVAL_MINUTES;
-    public static final ModConfigSpec.IntValue JOB_RETENTION_LIMIT;
-    public static final ModConfigSpec.IntValue PAROLE_MIN_STANDING;
-    public static final ModConfigSpec.IntValue PAROLE_MIN_SERVED_PERCENT;
-    public static final ModConfigSpec.IntValue PAROLE_CLEAN_HOURS;
-    public static final ModConfigSpec.IntValue PAROLE_OBJECTION_MINUTES;
-    public static final ModConfigSpec.IntValue PAROLE_REFUSAL_COOLDOWN_HOURS;
-    public static final ModConfigSpec.IntValue PAROLE_LENGTH_HOURS;
-    public static final ModConfigSpec.IntValue PAROLE_CHECK_IN_HOURS;
-    public static final ModConfigSpec.IntValue PAROLE_BAIL_AMOUNT;
-    public static final ModConfigSpec.IntValue PAROLE_CONDITIONAL_HOURS;
-    public static final ModConfigSpec.DoubleValue ESCORT_TETHER_RADIUS;
-    public static final ModConfigSpec.DoubleValue ESCORT_GATE_BYPASS_RADIUS;
-    public static final ModConfigSpec.DoubleValue ESCORT_TELEPORT_DISTANCE;
-    public static final ModConfigSpec.IntValue LOCKER_CHESTS_PER_PRISONER;
+    public static final ForgeConfigSpec.BooleanValue PRISON_ENABLED;
+    public static final ForgeConfigSpec.IntValue PRISON_MAX_CELLS;
+    public static final ForgeConfigSpec.IntValue PRISON_ACTIVE_MINUTES_PER_DAY;
+    public static final ForgeConfigSpec.IntValue PRISON_DEFAULT_SENTENCE_DAYS;
+    public static final ForgeConfigSpec.IntValue PRISON_AFK_GRACE_SECONDS;
+    public static final ForgeConfigSpec.IntValue PRISON_MAX_SENTENCE_DAYS;
+    public static final ForgeConfigSpec.IntValue PRISON_ARREST_RADIUS;
+    public static final ForgeConfigSpec.IntValue PRISON_RETENTION_LIMIT;
+    public static final ForgeConfigSpec.IntValue CELL_TAMPER_SECONDS;
+    public static final ForgeConfigSpec.IntValue CELL_TAMPER_QUICK_SECONDS;
+    public static final ForgeConfigSpec.DoubleValue CELL_TAMPER_RANGE;
+    public static final ForgeConfigSpec.IntValue CELL_BROKEN_MINUTES;
+    public static final ForgeConfigSpec.DoubleValue MANHUNT_GUARD_DETECT_RADIUS;
+    public static final ForgeConfigSpec.IntValue MANHUNT_MINUTES;
+    public static final ForgeConfigSpec.IntValue MANHUNT_HINT_SECONDS;
+    public static final ForgeConfigSpec.IntValue MANHUNT_HINT_BASE_RADIUS;
+    public static final ForgeConfigSpec.DoubleValue MANHUNT_HINT_GROWTH_PER_MINUTE;
+    public static final ForgeConfigSpec.IntValue MANHUNT_RECAPTURE_PENALTY_DAYS;
+    public static final ForgeConfigSpec.BooleanValue TRANSFER_RIDE_ENABLED;
+    public static final ForgeConfigSpec.DoubleValue TRANSFER_MIN_RIDE_BLOCKS;
+    public static final ForgeConfigSpec.IntValue TRANSFER_ESCORT_WAIT_MINUTES;
+    public static final ForgeConfigSpec.IntValue TRANSFER_MAX_ESCORTS;
+    public static final ForgeConfigSpec.DoubleValue TRANSFER_WALK_BLOCKS_PER_HOUR;
+    public static final ForgeConfigSpec.DoubleValue TRANSFER_RISK_MULTIPLIER;
+    public static final ForgeConfigSpec.IntValue ESCAPE_DIG_CLICKS;
+    public static final ForgeConfigSpec.IntValue ESCAPE_DIG_COOLDOWN_MS;
+    public static final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>> ESCAPE_TUNNEL_BLOCKS;
+    public static final ForgeConfigSpec.IntValue CELL_PICK_SECONDS;
+    public static final ForgeConfigSpec.IntValue CELL_PICK_JAM_PERCENT;
+    public static final ForgeConfigSpec.IntValue CELL_JAMMED_MINUTES;
+    public static final ForgeConfigSpec.IntValue CELL_PICK_OPEN_MINUTES;
+    public static final ForgeConfigSpec.IntValue BRIBE_POST_PRICE;
+    public static final ForgeConfigSpec.DoubleValue BRIBE_RADIUS;
+    public static final ForgeConfigSpec.IntValue BRIBE_DOOR_OPEN_SECONDS;
+    public static final ForgeConfigSpec.IntValue BRIBE_OFFER_MS;
+    public static final ForgeConfigSpec.IntValue BRIBE_NPC_ACCEPT_PERCENT;
+    public static final ForgeConfigSpec.IntValue BLEND_GRACE_SECONDS;
+    public static final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>> CONTRABAND_ITEMS;
+    public static final ForgeConfigSpec.IntValue TUNNEL_FOUND_PENALTY_MINUTES;
+    public static final ForgeConfigSpec.DoubleValue INSPECTION_RADIUS;
+    public static final ForgeConfigSpec.IntValue ESCAPE_RETENTION_LIMIT;
+    public static final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>> JOB_DEFS;
+    public static final ForgeConfigSpec.IntValue TRADE_OFFER_MS;
+    public static final ForgeConfigSpec.IntValue STANDING_TUNNEL_PENALTY;
+    public static final ForgeConfigSpec.IntValue STANDING_JAM_PENALTY;
+    public static final ForgeConfigSpec.IntValue INSPECTION_CALL_INTERVAL_MINUTES;
+    public static final ForgeConfigSpec.IntValue JOB_RETENTION_LIMIT;
+    public static final ForgeConfigSpec.IntValue PAROLE_MIN_STANDING;
+    public static final ForgeConfigSpec.IntValue PAROLE_MIN_SERVED_PERCENT;
+    public static final ForgeConfigSpec.IntValue PAROLE_CLEAN_HOURS;
+    public static final ForgeConfigSpec.IntValue PAROLE_OBJECTION_MINUTES;
+    public static final ForgeConfigSpec.IntValue PAROLE_REFUSAL_COOLDOWN_HOURS;
+    public static final ForgeConfigSpec.IntValue PAROLE_LENGTH_HOURS;
+    public static final ForgeConfigSpec.IntValue PAROLE_CHECK_IN_HOURS;
+    public static final ForgeConfigSpec.IntValue PAROLE_BAIL_AMOUNT;
+    public static final ForgeConfigSpec.IntValue PAROLE_CONDITIONAL_HOURS;
+    public static final ForgeConfigSpec.DoubleValue ESCORT_TETHER_RADIUS;
+    public static final ForgeConfigSpec.DoubleValue ESCORT_GATE_BYPASS_RADIUS;
+    public static final ForgeConfigSpec.DoubleValue ESCORT_TELEPORT_DISTANCE;
+    public static final ForgeConfigSpec.IntValue LOCKER_CHESTS_PER_PRISONER;
 
-    public static final ModConfigSpec.BooleanValue AUDIT_ENABLED;
-    public static final ModConfigSpec.IntValue AUDIT_RETENTION_LIMIT;
+    public static final ForgeConfigSpec.BooleanValue AUDIT_ENABLED;
+    public static final ForgeConfigSpec.IntValue AUDIT_RETENTION_LIMIT;
 
-    public static final ModConfigSpec.BooleanValue COMPLAINTS_ENABLED;
-    public static final ModConfigSpec.IntValue COMPLAINT_MAX_DESCRIPTION_LENGTH;
-    public static final ModConfigSpec.IntValue COMPLAINT_MAX_EVIDENCE_LENGTH;
-    public static final ModConfigSpec.IntValue COMPLAINT_MAX_ACTIVE_PER_COMPLAINANT;
-    public static final ModConfigSpec.IntValue COMPLAINT_MAX_PARTICIPANTS;
-    public static final ModConfigSpec.IntValue COMPLAINT_DEFAULT_SEVERITY;
-    public static final ModConfigSpec.IntValue COMPLAINT_MAX_REWARD;
-    public static final ModConfigSpec.IntValue COMPLAINT_MAX_REWARD_PER_REVIEWER_PER_DAY;
-    public static final ModConfigSpec.IntValue COMPLAINT_SLA_DAYS;
-    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> COMPLAINT_REWARD_BY_SEVERITY;
+    public static final ForgeConfigSpec.BooleanValue COMPLAINTS_ENABLED;
+    public static final ForgeConfigSpec.IntValue COMPLAINT_MAX_DESCRIPTION_LENGTH;
+    public static final ForgeConfigSpec.IntValue COMPLAINT_MAX_EVIDENCE_LENGTH;
+    public static final ForgeConfigSpec.IntValue COMPLAINT_MAX_ACTIVE_PER_COMPLAINANT;
+    public static final ForgeConfigSpec.IntValue COMPLAINT_MAX_PARTICIPANTS;
+    public static final ForgeConfigSpec.IntValue COMPLAINT_DEFAULT_SEVERITY;
+    public static final ForgeConfigSpec.IntValue COMPLAINT_MAX_REWARD;
+    public static final ForgeConfigSpec.IntValue COMPLAINT_MAX_REWARD_PER_REVIEWER_PER_DAY;
+    public static final ForgeConfigSpec.IntValue COMPLAINT_SLA_DAYS;
+    public static final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>> COMPLAINT_REWARD_BY_SEVERITY;
 
-    public static final ModConfigSpec.BooleanValue DEBUG_ENABLED;
-    public static final ModConfigSpec.BooleanValue DEBUG_LOCAL_ONLY;
-    public static final ModConfigSpec.BooleanValue DEBUG_REVEAL_QUIZ_ANSWERS;
-    public static final ModConfigSpec.BooleanValue DEBUG_ALLOW_GRANT_RANK;
-    public static final ModConfigSpec.BooleanValue DEBUG_ALLOW_COMMISSIONER_OVERRIDE;
-    public static final ModConfigSpec.BooleanValue TEST_COMMANDS_ENABLED;
+    public static final ForgeConfigSpec.BooleanValue DEBUG_ENABLED;
+    public static final ForgeConfigSpec.BooleanValue DEBUG_LOCAL_ONLY;
+    public static final ForgeConfigSpec.BooleanValue DEBUG_REVEAL_QUIZ_ANSWERS;
+    public static final ForgeConfigSpec.BooleanValue DEBUG_ALLOW_GRANT_RANK;
+    public static final ForgeConfigSpec.BooleanValue DEBUG_ALLOW_COMMISSIONER_OVERRIDE;
+    public static final ForgeConfigSpec.BooleanValue TEST_COMMANDS_ENABLED;
 
-    public static final ModConfigSpec SPEC;
+    public static final ForgeConfigSpec SPEC;
 
     static {
         // The file ships in English; toPolicies() shows the shipped names and
@@ -534,7 +534,7 @@ public final class StrajaServerConfig {
                         "(in a later milestone) required to be registered at checkpoints.")
                 .defineListAllowEmpty(List.of("regulatedItemIds"),
                         new java.util.ArrayList<>(defaults.artifactRegulatedItemIds),
-                        () -> "examplemod:rifle", StrajaServerConfig::isNonBlankString);
+                        StrajaServerConfig::isNonBlankString);
         B.pop();
 
         B.push("forgery");
@@ -548,7 +548,7 @@ public final class StrajaServerConfig {
                         "Non-positive or malformed values fall back to the pyramid.")
                 .defineListAllowEmpty(List.of("tierWeights"),
                         new java.util.ArrayList<>(defaults.forgeryTierWeights),
-                        () -> 10, o -> o instanceof Integer i && i > 0 && i <= 1000);
+                        o -> o instanceof Integer i && i > 0 && i <= 1000);
         FORGERY_ANVIL_XP_LICENSED = B.comment(
                         "XP levels the anvil charges a licensed inspector per mark strike.")
                 .defineInRange("anvilXpLicensed", defaults.forgeryAnvilXpLicensed, 0, 30);
@@ -710,7 +710,7 @@ public final class StrajaServerConfig {
                 .defineInRange("recognitionRadius", defaults.maskRecognitionRadius, 0.5, 32.0);
         MASK_ITEM_IDS = B.defineListAllowEmpty(List.of("itemIds"),
                 new java.util.ArrayList<>(defaults.maskItemIds),
-                () -> "minecraft:carved_pumpkin", StrajaServerConfig::isNonBlankString);
+                StrajaServerConfig::isNonBlankString);
         B.pop();
 
         B.push("surrender");
@@ -750,7 +750,7 @@ public final class StrajaServerConfig {
         CUFF_ACTION_LOCK = B.define("actionLock", true);
         HIDE_HELD_ITEM_WHEN_POSSIBLE = B.define("hideHeldItemWhenPossible", true);
         GENERIC_KEY_TOKENS = B.defineListAllowEmpty(List.of("genericKeyTokens"),
-                List.of("key", "keycard", "lockpick"), () -> "", o -> o instanceof String);
+                List.of("key", "keycard", "lockpick"), o -> o instanceof String);
         B.pop();
 
         B.push("restraints");
@@ -970,17 +970,17 @@ public final class StrajaServerConfig {
                         "table; any item ids work.")
                 .defineListAllowEmpty(List.of("watchedItems"),
                         StrajaPolicies.formatStringIntMap(defaults.storageWatchedItemUnits),
-                        () -> "minecraft:gold_ingot=9", StrajaServerConfig::isStringIntEntry);
+                        StrajaServerConfig::isStringIntEntry);
         STORAGE_ALLIED_TEAMS = B.comment(
                         "Scoreboard teams whose members may handle watched goods",
                         "without being flagged (merchants, vault keepers).")
                 .defineListAllowEmpty(List.of("alliedTeams"),
                         new java.util.ArrayList<>(defaults.storageAlliedTeams),
-                        () -> "Merchant", StrajaServerConfig::isNonBlankString);
+                        StrajaServerConfig::isNonBlankString);
         STORAGE_EXEMPT_PLAYERS = B.comment(
                         "Player names or UUIDs never flagged by the storage watch.")
                 .defineListAllowEmpty(List.of("exemptPlayers"),
-                        List.of(), () -> "Steve", StrajaServerConfig::isNonBlankString);
+                        List.of(), StrajaServerConfig::isNonBlankString);
         STORAGE_ALLIES_HANDLE_GOODS = B.comment(
                         "When true, an allied player nearer the chest than any",
                         "outsider vetoes theft attribution for a watched-chest drain.")
@@ -1012,7 +1012,7 @@ public final class StrajaServerConfig {
                         "Entries: \"rank=coinsPerHour\".")
                 .defineListAllowEmpty(List.of("perHour"),
                         StrajaPolicies.formatIntMap(defaults.salaryPerHour),
-                        () -> "1=64", StrajaServerConfig::isIntMapEntry);
+                        StrajaServerConfig::isIntMapEntry);
         SALARY_PER_GRADE = B.comment(
                         "Hourly wage in Bronze per V2 career grade — the",
                         "announced rates: part-time 1/2/4 Brass (64/128/256",
@@ -1022,7 +1022,7 @@ public final class StrajaServerConfig {
                         "Entries: \"CAREER_GRADE=coinsPerHour\".")
                 .defineListAllowEmpty(List.of("perGrade"),
                         StrajaPolicies.formatStringIntMap(defaults.salaryPerGrade),
-                        () -> "MILITARY_TRAINEE=64", StrajaServerConfig::isStringIntEntry);
+                        StrajaServerConfig::isStringIntEntry);
         SALARY_COMMISSIONER_PER_HOUR = B.comment(
                         "Commissioner hourly wage in Bronze (default 2560 = 40 Brass,",
                         "above the announced Colonel rate).")
@@ -1066,14 +1066,14 @@ public final class StrajaServerConfig {
                         "personnel flag, not a ladder step.")
                 .defineListAllowEmpty(List.of("names"),
                         StrajaPolicies.formatIntStringMap(defaults.rankNames),
-                        () -> "1=Trainee", StrajaServerConfig::isIntStringMapEntry);
+                        StrajaServerConfig::isIntStringMapEntry);
         TRADE_RANK_NAMES = B.comment(
                         "Display names per trades path level",
                         "(1=Day Laborer, a freelance day hand, 2=Tradesman, a contracted",
                         "one, 3=Master). Entries: \"level=name\".")
                 .defineListAllowEmpty(List.of("meseriasNames"),
                         StrajaPolicies.formatIntStringMap(defaults.tradeRankNames),
-                        () -> "1=Day Laborer", StrajaServerConfig::isIntStringMapEntry);
+                        StrajaServerConfig::isIntStringMapEntry);
         RANK_PREFIX_CHAT = B.comment(
                         "Show the [Rank] prefix on chat messages.")
                 .define("prefixChat", defaults.rankPrefixChat);
@@ -1116,7 +1116,7 @@ public final class StrajaServerConfig {
                         "Entries: \"targetRank=blocks\".")
                 .defineListAllowEmpty(List.of("serviceBlocks"),
                         StrajaPolicies.formatIntMap(defaults.promotionServiceBlocks),
-                        () -> "2=60", StrajaServerConfig::isIntMapEntry);
+                        StrajaServerConfig::isIntMapEntry);
         B.pop();
 
         B.push("duty");
@@ -1214,13 +1214,13 @@ public final class StrajaServerConfig {
                         "Entries: \"id|minRank|question|answer1;answer2\" — any listed answer accepts.")
                 .defineListAllowEmpty(List.of("questions"),
                         StrajaPolicies.formatQuiz(defaults.quiz),
-                        () -> "id|0|question|answer", StrajaServerConfig::isQuizEntry);
+                        StrajaServerConfig::isQuizEntry);
         TRAINING_QUIZ_QUESTIONS = B.comment(
                         "Training questions asked on promotion/kit progression.",
                         "Same entry format as questions.")
                 .defineListAllowEmpty(List.of("trainingQuestions"),
                         StrajaPolicies.formatQuiz(defaults.trainingQuiz),
-                        () -> "id|1|question|answer", StrajaServerConfig::isQuizEntry);
+                        StrajaServerConfig::isQuizEntry);
         B.pop();
 
         B.push("jailer");
@@ -1281,7 +1281,7 @@ public final class StrajaServerConfig {
                         "An empty or fully malformed list falls back to the built-in defaults.")
                 .defineListAllowEmpty(List.of("kits"),
                         StrajaPolicies.formatKits(defaults.kits),
-                        () -> "1=minecraft:iron_sword,1", StrajaServerConfig::isKitEntry);
+                        StrajaServerConfig::isKitEntry);
         FOOD_ITEM = B.define("foodItem", defaults.foodItem, StrajaServerConfig::isItemId);
         FOOD_AMOUNT = B.defineInRange("foodAmount", defaults.foodAmount, 1, 64);
         B.pop();
@@ -1292,14 +1292,12 @@ public final class StrajaServerConfig {
                         "Entries: \"key|itemId|count|priceBronze|minRank\".")
                 .defineListAllowEmpty(List.of("stock"),
                         StrajaPolicies.formatArmoryItems(defaults.armoryStock),
-                        () -> "baton|straja:baton|1|200|2",
                         StrajaServerConfig::isArmoryEntry);
         ARMORY_RESERVES = B.comment(
                         "Armorer NPC reserve gear priced in requisition points (spendable merit).",
                         "Entries: \"key|itemId|count|pointsCost|minRank\".")
                 .defineListAllowEmpty(List.of("reserves"),
                         StrajaPolicies.formatArmoryItems(defaults.armoryReserves),
-                        () -> "sword|minecraft:iron_sword|1|3|1",
                         StrajaServerConfig::isArmoryEntry);
         B.pop();
 
@@ -1372,7 +1370,7 @@ public final class StrajaServerConfig {
                         "Extra block IDs treated as allowed openings inside room walls",
                         "(e.g. barred windows). Empty = solid walls only.")
                 .defineListAllowEmpty(List.of("allowedAccessBlocks"),
-                        defaults.roomAllowedAccessBlocks, () -> "", o -> o instanceof String);
+                        defaults.roomAllowedAccessBlocks, o -> o instanceof String);
         B.pop();
 
         B.push("fines");
@@ -1392,14 +1390,14 @@ public final class StrajaServerConfig {
         FINE_ALLOWED_AMOUNTS = B.comment(
                         "Fine amounts a draft may select, in coins.")
                 .defineListAllowEmpty(List.of("allowedAmounts"),
-                        defaults.fineAllowedAmounts, () -> 10,
+                        defaults.fineAllowedAmounts,
                         o -> o instanceof Integer i && i > 0);
         SENTENCE_DAYS_BY_AMOUNT = B.comment(
                         "Prison sentence days imposed when an unpaid fine escalates,",
                         "keyed by fine amount. Entries: \"amount=days\".")
                 .defineListAllowEmpty(List.of("sentenceDaysByAmount"),
                         StrajaPolicies.formatIntMap(defaults.sentenceDaysByAmount),
-                        () -> "10=1", StrajaServerConfig::isIntMapEntry);
+                        StrajaServerConfig::isIntMapEntry);
         B.pop();
 
         B.push("prison");
@@ -1496,7 +1494,7 @@ public final class StrajaServerConfig {
                         "Block ids a prisoner can dig through inside a cell.")
                 .defineListAllowEmpty(List.of("tunnelBlocks"),
                         new ArrayList<>(defaults.escapeTunnelBlocks),
-                        () -> "minecraft:dirt", StrajaServerConfig::isNonBlankString);
+                        StrajaServerConfig::isNonBlankString);
         CELL_PICK_SECONDS = B.comment(
                         "Seconds the lockpick channel takes — faster than",
                         "the heavy tools, but strong locks can jam on it.")
@@ -1538,7 +1536,7 @@ public final class StrajaServerConfig {
                         "detection — lockpicks, heavy tools, the uniform.")
                 .defineListAllowEmpty(List.of("contrabandItems"),
                         new ArrayList<>(defaults.contrabandItems),
-                        () -> "straja:lockpick", StrajaServerConfig::isNonBlankString);
+                        StrajaServerConfig::isNonBlankString);
         TUNNEL_FOUND_PENALTY_MINUTES = B.comment(
                         "Minutes added to the digger's sentence when an",
                         "inspection or a fill finds their tunnel.")
@@ -1559,7 +1557,6 @@ public final class StrajaServerConfig {
                         "id|label|item:count+item:count|pay|standing|cooldownSeconds")
                 .defineListAllowEmpty(List.of("defs"),
                         new ArrayList<>(defaults.jobDefs),
-                        () -> "kitchen|Kitchen|minecraft:bread:4|6|1|600",
                         StrajaServerConfig::isNonBlankString);
         TRADE_OFFER_MS = B.comment(
                         "Milliseconds a prisoner market offer waits for an",
@@ -1632,7 +1629,7 @@ public final class StrajaServerConfig {
                         "Entries: \"severity=coins\".")
                 .defineListAllowEmpty(List.of("rewardBySeverity"),
                         StrajaPolicies.formatIntMap(defaults.complaintRewardBySeverity),
-                        () -> "1=25", StrajaServerConfig::isIntMapEntry);
+                        StrajaServerConfig::isIntMapEntry);
         B.pop();
 
         B.push("debug");
@@ -1673,10 +1670,10 @@ public final class StrajaServerConfig {
         return uuid.equals(COMMISSIONER_UUID.get());
     }
 
-    /** Maps the loaded ModConfigSpec values into the domain policy object. */
+    /** Maps the loaded ForgeConfigSpec values into the domain policy object. */
     public static com.dwurdy.straja.domain.model.StrajaPolicies toPolicies() {
         var p = new com.dwurdy.straja.domain.model.StrajaPolicies();
-        StrajaLanguage.activate(LANGUAGE.get(), net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get());
+        StrajaLanguage.activate(LANGUAGE.get(), net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get());
         p.commissionerName = COMMISSIONER_NAME.get();
         p.commissionerUuid = COMMISSIONER_UUID.get();
         p.commissionerTitle = COMMISSIONER_TITLE.get();
@@ -2111,7 +2108,7 @@ public final class StrajaServerConfig {
     }
 
     /** The configured coin, or Straja's own when no installed mod provides it. */
-    private static String coinItem(ModConfigSpec.ConfigValue<String> tier) {
+    private static String coinItem(ForgeConfigSpec.ConfigValue<String> tier) {
         String configured = tier.get();
         ResourceLocation id = ResourceLocation.tryParse(configured);
         if (id != null && net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(id)) return configured;

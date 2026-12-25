@@ -11,8 +11,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.CommonListenerCookie;
-import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.minecraftforge.common.util.FakePlayerFactory;
 
 /**
  * #242 protocol suspect — a Carpet-style joined fake player. A plain
@@ -45,15 +44,14 @@ public final class ProtocolActors implements ProtocolService.ActorSpawner {
             fake = FakePlayerFactory.get(level, profile);
             // placeNewPlayer installs a real ServerGamePacketListenerImpl whose
             // keepalive would kick a packetless fake within ~30s — and the
-            // FakePlayerNetHandler the constructor set is bound to NeoForge's
+            // FakePlayerNetHandler the constructor set is bound to Forge's
             // channel-less FakeConnection, so per-tick broadcasts that read
             // connection.channel() would NPE on it. Join on a SilentConnection
             // (in-memory EmbeddedChannel — channel() valid, writes absorbed),
             // then swap in a SilentNetHandler bound to it: sends no-op and
             // tick is suppressed so no keepalive ever runs.
             SilentConnection connection = new SilentConnection();
-            server.getPlayerList().placeNewPlayer(connection, fake,
-                    CommonListenerCookie.createInitial(profile, false));
+            server.getPlayerList().placeNewPlayer(connection, fake);
             fake.connection = new SilentNetHandler(server, connection, fake);
         }
         fake.teleportTo(level, anchor.x() + 1.5, anchor.y(), anchor.z() + 1.5,
@@ -71,7 +69,7 @@ public final class ProtocolActors implements ProtocolService.ActorSpawner {
 
     /** Carpet-style connection: a real Netty {@code EmbeddedChannel} is
      *  attached so {@code channel()} is non-null — vanilla's join path and
-     *  NeoForge's datapack sync touch channel attributes directly — while
+     *  Forge's datapack sync touch channel attributes directly — while
      *  sends and protocol setup stay no-ops (writes die in the channel's
      *  in-memory buffer). {@code channelActive} sets the private field
      *  itself when the handler registers; the fallback covers it if not. */
@@ -82,19 +80,14 @@ public final class ProtocolActors implements ProtocolService.ActorSpawner {
                     new io.netty.channel.embedded.EmbeddedChannel(this);
             if (channel() == null) channel.pipeline().fireChannelActive();
         }
-        @Override public <T extends net.minecraft.network.PacketListener> void
-                setupInboundProtocol(net.minecraft.network.ProtocolInfo<T> info, T listener) {}
         @Override public void send(net.minecraft.network.protocol.Packet<?> packet) {}
         @Override public void send(net.minecraft.network.protocol.Packet<?> packet,
                                  net.minecraft.network.PacketSendListener listener) {}
-        @Override public void send(net.minecraft.network.protocol.Packet<?> packet,
-                                 net.minecraft.network.PacketSendListener listener,
-                                 boolean flush) {}
     }
 
     /** A real {@code ServerGamePacketListenerImpl} bound to the
      *  {@code SilentConnection} — so anything reading
-     *  {@code player.connection.getConnection().channel()} (NeoForge
+     *  {@code player.connection.getConnection().channel()} (Forge
      *  {@code hasChannel} checks, custody sync broadcasts) sees a valid
      *  channel — but {@code tick} is suppressed (no keepalive timeout) and
      *  sends stay swallowed. {@code onDisconnect} is inherited, so kicking
@@ -104,8 +97,7 @@ public final class ProtocolActors implements ProtocolService.ActorSpawner {
         SilentNetHandler(MinecraftServer server,
                          net.minecraft.network.Connection connection,
                          ServerPlayer player) {
-            super(server, connection, player,
-                    CommonListenerCookie.createInitial(player.getGameProfile(), false));
+            super(server, connection, player);
         }
         @Override public void tick() {}
         @Override public void send(net.minecraft.network.protocol.Packet<?> packet) {}

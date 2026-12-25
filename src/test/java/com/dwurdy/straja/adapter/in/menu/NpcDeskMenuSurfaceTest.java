@@ -19,7 +19,7 @@ class NpcDeskMenuSurfaceTest {
     private static final Path SRC = Path.of("src/main/java/com/dwurdy/straja");
     private static final Path MENU = SRC.resolve("adapter/in/menu");
     private static final List<String> FORBIDDEN = List.of(
-            "net.minecraft.", "net.neoforged.", "com.mojang.");
+            "net.minecraft.", "net.minecraftforge.", "com.mojang.");
 
     /** View-model files that must compile against zero platform imports. */
     private static final List<String> PURE_FILES = List.of(

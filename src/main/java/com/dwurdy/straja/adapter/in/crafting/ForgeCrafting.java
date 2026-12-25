@@ -1,12 +1,13 @@
 package com.dwurdy.straja.adapter.in.crafting;
 
+import com.dwurdy.straja.compat.ItemData;
+import com.dwurdy.straja.compat.CustomData;
 import com.dwurdy.straja.adapter.out.minecraft.MinecraftPlayerGateway;
 import com.dwurdy.straja.application.service.ForgeryService;
 import com.dwurdy.straja.bootstrap.StrajaRuntime;
 import com.dwurdy.straja.domain.model.Tr;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
@@ -14,8 +15,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.item.component.ItemLore;
 
 /**
  * #247 — resolves {@code StrajaForgePending} markers into real forge results.
@@ -39,7 +38,7 @@ public final class ForgeCrafting {
     public static void resolveIfPending(ItemStack stack, Entity holder) {
         if (stack == null || stack.isEmpty() || holder == null) return;
         if (holder.level().isClientSide) return;
-        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        CustomData data = CustomData.get(stack);
         if (data == null || !data.copyTag().contains(SmithingForgeRecipe.PENDING_KEY)) return;
         if (!(holder instanceof ServerPlayer sp)) return;
         ItemStack exemplar = readExemplar(data, sp);
@@ -60,10 +59,9 @@ public final class ForgeCrafting {
 
         if (runtime.forgery().strikeIsAuthentic(actor)) {
             // Licensed take: the copy carries the exemplar's own issuance data.
-            CustomData exData = exemplar.isEmpty() ? null
-                    : exemplar.get(DataComponents.CUSTOM_DATA);
+            CustomData exData = CustomData.get(exemplar);
             if (exData != null) {
-                stack.set(DataComponents.CUSTOM_DATA, CustomData.of(exData.copyTag().copy()));
+                CustomData.set(stack, exData.copyTag());
             }
         } else {
             ForgeryService.ForgeOutcome outcome =
@@ -79,11 +77,11 @@ public final class ForgeCrafting {
         if (!(saved instanceof CompoundTag tag) || tag.isEmpty()) {
             return ItemStack.EMPTY;
         }
-        return ItemStack.parse(player.registryAccess(), tag).orElse(ItemStack.EMPTY);
+        return ItemStack.of(tag);
     }
 
     private static void clearMarker(ItemStack stack) {
-        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+        CustomData.update(stack, tag -> {
             tag.remove(SmithingForgeRecipe.PENDING_KEY);
             tag.remove(SmithingForgeRecipe.EXEMPLAR_KEY);
         });
@@ -98,15 +96,12 @@ public final class ForgeCrafting {
     }
 
     private static void stamp(ItemStack stack, ForgeryService.ForgeOutcome outcome) {
-        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+        CustomData.update(stack, tag -> {
             tag.putString(ForgeryService.CLAIMED_SERIAL_KEY, outcome.claimedSerial());
             tag.putString(ForgeryService.MARK_KEY, outcome.marking());
             tag.putString(ForgeryService.TIER_KEY, outcome.tier().name());
         });
-        ItemLore lore = stack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY);
-        List<Component> lines = new ArrayList<>(lore.lines());
-        lines.add(Component.literal(Tr.t("Mark: %s", outcome.marking())));
-        stack.set(DataComponents.LORE, new ItemLore(lines));
+        ItemData.addLore(stack, Component.literal(Tr.t("Mark: %s", outcome.marking())));
     }
 
     private ForgeCrafting() {}

@@ -1,5 +1,6 @@
 package com.dwurdy.straja.npc;
 
+import com.dwurdy.straja.TestLists;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -337,7 +338,7 @@ class NpcProvisioningServiceTest {
         assertEquals("test provider rejected projection", status.lastProjectionError());
         assertEquals(2, fixture.provider.publishCount);
         assertEquals(NpcProvisioningAuditEntry.Action.REPROJECT,
-                fixture.provisioning.auditTrail(PROVIDER, "npc-one").getLast().action());
+                TestLists.last(fixture.provisioning.auditTrail(PROVIDER, "npc-one")).action());
     }
 
     @Test
@@ -465,7 +466,7 @@ class NpcProvisioningServiceTest {
         assertTrue(fixture.provider.bindings.isEmpty());
         assertTrue(fixture.provisioning.current(targetProviderId, "npc-one").isEmpty());
         assertEquals(NpcProvisioningAuditEntry.Action.UNASSIGN,
-                fixture.provisioning.auditTrail(PROVIDER, "npc-one").getLast().action());
+                TestLists.last(fixture.provisioning.auditTrail(PROVIDER, "npc-one")).action());
     }
 
     @Test
@@ -526,7 +527,7 @@ class NpcProvisioningServiceTest {
         assertTrue(fixture.lifecycle.inspections().isEmpty());
         assertTrue(fixture.provider.bindings.isEmpty());
         assertTrue(fixture.providers.unknownBinding(
-                fixture.provisioning.auditTrail(PROVIDER, "npc-one").getFirst().bindingId()).isEmpty());
+                fixture.provisioning.auditTrail(PROVIDER, "npc-one").get(0).bindingId()).isEmpty());
     }
 
     @Test
@@ -573,9 +574,9 @@ class NpcProvisioningServiceTest {
         assertTrue(fixture.lifecycle.inspections().isEmpty());
         assertTrue(fixture.provider.bindings.isEmpty());
         assertEquals(NpcProvisioningAuditEntry.Action.UNASSIGN,
-                fixture.provisioning.auditTrail(PROVIDER, "npc-one").getLast().action());
+                TestLists.last(fixture.provisioning.auditTrail(PROVIDER, "npc-one")).action());
         assertEquals(NpcProvisioningAuditEntry.Outcome.ACCEPTED,
-                fixture.provisioning.auditTrail(PROVIDER, "npc-one").getLast().outcome());
+                TestLists.last(fixture.provisioning.auditTrail(PROVIDER, "npc-one")).outcome());
     }
 
     @Test
@@ -610,7 +611,7 @@ class NpcProvisioningServiceTest {
         assertTrue(fixture.provider.bindings.isEmpty());
         assertEquals(256, fixture.lifecycle.provisioningAudit().size());
 
-        NpcProvisioningAuditEntry first = fixture.lifecycle.provisioningAudit().getFirst();
+        NpcProvisioningAuditEntry first = fixture.lifecycle.provisioningAudit().get(0);
         fixture.lifecycle.completeProvisioningAudit(new NpcProvisioningAuditEntry(
                 first.eventId(), first.bindingId(), first.action(), first.providerId(),
                 first.providerInstanceId(), first.actorId(), first.oldProfileId(), first.newProfileId(),
@@ -723,7 +724,7 @@ class NpcProvisioningServiceTest {
                         .filter(event -> event.eventId().equals("pending-cancel-event"))
                         .findFirst().orElseThrow().outcome());
         assertEquals(NpcProvisioningAuditEntry.Outcome.ACCEPTED,
-                fixture.provisioning.auditTrail(PROVIDER, "npc-one").getLast().outcome());
+                TestLists.last(fixture.provisioning.auditTrail(PROVIDER, "npc-one")).outcome());
     }
 
     @Test
@@ -764,7 +765,7 @@ class NpcProvisioningServiceTest {
         assertEquals(NpcProvisioningUseCase.Status.REJECTED, result.status());
         assertEquals("duplicate-host-assignment", result.code());
         assertEquals(2, fixture.lifecycle.inspections().size());
-        assertTrue(fixture.provisioning.auditTrail(PROVIDER, "npc-one").getLast()
+        assertTrue(TestLists.last(fixture.provisioning.auditTrail(PROVIDER, "npc-one"))
                 .failureReason().contains("multiple durable assignments"));
     }
 

@@ -1,5 +1,8 @@
 package com.dwurdy.straja.adapter.out.minecraft;
 
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import com.dwurdy.straja.compat.ItemData;
+import com.dwurdy.straja.compat.CustomData;
 import com.dwurdy.straja.application.port.out.DeepScanGateway;
 import com.dwurdy.straja.domain.model.SeizedStack;
 import com.dwurdy.straja.domain.model.SnapshotItem;
@@ -7,18 +10,15 @@ import com.dwurdy.straja.domain.model.Tr;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.minecraftforge.items.IItemHandler;
 
 /**
  * Live deep-scan: ports the prototype's {@code cpSubStacks}/{@code cpDeepScan}/
@@ -162,7 +162,7 @@ public final class MinecraftDeepScanGateway implements DeepScanGateway {
     /** Reflective single-slot Curios lift — sibling of {@link #seizeCurios}. */
     private SeizedStack takeCurio(ServerPlayer player, int index, String slotPath) {
         try {
-            if (!net.neoforged.fml.ModList.get().isLoaded("curios")) return null;
+            if (!net.minecraftforge.fml.ModList.get().isLoaded("curios")) return null;
             var api = Class.forName("top.theillusivec4.curios.api.CuriosApi");
             Object opt = api.getMethod("getCuriosInventory",
                     net.minecraft.world.entity.LivingEntity.class).invoke(null, player);
@@ -185,7 +185,7 @@ public final class MinecraftDeepScanGateway implements DeepScanGateway {
     /** Reflective Curios extraction — mirrors {@link #scanCurios}; failures mean no extra slots. */
     private void seizeCurios(ServerPlayer player, List<SeizedStack> out) {
         try {
-            if (!net.neoforged.fml.ModList.get().isLoaded("curios")) return;
+            if (!net.minecraftforge.fml.ModList.get().isLoaded("curios")) return;
             var api = Class.forName("top.theillusivec4.curios.api.CuriosApi");
             Object opt = api.getMethod("getCuriosInventory",
                     net.minecraft.world.entity.LivingEntity.class).invoke(null, player);
@@ -227,7 +227,7 @@ public final class MinecraftDeepScanGateway implements DeepScanGateway {
      */
     private void scanCurios(ServerPlayer player, List<SnapshotItem> out) {
         try {
-            if (!net.neoforged.fml.ModList.get().isLoaded("curios")) return;
+            if (!net.minecraftforge.fml.ModList.get().isLoaded("curios")) return;
             var api = Class.forName("top.theillusivec4.curios.api.CuriosApi");
             Object opt = api.getMethod("getCuriosInventory",
                     net.minecraft.world.entity.LivingEntity.class).invoke(null, player);
@@ -257,7 +257,7 @@ public final class MinecraftDeepScanGateway implements DeepScanGateway {
         String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
         SnapshotItem row = new SnapshotItem(slotPath, id, stack.getCount(),
                 componentsTag(stack), stack.getHoverName().getString());
-        CustomData custom = stack.get(DataComponents.CUSTOM_DATA);
+        CustomData custom = CustomData.get(stack);
         if (custom != null) {
             for (String key : custom.copyTag().getAllKeys()) {
                 Tag value = custom.copyTag().get(key);
@@ -283,13 +283,11 @@ public final class MinecraftDeepScanGateway implements DeepScanGateway {
     /** Container enumeration order mirrors the prototype: CONTAINER + BUNDLE first, capability only when empty. */
     private static List<ItemStack> subStacks(ItemStack stack) {
         List<ItemStack> out = new ArrayList<>();
-        var container = stack.get(DataComponents.CONTAINER);
-        if (container != null) container.nonEmptyItems().forEach(out::add);
-        var bundle = stack.get(DataComponents.BUNDLE_CONTENTS);
-        if (bundle != null) bundle.items().forEach(out::add);
+        out.addAll(ItemData.containerItems(stack));
+        out.addAll(ItemData.bundleItems(stack));
         if (!out.isEmpty()) return out;
         try {
-            IItemHandler cap = stack.getCapability(Capabilities.ItemHandler.ITEM);
+            IItemHandler cap = stack.getCapability(ForgeCapabilities.ITEM_HANDLER).orElse(null);
             if (cap != null) {
                 for (int i = 0; i < cap.getSlots(); i++) {
                     ItemStack sub = cap.getStackInSlot(i);
@@ -304,9 +302,9 @@ public final class MinecraftDeepScanGateway implements DeepScanGateway {
 
     private void deepScanTag(ItemStack stack, String slotPath, List<SnapshotItem> out) {
         try {
-            Tag saved = stack.save(server.registryAccess());
+            Tag saved = stack.save(new CompoundTag());
             if (!(saved instanceof CompoundTag root)) return;
-            walkTag(root.getCompound("components"), slotPath, 0, out);
+            walkTag(root.getCompound("tag"), slotPath, 0, out);
         } catch (RuntimeException ignored) {
             // serialization impossible — plain stack already recorded
         }
@@ -324,11 +322,10 @@ public final class MinecraftDeepScanGateway implements DeepScanGateway {
             if (!id.isEmpty() && countKey != null && isNumericTag(compound.getTagType(countKey))) {
                 SnapshotItem row = new SnapshotItem(slotPath + ">deep", id,
                         compound.getInt(countKey), null, Tr.t("%s (in container)", id));
-                // Foreign storage formats still serialize vanilla components —
-                // lift custom_data strings when visible so a physically marked
+                // Foreign storage formats still serialize the item tag —
+                // lift its mod strings when visible so a physically marked
                 // deep item validates instead of reading as unmarked stock.
-                var components = compound.getCompound("components");
-                var customData = components.getCompound("minecraft:custom_data");
+                var customData = CustomData.strip(compound.getCompound("tag"));
                 for (String key : customData.getAllKeys()) {
                     if (customData.get(key) instanceof net.minecraft.nbt.StringTag st) {
                         row.data.put(key, st.getAsString());
@@ -352,7 +349,7 @@ public final class MinecraftDeepScanGateway implements DeepScanGateway {
 
     private String componentsTag(ItemStack stack) {
         try {
-            Tag saved = stack.save(server.registryAccess());
+            Tag saved = stack.save(new CompoundTag());
             return saved instanceof CompoundTag tag ? tag.toString() : null;
         } catch (RuntimeException e) {
             return null;

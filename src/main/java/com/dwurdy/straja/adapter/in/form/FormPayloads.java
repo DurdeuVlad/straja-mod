@@ -1,18 +1,14 @@
 package com.dwurdy.straja.adapter.in.form;
 
-import com.dwurdy.straja.StrajaMod;
+import com.dwurdy.straja.compat.StreamCodec;
+import com.dwurdy.straja.compat.Net;
 import com.dwurdy.straja.application.port.in.FormSessionUseCase;
 import com.dwurdy.straja.application.port.in.FormSessionUseCase.Submission;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.BiConsumer;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
  * Serverbound form payloads: the client sends only the opaque session id plus
@@ -34,18 +30,14 @@ public final class FormPayloads {
         submissionConsumer = consumer == null ? (player, submission) -> {} : consumer;
     }
 
-    public static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("1");
-        registrar.playToServer(Submit.TYPE, Submit.CODEC, FormPayloads::handleSubmit);
-        registrar.playToServer(Cancel.TYPE, Cancel.CODEC, FormPayloads::handleCancel);
+    public static void register() {
+        Net.playToServer(Submit.class, Submit.CODEC, FormPayloads::handleSubmit);
+        Net.playToServer(Cancel.class, Cancel.CODEC, FormPayloads::handleCancel);
     }
 
-    public record Submit(String sessionId, Map<String, String> values)
-            implements CustomPacketPayload {
-        public static final Type<Submit> TYPE = new Type<>(
-                ResourceLocation.fromNamespaceAndPath(StrajaMod.MOD_ID, "form_submit"));
+    public record Submit(String sessionId, Map<String, String> values) {
 
-        public static final StreamCodec<RegistryFriendlyByteBuf, Submit> CODEC = StreamCodec.of(
+        public static final StreamCodec<Submit> CODEC = StreamCodec.of(
                 (buf, payload) -> {
                     buf.writeUtf(payload.sessionId(), MAX_SESSION_ID);
                     buf.writeVarInt(payload.values().size());
@@ -67,29 +59,16 @@ public final class FormPayloads {
                     }
                     return new Submit(sessionId, values);
                 });
-
-        @Override
-        public Type<Submit> type() {
-            return TYPE;
-        }
     }
 
-    public record Cancel(String sessionId) implements CustomPacketPayload {
-        public static final Type<Cancel> TYPE = new Type<>(
-                ResourceLocation.fromNamespaceAndPath(StrajaMod.MOD_ID, "form_cancel"));
+    public record Cancel(String sessionId) {
 
-        public static final StreamCodec<RegistryFriendlyByteBuf, Cancel> CODEC = StreamCodec.of(
+        public static final StreamCodec<Cancel> CODEC = StreamCodec.of(
                 (buf, payload) -> buf.writeUtf(payload.sessionId(), MAX_SESSION_ID),
                 buf -> new Cancel(buf.readUtf(MAX_SESSION_ID)));
-
-        @Override
-        public Type<Cancel> type() {
-            return TYPE;
-        }
     }
 
-    private static void handleSubmit(Submit payload, IPayloadContext context) {
-        if (!(context.player() instanceof ServerPlayer player)) return;
+    private static void handleSubmit(Submit payload, ServerPlayer player) {
         var submission = FormSessionBridge.consume(
                 player.getUUID(), payload.sessionId(), payload.values());
         submission.ifPresent(s -> {
@@ -103,8 +82,7 @@ public final class FormPayloads {
         }
     }
 
-    private static void handleCancel(Cancel payload, IPayloadContext context) {
-        if (!(context.player() instanceof ServerPlayer player)) return;
+    private static void handleCancel(Cancel payload, ServerPlayer player) {
         FormSessionBridge.cancelSession(player.getUUID(), payload.sessionId());
     }
 }

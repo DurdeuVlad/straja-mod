@@ -8,20 +8,21 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.component.WrittenBookContent;
-import net.minecraft.server.network.Filterable;
 import com.dwurdy.straja.domain.model.Text;
 
 /** Loads the guard manual in the server language from data so the handbook is maintainable content. */
 public final class GuardManualContent {
     private static final String MANUALS = "/data/straja/manual/";
     private static final Gson GSON = new Gson();
-    private static WrittenBookContent cached;
+    private static ManualBook cached;
     private static String cachedResource = "";
+
+    /** The finished book. */
+    public record ManualBook(String title, String author, List<Component> pages) {}
 
     private GuardManualContent() {}
 
-    public static WrittenBookContent content() {
+    public static ManualBook content() {
         String resource = MANUALS + Tr.language() + ".json";
         if (GuardManualContent.class.getResource(resource) == null) {
             resource = MANUALS + Tr.SOURCE_LANGUAGE + ".json";
@@ -35,7 +36,7 @@ public final class GuardManualContent {
         }
     }
 
-    private static WrittenBookContent load(String resource) {
+    private static ManualBook load(String resource) {
         try (InputStream stream = GuardManualContent.class.getResourceAsStream(resource)) {
             if (stream == null) throw new IllegalStateException("Missing " + resource);
             try (InputStreamReader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
@@ -44,13 +45,12 @@ public final class GuardManualContent {
                     throw new IllegalStateException("Manual has no pages");
                 }
                 var pages = file.pages.stream()
-                        .<Filterable<Component>>map(page -> Filterable.passThrough(Component.literal(
-                                clean(page.title) + "\n\n" + clean(page.body))))
+                        .<Component>map(page -> Component.literal(
+                                clean(page.title) + "\n\n" + clean(page.body)))
                         .toList();
-                return new WrittenBookContent(
-                        Filterable.passThrough(clean(file.title)),
-                        clean(file.author).isBlank() ? "Straja" : clean(file.author),
-                        0, pages, true);
+                return new ManualBook(
+                        clean(file.title),
+                        clean(file.author).isBlank() ? "Straja" : clean(file.author), pages);
             }
         } catch (Exception error) {
             com.dwurdy.straja.StrajaMod.LOGGER.error(
@@ -59,13 +59,9 @@ public final class GuardManualContent {
         }
     }
 
-    private static WrittenBookContent fallback() {
-        return new WrittenBookContent(
-                Filterable.passThrough(Tr.t("The Straja Manual")),
-                "Straja", 0,
-                List.of(Filterable.<Component>passThrough(Component.literal(
-                        Tr.t("Manual unavailable\n\nAsk the Commissioner for a new copy.")))),
-                true);
+    private static ManualBook fallback() {
+        return new ManualBook(Tr.t("The Straja Manual"), "Straja", List.of(Component.literal(
+                Tr.t("Manual unavailable\n\nAsk the Commissioner for a new copy."))));
     }
 
     private static String clean(String value) {

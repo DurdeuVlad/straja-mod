@@ -1,5 +1,6 @@
 package com.dwurdy.straja.npc;
 
+import com.dwurdy.straja.TestLists;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -219,8 +220,8 @@ class NpcContentProfileTest {
                 .findFirst()
                 .orElseThrow();
         assertEquals(2, answer.inputs().size());
-        assertEquals(false, answer.inputs().getFirst().visible());
-        assertEquals(120, answer.inputs().getLast().maxLength());
+        assertEquals(false, answer.inputs().get(0).visible());
+        assertEquals(120, TestLists.last(answer.inputs()).maxLength());
     }
 
     @Test
@@ -233,7 +234,7 @@ class NpcContentProfileTest {
         assertEquals(NpcContentId.of("straja.armorer.orders"), profile.contentId());
         assertEquals(NpcProfileId.of("straja:armorer"), profile.profileId());
         assertEquals(3, profile.actions().size());
-        assertEquals(NpcContentId.of("duty-kit"), profile.actions().getFirst().actionId());
+        assertEquals(NpcContentId.of("duty-kit"), profile.actions().get(0).actionId());
         assertEquals(2, profile.quests().size());
         assertTrue(profile.requiredCapabilities().contains(
                 com.dwurdy.straja.domain.model.NpcCapability.QUEST_JOURNAL));
@@ -252,7 +253,7 @@ class NpcContentProfileTest {
                 action.actionId().equals(NpcContentId.of("report-submit"))));
         assertTrue(profile.requiredCapabilities().contains(
                 com.dwurdy.straja.domain.model.NpcCapability.ACTION_INPUT));
-        assertEquals(NpcContentId.of("secretary-bureaucracy"), profile.quests().getFirst().questId());
+        assertEquals(NpcContentId.of("secretary-bureaucracy"), profile.quests().get(0).questId());
     }
 
     @Test
@@ -285,7 +286,7 @@ class NpcContentProfileTest {
                 action.actionId().equals(NpcContentId.of("archive-folder-create"))));
         assertTrue(profile.requiredCapabilities().contains(
                 com.dwurdy.straja.domain.model.NpcCapability.QUEST_JOURNAL));
-        assertEquals(NpcContentId.of("archive-records"), profile.quests().getFirst().questId());
+        assertEquals(NpcContentId.of("archive-records"), profile.quests().get(0).questId());
     }
 
     @Test

@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 class ArchitectureBoundaryTest {
     private static final Path SRC = Path.of("src/main/java/com/dwurdy/straja");
     private static final List<String> FORBIDDEN = List.of(
-            "net.minecraft.", "net.neoforged.", "com.mojang.",
+            "net.minecraft.", "net.minecraftforge.", "com.mojang.",
             "io.github.mortuusars.envelope.", "net.mcreator.adysdecorations.",
             "noppes.npcs.", "storynpc.");
 

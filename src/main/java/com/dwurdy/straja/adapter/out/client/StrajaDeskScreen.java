@@ -1,5 +1,6 @@
 package com.dwurdy.straja.adapter.out.client;
 
+import com.dwurdy.straja.compat.Net;
 import com.dwurdy.straja.adapter.in.menu.DeskGuiMenu;
 import com.dwurdy.straja.adapter.in.menu.DeskIcon;
 import com.dwurdy.straja.adapter.in.menu.DeskWire;
@@ -24,7 +25,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The purpose-built desk screen. Renders the server's {@link DeskWire.View}
@@ -211,13 +211,13 @@ public class StrajaDeskScreen extends AbstractContainerScreen<DeskGuiMenu> {
         return iconCache.computeIfAbsent(itemId, id -> {
             Item item = null;
             try {
-                item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(id));
+                item = BuiltInRegistries.ITEM.get(new ResourceLocation(id));
             } catch (RuntimeException malformed) {
                 // unparseable server-provided id — fall through to fallback
             }
             if (item == null || item == Items.AIR) {
                 item = BuiltInRegistries.ITEM.get(
-                        ResourceLocation.parse(DeskIcon.FALLBACK_ITEM));
+                        new ResourceLocation(DeskIcon.FALLBACK_ITEM));
             }
             return item == null ? ItemStack.EMPTY : new ItemStack(item);
         });
@@ -226,8 +226,15 @@ public class StrajaDeskScreen extends AbstractContainerScreen<DeskGuiMenu> {
     private void press(DeskWire.Tile cell) {
         DeskWire.View view = getMenu().view();
         if (view == null) return;
-        PacketDistributor.sendToServer(
+        Net.sendToServer(
                 new DeskPayloads.Click(view.sessionId(), view.seq(), cell.slot()));
+    }
+
+    /** 1.20.1 container screens darken the world behind them only when asked. */
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        renderBackground(graphics);
+        super.render(graphics, mouseX, mouseY, partialTick);
     }
 
     @Override

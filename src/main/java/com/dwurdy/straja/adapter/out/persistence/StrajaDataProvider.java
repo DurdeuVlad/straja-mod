@@ -42,7 +42,7 @@ public final class StrajaDataProvider {
 
     public static JsonStore get(MinecraftServer server, String name) {
         DimensionDataStorage storage = server.overworld().getDataStorage();
-        return storage.computeIfAbsent(JsonStore.factory(), "straja_" + name);
+        return storage.computeIfAbsent(JsonStore::load, JsonStore::new, "straja_" + name);
     }
 
     public static CompoundTag data(MinecraftServer server, String name) {

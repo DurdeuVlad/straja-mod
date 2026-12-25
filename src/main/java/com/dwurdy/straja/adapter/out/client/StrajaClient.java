@@ -1,36 +1,29 @@
 package com.dwurdy.straja.adapter.out.client;
 
-import com.dwurdy.straja.StrajaMod;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.minecraft.client.gui.screens.MenuScreens;
 import com.dwurdy.straja.adapter.in.menu.DeskPayloads;
 import com.dwurdy.straja.adapter.in.network.CustodyVisualPayload;
 import com.dwurdy.straja.adapter.in.npc.StrajaNpcEntity;
 import com.dwurdy.straja.bootstrap.StrajaMenus;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
-import net.neoforged.neoforge.client.gui.ConfigurationScreen;
-import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.common.MinecraftForge;
 
-/** Client-only registrations: NPC renderer, screens, and the config editor GUI. */
-@Mod(value = StrajaMod.MOD_ID, dist = Dist.CLIENT)
-public class StrajaClient {
-    public StrajaClient(IEventBus modBus, ModContainer container) {
+/** Client-only registrations: the NPC renderer and the screens. */
+public final class StrajaClient {
+    private StrajaClient() {}
+
+    public static void register(IEventBus modBus) {
         StrajaClientVisuals visuals = new StrajaClientVisuals();
         CustodyVisualPayload.setClientConsumer(visuals::accept);
-        NeoForge.EVENT_BUS.register(visuals);
-        modBus.addListener(EntityRenderersEvent.RegisterRenderers.class,
-                event -> event.registerEntityRenderer(
-                        StrajaNpcEntity.NPC.get(), StrajaNpcRenderer::new));
-        modBus.addListener(RegisterMenuScreensEvent.class, event -> {
-            event.register(StrajaMenus.FORM.get(), StrajaFormScreen::new);
-            event.register(StrajaMenus.DESK.get(), StrajaDeskScreen::new);
-        });
+        MinecraftForge.EVENT_BUS.register(visuals);
+        modBus.addListener((EntityRenderersEvent.RegisterRenderers event) ->
+                event.registerEntityRenderer(StrajaNpcEntity.NPC.get(), StrajaNpcRenderer::new));
+        modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> {
+            MenuScreens.register(StrajaMenus.FORM.get(), StrajaFormScreen::new);
+            MenuScreens.register(StrajaMenus.DESK.get(), StrajaDeskScreen::new);
+        }));
         DeskPayloads.setClientPageConsumer(StrajaDeskScreen::acceptPage);
-        // Exposes straja-server.toml through the mod list "Config" button.
-        container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
     }
 }

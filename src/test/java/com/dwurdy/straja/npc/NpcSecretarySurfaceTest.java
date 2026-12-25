@@ -98,8 +98,8 @@ class NpcSecretarySurfaceTest {
         assertTrue(surface.actions().stream()
                 .flatMap(candidate -> candidate.inputs().stream())
                 .allMatch(input -> input.maxLength() <= 512));
-        assertEquals(surface.actions().size(), surface.dialogue().getFirst().choices().size());
-        assertEquals(NpcSurfaceSnapshot.QuestState.ACTIVE, surface.quests().getFirst().state());
+        assertEquals(surface.actions().size(), surface.dialogue().get(0).choices().size());
+        assertEquals(NpcSurfaceSnapshot.QuestState.ACTIVE, surface.quests().get(0).state());
     }
 
     @Test

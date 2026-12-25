@@ -1,5 +1,6 @@
 package com.dwurdy.straja.application.service;
 
+import com.dwurdy.straja.TestLists;
 import com.dwurdy.straja.application.StrajaContext;
 import com.dwurdy.straja.application.port.out.PosterBoardGateway;
 import com.dwurdy.straja.domain.model.BountyRecord;
@@ -111,7 +112,7 @@ class PosterServiceTest {
                 "the cadence swap walks the active list");
         clock.advance(ctx.policies().posterCycleSeconds * 1_000L + 1_000L);
         posters.tick();
-        assertEquals("face:Alpha:10", board.calls.getLast(),
+        assertEquals("face:Alpha:10", TestLists.last(board.calls),
                 "the index wraps to the front of the feed");
     }
 
@@ -130,7 +131,7 @@ class PosterServiceTest {
         board.watchers = 0;
         clock.advance(ctx.policies().posterCycleSeconds * 1_000L + 1_000L);
         posters.tick();
-        assertEquals("face:Beta:20", board.calls.getLast(),
+        assertEquals("face:Beta:20", TestLists.last(board.calls),
                 "the swap resumes once the room empties — after a full quiet cadence");
     }
 

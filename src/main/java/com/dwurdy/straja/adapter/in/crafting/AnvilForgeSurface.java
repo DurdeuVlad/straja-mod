@@ -1,19 +1,19 @@
 package com.dwurdy.straja.adapter.in.crafting;
 
+import com.dwurdy.straja.compat.ItemData;
+import com.dwurdy.straja.compat.CustomData;
 import com.dwurdy.straja.adapter.out.minecraft.MinecraftPlayerGateway;
 import com.dwurdy.straja.application.service.ArtifactRegistryService;
 import com.dwurdy.straja.application.service.ForgeryService;
 import com.dwurdy.straja.bootstrap.StrajaRuntime;
 import com.dwurdy.straja.domain.model.Tr;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.item.component.ItemLore;
-import net.neoforged.neoforge.event.AnvilUpdateEvent;
-import net.neoforged.neoforge.event.entity.player.AnvilRepairEvent;
+import net.minecraftforge.event.AnvilUpdateEvent;
+import net.minecraftforge.event.entity.player.AnvilRepairEvent;
 import java.util.List;
 
 /**
@@ -29,6 +29,8 @@ import java.util.List;
  */
 public final class AnvilForgeSurface {
     private static final String STAMP = "straja:seal_stamp";
+    /** On the preview only: finds the item again after a shift-click moved it. */
+    private static final String PENDING_KEY = "StrajaAnvilPending";
 
     private static String idOf(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return "";
@@ -36,7 +38,7 @@ public final class AnvilForgeSurface {
     }
 
     private static String dataOf(ItemStack stack, String key) {
-        CustomData data = stack == null ? null : stack.get(DataComponents.CUSTOM_DATA);
+        CustomData data = CustomData.get(stack);
         return data == null ? "" : data.copyTag().getString(key);
     }
 
@@ -66,6 +68,7 @@ public final class AnvilForgeSurface {
         }
         ItemStack output = left.copy();
         output.setCount(1);
+        CustomData.update(output, tag -> tag.putString(PENDING_KEY, "1"));
         event.setOutput(output);
         event.setMaterialCost(1);
         // mayPickup requires a positive cost — a zero-XP config would make
@@ -78,8 +81,12 @@ public final class AnvilForgeSurface {
         if (runtime == null) return;
         ItemStack left = event.getLeft();
         ItemStack right = event.getRight();
-        ItemStack output = event.getOutput();
+        // A shift-click has already moved the item: the event then carries an
+        // empty stack, and the struck item waits in the inventory.
+        ItemStack output = event.getOutput().isEmpty()
+                ? pendingIn(event.getEntity().getInventory()) : event.getOutput();
         if (output.isEmpty() || !STAMP.equals(idOf(right))) return;
+        CustomData.update(output, tag -> tag.remove(PENDING_KEY));
         String leftId = idOf(left);
         if (!runtime.policies().artifactRegulatedItemIds.contains(leftId)) return;
         // Re-check the mark at take-time: the input actually consumed gets
@@ -104,11 +111,19 @@ public final class AnvilForgeSurface {
         }
     }
 
+    private static ItemStack pendingIn(Inventory inventory) {
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            ItemStack stack = inventory.getItem(slot);
+            if (!dataOf(stack, PENDING_KEY).isBlank()) return stack;
+        }
+        return ItemStack.EMPTY;
+    }
+
     /** The physical mark: claim data on the item + a lore line the player
      * (and any inspector who handles it) can read. */
     private static void stamp(ItemStack stack, String marking,
                               String claimedSerial, String tier) {
-        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+        CustomData.update(stack, tag -> {
             tag.putString(ArtifactRegistryService.MARK_KEY, marking);
             if (claimedSerial != null) {
                 tag.putString(ArtifactRegistryService.SERIAL_KEY, claimedSerial);
@@ -117,10 +132,7 @@ public final class AnvilForgeSurface {
                 tag.putString(ForgeryService.TIER_KEY, tier);
             }
         });
-        ItemLore lore = stack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY);
-        List<Component> lines = new java.util.ArrayList<>(lore.lines());
-        lines.add(Component.literal(Tr.t("Mark: %s", marking)));
-        stack.set(DataComponents.LORE, new ItemLore(lines));
+        ItemData.addLore(stack, Component.literal(Tr.t("Mark: %s", marking)));
     }
 
     private AnvilForgeSurface() {}

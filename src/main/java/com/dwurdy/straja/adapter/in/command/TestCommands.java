@@ -1382,7 +1382,7 @@ final class TestCommands {
                     var server = runtime.server();
                     var rt = Runtime.getRuntime();
                     var custody = runtime.context().custody().read();
-                    var ticks = server.getTickTimesNanos();
+                    var ticks = server.tickTimes;
                     var sb = new StringBuilder(ticks.length * 8);
                     for (int i = 0; i < ticks.length; i++) {
                         if (i > 0) sb.append(',');
@@ -1390,7 +1390,7 @@ final class TestCommands {
                     }
                     send(ctx, "perf"
                             + " tick=" + server.getTickCount()
-                            + " avgTickNanos=" + server.getAverageTickTimeNanos()
+                            + " avgTickNanos=" + (long) (server.getAverageTickTime() * 1_000_000f)
                             + " heapUsedBytes=" + (rt.totalMemory() - rt.freeMemory())
                             + " heapMaxBytes=" + rt.maxMemory()
                             + " onlinePlayers=" + server.getPlayerList().getPlayers().size()
@@ -1574,8 +1574,7 @@ final class TestCommands {
                                                     var level = ctx.getSource().getServer()
                                                             .getLevel(net.minecraft.resources.ResourceKey
                                                                     .create(net.minecraft.core.registries.Registries.DIMENSION,
-                                                                            net.minecraft.resources.ResourceLocation
-                                                                                    .parse(p.dimension())));
+                                                                            new net.minecraft.resources.ResourceLocation(p.dimension())));
                                                     if (level == null) { send(ctx, "unknown dimension"); return; }
                                                     var entity = com.dwurdy.straja.adapter.in.npc.StrajaNpcEntity
                                                             .spawn(level, x + 0.5, y, z + 0.5,

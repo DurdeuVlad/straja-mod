@@ -403,7 +403,7 @@ class NpcBindingLifecycleTest {
         assertEquals(NpcProviderResult.Status.ACCEPTED, result.status());
         assertEquals(candidate, lifecycle.bindings().get(candidate.bindingId()));
         assertEquals(NpcProvisioningAuditEntry.Outcome.ACCEPTED,
-                lifecycle.provisioningAudit().getFirst().outcome());
+                lifecycle.provisioningAudit().get(0).outcome());
         assertTrue(repository.store.pendingProvisioningCandidates.isEmpty());
     }
 
@@ -443,8 +443,8 @@ class NpcBindingLifecycleTest {
 
         assertEquals(NpcProviderResult.Status.REJECTED, result.status());
         assertEquals(NpcProvisioningAuditEntry.Outcome.REJECTED,
-                lifecycle.provisioningAudit().getFirst().outcome());
-        assertEquals("projection-rejected", lifecycle.provisioningAudit().getFirst().resultCode());
+                lifecycle.provisioningAudit().get(0).outcome());
+        assertEquals("projection-rejected", lifecycle.provisioningAudit().get(0).resultCode());
         assertTrue(repository.store.pendingProvisioningCandidates.isEmpty());
     }
 
@@ -504,7 +504,7 @@ class NpcBindingLifecycleTest {
         assertTrue(lifecycle.bindings().isEmpty());
         assertTrue(lifecycle.inspections().isEmpty());
         assertEquals(NpcProvisioningAuditEntry.Outcome.ACCEPTED,
-                lifecycle.provisioningAudit().getFirst().outcome());
+                lifecycle.provisioningAudit().get(0).outcome());
         assertTrue(repository.store.pendingProvisioningCandidates.isEmpty());
     }
 
@@ -604,7 +604,7 @@ class NpcBindingLifecycleTest {
 
         assertEquals(first, second);
         assertEquals(1, first.size());
-        assertEquals("", first.getFirst().externalNpcId());
+        assertEquals("", first.get(0).externalNpcId());
         assertEquals(1, legacy.npcs.size());
     }
 

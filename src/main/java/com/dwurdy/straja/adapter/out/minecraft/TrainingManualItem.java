@@ -1,8 +1,6 @@
 package com.dwurdy.straja.adapter.out.minecraft;
 
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.network.protocol.game.ClientboundOpenBookPacket;
-import net.minecraft.server.level.ServerPlayer;
+import com.dwurdy.straja.compat.ItemData;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
@@ -20,19 +18,14 @@ public final class TrainingManualItem extends WrittenBookItem {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (!stack.has(DataComponents.WRITTEN_BOOK_CONTENT)) {
-            stack.set(DataComponents.WRITTEN_BOOK_CONTENT, GuardManualContent.content());
+        if (!ItemData.hasBook(stack)) {
+            var manual = GuardManualContent.content();
+            ItemData.writeBook(stack, manual.title(), manual.author(), manual.pages());
         }
-        if (player instanceof ServerPlayer serverPlayer) {
-            // Vanilla openItemGui gates the packet on stack.is(Items.WRITTEN_BOOK),
-            // which a custom subclass never matches — the book would return SUCCESS
-            // yet never open on a real client. Send the vanilla open-book packet
-            // directly; the client's BookAccess.fromItem is component-gated, so the
-            // WRITTEN_BOOK_CONTENT component set above is sufficient.
-            WrittenBookItem.resolveBookComponents(
-                    stack, serverPlayer.createCommandSourceStack(), serverPlayer);
-            serverPlayer.containerMenu.broadcastChanges();
-            serverPlayer.connection.send(new ClientboundOpenBookPacket(hand));
+        // On 1.20.1 the open-book packet only opens items of the type
+        // written_book, so the player's own game opens the pages.
+        if (level.isClientSide()) {
+            com.dwurdy.straja.adapter.out.client.ManualBookOpener.open(stack);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
     }
