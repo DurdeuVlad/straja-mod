@@ -213,13 +213,13 @@ public final class MinecraftContainerGateway implements WorldContainerGateway {
         return out;
     }
 
-    /** Rebuilds a stack from SNBT (ItemStack.of); falls back to id+count. */
+    /** {@code count} items of the stack in the SNBT, plain ones when it cannot be read. */
     private ItemStack stackFromSnbt(String itemId, int count, String snbt, Item fallback) {
         if (snbt != null && !snbt.isBlank()) {
             try {
                 var tag = net.minecraft.nbt.TagParser.parseTag(snbt);
                 var parsed = ItemStack.of(tag);
-                if (!parsed.isEmpty()) return parsed;
+                if (!parsed.isEmpty()) return parsed.copyWithCount(count);
             } catch (Exception ignored) {
                 // malformed SNBT — plain stack below
             }
