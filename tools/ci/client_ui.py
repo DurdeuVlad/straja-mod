@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Advisory real-client UI verification — MC Pilot + Xvfb.
 
-Launches a genuine NeoForge 1.21.1 client under Xvfb/Mesa on a hosted
+Launches a genuine Forge 1.20.1 client under Xvfb/Mesa on a hosted
 runner, joins the disposable combined-profile server built from the exact
 staged JAR, drives declarative scenario steps through the `mct` CLI
 (semantic state first, screenshots as retained evidence), and reports an
@@ -1125,9 +1125,9 @@ def run_client_ui(args, log=print) -> dict:
         prof = server_manifest["profiles"][args.profile]
         sh.verify_artifact(args.jar, sha256=args.jar_sha256,
                            label="straja artifact")
-        argfile = sh.provision_neoforge(
+        argfile = sh.provision_forge(
             server_dir, server_manifest,
-            os.path.join(args.dep_cache, "neoforge"), log)
+            os.path.join(args.dep_cache, "forge"), log)
         dep_paths = [sh.download_dependency(server_manifest["dependencies"][d],
                                             args.dep_cache)
                      for d in prof["deps"]]

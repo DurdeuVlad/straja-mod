@@ -7,8 +7,8 @@ name: CI
 
 on:
   push:
-    branches: [main]
-    tags: ['v*']
+    branches: ['ver/1.20.1']
+    tags: ['v*-mc1.20.1*']
   pull_request:
   merge_group:
 
@@ -45,33 +45,33 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Set up Java 21
+      - name: Set up Java 17 and 21
+        # Minecraft 1.20.1 compiles for and runs on 17; Gradle and its Forge plugin need 21.
         uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
         with:
           distribution: temurin
-          java-version: 21
+          java-version: |
+            17
+            21
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
 
-      - name: Build and test
+      - name: Fetch dependencies
         run: |
           chmod +x gradlew
-          ./gradlew test jar --no-daemon --stacktrace
+          bash .github/scripts/gradle-retry.sh compileGameTestJava compileTestJava --no-daemon
+
+      - name: Build and test
+        run: ./gradlew test jar --no-daemon --stacktrace
 
       - name: GameTests (headless server)
         # Two dedicated servers run sequentially — a single Gradle invocation
         # launches both JVMs concurrently and starves the batch placement on
         # small runners (matches the rc.yml split).
         #
-        # Each suite runs under a hard time bound with one retry. A vanilla
-        # chunk-visibility race can leave a leading GameTestInfo's chunks
-        # "not entity ticking" forever — the test never starts, its
-        # timeoutTicks never counts, and the batch ticks until the job
-        # timeout cancels it (seen on #241's run). GameTestChunkWatchdog
-        # re-fires the lost notification each batch; the bound + retry here
-        # turns any residual occurrence into a bounded, diagnosable failure
-        # instead of a 20-minute stall.
+        # Each suite runs under a hard time bound with one retry, so a server
+        # that hangs is a bounded, diagnosable failure instead of a stalled job.
         run: |
           run_gametest () {
             local task="$1"
@@ -129,10 +129,10 @@ jobs:
     name: Dependency graph submission
     # GitHub's dependency graph cannot scan Groovy build files; resolved
     # dependencies are submitted instead. Baseline snapshots come from pushes
-    # to main; head snapshots come from same-repo PRs (fork tokens are
+    # to ver/1.20.1; head snapshots come from same-repo PRs (fork tokens are
     # read-only and cannot submit).
     if: >-
-      (github.event_name == 'push' && github.ref == 'refs/heads/main')
+      (github.event_name == 'push' && github.ref == 'refs/heads/ver/1.20.1')
       || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == false)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -142,11 +142,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Set up Java 21
+      - name: Set up Java 17 and 21
+        # Minecraft 1.20.1 compiles for and runs on 17; Gradle and its Forge plugin need 21.
         uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
         with:
           distribution: temurin
-          java-version: 21
+          java-version: |
+            17
+            21
 
       - name: Make Gradle wrapper executable
         run: chmod +x gradlew

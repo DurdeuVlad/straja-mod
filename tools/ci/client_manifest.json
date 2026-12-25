@@ -11,18 +11,18 @@
     }
   },
   "clientMod": {
-    "file": "mct-client-mod-neoforge-1.21.1.jar",
-    "url": "https://github.com/kzheart/mc-pilot/releases/download/v0.14.0/mct-client-mod-neoforge-1.21.1.jar",
-    "sha256": "d89bd309af94c0afe6b37dc03f8e9a689b4dabf95ff53f3f04fc7df9a7587788",
-    "sha512": "7b0a5a0eaefac999bfb94c7031b08483251f59d19b401124ce91f5cb30468a84bfd02b34ae606fa0398900202f2157bc412cf835f054395c3ba9522f43428b5d",
-    "size": 285602,
+    "file": "mct-client-mod-neoforge-1.20.1.jar",
+    "url": "https://github.com/kzheart/mc-pilot/releases/download/v0.14.0/mct-client-mod-neoforge-1.20.1.jar",
+    "sha256": "268789d7d990d7beb5f7f8356025a878329d5ae8e5769175f7066347f45905b5",
+    "sha512": "d496ec3c3af270826aac1cd1f8dea6b5c22a0ac5a991bbe00368663d07a256476031db85af9fcce7aa40682514b35dad44615335dc76005ecf05108e5bdc0eb7",
+    "size": 284341,
     "expectedModId": "mct",
-    "note": "The 0.14.0 catalog maps the 1.21.1/neoforge variant to a v0.9.1 release that no longer exists; the runner pre-seeds the mct mod cache with this pinned asset and verifies its URL, digests, size, and mod ID before use."
+    "note": "The 0.14.0 catalog maps the 1.20.1/neoforge variant to a v0.9.1 release that no longer exists; the runner pre-seeds the mct mod cache with this pinned asset and verifies its URL, digests, size, and mod ID before use."
   },
   "client": {
     "name": "ci-straja",
     "loader": "neoforge",
-    "minecraftVersion": "1.21.1",
+    "minecraftVersion": "1.20.1",
     "account": "ci_straja",
     "language": "en_us",
     "resolution": "1280x720x24",

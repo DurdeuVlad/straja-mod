@@ -7,11 +7,11 @@ name: Stable release promotion
 on:
   push:
     tags:
-      - 'v[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-mc1.20.1'
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Stable tag to promote (e.g. v0.2.0)'
+        description: 'Stable tag to promote (e.g. v1.2.1-mc1.20.1)'
         required: true
       dry_run:
         description: 'Validate and plan only; perform no external mutation'
@@ -64,6 +64,13 @@ jobs:
           python3 tools/ci/release_contract.py version
           --properties gradle.properties --tag "$TAG"
 
+      - name: Collect release notes
+        # Players read these on CurseForge: the CHANGELOG section of this
+        # version for this Minecraft version. Fails when the section is missing.
+        run: |
+          python3 tools/ci/publish.py notes --tag "$TAG" --out release-notes.md
+          echo "VERSION=$(grep -Po '(?<=^mod_version=).*' gradle.properties)" >> "$GITHUB_ENV"
+
       - name: Locate highest green matching RC
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -98,13 +105,8 @@ jobs:
           --repo "$GITHUB_REPOSITORY"
 
       - name: Validate promotion configuration
-        # CurseForge is the required external target. Modrinth is opt-in:
-        # when both its values are configured the promote step runs;
-        # otherwise it is skipped cleanly.
         env:
-          MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
           CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
-          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
           CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
         run: |
           missing=()
@@ -115,60 +117,33 @@ jobs:
             exit 1
           fi
           echo "CURSEFORGE_PROJECT_ID=$CURSEFORGE_PROJECT_ID" >> "$GITHUB_ENV"
-          if [[ -n "$MODRINTH_PROJECT_ID" && -n "$MODRINTH_TOKEN" ]]; then
-            echo "MODRINTH_ENABLED=true" >> "$GITHUB_ENV"
-            echo "MODRINTH_PROJECT_ID=$MODRINTH_PROJECT_ID" >> "$GITHUB_ENV"
-          else
-            echo "MODRINTH_ENABLED=false" >> "$GITHUB_ENV"
-            echo "::notice::Modrinth not configured — Modrinth promotion skipped"
-          fi
-
-      - name: Promote Modrinth RC metadata to release
-        if: env.MODRINTH_ENABLED == 'true'
-        env:
-          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
-        run: >-
-          python3 tools/ci/publish.py modrinth
-          --project-id "$MODRINTH_PROJECT_ID"
-          --tag "$TAG" --name "Straja ${TAG#v}"
-          --promote-from "$RC_TAG"
-          --sha256 "$(python3 -c "import json;print(json.load(open('rc-manifest.json'))['sha256'])")"
-          --game-versions 1.21.1 --loaders neoforge
-          --ledger modrinth-ledger.json
-          ${{ env.DRY_RUN == 'true' && '--dry-run' || '' }}
 
       - name: Upload exact bytes to CurseForge as release
-        # CurseForge has no metadata-promotion endpoint; the identical
-        # already-tested JAR bytes are uploaded with releaseType=release.
+        # The only CurseForge upload of these bytes: the candidate stays on
+        # GitHub, because CurseForge refuses the same file twice.
         # Hash matching makes a repeat upload a no-op.
         env:
           CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
-          CURSEFORGE_GAME_VERSIONS: ${{ vars.CURSEFORGE_GAME_VERSIONS }}
         run: >-
           python3 tools/ci/publish.py curseforge
           --project-id "$CURSEFORGE_PROJECT_ID"
-          --tag "$TAG" --name "Straja ${TAG#v}"
+          --tag "$TAG" --name "Straja ${VERSION} (Forge 1.20.1)"
           --release-type release --jar "$RC_JAR"
-          --game-versions "${CURSEFORGE_GAME_VERSIONS:-1.21.1,NeoForge}"
-          --changelog "Stable release $TAG — promoted byte-identically from $RC_TAG. See GitHub release for the full evidence ledger."
+          --game-versions "1.20.1,Forge,NeoForge,Java 17,Client,Server"
+          --changelog-file release-notes.md
           --ledger curseforge-ledger.json
           ${{ env.DRY_RUN == 'true' && '--dry-run' || '' }}
 
       - name: Finalize GitHub stable release (last)
-        # GitHub is the release ledger: created/marked latest only after
-        # every external target verified or recorded.
+        # GitHub is the release ledger: created only after CurseForge has the
+        # file. Never marked latest, that badge belongs to the 1.21.1 line.
         if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          LEDGERS=""
-          for f in modrinth-ledger.json curseforge-ledger.json; do
-            [ -f "$f" ] && LEDGERS="$LEDGERS $f"
-          done
-          python3 tools/ci/publish.py merge-ledger --ledgers $LEDGERS \
-            --out publication-ledger.json 2>/dev/null || \
-            echo '{"entries":[]}' > publication-ledger.json
+          python3 tools/ci/publish.py merge-ledger --ledgers curseforge-ledger.json \
+            --out publication-ledger.json
           # External steps must have succeeded (or dry-run) before the
           # stable release is finalized.
           if [ "$DRY_RUN" != "true" ]; then
@@ -176,26 +151,27 @@ jobs:
           import json, sys
           entries = json.load(open("publication-ledger.json"))["entries"]
           bad = [e for e in entries
-                 if e["platform"] in ("modrinth", "curseforge")
-                 and e["state"] not in ("published", "promoted", "noop")]
+                 if e["platform"] == "curseforge"
+                 and e["state"] not in ("published", "noop")]
           if bad:
               sys.exit(f"external promotion incomplete: "
                        f"{[(e['platform'], e['state']) for e in bad]}")
           PYEOF
           fi
           cp "$RC_JAR" . 2>/dev/null || true
-          NOTES="Stable release $TAG. Promoted byte-identically from verified RC $RC_TAG. Publication ledger attached."
+          NOTES="$(cat release-notes.md)
+
+          Promoted byte-identically from the tested candidate $RC_TAG."
           if [ "$DRY_RUN" = "true" ]; then
             python3 tools/ci/publish.py github --repo "$GITHUB_REPOSITORY" \
-              --tag "$TAG" --name "Straja ${TAG#v}" --notes "$NOTES" \
-              --commit "${{ steps.tag.outputs.commit }}" --latest --dry-run \
+              --tag "$TAG" --name "Straja $VERSION for Minecraft 1.20.1" --notes "$NOTES" \
+              --commit "${{ steps.tag.outputs.commit }}" --dry-run \
               --files straja-*.jar rc-manifest.json publication-ledger.json \
               --ledger github-ledger.json
           else
             python3 tools/ci/publish.py github --repo "$GITHUB_REPOSITORY" \
-              --tag "$TAG" --name "Straja ${TAG#v}" --notes "$NOTES" \
-              --commit "${{ steps.tag.outputs.commit }}" --latest \
-              --generate-notes \
+              --tag "$TAG" --name "Straja $VERSION for Minecraft 1.20.1" --notes "$NOTES" \
+              --commit "${{ steps.tag.outputs.commit }}" --not-latest \
               --files straja-*.jar promoted/*.sha256 promoted/*.sha512 \
                 promoted/release-manifest.json promoted/sbom.json \
                 promoted/publication-ledger.json publication-ledger.json \

@@ -20,15 +20,15 @@ mod_group_id=com.dwurdy.straja
 
 MODS_TOML = """\
 modLoader="javafml"
-loaderVersion="[4,)"
+loaderVersion="[47,)"
 license="LGPL-3.0-only"
 [[mods]]
 modId="{mod_id}"
 version="{version}"
 displayName="Straja Mod"
 [[dependencies.{mod_id}]]
-    modId="neoforge"
-    type="required"
+    modId="forge"
+    mandatory=true
 """
 
 
@@ -52,7 +52,7 @@ def write_jar(
         jar.writestr("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\n")
         if mods_toml:
             jar.writestr(
-                "META-INF/neoforge.mods.toml",
+                "META-INF/mods.toml",
                 MODS_TOML.format(mod_id=mod_id, version=version),
             )
         jar.writestr("com/dwurdy/straja/Straja.class", b"\xca\xfe\xba\xbe")
@@ -106,40 +106,44 @@ class GradlePropertiesTests(unittest.TestCase):
 
 class TagContractTests(unittest.TestCase):
     def test_stable_tag_matches(self):
-        tag = rc.validate_tag("v0.2.0", "0.2.0")
+        tag = rc.validate_tag("v0.2.0-mc1.20.1", "0.2.0")
         self.assertEqual(tag.kind, "stable")
         self.assertIsNone(tag.rc)
 
     def test_rc_tag_matches(self):
-        tag = rc.validate_tag("v0.2.0-rc.3", "0.2.0")
+        tag = rc.validate_tag("v0.2.0-mc1.20.1-rc.3", "0.2.0")
         self.assertEqual(tag.kind, "rc")
         self.assertEqual(tag.rc, 3)
 
     def test_rc_zero_rejected(self):
         with self.assertRaises(rc.ContractError):
-            rc.validate_tag("v0.2.0-rc.0", "0.2.0")
+            rc.validate_tag("v0.2.0-mc1.20.1-rc.0", "0.2.0")
 
     def test_stable_tag_version_mismatch_fails(self):
         with self.assertRaises(rc.ContractError):
-            rc.validate_tag("v0.3.0", "0.2.0")
+            rc.validate_tag("v0.3.0-mc1.20.1", "0.2.0")
 
     def test_rc_tag_version_mismatch_fails(self):
         with self.assertRaises(rc.ContractError):
-            rc.validate_tag("v0.3.0-rc.1", "0.2.0")
+            rc.validate_tag("v0.3.0-mc1.20.1-rc.1", "0.2.0")
 
     def test_malformed_tags_fail(self):
         for bad in (
             "",
-            "0.2.0",
-            "v0.2",
+            "0.2.0-mc1.20.1",
+            "v0.2-mc1.20.1",
             "v0.2.0-",
-            "v0.2.0-rc",
-            "v0.2.0-rc.",
-            "v0.2.0-rc.1x",
-            "v0.2.0-beta.1",
-            "release-v0.2.0",
-            "V0.2.0",
-            "v0.2.0-rc.01",
+            "v0.2.0",
+            "v0.2.0-rc.1",
+            "v0.2.0-mc1.21.1",
+            "v0.2.0-rc.1-mc1.20.1",
+            "v0.2.0-mc1.20.1-rc",
+            "v0.2.0-mc1.20.1-rc.",
+            "v0.2.0-mc1.20.1-rc.1x",
+            "v0.2.0-mc1.20.1-beta.1",
+            "release-v0.2.0-mc1.20.1",
+            "V0.2.0-mc1.20.1",
+            "v0.2.0-mc1.20.1-rc.01",
         ):
             with self.assertRaises(rc.ContractError, msg=bad):
                 rc.classify_tag(bad)
@@ -156,12 +160,12 @@ class ArtifactSelectionTests(unittest.TestCase):
         self._tmp.cleanup()
 
     def test_selects_exact_distributable(self):
-        jar = write_jar(self.libs, "straja-0.2.0.jar")
+        jar = write_jar(self.libs, "straja-1.20.1-0.2.0.jar")
         self.assertEqual(rc.select_distributable(self.libs, "straja", "0.2.0"), jar)
 
     def test_ignores_foreign_jars(self):
         write_jar(self.libs, "envelope-0.6.2.jar", mod_id="envelope")
-        jar = write_jar(self.libs, "straja-0.2.0.jar")
+        jar = write_jar(self.libs, "straja-1.20.1-0.2.0.jar")
         self.assertEqual(rc.select_distributable(self.libs, "straja", "0.2.0"), jar)
 
     def test_missing_jar_fails(self):
@@ -169,20 +173,20 @@ class ArtifactSelectionTests(unittest.TestCase):
             rc.select_distributable(self.libs, "straja", "0.2.0")
 
     def test_stale_version_jar_fails(self):
-        write_jar(self.libs, "straja-0.1.0.jar", version="0.1.0")
+        write_jar(self.libs, "straja-1.20.1-0.1.0.jar", version="0.1.0")
         with self.assertRaises(rc.ContractError):
             rc.select_distributable(self.libs, "straja", "0.2.0")
 
     def test_classifier_jars_rejected(self):
         for name in (
-            "straja-0.2.0-sources.jar",
-            "straja-0.2.0-javadoc.jar",
-            "straja-0.2.0-dev.jar",
-            "straja-0.2.0-test.jar",
-            "straja-0.2.0-gametest.jar",
+            "straja-1.20.1-0.2.0-sources.jar",
+            "straja-1.20.1-0.2.0-javadoc.jar",
+            "straja-1.20.1-0.2.0-dev.jar",
+            "straja-1.20.1-0.2.0-test.jar",
+            "straja-1.20.1-0.2.0-gametest.jar",
         ):
             with self.subTest(name=name):
-                write_jar(self.libs, "straja-0.2.0.jar")
+                write_jar(self.libs, "straja-1.20.1-0.2.0.jar")
                 write_jar(self.libs, name)
                 with self.assertRaises(rc.ContractError):
                     rc.select_distributable(self.libs, "straja", "0.2.0")
@@ -199,28 +203,28 @@ class JarInspectionTests(unittest.TestCase):
         self._tmp.cleanup()
 
     def test_valid_jar_passes(self):
-        jar = write_jar(self.dir, "straja-0.2.0.jar")
+        jar = write_jar(self.dir, "straja-1.20.1-0.2.0.jar")
         rc.inspect_jar(jar, "straja", "0.2.0")
 
     def test_metadata_version_mismatch_fails(self):
-        jar = write_jar(self.dir, "straja-0.2.0.jar", version="0.1.0")
+        jar = write_jar(self.dir, "straja-1.20.1-0.2.0.jar", version="0.1.0")
         with self.assertRaises(rc.ContractError):
             rc.inspect_jar(jar, "straja", "0.2.0")
 
     def test_metadata_mod_id_mismatch_fails(self):
-        jar = write_jar(self.dir, "straja-0.2.0.jar", mod_id="straja2")
+        jar = write_jar(self.dir, "straja-1.20.1-0.2.0.jar", mod_id="straja2")
         with self.assertRaises(rc.ContractError):
             rc.inspect_jar(jar, "straja", "0.2.0")
 
     def test_missing_mods_toml_fails(self):
-        jar = write_jar(self.dir, "straja-0.2.0.jar", mods_toml=False)
+        jar = write_jar(self.dir, "straja-1.20.1-0.2.0.jar", mods_toml=False)
         with self.assertRaises(rc.ContractError):
             rc.inspect_jar(jar, "straja", "0.2.0")
 
     def test_gametest_class_entry_fails(self):
         jar = write_jar(
             self.dir,
-            "straja-0.2.0.jar",
+            "straja-1.20.1-0.2.0.jar",
             entries=("com/dwurdy/straja/gametest/BootTest.class",),
         )
         with self.assertRaises(rc.ContractError):
@@ -231,7 +235,7 @@ class JarInspectionTests(unittest.TestCase):
         # production code and must not trip the GameTest/source rejection rule.
         jar = write_jar(
             self.dir,
-            "straja-0.2.0.jar",
+            "straja-1.20.1-0.2.0.jar",
             entries=(
                 "com/dwurdy/straja/adapter/in/test/VirtualPlayerGateway.class",
                 "com/dwurdy/straja/adapter/in/test/TestPlayerRegistry.class",
@@ -242,24 +246,24 @@ class JarInspectionTests(unittest.TestCase):
     def test_java_source_entry_fails(self):
         jar = write_jar(
             self.dir,
-            "straja-0.2.0.jar",
+            "straja-1.20.1-0.2.0.jar",
             entries=("com/dwurdy/straja/Straja.java",),
         )
         with self.assertRaises(rc.ContractError):
             rc.inspect_jar(jar, "straja", "0.2.0")
 
     def test_digests_match_content(self):
-        jar = write_jar(self.dir, "straja-0.2.0.jar")
+        jar = write_jar(self.dir, "straja-1.20.1-0.2.0.jar")
         out = self.dir / "release"
         written = rc.write_digests(jar, out)
         data = jar.read_bytes()
         self.assertEqual(
-            (out / "straja-0.2.0.jar.sha256").read_text(),
-            f"{hashlib.sha256(data).hexdigest()}  straja-0.2.0.jar\n",
+            (out / "straja-1.20.1-0.2.0.jar.sha256").read_text(),
+            f"{hashlib.sha256(data).hexdigest()}  straja-1.20.1-0.2.0.jar\n",
         )
         self.assertEqual(
-            (out / "straja-0.2.0.jar.sha512").read_text(),
-            f"{hashlib.sha512(data).hexdigest()}  straja-0.2.0.jar\n",
+            (out / "straja-1.20.1-0.2.0.jar.sha512").read_text(),
+            f"{hashlib.sha512(data).hexdigest()}  straja-1.20.1-0.2.0.jar\n",
         )
         self.assertEqual(len(written), 2)
 
@@ -289,7 +293,7 @@ class CliTests(unittest.TestCase):
     def test_artifact_command(self):
         libs = self.dir / "libs"
         libs.mkdir()
-        write_jar(libs, "straja-0.2.0.jar")
+        write_jar(libs, "straja-1.20.1-0.2.0.jar")
         out = self.dir / "release"
         self.assertEqual(
             rc.main(
@@ -305,7 +309,7 @@ class CliTests(unittest.TestCase):
             ),
             0,
         )
-        self.assertTrue((out / "straja-0.2.0.jar.sha256").exists())
+        self.assertTrue((out / "straja-1.20.1-0.2.0.jar.sha256").exists())
 
     def test_artifact_command_fails_closed(self):
         libs = self.dir / "libs"

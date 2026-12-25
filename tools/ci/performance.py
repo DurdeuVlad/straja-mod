@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Release-blocking server health soak for the packaged mod (CI-007).
 
-Runs the combined focused profile on a disposable NeoForge dedicated
+Runs the combined focused profile on a disposable Forge dedicated
 server: measured startup, a warm-up phase, then a fixed measured soak
 with a deterministic Straja workload. Every SAMPLE_INTERVAL_S seconds a
 `straja test perf-sample` RCON call collects tick/heap/workload metrics;
@@ -291,8 +291,8 @@ def run_perf(args, log_fn=print) -> dict:
     try:
         sh.verify_artifact(args.jar, sha256=args.jar_sha256,
                            label="straja artifact")
-        argfile = sh.provision_neoforge(
-            server_dir, manifest, os.path.join(dep_cache, "neoforge"), log_fn)
+        argfile = sh.provision_forge(
+            server_dir, manifest, os.path.join(dep_cache, "forge"), log_fn)
         dep_paths = [sh.download_dependency(manifest["dependencies"][d],
                                             dep_cache)
                      for d in prof["deps"]]

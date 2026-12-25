@@ -219,7 +219,7 @@ dependencies {
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 
     // Optional mods the code talks to. Published jars use SRG names, so they
-    // are remapped here. Envelope and Ady's Decorations have no 1.20.1 file.
+    // are remapped here. Envelope has no 1.20.1 file.
     modCompileOnly "maven.modrinth:vampirism:${vampirism_version}"
 
     testImplementation platform('org.junit:junit-bom:5.10.2')

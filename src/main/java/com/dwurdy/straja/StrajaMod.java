@@ -39,7 +39,10 @@ public class StrajaMod {
 
     public StrajaMod() {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
-        ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, StrajaServerConfig.SPEC);
+        // Forge 1.20.1 hides server configs inside each world. As a common config the
+        // file stays where the docs and the 1.21.1 build have it: config/straja-server.toml.
+        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, StrajaServerConfig.SPEC,
+                StrajaMod.MOD_ID + "-server.toml");
         StrajaItems.register(modBus);
         StrajaRecipes.register(modBus);
         modBus.addListener(StrajaMod::addCreativeItems);

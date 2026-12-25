@@ -358,8 +358,8 @@ def run_suite(args, log_fn=print) -> dict:
 
     try:
         sh.verify_artifact(args.jar, sha256=args.jar_sha256, label="straja artifact")
-        ctx.argfile = sh.provision_neoforge(
-            server_dir, manifest, os.path.join(dep_cache, "neoforge"), log_fn)
+        ctx.argfile = sh.provision_forge(
+            server_dir, manifest, os.path.join(dep_cache, "forge"), log_fn)
         dep_paths = [sh.download_dependency(manifest["dependencies"][d], dep_cache)
                      for d in prof["deps"]]
         sh.stage_mods(server_dir, args.jar, dep_paths, args.jar_sha256)
