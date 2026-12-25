@@ -307,8 +307,7 @@ public class MinecraftPlayerGateway implements PlayerGateway {
                 net.minecraft.core.registries.Registries.DIMENSION, new ResourceLocation(dimension));
         ServerLevel level = server.getLevel(levelKey);
         if (level != null) {
-            forgetGround(p, level);
-            p.teleportTo(level, x, y, z, p.getYRot(), p.getXRot());
+            move(p, level, x, y, z, p.getYRot(), p.getXRot());
         }
     }
 
@@ -320,9 +319,20 @@ public class MinecraftPlayerGateway implements PlayerGateway {
                 net.minecraft.core.registries.Registries.DIMENSION, new ResourceLocation(dimension));
         ServerLevel level = server.getLevel(levelKey);
         if (level != null) {
-            forgetGround(p, level);
-            p.teleportTo(level, x, y, z, yaw, pitch);
+            move(p, level, x, y, z, yaw, pitch);
         }
+    }
+
+    /**
+     * The connection remembers where the player began the tick and puts them
+     * back there when it ends. Without the reset, a teleport made while the
+     * player is ticking is undone on the server until their client answers.
+     */
+    private static void move(ServerPlayer player, ServerLevel level, double x, double y, double z,
+                             float yaw, float pitch) {
+        forgetGround(player, level);
+        player.teleportTo(level, x, y, z, yaw, pitch);
+        if (player.connection != null) player.connection.resetPosition();
     }
 
     /**
