@@ -4,9 +4,10 @@ This branch is the Minecraft 1.20.1 line. The 1.21.1 line lives on `main`.
 
 ## [1.2.2+mc1.20.1] - 2026-12-25
 
-Bug fixes only: every way out of a cell works now, and so does the wanted
-poster. The Minecraft 1.21.1 version of Straja has the same number and the same
-fixes; its release tag is `v1.2.2`.
+Bug fixes only: every way out of a cell works now, the wanted poster shows the
+face, and evidence chests and IOU notes keep the right contents. The Minecraft
+1.21.1 version of Straja has the same number and the same cell, poster and
+evidence chest fixes; its release tag is `v1.2.2`.
 
 ### Fixed
 
