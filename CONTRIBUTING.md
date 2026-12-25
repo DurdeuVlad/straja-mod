@@ -39,9 +39,10 @@ explains it, along with the Romanian names that saves still hold.
 - Tag `vX.Y.Z-rc.N` to cut a release candidate: the RC workflow builds the
   JAR once, runs the blocking gates (GameTests, dedicated-server profiles,
   RCON scenarios, performance budgets), records the advisory client verdict,
-  and publishes a beta + evidence prerelease.
+  and publishes a GitHub prerelease with the evidence.
 - Tag `vX.Y.Z` on the same commit to promote the verified RC bytes to
-  stable — promotion never rebuilds.
+  stable and upload them to CurseForge. Promotion never rebuilds. It needs a
+  `## X.Y.Z` section in `CHANGELOG.md`: players read it as the release notes.
 - `mod_version` in `gradle.properties` must equal `X.Y.Z` exactly.
 - See `docs/testing.md` for the pipeline layers and `README.md` for the
   repository settings runbook.

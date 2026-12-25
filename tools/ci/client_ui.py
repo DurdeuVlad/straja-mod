@@ -1073,28 +1073,27 @@ def _launch_and_wait(ctx, timeout: int) -> None:
 
 def _await_ws_port_release(manifest: dict, name: str,
                            transcript: "Transcript",
-                           timeout_s: float = 60.0) -> None:
+                           timeout_s: float = 90.0) -> None:
     """Wait for the client bridge's control port to become free.
 
     `mct client stop` returns once the stop is requested, but the client
-    process may still hold its ws listener briefly. A relaunch attempted
-    while the port is bound leaves the new client running with no control
+    process may still hold its ws listener briefly. Afterwards the kernel
+    keeps its closed connections in TIME_WAIT for a minute, and the bridge
+    cannot bind the port during that time although nobody answers on it. A
+    relaunch in either phase leaves the new client running with no control
     channel (`processAlive=true, portListening=false` until wait-ready
-    times out). Poll until the port refuses connections before launching.
+    times out). So bind the port the way the bridge does, without
+    SO_REUSEADDR, and launch once that works.
     """
     port = _ws_port(manifest, name)
     deadline = time.time() + timeout_s
-    refusals = 0
     while time.time() < deadline:
-        try:
-            socket.create_connection(("127.0.0.1", port), timeout=1).close()
-            refusals = 0
-        except OSError:
-            refusals += 1
-            # A full accept queue can refuse a probe while a listener still
-            # holds the port; require consecutive refusals before launching.
-            if refusals >= 2:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+            try:
+                probe.bind(("", port))
                 return
+            except OSError:
+                pass
         time.sleep(0.75)
     transcript.record(
         "ws-port-release",

@@ -1319,6 +1319,7 @@ public final class LawAcceptanceGameTests {
             policies.debtReleaseBlockThreshold = baseline.debtReleaseBlockThreshold;
             policies.debtOnBlocked = baseline.debtOnBlocked;
             policies.bountyDefaultCampId = baseline.bountyDefaultCampId;
+            policies.transferMinRideBlocks = baseline.transferMinRideBlocks;
             var prisonData = runtime.context().prison().read();
             prisonData.lockerPool.removeIf(p -> p != null
                     && lockerPoint.key().equals(p.key()));
@@ -1354,6 +1355,8 @@ public final class LawAcceptanceGameTests {
             policies.debtReleaseBlockThreshold = 0;
             policies.debtOnBlocked = "CAMP";
             policies.bountyDefaultCampId = "at10_camp";
+            // The camp stands some 45 blocks away: far enough for a ride here.
+            policies.transferMinRideBlocks = 16.0;
 
             // A dedicated cell on this test's band: the arrest must land a
             // real custody slot without starving the shared pool (AT9 lesson).

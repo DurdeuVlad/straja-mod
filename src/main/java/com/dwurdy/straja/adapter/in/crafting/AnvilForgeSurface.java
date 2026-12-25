@@ -9,6 +9,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemLore;
@@ -29,6 +30,8 @@ import java.util.List;
  */
 public final class AnvilForgeSurface {
     private static final String STAMP = "straja:seal_stamp";
+    /** On the preview only: finds the item again after a shift-click moved it. */
+    private static final String PENDING_KEY = "StrajaAnvilPending";
 
     private static String idOf(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return "";
@@ -66,6 +69,7 @@ public final class AnvilForgeSurface {
         }
         ItemStack output = left.copy();
         output.setCount(1);
+        CustomData.update(DataComponents.CUSTOM_DATA, output, tag -> tag.putString(PENDING_KEY, "1"));
         event.setOutput(output);
         event.setMaterialCost(1);
         // mayPickup requires a positive cost — a zero-XP config would make
@@ -78,8 +82,12 @@ public final class AnvilForgeSurface {
         if (runtime == null) return;
         ItemStack left = event.getLeft();
         ItemStack right = event.getRight();
-        ItemStack output = event.getOutput();
+        // A shift-click has already moved the item: the event then carries an
+        // empty stack, and the struck item waits in the inventory.
+        ItemStack output = event.getOutput().isEmpty()
+                ? pendingIn(event.getEntity().getInventory()) : event.getOutput();
         if (output.isEmpty() || !STAMP.equals(idOf(right))) return;
+        CustomData.update(DataComponents.CUSTOM_DATA, output, tag -> tag.remove(PENDING_KEY));
         String leftId = idOf(left);
         if (!runtime.policies().artifactRegulatedItemIds.contains(leftId)) return;
         // Re-check the mark at take-time: the input actually consumed gets
@@ -102,6 +110,14 @@ public final class AnvilForgeSurface {
                         outcome.tier().name());
             }
         }
+    }
+
+    private static ItemStack pendingIn(Inventory inventory) {
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            ItemStack stack = inventory.getItem(slot);
+            if (!dataOf(stack, PENDING_KEY).isBlank()) return stack;
+        }
+        return ItemStack.EMPTY;
     }
 
     /** The physical mark: claim data on the item + a lore line the player

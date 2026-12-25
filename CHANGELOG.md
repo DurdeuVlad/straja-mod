@@ -1,9 +1,21 @@
 # Changelog
 
-## Unreleased
+## 1.2.1 - 2026-12-25
+
+Bug fixes only. The Minecraft 1.20.1 version of Straja has the same number and
+the same fixes; its release tag is `v1.2.1-mc1.20.1`.
 
 ### Fixed
 
+- Documents can be forged at a smithing table by hand; the table did not
+  recognize the recipes.
+- Shift-clicking a stamped weapon out of the anvil took the stamp and the levels
+  but gave a weapon without its mark.
+- A transfer to a labor camp without a spawn point measured the distance from
+  the middle of the world instead of from the camp. A far camp could move the
+  prisoner at once, and a camp next door could call for an escort.
+- Text on the CustomNPCs screens was dark grey on a dark background and hard to
+  read. It is light now.
 - `/straja setup npcs` called the Commander by the old name "comandant".
 
 ## 1.2.0 - 2026-12-22

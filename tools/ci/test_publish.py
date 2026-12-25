@@ -178,6 +178,24 @@ class ModrinthTests(unittest.TestCase):
                                      self.ledger)
 
 
+class ReleaseNotesTests(unittest.TestCase):
+    CHANGELOG = ("# Changelog\n\n## 0.2.10 - 2026-12-25\n\nLater.\n"
+                 "\n## 0.2.1 - 2026-12-24\n\nFirst.\n\n### Fixed\n\n- A bug.\n"
+                 "\n## 0.2.0 - 2026-12-01\n\nOther.\n")
+
+    def test_reads_only_the_section_of_the_version(self):
+        self.assertEqual(pub.release_notes(self.CHANGELOG, "v0.2.1"),
+                         "First.\n\n### Fixed\n\n- A bug.\n")
+
+    def test_missing_section_fails(self):
+        with self.assertRaises(pub.PublishError):
+            pub.release_notes(self.CHANGELOG, "v0.3.0")
+
+    def test_tag_of_another_minecraft_version_fails(self):
+        with self.assertRaises(pub.PublishError):
+            pub.release_notes(self.CHANGELOG, "v0.2.1-mc1.20.1")
+
+
 class CurseForgeTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
