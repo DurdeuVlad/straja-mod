@@ -29,6 +29,7 @@ class PosterServiceTest {
 
     private static final class FakeBoard implements PosterBoardGateway {
         int watchers;
+        boolean loaded = true;
         final List<String> calls = new ArrayList<>();
 
         @Override public void renderFace(String spotId, String dimension,
@@ -43,6 +44,9 @@ class PosterServiceTest {
         @Override public void remove(String spotId, String dimension,
                 double x, double y, double z) {
             calls.add("remove:" + spotId);
+        }
+        @Override public boolean isLoaded(String dimension, double x, double y, double z) {
+            return loaded;
         }
         @Override public int watchersNear(String dimension, double x,
                 double y, double z, double radius) {
@@ -95,6 +99,22 @@ class PosterServiceTest {
         posters.tick();
         assertTrue(board.calls.contains("face:Banditul:120"),
                 "the spot renders the active bounty on its first sweep");
+    }
+
+    @Test
+    void waitsUntilTheAreaIsLoaded() {
+        var admin = server.add("admin");
+        declare(admin, "far");
+        bounty("b1", "Alpha", 10);
+        board.loaded = false;
+        for (int i = 0; i < 5; i++) {
+            posters.tick();
+            clock.advance(ctx.policies().posterCycleSeconds * 1_000L + 1_000L);
+        }
+        assertTrue(board.calls.isEmpty(), "each render out there would stack one more poster");
+        board.loaded = true;
+        posters.tick();
+        assertEquals(List.of("face:Alpha:10"), board.calls);
     }
 
     @Test

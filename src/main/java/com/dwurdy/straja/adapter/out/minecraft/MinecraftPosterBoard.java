@@ -3,8 +3,11 @@ package com.dwurdy.straja.adapter.out.minecraft;
 import com.dwurdy.straja.application.port.out.PosterBoardGateway;
 import com.dwurdy.straja.domain.model.Tr;
 import com.mojang.authlib.GameProfile;
+import com.mojang.math.Transformation;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -15,8 +18,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ResolvableProfile;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -24,7 +30,9 @@ import java.util.UUID;
 /**
  * POSTER-1: the physical poster surface — an ItemDisplay wearing the
  * wanted head and a TextDisplay captioning name + reward, both center
- * billboards so the poster reads from any angle. 1.21.1 display entities
+ * billboards so the poster reads from any angle. Both stand on the spot
+ * itself and are moved up and down by their transformation, so they turn as
+ * one sheet and the head never slides over the caption. 1.21.1 display entities
  * are NBT-driven (setters private), so each render clears the pair and
  * respawns it from a crafted tag — safe because renders only fire on face
  * changes while the spot is unobserved. Entities carry a {@code strajaPoster}
@@ -34,7 +42,12 @@ public final class MinecraftPosterBoard implements PosterBoardGateway {
 
     private static final String TAG = "strajaPoster";
     private static final double CLEAR_RADIUS = 2.5;
-    private static final double TEXT_OFFSET = 0.62;
+    /** A head drawn as an item hangs this far below its entity. */
+    private static final float HEAD_HEIGHT = 0.5f;
+    /** Height of one caption line: 10 pixels at the text display's scale. */
+    private static final float LINE_HEIGHT = 0.25f;
+    /** Space between the head and the caption. */
+    private static final float CAPTION_GAP = 0.05f;
 
     private final MinecraftServer server;
 
@@ -56,7 +69,7 @@ public final class MinecraftPosterBoard implements PosterBoardGateway {
         spawn(level, headTag(level, targetUuid, targetName), x, y, z, spotId);
         spawn(level, textTag(level, Component.literal(Tr.t("§c§lWANTED\n§f%s\n§eBounty: %s B", targetName,
                 reward))),
-                x, y - TEXT_OFFSET, z, spotId);
+                x, y, z, spotId);
     }
 
     @Override
@@ -67,7 +80,7 @@ public final class MinecraftPosterBoard implements PosterBoardGateway {
         clear(level, spotId, x, y, z);
         spawn(level, headTag(level, null, null), x, y, z, spotId);
         spawn(level, textTag(level, Component.literal(Tr.t("§7Nobody wanted"))),
-                x, y - TEXT_OFFSET, z, spotId);
+                x, y, z, spotId);
     }
 
     @Override
@@ -85,6 +98,14 @@ public final class MinecraftPosterBoard implements PosterBoardGateway {
         return level.getEntitiesOfClass(ServerPlayer.class,
                 AABB.ofSize(new Vec3(x, y, z), radius * 2, radius * 2, radius * 2),
                 Player::isAlive).size();
+    }
+
+    @Override
+    public boolean isLoaded(String dimension, double x, double y, double z) {
+        var level = level(dimension);
+        if (level == null) return false;
+        var pos = BlockPos.containing(x, y, z);
+        return level.isLoaded(pos) && level.areEntitiesLoaded(ChunkPos.asLong(pos));
     }
 
     private ServerLevel level(String dimension) {
@@ -129,10 +150,12 @@ public final class MinecraftPosterBoard implements PosterBoardGateway {
         }
     }
 
-    private static CompoundTag baseTag(String entityId) {
+    private static CompoundTag baseTag(String entityId, Transformation placement) {
         var tag = new CompoundTag();
         tag.putString("id", entityId);
         tag.putString(Display.TAG_BILLBOARD, "center");
+        Transformation.EXTENDED_CODEC.encodeStart(NbtOps.INSTANCE, placement)
+                .result().ifPresent(t -> tag.put(Display.TAG_TRANSFORMATION, t));
         return tag;
     }
 
@@ -146,7 +169,10 @@ public final class MinecraftPosterBoard implements PosterBoardGateway {
         var stack = new ItemStack(Items.PLAYER_HEAD);
         var profile = profileFor(level, uuidStr, name);
         profile.ifPresent(p -> stack.set(DataComponents.PROFILE, new ResolvableProfile(p)));
-        var tag = baseTag("minecraft:item_display");
+        // The game draws a displayed item from behind; half a turn shows the face.
+        var tag = baseTag("minecraft:item_display", new Transformation(
+                new Vector3f(0f, HEAD_HEIGHT, 0f), new Quaternionf().rotationY((float) Math.PI),
+                null, null));
         tag.put("item", stack.save(level.registryAccess()));
         return tag;
     }
@@ -176,7 +202,9 @@ public final class MinecraftPosterBoard implements PosterBoardGateway {
     }
 
     private static CompoundTag textTag(ServerLevel level, Component text) {
-        var tag = baseTag("minecraft:text_display");
+        int lines = (int) text.getString().lines().count();
+        var tag = baseTag("minecraft:text_display", new Transformation(
+                new Vector3f(0f, -CAPTION_GAP - lines * LINE_HEIGHT, 0f), null, null, null));
         tag.putString(Display.TextDisplay.TAG_TEXT,
                 Component.Serializer.toJson(text, level.registryAccess()));
         // The loader decodes "alignment" unconditionally — an absent key

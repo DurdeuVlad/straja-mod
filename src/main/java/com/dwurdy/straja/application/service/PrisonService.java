@@ -321,6 +321,7 @@ public class PrisonService implements PrisonRoleplayUseCase {
             actor.refuse("straja.prison.cell_occupied", "straja.remedy.wait");
             return false;
         }
+        repairLock(cell);
         data.cells.remove(cell);
         ctx.prison().write(data);
         audit.record(AuditActions.PRISON_CELL_REMOVE, actor.name(), uuidOf(actor),
@@ -362,7 +363,23 @@ public class PrisonService implements PrisonRoleplayUseCase {
                 .findFirst().orElse(null);
     }
 
+    /** Swings a sprung cell door open. Mutates the caller's store; the caller writes it. */
+    private void forceDoorOpen(Cell cell) {
+        cell.doorForced = true;
+        ctx.world().openDoor(cell.dimension, cell.doorX, cell.doorY, cell.doorZ);
+    }
+
+    /** The lock works again: a door that was forced open shuts. The caller writes the store. */
+    private boolean repairLock(Cell cell) {
+        if (!cell.doorForced) return false;
+        cell.doorForced = false;
+        cell.brokenUntil = 0;
+        ctx.world().closeDoor(cell.dimension, cell.doorX, cell.doorY, cell.doorZ);
+        return true;
+    }
+
     private void assignCell(PrisonStore data, Sentence sentence, Cell cell) {
+        repairLock(cell); // nobody is locked up behind the last escape's open door
         var assignment = new PrisonStore.Assignment();
         assignment.target = sentence.target;
         assignment.targetUuid = sentence.targetUuid;
@@ -639,10 +656,13 @@ public class PrisonService implements PrisonRoleplayUseCase {
             bolos.resolveFor(target.uuid(),
                     com.dwurdy.straja.domain.model.BoloStatus.RESOLVED, "arrested");
         }
-        var cell = blank(sentence.cellId) ? null : store().cell(sentence.cellId);
+        var cellStore = store();
+        var cell = blank(sentence.cellId) ? null : cellStore.cell(sentence.cellId);
         if (camp != null && custody.enterJail(target, "prison")) {
             deliverToCamp(target, camp, true);
         } else if (cell != null && custody.enterJail(target, "prison")) {
+            // Without this the runner walks straight back out of the open door.
+            if (repairLock(cell)) ctx.prison().write(cellStore);
             teleportToCell(target, cell);
             target.setGameMode("adventure");
         }
@@ -692,7 +712,8 @@ public class PrisonService implements PrisonRoleplayUseCase {
         boolean crowbar = "straja:crowbar".equals(tool);
         boolean lockpick = "straja:lockpick".equals(tool);
         if (!cutters && !crowbar && !lockpick) return false;
-        Cell cell = cellAtDoor(dimension, x, y, z);
+        var data = store();
+        Cell cell = cellAtDoor(data, dimension, x, y, z);
         if (cell == null) return false; // not a cell door — leave the click alone
         if (players.isOnDutyGuard(breaker)) {
             breaker.refuse("straja.cell.tamper_duty", "straja.remedy.wait");
@@ -706,6 +727,9 @@ public class PrisonService implements PrisonRoleplayUseCase {
             return true;
         }
         if (cell.brokenUntil > now()) {
+            // Someone may have pushed the door shut; the lock still does not hold.
+            forceDoorOpen(cell);
+            ctx.prison().write(data);
             breaker.tell(Tr.t("The lock of cell %s was broken; you can walk in.", cell.id));
             return true;
         }
@@ -750,8 +774,8 @@ public class PrisonService implements PrisonRoleplayUseCase {
     }
 
     /** The cell whose door centre is within tamper reach of the click. */
-    private Cell cellAtDoor(String dimension, int x, int y, int z) {
-        for (Cell cell : store().cells) {
+    private static Cell cellAtDoor(PrisonStore data, String dimension, int x, int y, int z) {
+        for (Cell cell : data.cells) {
             if (cell == null || !cell.dimension.equals(dimension)) continue;
             int dx = x - cell.doorX, dy = y - cell.doorY, dz = z - cell.doorZ;
             if (dx * dx + dy * dy + dz * dz <= 9) return cell; // 3-block reach
@@ -837,6 +861,7 @@ public class PrisonService implements PrisonRoleplayUseCase {
             cell.brokenUntil = now() + openMinutes * 60_000L;
             cell.brokenByUuid = t.breakerUuid;
             cell.brokenByName = t.breakerName;
+            forceDoorOpen(cell);
             ctx.prison().write(data);
             audit.record(AuditActions.PRISON_BREAK, t.breakerName, t.breakerUuid,
                     cell.id, "", AuditResults.SUCCESS,
@@ -1368,6 +1393,7 @@ public class PrisonService implements PrisonRoleplayUseCase {
             cell.brokenByName = sentence.target;
         }
         cell.jammedUntil = 0;
+        forceDoorOpen(cell);
         ctx.prison().write(data);
         return true;
     }
@@ -1846,6 +1872,9 @@ public class PrisonService implements PrisonRoleplayUseCase {
         lastTickMs = now();
         var data = store();
         boolean changed = false;
+        for (Cell cell : data.cells) {
+            if (cell != null && cell.doorForced && cell.brokenUntil <= now()) changed |= repairLock(cell);
+        }
         for (Sentence sentence : data.sentences) {
             if (sentence == null || !"ACTIVE".equals(sentence.status)
                     && !"WAITING_CELL".equals(sentence.status)) continue;
@@ -1927,9 +1956,7 @@ public class PrisonService implements PrisonRoleplayUseCase {
                         && target.z() >= b.minZ() && target.z() <= b.maxZ() + 1;
             } else if (cell != null) {
                 insideBounds = cell.dimension.equals(target.dimension())
-                        && target.x() >= cell.minX && target.x() <= cell.maxX
-                        && target.y() >= cell.minY && target.y() <= cell.maxY
-                        && target.z() >= cell.minZ && target.z() <= cell.maxZ;
+                        && cell.holds(target.x(), target.y(), target.z());
             } else {
                 insideBounds = true; // no box configured — nothing to breach
             }
@@ -2091,9 +2118,7 @@ public class PrisonService implements PrisonRoleplayUseCase {
         }
         var cell = blank(sentence.cellId) ? null : data.cell(sentence.cellId);
         boolean inside = cell != null && cell.dimension.equals(target.dimension())
-                && target.x() >= cell.minX && target.x() <= cell.maxX
-                && target.y() >= cell.minY && target.y() <= cell.maxY
-                && target.z() >= cell.minZ && target.z() <= cell.maxZ;
+                && cell.holds(target.x(), target.y(), target.z());
         if (inside) {
             if (rec.status != PrisonerStatus.IN_CELL) {
                 rec.status = PrisonerStatus.IN_CELL;
