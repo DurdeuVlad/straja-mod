@@ -78,6 +78,13 @@ provider-side scripts or quest persistence the authority for Straja outcomes.
   capability evidence, not Straja persistence. CustomNPCs cannot become the
   authority for permissions, rewards, progression, or audit state.
 
+## Minecraft 1.20.1
+
+Straja for 1.20.1 uses CustomNPCs 1.20.1.20260227 on Forge 47.4.32. The exact
+file and its checksum are in `tools/ci/server_manifest.json`. The server
+profile `foreign-npc` and the real client scenarios in
+`tools/ci/client_scenarios/customnpcs` run on it before every release.
+
 ## Rollout and rollback
 
 CustomNPCs is optional. Removing its jar disables the provider; Straja remains

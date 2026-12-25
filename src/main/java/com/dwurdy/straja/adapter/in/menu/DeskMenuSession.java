@@ -119,6 +119,8 @@ final class DeskMenuSession {
         page = first;
         String title = page.title().length() > MAX_TITLE
                 ? page.title().substring(0, MAX_TITLE) : page.title();
+        DeskWire.View full = DeskWire.viewOf(sessionId, seq, first);
+        boolean fits = DeskWire.fitsOpenPacket(full);
         NetworkHooks.openScreen(player, new SimpleMenuProvider(
                 (containerId, inv, p) -> {
                     menu = new DeskGuiMenu(containerId, inv, this, sessionId);
@@ -126,12 +128,13 @@ final class DeskMenuSession {
                 },
                 Component.literal(title)),
                 buf -> DeskGuiMenu.writeView(buf,
-                        DeskWire.viewOf(sessionId, seq, first)));
+                        fits ? full : DeskWire.withoutLore(full)));
         if (menu == null || player.containerMenu != menu) {
             alive = false;
             menu = null;
             return false;
         }
+        if (!fits) Net.sendToPlayer(player, new DeskPayloads.Page(full));
         return true;
     }
 
