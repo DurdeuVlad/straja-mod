@@ -4,6 +4,7 @@
   "package": "com.dwurdy.straja.mixin.world",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "OldPosterTagMixin",
     "WorldUpgradeSchemaMixin"
   ],
   "injectors": {
