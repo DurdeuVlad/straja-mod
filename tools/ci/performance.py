@@ -65,6 +65,10 @@ LOG_ALLOWLIST = [
     # on fresh worlds — upstream dependency noise, not a Straja defect.
     re.compile(r"DimensionDataStorage.*Error loading saved data: "
                r"envelope_background_delivery"),
+    # Vampirism asks its own website for settings and supporters at startup.
+    # The site being down says nothing about Straja.
+    re.compile(r"SettingsProvider/\]: Failed to retrieve "
+               r"(settings|supporters?) from server"),
 ]
 
 _ERR_LINE = re.compile(r"/(ERROR|FATAL)\]|Exception in|Watchdog|crash", re.I)
