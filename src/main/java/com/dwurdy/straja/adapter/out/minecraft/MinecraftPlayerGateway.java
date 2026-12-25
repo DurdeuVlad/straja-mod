@@ -186,31 +186,11 @@ public class MinecraftPlayerGateway implements PlayerGateway {
     @Override public void giveStack(String itemId, int count, String snbt) {
         ServerPlayer p = entity();
         if (p == null || count <= 0) return;
-        ItemStack stack = parseStack(itemId, count, snbt);
-        if (stack == null || stack.isEmpty()) return;
+        ItemStack stack = SavedStack.read(server.registryAccess(), itemId, count, snbt);
+        if (stack.isEmpty()) return;
         if (!p.getInventory().add(stack)) {
             p.drop(stack, false);
         }
-    }
-
-    /** Rebuilds a seized/drained stack from SNBT; falls back to a plain stack. */
-    private ItemStack parseStack(String itemId, int count, String snbt) {
-        if (snbt != null && !snbt.isBlank()) {
-            try {
-                var tag = net.minecraft.nbt.TagParser.parseTag(snbt);
-                var parsed = ItemStack.parse(server.registryAccess(), tag);
-                if (parsed.isPresent() && !parsed.get().isEmpty()) {
-                    var stack = parsed.get();
-                    stack.setCount(count);
-                    return stack;
-                }
-            } catch (Exception ignored) {
-                // malformed SNBT — fall through to the plain-stack build
-            }
-        }
-        var item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.tryParse(itemId));
-        return item.isEmpty() || item.get() == net.minecraft.world.item.Items.AIR
-                ? ItemStack.EMPTY : new ItemStack(item.get(), count);
     }
 
     @Override public void title(String titleKey, String subtitleKey, Object... args) {

@@ -1,5 +1,8 @@
 pluginManagement {
     repositories {
+        // Google's mirror of Maven Central, asked first: the plugin portal
+        // sends requests on to Central, which answers 429 to busy CI machines.
+        maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
         mavenLocal()
         gradlePluginPortal()
         maven { url = 'https://maven.neoforged.net/releases' }

@@ -103,7 +103,7 @@ public final class MinecraftContainerGateway implements WorldContainerGateway {
         var item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.tryParse(itemId));
         if (level == null || item.isEmpty() || item.get() == net.minecraft.world.item.Items.AIR || count <= 0) return;
         var entity = new ItemEntity(level, x + 0.5, y + 1.0, z + 0.5,
-                stackFromSnbt(itemId, count, snbt, item.get()));
+                SavedStack.read(server.registryAccess(), itemId, count, snbt));
         level.addFreshEntity(entity);
     }
 
@@ -118,7 +118,7 @@ public final class MinecraftContainerGateway implements WorldContainerGateway {
         var item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.tryParse(itemId));
         if (item.isEmpty() || item.get() == net.minecraft.world.item.Items.AIR) return -1;
         if (container == null || count <= 0) return count;
-        ItemStack template = stackFromSnbt(itemId, count, snbt, item.get());
+        ItemStack template = SavedStack.read(server.registryAccess(), itemId, count, snbt);
         int remaining = count;
         // merge pass — component-aware so identical evidence stacks consolidate
         for (int i = 0; i < container.getContainerSize() && remaining > 0; i++) {
@@ -212,20 +212,6 @@ public final class MinecraftContainerGateway implements WorldContainerGateway {
         }
         container.setChanged();
         return out;
-    }
-
-    /** Rebuilds a stack from SNBT (ItemStack.parse); falls back to id+count. */
-    private ItemStack stackFromSnbt(String itemId, int count, String snbt, Item fallback) {
-        if (snbt != null && !snbt.isBlank()) {
-            try {
-                var tag = net.minecraft.nbt.TagParser.parseTag(snbt);
-                var parsed = ItemStack.parse(server.registryAccess(), tag);
-                if (parsed.isPresent() && !parsed.get().isEmpty()) return parsed.get();
-            } catch (Exception ignored) {
-                // malformed SNBT — plain stack below
-            }
-        }
-        return new ItemStack(fallback, count);
     }
 
     @Override public String canonicalKey(String dimension, int x, int y, int z) {
