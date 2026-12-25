@@ -1506,16 +1506,7 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
             String hostUuid,
             NpcProvisioningUseCase.ProvisioningResult result) {
         if (player == null) return;
-        try {
-            Class<?> component = Class.forName(
-                    "net.minecraft.network.chat.Component", true, player.getClass().getClassLoader());
-            Object message = component.getMethod("literal", String.class)
-                    .invoke(null, "[Straja NPC] " + result.message());
-            invoke(player, "sendSystemMessage", message);
-        } catch (ReflectiveOperationException | RuntimeException error) {
-            diagnostics.accept("Could not send NPC provisioning result to player chat: "
-                    + error.getClass().getSimpleName());
-        }
+        ProvisioningChat.send(player, "[Straja NPC] " + result.message());
         // Inline labels draw underneath the scrolling panels on these admin
         // GUIs, so outcomes get their own terminal screen instead.
         Object guiPlayerApi = guiPlayer(gui, null);
@@ -1895,13 +1886,20 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
             Consumer<Object> listener) {
         Method addListener = java.util.Arrays.stream(eventBus.getClass().getMethods())
                 .filter(method -> method.getName().equals("addListener")
-                        && method.getParameterCount() == 2
-                        && method.getParameterTypes()[0].equals(Class.class)
-                        && Consumer.class.isAssignableFrom(method.getParameterTypes()[1]))
+                        && method.getParameterCount() == 4
+                        && method.getParameterTypes()[1].equals(boolean.class)
+                        && method.getParameterTypes()[2].equals(Class.class)
+                        && Consumer.class.isAssignableFrom(method.getParameterTypes()[3]))
                 .findFirst()
-                .orElseThrow(() -> new IllegalStateException("CustomNPCs addListener(Class, Consumer) is missing"));
+                .orElseThrow(() -> new IllegalStateException("CustomNPCs addListener(EventPriority, boolean, Class, Consumer) is missing"));
         try {
-            addListener.invoke(eventBus, eventType, listener);
+            // Forge's EventPriority, read from the signature: this class stays
+            // loadable in the unit tests, which have no Forge.
+            Object normal = java.util.Arrays.stream(addListener.getParameterTypes()[0].getEnumConstants())
+                    .filter(priority -> priority.toString().equals("NORMAL"))
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalStateException("Forge has no normal event priority"));
+            addListener.invoke(eventBus, normal, false, eventType, listener);
         } catch (ReflectiveOperationException exception) {
             throw new IllegalStateException("CustomNPCs listener registration failed", exception);
         }
@@ -1932,7 +1930,7 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
                 return new ReflectionBridge(api, true);
             } catch (ReflectiveOperationException | RuntimeException exception) {
                 diagnostics.accept("CustomNPCs API unavailable: "
-                        + exception.getClass().getSimpleName());
+                        + exception.getClass().getSimpleName() + ": " + exception.getMessage());
                 return new ReflectionBridge(null, false);
             }
         }

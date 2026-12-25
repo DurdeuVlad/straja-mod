@@ -792,6 +792,9 @@ def check_debug_refused(ctx):
 def check_customnpcs_loaded(ctx):
     if not re.search(r"\bcustomnpcs\b", _read_log(ctx["server_log"])):
         raise HarnessError(FAIL, "customnpcs not present in server log")
+    # Loaded is not enough: Straja must have found its API and event bus.
+    if not _log_grep(ctx, "CustomNPCs available=true"):
+        raise HarnessError(FAIL, "Straja did not connect to CustomNPCs")
 
 
 @_check

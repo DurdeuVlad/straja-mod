@@ -159,16 +159,26 @@ public final class MinecraftDeepScanGateway implements DeepScanGateway {
         return seized(slotPath, carried);
     }
 
+    /**
+     * The player's worn Curios as one item handler, or null when they have none.
+     * Curios for 1.20.1 answers with Forge's {@code LazyOptional}.
+     */
+    private static Object equippedCurios(ServerPlayer player) throws ReflectiveOperationException {
+        Object found = Class.forName("top.theillusivec4.curios.api.CuriosApi")
+                .getMethod("getCuriosInventory", net.minecraft.world.entity.LivingEntity.class)
+                .invoke(null, player);
+        Object inventory = found instanceof net.minecraftforge.common.util.LazyOptional<?> lazy
+                ? lazy.resolve().orElse(null) : null;
+        return inventory == null ? null
+                : inventory.getClass().getMethod("getEquippedCurios").invoke(inventory);
+    }
+
     /** Reflective single-slot Curios lift — sibling of {@link #seizeCurios}. */
     private SeizedStack takeCurio(ServerPlayer player, int index, String slotPath) {
         try {
             if (!net.minecraftforge.fml.ModList.get().isLoaded("curios")) return null;
-            var api = Class.forName("top.theillusivec4.curios.api.CuriosApi");
-            Object opt = api.getMethod("getCuriosInventory",
-                    net.minecraft.world.entity.LivingEntity.class).invoke(null, player);
-            if (!(opt instanceof java.util.Optional<?> present) || present.isEmpty()) return null;
-            Object equipped = present.get().getClass()
-                    .getMethod("getEquippedCurios").invoke(present.get());
+            Object equipped = equippedCurios(player);
+            if (equipped == null) return null;
             int slots = (int) equipped.getClass().getMethod("getSlots").invoke(equipped);
             if (index < 0 || index >= slots) return null;
             Object stack = equipped.getClass()
@@ -186,12 +196,8 @@ public final class MinecraftDeepScanGateway implements DeepScanGateway {
     private void seizeCurios(ServerPlayer player, List<SeizedStack> out) {
         try {
             if (!net.minecraftforge.fml.ModList.get().isLoaded("curios")) return;
-            var api = Class.forName("top.theillusivec4.curios.api.CuriosApi");
-            Object opt = api.getMethod("getCuriosInventory",
-                    net.minecraft.world.entity.LivingEntity.class).invoke(null, player);
-            if (!(opt instanceof java.util.Optional<?> present) || present.isEmpty()) return;
-            Object equipped = present.get().getClass()
-                    .getMethod("getEquippedCurios").invoke(present.get());
+            Object equipped = equippedCurios(player);
+            if (equipped == null) return;
             int slots = (int) equipped.getClass().getMethod("getSlots").invoke(equipped);
             var empty = ItemStack.EMPTY;
             for (int i = 0; i < slots; i++) {
@@ -228,12 +234,8 @@ public final class MinecraftDeepScanGateway implements DeepScanGateway {
     private void scanCurios(ServerPlayer player, List<SnapshotItem> out) {
         try {
             if (!net.minecraftforge.fml.ModList.get().isLoaded("curios")) return;
-            var api = Class.forName("top.theillusivec4.curios.api.CuriosApi");
-            Object opt = api.getMethod("getCuriosInventory",
-                    net.minecraft.world.entity.LivingEntity.class).invoke(null, player);
-            if (!(opt instanceof java.util.Optional<?> present) || present.isEmpty()) return;
-            Object equipped = present.get().getClass()
-                    .getMethod("getEquippedCurios").invoke(present.get());
+            Object equipped = equippedCurios(player);
+            if (equipped == null) return;
             int slots = (int) equipped.getClass().getMethod("getSlots").invoke(equipped);
             for (int i = 0; i < slots; i++) {
                 Object stack = equipped.getClass()
