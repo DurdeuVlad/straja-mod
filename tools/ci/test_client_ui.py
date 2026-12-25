@@ -348,6 +348,22 @@ class WsPortReleaseTests(unittest.TestCase):
         self.assertEqual("ws-port-release",
                          transcript.entries[0]["label"])
 
+    def test_a_port_in_time_wait_is_not_free(self):
+        listener = socket.socket()
+        listener.bind(("127.0.0.1", 0))
+        listener.listen(5)
+        port = listener.getsockname()[1]
+        peer = socket.create_connection(("127.0.0.1", port))
+        accepted, _ = listener.accept()
+        # The side that closes first keeps the port in TIME_WAIT.
+        accepted.close()
+        peer.close()
+        listener.close()
+        transcript = cu.Transcript()
+        cu._await_ws_port_release({"client": {"wsPort": port}}, "ci-straja",
+                                  transcript, timeout_s=1)
+        self.assertEqual("ws-port-release", transcript.entries[0]["label"])
+
     def test_proceeds_once_listener_releases(self):
         listener = socket.socket()
         listener.bind(("127.0.0.1", 0))
