@@ -1,5 +1,6 @@
 package com.dwurdy.straja.gametest;
 
+import com.mojang.datafixers.DSL;
 import com.mojang.serialization.Dynamic;
 import com.dwurdy.straja.adapter.in.npc.WorldUpgradeEntities;
 import net.minecraft.SharedConstants;
@@ -17,6 +18,8 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /** Mobs of a world that moves here from Minecraft 1.20.1. */
@@ -66,5 +69,35 @@ public final class WorldUpgradeGameTests {
             }
         }
         helper.succeed();
+    }
+
+    /**
+     * Structure files of other mods are often this old, or carry no version at all (which
+     * counts as 500). A wrong entry in the upgrade makes the first of them throw and the
+     * next one wait forever, so each gets a time limit.
+     */
+    @GameTest(template = "empty")
+    public static void dataFromBefore113StillUpgrades(GameTestHelper helper) throws Exception {
+        String zombie = "{id:\"minecraft:zombie\",HandItems:[{id:\"minecraft:diamond_sword\",Count:1b,"
+                + "tag:{ench:[{id:16s,lvl:4s}]}},{}]}";
+        String structure = "{size:[I;1,1,1],palette:[{Name:\"minecraft:air\"}],blocks:[],entities:[{nbt:" + zombie + "}]}";
+        for (int version : new int[] {500, 1343}) {
+            upgradeInTime(References.STRUCTURE, structure, version);
+            String upgraded = upgradeInTime(References.ENTITY, zombie, version).toString();
+            // Version 500 still used the entity id "Zombie", so only 1343 knows this mob.
+            if (version == 1343) {
+                helper.assertTrue(upgraded.contains("minecraft:sharpness"),
+                        "a zombie from Minecraft 1.12.2 keeps its enchanted sword, got " + upgraded);
+            }
+        }
+        helper.succeed();
+    }
+
+    private static Tag upgradeInTime(DSL.TypeReference type, String saved, int version) throws Exception {
+        CompoundTag tag = TagParser.parseTag(saved);
+        return CompletableFuture.supplyAsync(() -> DataFixers.getDataFixer().update(type,
+                new Dynamic<Tag>(NbtOps.INSTANCE, tag), version,
+                SharedConstants.getCurrentVersion().getDataVersion().getVersion()).getValue())
+                .get(30, TimeUnit.SECONDS);
     }
 }
