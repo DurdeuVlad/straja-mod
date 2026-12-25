@@ -2,6 +2,27 @@
 
 This branch is the Minecraft 1.20.1 line. The 1.21.1 line lives on `main`.
 
+## [1.2.2+mc1.20.1] - 2026-12-25
+
+Bug fixes only: every way out of a cell works now, and so does the wanted
+poster. The Minecraft 1.21.1 version of Straja has the same number and the same
+fixes; its release tag is `v1.2.2`.
+
+### Fixed
+
+- A picked, forced or bribed cell door stayed shut. It swings open now, iron
+  doors included, and shuts again when the lock works again or when a prisoner
+  is put back in the cell.
+- Digging out of a cell did nothing: the game does not report which block a
+  prisoner hits. Each swing at a diggable block counts now. A hole that was
+  filled in again can be dug a second time.
+- A prisoner standing next to the east or south wall of the cell counted as
+  escaped.
+- The wanted poster showed the back of the head, and the head covered the text.
+  The face looks at you now and stands above WANTED, the name and the reward.
+- A wanted poster far from every player added a copy of itself every few
+  seconds.
+
 ## [1.2.1+mc1.20.1] - 2026-12-25
 
 Straja now runs on Minecraft 1.20.1, on Forge 47.1.10 or newer and on NeoForge

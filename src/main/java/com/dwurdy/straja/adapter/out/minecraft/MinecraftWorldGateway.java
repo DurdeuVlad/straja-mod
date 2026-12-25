@@ -72,6 +72,19 @@ public class MinecraftWorldGateway implements WorldGateway {
         }
     }
 
+    @Override public void openDoor(String dimension, int x, int y, int z) {
+        ServerLevel level = level(dimension);
+        if (level == null) return;
+        // A door can be registered at either half; the game moves the other one along.
+        for (int dy = 0; dy <= 1; dy++) {
+            var pos = new BlockPos(x, y + dy, z);
+            var state = level.getBlockState(pos);
+            if (!(state.getBlock() instanceof DoorBlock door)) continue;
+            door.setOpen(null, level, state, pos, true);
+            return;
+        }
+    }
+
     @Override public void removeBlock(String dimension, int x, int y, int z) {
         ServerLevel level = level(dimension);
         if (level == null) return;
