@@ -12,9 +12,9 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.neoforged.neoforge.client.event.RenderGuiEvent;
-import net.neoforged.neoforge.client.event.RenderPlayerEvent;
-import net.neoforged.bus.api.SubscribeEvent;
+import net.minecraftforge.client.event.RenderGuiEvent;
+import net.minecraftforge.client.event.RenderPlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 
 /**
  * Client-only visual projection for custody state.
@@ -122,13 +122,13 @@ public final class StrajaClientVisuals {
             int blue,
             int alpha,
             int packedLight) {
-        consumer.addVertex(pose, x1, y1, z1)
-                .setColor(red, green, blue, alpha)
-                .setLight(packedLight)
-                .setNormal(pose, 0.0F, 1.0F, 0.0F);
-        consumer.addVertex(pose, x2, y2, z2)
-                .setColor(red, green, blue, alpha)
-                .setLight(packedLight)
-                .setNormal(pose, 0.0F, 1.0F, 0.0F);
+        consumer.vertex(pose.pose(), x1, y1, z1)
+                .color(red, green, blue, alpha)
+                .normal(pose.normal(), 0.0F, 1.0F, 0.0F)
+                .endVertex();
+        consumer.vertex(pose.pose(), x2, y2, z2)
+                .color(red, green, blue, alpha)
+                .normal(pose.normal(), 0.0F, 1.0F, 0.0F)
+                .endVertex();
     }
 }

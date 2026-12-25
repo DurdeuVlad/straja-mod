@@ -16,7 +16,7 @@ import net.minecraft.resources.ResourceLocation;
  */
 public class StrajaNpcRenderer extends HumanoidMobRenderer<StrajaNpcEntity, PlayerModel<StrajaNpcEntity>> {
     private static final ResourceLocation FALLBACK =
-            ResourceLocation.fromNamespaceAndPath(StrajaMod.MOD_ID, "textures/entity/npc/default.png");
+            new ResourceLocation(StrajaMod.MOD_ID, "textures/entity/npc/default.png");
 
     /** Roles with a skin of their own; an official without an explicit skin wears it. */
     private static final java.util.Set<String> ROLE_SKINS = java.util.Set.of("receptionist", "trainer",
@@ -46,6 +46,6 @@ public class StrajaNpcRenderer extends HumanoidMobRenderer<StrajaNpcEntity, Play
     }
 
     private static ResourceLocation texture(String skin) {
-        return ResourceLocation.fromNamespaceAndPath(StrajaMod.MOD_ID, "textures/entity/npc/" + skin + ".png");
+        return new ResourceLocation(StrajaMod.MOD_ID, "textures/entity/npc/" + skin + ".png");
     }
 }

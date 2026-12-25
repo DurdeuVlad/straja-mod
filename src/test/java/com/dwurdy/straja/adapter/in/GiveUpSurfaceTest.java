@@ -37,7 +37,7 @@ class GiveUpSurfaceTest {
         String router = source("adapter/in/form/FormSubmissionRouter.java");
         String runtime = source("bootstrap/StrajaRuntime.java");
 
-        assertTrue(payloads.contains("context.player() instanceof ServerPlayer"));
+        assertTrue(payloads.contains("handleSubmit(Submit payload, ServerPlayer player)"));
         assertTrue(payloads.contains("FormSessionBridge.consume"));
         assertTrue(router.contains("CustodyRoleplayUseCase custody"));
         assertTrue(router.contains("case GIVE_UP"));

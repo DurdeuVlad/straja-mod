@@ -16,7 +16,7 @@ public final class PlayerLanguage {
 
     public static <T> T build(Player viewer, Supplier<T> screen) {
         if (!(viewer instanceof ServerPlayer player) || !enabled()) return screen.get();
-        return Tr.in(player.clientInformation().language(), screen);
+        return Tr.in(player.getLanguage(), screen);
     }
 
     public static void show(Player viewer, Runnable screen) {

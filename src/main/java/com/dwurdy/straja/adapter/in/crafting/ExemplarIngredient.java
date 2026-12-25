@@ -1,16 +1,16 @@
 package com.dwurdy.straja.adapter.in.crafting;
 
-import com.dwurdy.straja.bootstrap.StrajaIngredients;
+import net.minecraftforge.common.crafting.IIngredientSerializer;
+import net.minecraftforge.common.crafting.AbstractIngredient;
+import net.minecraft.util.GsonHelper;
+import net.minecraft.network.FriendlyByteBuf;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonElement;
+import com.dwurdy.straja.StrajaMod;
+import com.dwurdy.straja.compat.CustomData;
 import com.dwurdy.straja.bootstrap.StrajaItems;
-import com.mojang.serialization.MapCodec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Map;
-import java.util.stream.Stream;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
-import net.neoforged.neoforge.common.crafting.ICustomIngredient;
-import net.neoforged.neoforge.common.crafting.IngredientType;
 
 /**
  * Smithing-template ingredient for #247 document forging: matches only a
@@ -19,23 +19,25 @@ import net.neoforged.neoforge.common.crafting.IngredientType;
  * physical enforcement of "you can't fake a document class you've never
  * held". The {@code kind} field pins the document class per recipe.
  */
-public record ExemplarIngredient(String kind) implements ICustomIngredient {
+public final class ExemplarIngredient extends AbstractIngredient {
     /** Data key each document class carries when genuinely issued/registered. */
     private static final Map<String, String> KIND_KEYS = Map.of(
             "card", "IdentityCardId",
             "document", "DocumentId",
             "instrument", "InstrumentId");
 
-    public static final MapCodec<ExemplarIngredient> CODEC = RecordCodecBuilder.mapCodec(
-            group -> group.group(
-                    com.mojang.serialization.Codec.STRING
-                            .optionalFieldOf("kind", "any")
-                            .forGetter(ExemplarIngredient::kind))
-                    .apply(group, ExemplarIngredient::new));
+    public static final IIngredientSerializer<ExemplarIngredient> SERIALIZER = new Serializer();
+
+    private final String kind;
+    private ItemStack[] shown;
+
+    public ExemplarIngredient(String kind) {
+        this.kind = kind;
+    }
 
     public static boolean hasExemplarData(ItemStack stack, String key) {
         if (stack == null || stack.isEmpty()) return false;
-        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        CustomData data = CustomData.get(stack);
         if (data == null) return false;
         String value = data.copyTag().getString(key);
         return value != null && !value.isBlank();
@@ -68,18 +70,26 @@ public record ExemplarIngredient(String kind) implements ICustomIngredient {
         return hasExemplarData(stack, key) || hasExemplarData(stack, "ArtifactSerial");
     }
 
+    /** Recipe viewers show these; matching depends on the item's data. */
     @Override
-    public Stream<ItemStack> getItems() {
-        // Recipe-book display hints only — actual matching is data-dependent.
-        return switch (kind) {
-            case "card" -> Stream.of(new ItemStack(StrajaItems.IDENTITY_CARD.get()));
-            case "document" -> Stream.of(new ItemStack(StrajaItems.OFFICIAL_DOCUMENT.get()));
-            case "instrument" -> Stream.of(new ItemStack(StrajaItems.OFFICIAL_INSTRUMENT.get()));
-            default -> Stream.of(
-                    new ItemStack(StrajaItems.IDENTITY_CARD.get()),
-                    new ItemStack(StrajaItems.OFFICIAL_DOCUMENT.get()),
-                    new ItemStack(StrajaItems.OFFICIAL_INSTRUMENT.get()));
-        };
+    public ItemStack[] getItems() {
+        if (shown == null) {
+            shown = switch (kind) {
+                case "card" -> new ItemStack[] {new ItemStack(StrajaItems.IDENTITY_CARD.get())};
+                case "document" -> new ItemStack[] {new ItemStack(StrajaItems.OFFICIAL_DOCUMENT.get())};
+                case "instrument" -> new ItemStack[] {new ItemStack(StrajaItems.OFFICIAL_INSTRUMENT.get())};
+                default -> new ItemStack[] {
+                        new ItemStack(StrajaItems.IDENTITY_CARD.get()),
+                        new ItemStack(StrajaItems.OFFICIAL_DOCUMENT.get()),
+                        new ItemStack(StrajaItems.OFFICIAL_INSTRUMENT.get())};
+            };
+        }
+        return shown;
+    }
+
+    @Override
+    public boolean isEmpty() {
+        return false;
     }
 
     @Override
@@ -89,7 +99,32 @@ public record ExemplarIngredient(String kind) implements ICustomIngredient {
     }
 
     @Override
-    public IngredientType<?> getType() {
-        return StrajaIngredients.EXEMPLAR.get();
+    public IIngredientSerializer<ExemplarIngredient> getSerializer() {
+        return SERIALIZER;
+    }
+
+    @Override
+    public JsonElement toJson() {
+        JsonObject json = new JsonObject();
+        json.addProperty("type", StrajaMod.MOD_ID + ":exemplar");
+        json.addProperty("kind", kind);
+        return json;
+    }
+
+    private static final class Serializer implements IIngredientSerializer<ExemplarIngredient> {
+        @Override
+        public ExemplarIngredient parse(JsonObject json) {
+            return new ExemplarIngredient(GsonHelper.getAsString(json, "kind", "any"));
+        }
+
+        @Override
+        public ExemplarIngredient parse(FriendlyByteBuf buffer) {
+            return new ExemplarIngredient(buffer.readUtf());
+        }
+
+        @Override
+        public void write(FriendlyByteBuf buffer, ExemplarIngredient ingredient) {
+            buffer.writeUtf(ingredient.kind);
+        }
     }
 }

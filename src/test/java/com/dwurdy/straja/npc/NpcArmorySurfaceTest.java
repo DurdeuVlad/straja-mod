@@ -28,8 +28,8 @@ class NpcArmorySurfaceTest {
 
         assertTrue(action(surface, "armory-buy:armor_iron").enabled());
         assertTrue(action(surface, "armory-reserve:reserve_rope").enabled());
-        assertEquals(NpcSurfaceSnapshot.QuestState.ACTIVE, surface.quests().getFirst().state());
-        assertEquals(3, surface.dialogue().getFirst().choices().size());
+        assertEquals(NpcSurfaceSnapshot.QuestState.ACTIVE, surface.quests().get(0).state());
+        assertEquals(3, surface.dialogue().get(0).choices().size());
     }
 
     @Test
@@ -37,8 +37,8 @@ class NpcArmorySurfaceTest {
         NpcSurfaceSnapshot surface = new NpcArmorySurfaceService().resolve(published(), List.of());
 
         assertEquals(false, action(surface, "armory-unavailable").enabled());
-        assertEquals(NpcSurfaceSnapshot.QuestState.LOCKED, surface.quests().getFirst().state());
-        assertTrue(surface.dialogue().getFirst().choices().stream()
+        assertEquals(NpcSurfaceSnapshot.QuestState.LOCKED, surface.quests().get(0).state());
+        assertTrue(surface.dialogue().get(0).choices().stream()
                 .noneMatch(choice -> choice.actionId().value().startsWith("armory-buy:")));
     }
 

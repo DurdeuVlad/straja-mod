@@ -1,9 +1,9 @@
 package com.dwurdy.straja.adapter.out.minecraft;
 
+import net.minecraft.nbt.NbtUtils;
 import com.dwurdy.straja.application.port.out.PosterBoardGateway;
 import com.dwurdy.straja.domain.model.Tr;
 import com.mojang.authlib.GameProfile;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -14,7 +14,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.ResolvableProfile;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -24,7 +23,7 @@ import java.util.UUID;
 /**
  * POSTER-1: the physical poster surface — an ItemDisplay wearing the
  * wanted head and a TextDisplay captioning name + reward, both center
- * billboards so the poster reads from any angle. 1.21.1 display entities
+ * billboards so the poster reads from any angle. 1.20.1 display entities
  * are NBT-driven (setters private), so each render clears the pair and
  * respawns it from a crafted tag — safe because renders only fire on face
  * changes while the spot is unobserved. Entities carry a {@code strajaPoster}
@@ -132,7 +131,7 @@ public final class MinecraftPosterBoard implements PosterBoardGateway {
     private static CompoundTag baseTag(String entityId) {
         var tag = new CompoundTag();
         tag.putString("id", entityId);
-        tag.putString(Display.TAG_BILLBOARD, "center");
+        tag.putString("billboard", "center");
         return tag;
     }
 
@@ -145,9 +144,9 @@ public final class MinecraftPosterBoard implements PosterBoardGateway {
                                        String uuidStr, String name) {
         var stack = new ItemStack(Items.PLAYER_HEAD);
         var profile = profileFor(level, uuidStr, name);
-        profile.ifPresent(p -> stack.set(DataComponents.PROFILE, new ResolvableProfile(p)));
+        profile.ifPresent(p -> stack.getOrCreateTag().put("SkullOwner", NbtUtils.writeGameProfile(new CompoundTag(), p)));
         var tag = baseTag("minecraft:item_display");
-        tag.put("item", stack.save(level.registryAccess()));
+        tag.put("item", stack.save(new CompoundTag()));
         return tag;
     }
 
@@ -177,8 +176,8 @@ public final class MinecraftPosterBoard implements PosterBoardGateway {
 
     private static CompoundTag textTag(ServerLevel level, Component text) {
         var tag = baseTag("minecraft:text_display");
-        tag.putString(Display.TextDisplay.TAG_TEXT,
-                Component.Serializer.toJson(text, level.registryAccess()));
+        tag.putString("text",
+                Component.Serializer.toJson(text));
         // The loader decodes "alignment" unconditionally — an absent key
         // logs a "Display entityNot a string" codec error on every spawn.
         tag.putString("alignment", "center");

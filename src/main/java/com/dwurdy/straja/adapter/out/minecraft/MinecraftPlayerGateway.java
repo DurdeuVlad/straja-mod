@@ -162,19 +162,15 @@ public class MinecraftPlayerGateway implements PlayerGateway {
         }
         try {
             ItemStack book = new ItemStack(net.minecraft.world.item.Items.WRITTEN_BOOK);
-            java.util.List<net.minecraft.server.network.Filterable<Component>> written =
-                    new java.util.ArrayList<>();
+            java.util.List<Component> written = new java.util.ArrayList<>();
             if (pages != null) {
                 for (String page : pages) {
-                    written.add(net.minecraft.server.network.Filterable.passThrough(
-                            Component.literal(page == null ? "" : page)));
+                    written.add(Component.literal(page == null ? "" : page));
                 }
             }
-            book.set(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT,
-                    new net.minecraft.world.item.component.WrittenBookContent(
-                            net.minecraft.server.network.Filterable.passThrough(
-                                    title == null ? Tr.t("Official record") : title),
-                            author == null ? "Straja" : author, 0, written, true));
+            com.dwurdy.straja.compat.ItemData.writeBook(book,
+                    title == null ? Tr.t("Official record") : title,
+                    author == null ? "Straja" : author, written);
             if (!p.getInventory().add(book)) {
                 p.drop(book, false);
             }
@@ -198,9 +194,8 @@ public class MinecraftPlayerGateway implements PlayerGateway {
         if (snbt != null && !snbt.isBlank()) {
             try {
                 var tag = net.minecraft.nbt.TagParser.parseTag(snbt);
-                var parsed = ItemStack.parse(server.registryAccess(), tag);
-                if (parsed.isPresent() && !parsed.get().isEmpty()) {
-                    var stack = parsed.get();
+                var stack = ItemStack.of(tag);
+                if (!stack.isEmpty()) {
                     stack.setCount(count);
                     return stack;
                 }
@@ -291,7 +286,7 @@ public class MinecraftPlayerGateway implements PlayerGateway {
     @Override public void applyEffect(String effectId, int durationTicks, int amplifier) {
         ServerPlayer p = entity();
         if (p == null) return;
-        var holder = BuiltInRegistries.MOB_EFFECT.getHolder(ResourceLocation.parse(effectId));
+        var holder = BuiltInRegistries.MOB_EFFECT.getOptional(new ResourceLocation(effectId));
         holder.ifPresent(effect -> p.addEffect(new MobEffectInstance(effect, durationTicks, amplifier)));
     }
 
@@ -309,11 +304,10 @@ public class MinecraftPlayerGateway implements PlayerGateway {
         ServerPlayer p = entity();
         if (p == null) return;
         var levelKey = net.minecraft.resources.ResourceKey.create(
-                net.minecraft.core.registries.Registries.DIMENSION, ResourceLocation.parse(dimension));
+                net.minecraft.core.registries.Registries.DIMENSION, new ResourceLocation(dimension));
         ServerLevel level = server.getLevel(levelKey);
         if (level != null) {
-            forgetGround(p, level);
-            p.teleportTo(level, x, y, z, p.getYRot(), p.getXRot());
+            move(p, level, x, y, z, p.getYRot(), p.getXRot());
         }
     }
 
@@ -322,12 +316,23 @@ public class MinecraftPlayerGateway implements PlayerGateway {
         ServerPlayer p = entity();
         if (p == null) return;
         var levelKey = net.minecraft.resources.ResourceKey.create(
-                net.minecraft.core.registries.Registries.DIMENSION, ResourceLocation.parse(dimension));
+                net.minecraft.core.registries.Registries.DIMENSION, new ResourceLocation(dimension));
         ServerLevel level = server.getLevel(levelKey);
         if (level != null) {
-            forgetGround(p, level);
-            p.teleportTo(level, x, y, z, yaw, pitch);
+            move(p, level, x, y, z, yaw, pitch);
         }
+    }
+
+    /**
+     * The connection remembers where the player began the tick and puts them
+     * back there when it ends. Without the reset, a teleport made while the
+     * player is ticking is undone on the server until their client answers.
+     */
+    private static void move(ServerPlayer player, ServerLevel level, double x, double y, double z,
+                             float yaw, float pitch) {
+        forgetGround(player, level);
+        player.teleportTo(level, x, y, z, yaw, pitch);
+        if (player.connection != null) player.connection.resetPosition();
     }
 
     /**

@@ -28,7 +28,6 @@ import java.util.Map;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -50,13 +49,12 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.common.damagesource.DamageContainer;
-import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.level.BlockEvent;
+import com.dwurdy.straja.compat.LivingIncomingDamageEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Blocking GameTests run by {@code runGameTestServer} on a real NeoForge
@@ -91,7 +89,7 @@ public final class StrajaGameTests {
     }
 
     private static ResourceLocation straja(String path) {
-        return ResourceLocation.fromNamespaceAndPath("straja", path);
+        return new ResourceLocation("straja", path);
     }
 
     private static MinecraftPlayerGateway gateway(net.minecraft.server.level.ServerPlayer player) {
@@ -106,7 +104,7 @@ public final class StrajaGameTests {
      */
     @SuppressWarnings("removal")
     private static net.minecraft.server.level.ServerPlayer mockPlayer(GameTestHelper helper) {
-        return helper.makeMockServerPlayerInLevel();
+        return MockPlayers.inLevel(helper);
     }
 
     /** Deferred registries actually populated on a booted server. */
@@ -150,7 +148,7 @@ public final class StrajaGameTests {
 
         runtime.custodyRoleplay().recoverAfterDeath(gateway(target));
         target.setHealth(target.getMaxHealth());
-        NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerEvent
+        MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.entity.player.PlayerEvent
                 .PlayerRespawnEvent(target, false));
         helper.assertFalse(lethalHit(target, sources.lava()).isCanceled(),
                 "a respawned player must be able to die again");
@@ -163,8 +161,8 @@ public final class StrajaGameTests {
     private static LivingIncomingDamageEvent lethalHit(
             net.minecraft.server.level.ServerPlayer target,
             net.minecraft.world.damagesource.DamageSource source) {
-        var event = new LivingIncomingDamageEvent(target, new DamageContainer(source, 200.0f));
-        NeoForge.EVENT_BUS.post(event);
+        var event = new LivingIncomingDamageEvent(target, source, 200.0f);
+        MinecraftForge.EVENT_BUS.post(event);
         return event;
     }
 
@@ -177,8 +175,8 @@ public final class StrajaGameTests {
         attacker.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(StrajaItems.WHIP.get()));
 
         var denied = new LivingIncomingDamageEvent(target,
-                new DamageContainer(target.damageSources().playerAttack(attacker), 4.0f));
-        NeoForge.EVENT_BUS.post(denied);
+                target.damageSources().playerAttack(attacker), 4.0f);
+        MinecraftForge.EVENT_BUS.post(denied);
         helper.assertTrue(denied.isCanceled(), "a whip strike by a non-guard must be canceled");
 
         var attackerState = runtime.players().state(attacker.getUUID());
@@ -186,8 +184,8 @@ public final class StrajaGameTests {
         runtime.players().save(attacker.getUUID(), attackerState);
         target.setHealth(10.0f);
         var capped = new LivingIncomingDamageEvent(target,
-                new DamageContainer(target.damageSources().playerAttack(attacker), 4.0f));
-        NeoForge.EVENT_BUS.post(capped);
+                target.damageSources().playerAttack(attacker), 4.0f);
+        MinecraftForge.EVENT_BUS.post(capped);
         helper.assertFalse(capped.isCanceled(), "a guard's non-lethal whip strike must pass through");
         helper.assertTrue(capped.getAmount() == WhipItem.MAX_DAMAGE,
                 "a whip strike must keep its low damage profile");
@@ -201,8 +199,8 @@ public final class StrajaGameTests {
 
         target.setHealth(2.0f);
         var lethal = new LivingIncomingDamageEvent(target,
-                new DamageContainer(target.damageSources().playerAttack(attacker), 4.0f));
-        NeoForge.EVENT_BUS.post(lethal);
+                target.damageSources().playerAttack(attacker), 4.0f);
+        MinecraftForge.EVENT_BUS.post(lethal);
         helper.assertTrue(lethal.isCanceled(), "a lethal whip strike must be canceled");
         helper.assertTrue(runtime.custodyRoleplay().isDowned(gateway(target)),
                 "a lethal whip strike must down the target");
@@ -460,8 +458,8 @@ public final class StrajaGameTests {
         // An unauthorized holder never reaches the damage pipeline.
         attacker.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(StrajaItems.BATON.get()));
         var denied = new LivingIncomingDamageEvent(target,
-                new DamageContainer(target.damageSources().playerAttack(attacker), 4.0f));
-        NeoForge.EVENT_BUS.post(denied);
+                target.damageSources().playerAttack(attacker), 4.0f);
+        MinecraftForge.EVENT_BUS.post(denied);
         helper.assertTrue(denied.isCanceled(),
                 "a baton strike by a non-guard must be canceled");
 
@@ -471,8 +469,8 @@ public final class StrajaGameTests {
         attackerState.rank = Rank.GUARD.level();
         runtime.players().save(attacker.getUUID(), attackerState);
         var capped = new LivingIncomingDamageEvent(target,
-                new DamageContainer(target.damageSources().playerAttack(attacker), 4.0f));
-        NeoForge.EVENT_BUS.post(capped);
+                target.damageSources().playerAttack(attacker), 4.0f);
+        MinecraftForge.EVENT_BUS.post(capped);
         helper.assertFalse(capped.isCanceled(), "a guard's non-lethal baton strike must pass through");
         helper.assertTrue(capped.getAmount()
                         == (float) runtime.custodyRoleplay().capBatonDamage(
@@ -482,8 +480,8 @@ public final class StrajaGameTests {
         // A lethal baton strike becomes a knockout, not a death.
         target.setHealth(2.0f);
         var lethal = new LivingIncomingDamageEvent(target,
-                new DamageContainer(target.damageSources().playerAttack(attacker), 4.0f));
-        NeoForge.EVENT_BUS.post(lethal);
+                target.damageSources().playerAttack(attacker), 4.0f);
+        MinecraftForge.EVENT_BUS.post(lethal);
         helper.assertTrue(lethal.isCanceled(), "a lethal baton strike must be canceled");
         helper.assertTrue(runtime.custodyRoleplay().isDowned(gateway(target)),
                 "a lethal baton strike must down the target");
@@ -494,8 +492,8 @@ public final class StrajaGameTests {
         var bystander = mockPlayer(helper);
         attacker.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         var plain = new LivingIncomingDamageEvent(bystander,
-                new DamageContainer(bystander.damageSources().playerAttack(attacker), 4.0f));
-        NeoForge.EVENT_BUS.post(plain);
+                bystander.damageSources().playerAttack(attacker), 4.0f);
+        MinecraftForge.EVENT_BUS.post(plain);
         helper.assertFalse(plain.isCanceled(), "ordinary non-lethal damage must reach vanilla");
         helper.assertTrue(plain.getAmount() == 4.0f, "ordinary damage must not be modified");
         runtime.custodyRoleplay().recoverAfterDeath(gateway(target));
@@ -520,7 +518,7 @@ public final class StrajaGameTests {
 
         // The offhand follow-up packet is claimed but must not dispatch twice.
         var offhand = new PlayerInteractEvent.EntityInteract(player, InteractionHand.OFF_HAND, npc);
-        NeoForge.EVENT_BUS.post(offhand);
+        MinecraftForge.EVENT_BUS.post(offhand);
         helper.assertTrue(offhand.isCanceled(), "the offhand interact packet must be claimed");
         helper.assertTrue(runtime.adminTools()
                         .cloneSpawnAt(gateway, dimension, pos.getX(), pos.getY(), pos.getZ()) == null,
@@ -528,7 +526,7 @@ public final class StrajaGameTests {
 
         // The main-hand packet performs the capture, exactly once.
         var mainHand = new PlayerInteractEvent.EntityInteract(player, InteractionHand.MAIN_HAND, npc);
-        NeoForge.EVENT_BUS.post(mainHand);
+        MinecraftForge.EVENT_BUS.post(mainHand);
         helper.assertTrue(mainHand.isCanceled(), "the main-hand interact packet must be claimed");
         helper.assertTrue(runtime.adminTools()
                         .cloneSpawnAt(gateway, dimension, pos.getX(), pos.getY(), pos.getZ()) != null,
@@ -538,7 +536,7 @@ public final class StrajaGameTests {
         // dedup window, so it cannot fire the sneak-clear air gesture.
         player.setShiftKeyDown(true);
         var trailing = new PlayerInteractEvent.RightClickItem(player, InteractionHand.MAIN_HAND);
-        NeoForge.EVENT_BUS.post(trailing);
+        MinecraftForge.EVENT_BUS.post(trailing);
         helper.assertFalse(trailing.isCanceled(),
                 "the trailing item-use packet must be suppressed");
         helper.assertTrue(runtime.adminTools()
@@ -548,7 +546,7 @@ public final class StrajaGameTests {
         // Outside the window the same gesture performs the clear.
         helper.runAfterDelay(3, () -> {
             var late = new PlayerInteractEvent.RightClickItem(player, InteractionHand.MAIN_HAND);
-            NeoForge.EVENT_BUS.post(late);
+            MinecraftForge.EVENT_BUS.post(late);
             helper.assertTrue(late.isCanceled(),
                     "a sneak use outside the dedup window must clear the template");
             helper.assertTrue(runtime.adminTools()
@@ -574,8 +572,7 @@ public final class StrajaGameTests {
         var player = mockPlayer(helper);
         var pos = helper.absolutePos(new BlockPos(2, 1, 2));
         // Keep the assertion about the fix, not the environment's flag state.
-        boolean menusBefore = com.dwurdy.straja.config.StrajaServerConfig.NPC_MENUS_ENABLED
-                .getAsBoolean();
+        boolean menusBefore = com.dwurdy.straja.config.StrajaServerConfig.NPC_MENUS_ENABLED.get();
         com.dwurdy.straja.config.StrajaServerConfig.NPC_MENUS_ENABLED.set(true);
         try {
             // Unregistered native entity — the mobInteract leg.
@@ -594,7 +591,7 @@ public final class StrajaGameTests {
             long issued = NpcInteractionService.pendingActionsFor(player.getUUID());
             var interactEvent = new PlayerInteractEvent.EntityInteract(
                     player, InteractionHand.MAIN_HAND, npc);
-            NeoForge.EVENT_BUS.post(interactEvent);
+            MinecraftForge.EVENT_BUS.post(interactEvent);
             helper.assertTrue(countItems(player, Items.WRITTEN_BOOK) == 3,
                     "the registry-bound interact must still copy the held book");
             helper.assertTrue(NpcInteractionService.pendingActionsFor(player.getUUID()) > issued,
@@ -724,13 +721,13 @@ public final class StrajaGameTests {
         var intruder = mockPlayer(helper);
         var breakInside = new BlockEvent.BreakEvent(level, inside,
                 level.getBlockState(inside), intruder);
-        NeoForge.EVENT_BUS.post(breakInside);
+        MinecraftForge.EVENT_BUS.post(breakInside);
         helper.assertTrue(breakInside.isCanceled(),
                 "blocks inside a cell must resist non-admin changes");
 
         var breakOutside = new BlockEvent.BreakEvent(level, outside,
                 level.getBlockState(outside), intruder);
-        NeoForge.EVENT_BUS.post(breakOutside);
+        MinecraftForge.EVENT_BUS.post(breakOutside);
         helper.assertFalse(breakOutside.isCanceled(),
                 "blocks outside protected areas must stay mutable");
 
@@ -858,9 +855,7 @@ public final class StrajaGameTests {
                 "issuing a buletin must deliver exactly one physical card");
         helper.assertTrue(StrajaEvents.usePhysicalItem(runtime, gateway(holder)),
                 "the registered buletin item must be claimed by the physical-item router");
-        helper.assertTrue(holder.getInventory().getItem(0).getOrDefault(
-                net.minecraft.core.component.DataComponents.CUSTOM_NAME,
-                net.minecraft.network.chat.Component.empty()).getString().contains("Identity Card"),
+        helper.assertTrue(holder.getInventory().getItem(0).getHoverName().getString().contains("Identity Card"),
                 "the delivered item must carry a readable buletin name");
         helper.succeed();
     }
@@ -1017,7 +1012,7 @@ public final class StrajaGameTests {
         try {
             helper.assertTrue(dispatcher.execute("straja settlement void no_such_id test", admin) == 0,
                     "a refused command must fail");
-            helper.assertTrue(lines.size() == 1 && lines.getFirst().length() > 10,
+            helper.assertTrue(lines.size() == 1 && lines.get(0).length() > 10,
                     "the refusal must say why, got: " + lines);
             lines.clear();
             helper.assertTrue(dispatcher.execute("straja station create gt_done Test", admin) == 1,
@@ -1146,6 +1141,21 @@ public final class StrajaGameTests {
         helper.succeed();
     }
 
+    /** Whose face a player head shows, or null. */
+    private static java.util.UUID headOwner(ItemStack head) {
+        var owner = head.getTagElement("SkullOwner");
+        return owner != null && owner.hasUUID("Id") ? owner.getUUID("Id") : null;
+    }
+
+    /** The saved form of an item's contents: one stack in slot 0. */
+    static net.minecraft.nbt.ListTag itemList(ItemStack stack) {
+        var entry = stack.save(new CompoundTag());
+        entry.putByte("Slot", (byte) 0);
+        var list = new net.minecraft.nbt.ListTag();
+        list.add(entry);
+        return list;
+    }
+
     /**
      * LAW-002: live deep-scan proof on a real ServerPlayer — a shulker box and
      * a bundle are enumerated structurally, nested rows keep their slot path.
@@ -1153,18 +1163,16 @@ public final class StrajaGameTests {
     @GameTest(template = "empty")
     public static void checkpointDeepScanFindsNestedContraband(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
-        var player = helper.makeMockServerPlayerInLevel();
+        var player = MockPlayers.inLevel(helper);
 
         ItemStack box = new ItemStack(Items.SHULKER_BOX);
-        box.set(net.minecraft.core.component.DataComponents.CONTAINER,
-                net.minecraft.world.item.component.ItemContainerContents
-                        .fromItems(List.of(new ItemStack(Items.TNT, 2))));
+        var blockTag = new CompoundTag();
+        blockTag.put("Items", itemList(new ItemStack(Items.TNT, 2)));
+        box.getOrCreateTag().put("BlockEntityTag", blockTag);
         player.getInventory().add(0, box);
 
         ItemStack bundle = new ItemStack(Items.BUNDLE);
-        bundle.set(net.minecraft.core.component.DataComponents.BUNDLE_CONTENTS,
-                new net.minecraft.world.item.component.BundleContents(
-                        List.of(new ItemStack(Items.DIAMOND, 4))));
+        bundle.getOrCreateTag().put("Items", itemList(new ItemStack(Items.DIAMOND, 4)));
         player.getInventory().add(1, bundle);
 
         player.getInventory().offhand.set(0, new ItemStack(Items.TNT, 1));
@@ -1524,8 +1532,7 @@ public final class StrajaGameTests {
             ItemStack genuine = blank.copy();
             var tag = new net.minecraft.nbt.CompoundTag();
             tag.putString("IdentityCardId", "ID-1");
-            genuine.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
-                    net.minecraft.world.item.component.CustomData.of(tag));
+            com.dwurdy.straja.compat.CustomData.set(genuine, tag);
             helper.assertTrue(ingredient.test(genuine),
                     "an issued card must pass as an exemplar");
 
@@ -1541,14 +1548,14 @@ public final class StrajaGameTests {
 
             // The three smithing recipes loaded — proves the JSONs parsed.
             var recipes = helper.getLevel().getRecipeManager().getRecipes();
-            long forgeRecipes = recipes.stream().filter(r -> r.id().getNamespace().equals("straja")
-                    && r.id().getPath().startsWith("forge_")).count();
+            long forgeRecipes = recipes.stream().filter(r -> r.getId().getNamespace().equals("straja")
+                    && r.getId().getPath().startsWith("forge_")).count();
             helper.assertTrue(forgeRecipes == 3,
                     "expected 3 forge recipes loaded, found: " + forgeRecipes);
 
             // Pending-marker resolution: a forged smithing result carries the
             // marker until the take-hook or first inventory tick resolves it.
-            var forgerEntity = helper.makeMockServerPlayerInLevel();
+            var forgerEntity = MockPlayers.inLevel(helper);
             ItemStack pending = new ItemStack(StrajaItems.IDENTITY_CARD.get());
             var pendingTag = new net.minecraft.nbt.CompoundTag();
             pendingTag.putString(
@@ -1556,15 +1563,13 @@ public final class StrajaGameTests {
             ItemStack exemplarStack = new ItemStack(StrajaItems.IDENTITY_CARD.get());
             var exTag = new net.minecraft.nbt.CompoundTag();
             exTag.putString("IdentityCardId", "ID-77");
-            exemplarStack.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
-                    net.minecraft.world.item.component.CustomData.of(exTag));
+            com.dwurdy.straja.compat.CustomData.set(exemplarStack, exTag);
             pendingTag.put(com.dwurdy.straja.adapter.in.crafting.SmithingForgeRecipe.EXEMPLAR_KEY,
-                    exemplarStack.save(forgerEntity.registryAccess(), new net.minecraft.nbt.CompoundTag()));
-            pending.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
-                    net.minecraft.world.item.component.CustomData.of(pendingTag));
+                    exemplarStack.save(new net.minecraft.nbt.CompoundTag()));
+            com.dwurdy.straja.compat.CustomData.set(pending, pendingTag);
             com.dwurdy.straja.adapter.in.crafting.ForgeCrafting.resolveIfPending(
                     pending, forgerEntity);
-            var resolved = pending.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+            var resolved = com.dwurdy.straja.compat.CustomData.get(pending);
             helper.assertTrue(resolved != null
                             && !resolved.copyTag().contains(
                                     com.dwurdy.straja.adapter.in.crafting.SmithingForgeRecipe.PENDING_KEY),
@@ -1600,7 +1605,7 @@ public final class StrajaGameTests {
         var bolos = runtime.bolos();
         var policies = runtime.context().policies();
         var server = helper.getLevel().getServer();
-        var travelerEntity = helper.makeMockServerPlayerInLevel();
+        var travelerEntity = MockPlayers.inLevel(helper);
         var traveler = new MinecraftPlayerGateway(server, travelerEntity.getUUID());
 
         var prevIds = new java.util.ArrayList<>(policies.artifactRegulatedItemIds);
@@ -1622,8 +1627,7 @@ public final class StrajaGameTests {
             var tag = new net.minecraft.nbt.CompoundTag();
             tag.putString(com.dwurdy.straja.application.service.ArtifactRegistryService.SERIAL_KEY, "RC-999999");
             tag.putString(com.dwurdy.straja.application.service.ArtifactRegistryService.MARK_KEY, "#RC-999999");
-            markedGun.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
-                    net.minecraft.world.item.component.CustomData.of(tag));
+            com.dwurdy.straja.compat.CustomData.set(markedGun, tag);
             travelerEntity.getInventory().add(markedGun);
 
             var snapshot = runtime.context().deepScan().deepScan(travelerEntity.getUUID());
@@ -1717,8 +1721,7 @@ public final class StrajaGameTests {
             var ftag = new net.minecraft.nbt.CompoundTag();
             ftag.putString(com.dwurdy.straja.application.service.ArtifactRegistryService.SERIAL_KEY, "RC-999999");
             ftag.putString(com.dwurdy.straja.application.service.ArtifactRegistryService.MARK_KEY, "#RC-999999");
-            forged.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
-                    net.minecraft.world.item.component.CustomData.of(ftag));
+            com.dwurdy.straja.compat.CustomData.set(forged, ftag);
             travelerEntity.getInventory().setItem(0, forged);
             travelerEntity.getInventory().setItem(1, new ItemStack(Items.BREAD));
 
@@ -1746,8 +1749,7 @@ public final class StrajaGameTests {
             ItemStack craftForge = new ItemStack(Items.IRON_SWORD);
             var ctag = new net.minecraft.nbt.CompoundTag();
             ctag.putString(com.dwurdy.straja.application.service.ArtifactRegistryService.MARK_KEY, "#GUNS4U-13");
-            craftForge.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
-                    net.minecraft.world.item.component.CustomData.of(ctag));
+            com.dwurdy.straja.compat.CustomData.set(craftForge, ctag);
             travelerEntity.inventoryMenu.getCraftSlots().setItem(0, craftForge);
             var craftScan = runtime.context().deepScan().deepScan(travelerEntity.getUUID());
             helper.assertTrue(craftScan.stream().anyMatch(
@@ -1876,9 +1878,7 @@ public final class StrajaGameTests {
                     var stack = head.getSlot(0).get();
                     helper.assertTrue(stack.is(Items.PLAYER_HEAD),
                             "the poster wears a player head");
-                    var profile = stack.get(DataComponents.PROFILE);
-                    helper.assertTrue(profile != null && profile.id()
-                                    .map(target.getUUID()::equals).orElse(false),
+                    helper.assertTrue(target.getUUID().equals(headOwner(stack)),
                             "the wanted skin must ride the head — offline-safe");
                     var resolve = runtime.context().bounties().read();
                     resolve.records.stream()
@@ -1898,11 +1898,8 @@ public final class StrajaGameTests {
                             "the idle board still materializes");
                     // The hunt resolved — the board shows the next face or
                     // the idle state, but never the captured one.
-                    helper.assertTrue(heads.stream().noneMatch(d -> {
-                        var p = d.getSlot(0).get().get(DataComponents.PROFILE);
-                        return p != null && p.id()
-                                .map(target.getUUID()::equals).orElse(false);
-                    }), "a captured face must come down at once");
+                    helper.assertTrue(heads.stream().noneMatch(d ->
+                                    target.getUUID().equals(headOwner(d.getSlot(0).get()))), "a captured face must come down at once");
                 })
                 .thenSucceed();
     }

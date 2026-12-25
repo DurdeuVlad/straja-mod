@@ -26,8 +26,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /**
  * LAW-008 live acceptance coverage. These tests drive the real server tick
@@ -77,7 +77,7 @@ public final class LawAcceptanceGameTests {
 
     @SuppressWarnings("removal")
     private static ServerPlayer mockPlayer(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         player.setGameMode(GameType.SURVIVAL);
         return player;
     }
@@ -258,9 +258,7 @@ public final class LawAcceptanceGameTests {
         String uuid = player.getUUID().toString();
         player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 2));
         var bundle = new ItemStack(Items.BUNDLE, 1);
-        bundle.set(net.minecraft.core.component.DataComponents.BUNDLE_CONTENTS,
-                new net.minecraft.world.item.component.BundleContents(
-                        List.of(new ItemStack(Items.EMERALD, 3))));
+        bundle.getOrCreateTag().put("Items", StrajaGameTests.itemList(new ItemStack(Items.EMERALD, 3)));
         player.getInventory().setItem(1, bundle);
         player.getInventory().offhand.set(0, new ItemStack(Items.TORCH, 1));
         // Staging hangs the player above all checkpoint boxes — the first
@@ -1319,6 +1317,7 @@ public final class LawAcceptanceGameTests {
             policies.debtReleaseBlockThreshold = baseline.debtReleaseBlockThreshold;
             policies.debtOnBlocked = baseline.debtOnBlocked;
             policies.bountyDefaultCampId = baseline.bountyDefaultCampId;
+            policies.transferMinRideBlocks = baseline.transferMinRideBlocks;
             var prisonData = runtime.context().prison().read();
             prisonData.lockerPool.removeIf(p -> p != null
                     && lockerPoint.key().equals(p.key()));
@@ -1354,6 +1353,8 @@ public final class LawAcceptanceGameTests {
             policies.debtReleaseBlockThreshold = 0;
             policies.debtOnBlocked = "CAMP";
             policies.bountyDefaultCampId = "at10_camp";
+            // The camp stands some 45 blocks away: far enough for a ride here.
+            policies.transferMinRideBlocks = 16.0;
 
             // A dedicated cell on this test's band: the arrest must land a
             // real custody slot without starving the shared pool (AT9 lesson).

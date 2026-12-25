@@ -6,7 +6,7 @@ import com.dwurdy.straja.application.port.in.FormSessionUseCase.View;
 import com.dwurdy.straja.bootstrap.StrajaMenus;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -33,9 +33,9 @@ public class StrajaFormMenu extends AbstractContainerMenu {
         this.view = view;
     }
 
-    /** Client-side factory for {@code IMenuTypeExtension}; decodes the open data. */
+    /** Client-side factory for {@code IForgeMenuType}; decodes the open data. */
     public static StrajaFormMenu client(int containerId, Inventory playerInventory,
-                                        RegistryFriendlyByteBuf data) {
+                                        FriendlyByteBuf data) {
         return new StrajaFormMenu(containerId, playerInventory, readView(data));
     }
 
@@ -51,7 +51,7 @@ public class StrajaFormMenu extends AbstractContainerMenu {
         return Component.literal(value == null ? "" : value);
     }
 
-    public static void writeView(RegistryFriendlyByteBuf buf, View view) {
+    public static void writeView(FriendlyByteBuf buf, View view) {
         if (view.fields().size() > MAX_FIELDS) {
             throw new IllegalArgumentException(
                     "form field count out of bounds: " + view.fields().size());
@@ -70,7 +70,7 @@ public class StrajaFormMenu extends AbstractContainerMenu {
         }
     }
 
-    private static View readView(RegistryFriendlyByteBuf buf) {
+    private static View readView(FriendlyByteBuf buf) {
         String sessionId = buf.readUtf(MAX_SESSION_ID);
         String title = buf.readUtf(MAX_TITLE);
         String prompt = buf.readUtf(MAX_PROMPT);

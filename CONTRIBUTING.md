@@ -2,18 +2,16 @@
 
 ## Setup
 
-- Java 21, no other toolchain requirements — the Gradle wrapper handles the rest.
+- Java 17 to compile and run, Java 21 for Gradle itself. The Gradle wrapper handles the rest.
 - `./gradlew build` compiles and runs the unit test suite.
 - `./gradlew runServer` starts a headless dev server (RCON on :25575).
-- Envelope resolves automatically from Modrinth Maven. For the coin economy in
-  dev runs, drop `adys_decorations-*.jar` into `libs/` (not redistributed), or
-  point `[economy]` coin IDs at items from any installed mod.
+- For another mod's coins in dev runs, point the `[economy]` coin IDs at its items.
 
 ## Architecture rules
 
 Hexagonal ports-and-adapters — `ArchitectureBoundaryTest` enforces it:
 
-- `domain/` and `application/` never import Minecraft or NeoForge classes.
+- `domain/` and `application/` never import Minecraft or Forge classes.
 - Business rules live in `application/service/`; platform code in `adapter/`.
 - Persist state before producing external effects (payments, deliveries).
 - Economy operations must be idempotent — receipt-scoped deposits.

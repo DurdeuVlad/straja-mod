@@ -6,9 +6,9 @@ import com.dwurdy.straja.adapter.in.menu.DeskGuiMenu;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.inventory.MenuType;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.common.extensions.IForgeMenuType;
+import net.minecraftforge.registries.DeferredRegister;
 
 /** Native Straja menu types. */
 public final class StrajaMenus {
@@ -16,11 +16,11 @@ public final class StrajaMenus {
             DeferredRegister.create(Registries.MENU, StrajaMod.MOD_ID);
 
     public static final Supplier<MenuType<StrajaFormMenu>> FORM =
-            MENUS.register("form", () -> IMenuTypeExtension.create(StrajaFormMenu::client));
+            MENUS.register("form", () -> IForgeMenuType.create(StrajaFormMenu::client));
 
     /** The purpose-built desk GUI — a real client screen, not a chest grid. */
     public static final Supplier<MenuType<DeskGuiMenu>> DESK =
-            MENUS.register("desk", () -> IMenuTypeExtension.create(DeskGuiMenu::client));
+            MENUS.register("desk", () -> IForgeMenuType.create(DeskGuiMenu::client));
 
     private StrajaMenus() {}
 

@@ -25,7 +25,7 @@ class EvidenceTests(unittest.TestCase):
              "foreign_npc_advisory": "pass", "client_ui_advisory": "blocked"}
 
     def test_green_evidence(self):
-        doc = pub.build_evidence("v0.2.0-rc.1", "deadbeef", "0.2.0",
+        doc = pub.build_evidence("v0.2.0-mc1.20.1-rc.1", "deadbeef", "0.2.0",
                                  "straja-0.2.0.jar", "a" * 64, "b" * 128,
                                  self.GATES)
         self.assertTrue(doc["gates_green"])
@@ -33,14 +33,14 @@ class EvidenceTests(unittest.TestCase):
 
     def test_blocking_failure_not_green(self):
         gates = dict(self.GATES, rc_performance="failure")
-        doc = pub.build_evidence("v0.2.0-rc.1", "c", "0.2.0",
+        doc = pub.build_evidence("v0.2.0-mc1.20.1-rc.1", "c", "0.2.0",
                                  "straja-0.2.0.jar", "a" * 64, "b" * 128,
                                  gates)
         self.assertFalse(doc["gates_green"])
 
     def test_tag_version_mismatch_fails(self):
         with self.assertRaises(pub.PublishError):
-            pub.build_evidence("v0.3.0-rc.1", "c", "0.2.0",
+            pub.build_evidence("v0.3.0-mc1.20.1-rc.1", "c", "0.2.0",
                                "straja-0.2.0.jar", "a", "b", self.GATES)
 
     def test_bad_tag_fails(self):
@@ -51,12 +51,12 @@ class EvidenceTests(unittest.TestCase):
 
 class SbomTests(unittest.TestCase):
     def test_components(self):
-        manifest = {"neoforge": {"version": "21.1.235"},
+        manifest = {"forge": {"version": "1.20.1-47.4.32"},
                     "dependencies": {"vampirism": {"version": "1.10.7",
                                                  "url": "https://x/m.jar"}}}
         doc = pub.build_sbom("0.2.0", manifest)
         names = [c["name"] for c in doc["components"]]
-        self.assertIn("neoforge", names)
+        self.assertIn("forge", names)
         self.assertIn("vampirism", names)
 
 
@@ -89,9 +89,9 @@ class ModrinthTests(unittest.TestCase):
         fake = FakeHttp({"/project/p/version": [],
                          "/version": {"id": "v1"}})
         with mock.patch.object(pub, "_http", fake):
-            e = pub.modrinth_publish("p", "tok", "v0.2.0-rc.1", "Straja",
+            e = pub.modrinth_publish("p", "tok", "v0.2.0-mc1.20.1-rc.1", "Straja",
                                      "beta", self.jar, self.sha,
-                                     ["1.21.1"], ["neoforge"], "notes",
+                                     ["1.20.1"], ["forge"], "notes",
                                      False, self.ledger)
         self.assertEqual(e.state, "published")
         self.assertEqual(e.remote_id, "v1")
@@ -99,83 +99,100 @@ class ModrinthTests(unittest.TestCase):
 
     def test_same_hash_is_noop(self):
         fake = FakeHttp({"/project/p/version":
-                         [{"version_number": "v0.2.0-rc.1", "id": "v1",
+                         [{"version_number": "v0.2.0-mc1.20.1-rc.1", "id": "v1",
                            "files": [{"primary": True,
                                       "hashes": {"sha256": self.sha}}]}]})
         with mock.patch.object(pub, "_http", fake):
-            e = pub.modrinth_publish("p", "tok", "v0.2.0-rc.1", "Straja",
+            e = pub.modrinth_publish("p", "tok", "v0.2.0-mc1.20.1-rc.1", "Straja",
                                      "beta", self.jar, self.sha,
-                                     ["1.21.1"], ["neoforge"], "",
+                                     ["1.20.1"], ["forge"], "",
                                      False, self.ledger)
         self.assertEqual(e.state, "noop")
         self.assertFalse(any(m == "POST" for m, _ in fake.calls))
 
     def test_hash_conflict_fails_closed(self):
         fake = FakeHttp({"/project/p/version":
-                         [{"version_number": "v0.2.0-rc.1", "id": "v1",
+                         [{"version_number": "v0.2.0-mc1.20.1-rc.1", "id": "v1",
                            "files": [{"primary": True,
                                       "hashes": {"sha256": "0" * 64}}]}]})
         with mock.patch.object(pub, "_http", fake):
             with self.assertRaises(pub.PublishError):
-                pub.modrinth_publish("p", "tok", "v0.2.0-rc.1", "S", "beta",
+                pub.modrinth_publish("p", "tok", "v0.2.0-mc1.20.1-rc.1", "S", "beta",
                                      self.jar, self.sha, ["1.21.1"],
-                                     ["neoforge"], "", False, self.ledger)
+                                     ["forge"], "", False, self.ledger)
 
     def test_dry_run_skips_mutation(self):
         fake = FakeHttp({"/project/p/version": []})
         with mock.patch.object(pub, "_http", fake):
-            e = pub.modrinth_publish("p", "tok", "v0.2.0-rc.1", "S", "beta",
+            e = pub.modrinth_publish("p", "tok", "v0.2.0-mc1.20.1-rc.1", "S", "beta",
                                      self.jar, self.sha, ["1.21.1"],
-                                     ["neoforge"], "", True, self.ledger)
+                                     ["forge"], "", True, self.ledger)
         self.assertEqual(e.state, "dry-run")
         self.assertFalse(any(m == "POST" for m, _ in fake.calls))
 
     def test_promote_patches_rc(self):
-        versions = [{"version_number": "v0.2.0-rc.1", "id": "v1",
+        versions = [{"version_number": "v0.2.0-mc1.20.1-rc.1", "id": "v1",
                      "version_type": "beta",
                      "files": [{"primary": True,
                                 "hashes": {"sha256": self.sha}}]}]
         fake = FakeHttp({"/project/p/version": versions,
                          "/version/v1": {}})
         with mock.patch.object(pub, "_http", fake):
-            e = pub.modrinth_promote("p", "tok", "v0.2.0-rc.1", "v0.2.0",
+            e = pub.modrinth_promote("p", "tok", "v0.2.0-mc1.20.1-rc.1", "v0.2.0-mc1.20.1",
                                      "Straja 0.2.0", self.sha,
-                                     ["1.21.1"], ["neoforge"],
+                                     ["1.20.1"], ["forge"],
                                      False, self.ledger)
         self.assertEqual(e.state, "promoted")
         self.assertTrue(any(m == "PATCH" for m, _ in fake.calls))
 
     def test_promote_stable_exists_noop(self):
-        versions = [{"version_number": "v0.2.0", "id": "v9",
+        versions = [{"version_number": "v0.2.0-mc1.20.1", "id": "v9",
                      "files": [{"primary": True,
                                 "hashes": {"sha256": self.sha}}]}]
         fake = FakeHttp({"/project/p/version": versions})
         with mock.patch.object(pub, "_http", fake):
-            e = pub.modrinth_promote("p", "tok", "v0.2.0-rc.1", "v0.2.0",
+            e = pub.modrinth_promote("p", "tok", "v0.2.0-mc1.20.1-rc.1", "v0.2.0-mc1.20.1",
                                      "Straja 0.2.0", self.sha,
-                                     ["1.21.1"], ["neoforge"],
+                                     ["1.20.1"], ["forge"],
                                      False, self.ledger)
         self.assertEqual(e.state, "noop")
         self.assertFalse(any(m == "PATCH" for m, _ in fake.calls))
 
     def test_promote_hash_mismatch_fails(self):
-        versions = [{"version_number": "v0.2.0-rc.1", "id": "v1",
+        versions = [{"version_number": "v0.2.0-mc1.20.1-rc.1", "id": "v1",
                      "files": [{"primary": True,
                                 "hashes": {"sha256": "f" * 64}}]}]
         fake = FakeHttp({"/project/p/version": versions})
         with mock.patch.object(pub, "_http", fake):
             with self.assertRaises(pub.PublishError):
-                pub.modrinth_promote("p", "tok", "v0.2.0-rc.1", "v0.2.0",
+                pub.modrinth_promote("p", "tok", "v0.2.0-mc1.20.1-rc.1", "v0.2.0-mc1.20.1",
                                      "S", self.sha, ["1.21.1"],
-                                     ["neoforge"], False, self.ledger)
+                                     ["forge"], False, self.ledger)
 
     def test_promote_missing_rc_fails(self):
         fake = FakeHttp({"/project/p/version": []})
         with mock.patch.object(pub, "_http", fake):
             with self.assertRaises(pub.PublishError):
-                pub.modrinth_promote("p", "tok", "v0.2.0-rc.1", "v0.2.0",
+                pub.modrinth_promote("p", "tok", "v0.2.0-mc1.20.1-rc.1", "v0.2.0-mc1.20.1",
                                      "S", self.sha, [], [], False,
                                      self.ledger)
+
+
+class ReleaseNotesTests(unittest.TestCase):
+    CHANGELOG = ("# Changelog\n\n## [0.2.0+mc1.20.1] - 2026-12-25\n\nFirst.\n"
+                 "\n### Fixed\n\n- A bug.\n\n## 0.2.0 - 2026-12-01\n\nOther.\n")
+
+    def test_reads_only_the_section_of_this_minecraft_version(self):
+        self.assertEqual(pub.release_notes(self.CHANGELOG, "v0.2.0-mc1.20.1"),
+                         "First.\n\n### Fixed\n\n- A bug.\n")
+
+    def test_missing_section_fails(self):
+        with self.assertRaises(pub.PublishError):
+            pub.release_notes(self.CHANGELOG, "v0.3.0-mc1.20.1")
+
+    def test_foreign_tag_fails(self):
+        with self.assertRaises(pub.PublishError):
+            pub.release_notes(self.CHANGELOG, "v0.2.0")
 
 
 class CurseForgeTests(unittest.TestCase):
@@ -190,7 +207,7 @@ class CurseForgeTests(unittest.TestCase):
                          "version-types": {"data": []},
                          "/upload-file": {"id": 42}})
         with mock.patch.object(pub, "_http", fake):
-            e = pub.curseforge_publish("p", "tok", "v0.2.0-rc.1", "Straja",
+            e = pub.curseforge_publish("p", "tok", "v0.2.0-mc1.20.1-rc.1", "Straja",
                                        "beta", self.jar, ["123"],
                                        "notes", False, self.ledger)
         self.assertEqual(e.state, "published")
@@ -201,7 +218,7 @@ class CurseForgeTests(unittest.TestCase):
                            "hashes": [{"algo": 1, "value": self.sha1}]}]}
         fake = FakeHttp({"/files": files})
         with mock.patch.object(pub, "_http", fake):
-            e = pub.curseforge_publish("p", "tok", "v0.2.0", "S",
+            e = pub.curseforge_publish("p", "tok", "v0.2.0-mc1.20.1", "S",
                                        "release", self.jar, ["1"],
                                        "", False, self.ledger)
         self.assertEqual(e.state, "noop")
@@ -246,7 +263,7 @@ class CurseForgeTests(unittest.TestCase):
                            "hashes": [{"algo": 1, "value": "0" * 40}]}]}
         fake = FakeHttp({"/files": files, "/upload-file": {"id": 9}})
         with mock.patch.object(pub, "_http", fake):
-            e = pub.curseforge_publish("p", "tok", "v0.2.0", "S",
+            e = pub.curseforge_publish("p", "tok", "v0.2.0-mc1.20.1", "S",
                                        "release", self.jar, ["5"],
                                        "", False, self.ledger)
         self.assertEqual(e.state, "published")
@@ -274,17 +291,17 @@ class GitHubTests(unittest.TestCase):
             if "view" in args:
                 if not any("create" in c for c in calls):
                     raise pub.PublishError("not found")
-                return json.dumps({"id": 5, "tagName": "v0.2.0-rc.1"})
+                return json.dumps({"id": 5, "tagName": "v0.2.0-mc1.20.1-rc.1"})
             return ""
 
         with mock.patch.object(pub, "_gh", fake):
-            e = pub.gh_create_release("r/r", "v0.2.0-rc.1", "RC1", "notes",
+            e = pub.gh_create_release("r/r", "v0.2.0-mc1.20.1-rc.1", "RC1", "notes",
                                       [self.jar], True, False, "abc",
                                       False, self.ledger)
         self.assertEqual(e.state, "published")
 
     def test_existing_release_noop_uploads_missing(self):
-        rel = {"id": 5, "tagName": "v0.2.0-rc.1",
+        rel = {"id": 5, "tagName": "v0.2.0-mc1.20.1-rc.1",
                "assets": [{"name": "other.txt"}]}
         calls = []
 
@@ -295,7 +312,7 @@ class GitHubTests(unittest.TestCase):
             return ""
 
         with mock.patch.object(pub, "_gh", fake):
-            e = pub.gh_create_release("r/r", "v0.2.0-rc.1", "RC1", "n",
+            e = pub.gh_create_release("r/r", "v0.2.0-mc1.20.1-rc.1", "RC1", "n",
                                       [self.jar], True, False, "abc",
                                       False, self.ledger)
         self.assertEqual(e.state, "noop")
@@ -313,12 +330,12 @@ class GitHubTests(unittest.TestCase):
             if "upload" in args:
                 raise pub.PublishError("HTTP 404: Not Found")
             if "view" in args:
-                return json.dumps({"id": 5, "tagName": "v0.7.1",
+                return json.dumps({"id": 5, "tagName": "v0.7.1-mc1.20.1",
                                    "assets": [{"name": os.path.basename(self.jar)}]})
             return ""
 
         with mock.patch.object(pub, "_gh", fake):
-            pub._gh_upload_release_assets("r/r", "v0.7.1", [self.jar])
+            pub._gh_upload_release_assets("r/r", "v0.7.1-mc1.20.1", [self.jar])
         upload_calls = [c for c in calls if "upload" in c]
         self.assertEqual(len(upload_calls), 1,
                          "should not retry once the asset is verified present")
@@ -331,12 +348,12 @@ class GitHubTests(unittest.TestCase):
             if "upload" in args:
                 raise pub.PublishError("HTTP 404: Not Found")
             if "view" in args:
-                return json.dumps({"id": 5, "tagName": "v0.7.1", "assets": []})
+                return json.dumps({"id": 5, "tagName": "v0.7.1-mc1.20.1", "assets": []})
             return ""
 
         with mock.patch.object(pub, "_gh", fake):
             with self.assertRaises(pub.PublishError):
-                pub._gh_upload_release_assets("r/r", "v0.7.1", [self.jar],
+                pub._gh_upload_release_assets("r/r", "v0.7.1-mc1.20.1", [self.jar],
                                               attempts=2, delay=0)
         upload_calls = [c for c in calls if "upload" in c]
         self.assertEqual(len(upload_calls), 2)
@@ -345,11 +362,11 @@ class GitHubTests(unittest.TestCase):
 class ResolveRcTests(unittest.TestCase):
     def test_highest_green_on_commit_wins(self):
         manifests = {
-            "v0.2.0-rc.1": {"gates_green": True, "commit": "abc",
+            "v0.2.0-mc1.20.1-rc.1": {"gates_green": True, "commit": "abc",
                             "sha256": "1" * 64},
-            "v0.2.0-rc.2": {"gates_green": True, "commit": "abc",
+            "v0.2.0-mc1.20.1-rc.2": {"gates_green": True, "commit": "abc",
                             "sha256": "2" * 64},
-            "v0.2.0-rc.3": {"gates_green": False, "commit": "abc",
+            "v0.2.0-mc1.20.1-rc.3": {"gates_green": False, "commit": "abc",
                             "sha256": "3" * 64},
         }
         listing = [{"tagName": t, "isPrerelease": True, "isDraft": False}
@@ -371,13 +388,13 @@ class ResolveRcTests(unittest.TestCase):
         with mock.patch.object(pub, "gh_list_releases", fake_list), \
                 mock.patch.object(pub, "gh_release", fake_view), \
                 mock.patch.object(pub, "gh_download_asset", fake_dl):
-            m = pub.resolve_rc("r/r", "v0.2.0", "abc")
-        self.assertEqual(m["rc_tag"], "v0.2.0-rc.2")
+            m = pub.resolve_rc("r/r", "v0.2.0-mc1.20.1", "abc")
+        self.assertEqual(m["rc_tag"], "v0.2.0-mc1.20.1-rc.2")
 
     def test_wrong_commit_skipped(self):
-        manifests = {"v0.2.0-rc.1": {"gates_green": True, "commit": "other",
+        manifests = {"v0.2.0-mc1.20.1-rc.1": {"gates_green": True, "commit": "other",
                                      "sha256": "1" * 64}}
-        listing = [{"tagName": "v0.2.0-rc.1", "isPrerelease": True,
+        listing = [{"tagName": "v0.2.0-mc1.20.1-rc.1", "isPrerelease": True,
                     "isDraft": False}]
 
         def fake_view(repo, tag, token=None):
@@ -388,17 +405,17 @@ class ResolveRcTests(unittest.TestCase):
                                lambda repo, token=None: listing), \
                 mock.patch.object(pub, "gh_release", fake_view):
             with self.assertRaises(pub.PublishError):
-                pub.resolve_rc("r/r", "v0.2.0", "abc")
+                pub.resolve_rc("r/r", "v0.2.0-mc1.20.1", "abc")
 
     def test_no_candidates_fails(self):
         with mock.patch.object(pub, "gh_list_releases",
                                lambda repo, token=None: []):
             with self.assertRaises(pub.PublishError):
-                pub.resolve_rc("r/r", "v0.2.0", "abc")
+                pub.resolve_rc("r/r", "v0.2.0-mc1.20.1", "abc")
 
     def test_rejects_non_stable_tag(self):
         with self.assertRaises(pub.PublishError):
-            pub.resolve_rc("r/r", "v0.2.0-rc.1", "abc")
+            pub.resolve_rc("r/r", "v0.2.0-mc1.20.1-rc.1", "abc")
 
 
 if __name__ == "__main__":

@@ -1,10 +1,28 @@
 # Changelog
 
-## Unreleased
+This branch is the Minecraft 1.20.1 line. The 1.21.1 line lives on `main`.
+
+## [1.2.1+mc1.20.1] - 2026-12-25
+
+Straja now runs on Minecraft 1.20.1, on Forge 47.1.10 or newer and on NeoForge
+for 1.20.1, with Java 17. It is the full mod: everything 1.2.0 has on 1.21.1.
+
+### Different from 1.21.1
+
+- Envelope has no 1.20.1 version, so official letters always arrive through
+  Straja's own mail, as they do on 1.21.1 without Envelope.
+- There is no settings screen in the mod list. Edit `config/straja-server.toml`
+  or use `/straja policy set` in game.
 
 ### Fixed
 
 - `/straja setup npcs` called the Commander by the old name "comandant".
+- Documents can be forged at a smithing table by hand; the table did not
+  recognize the recipes.
+- Shift-clicking a stamped weapon out of the anvil took the stamp and the levels
+  but gave a weapon without its mark.
+- A transfer to a labor camp without a spawn point measured the distance from
+  the middle of the world instead of from the camp.
 
 ## 1.2.0 - 2026-12-22
 

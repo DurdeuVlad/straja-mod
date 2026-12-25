@@ -2,6 +2,7 @@ package com.dwurdy.straja.adapter.in.menu;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -62,6 +63,29 @@ class NpcDeskWireTest {
                                         "Runs immediately.")),
                         new DeskWire.Tile(45, "minecraft:arrow",
                                 "« Back", List.of("Go back to the previous page."))));
+    }
+
+    @Test
+    void theBiggestPageOpensWithoutItsDescriptions() {
+        String wide = "ș".repeat(DeskWire.MAX_LORE_LINE);
+        var tiles = new ArrayList<DeskWire.Tile>();
+        for (int slot = 0; slot < DeskWire.MAX_BUTTONS; slot++) {
+            tiles.add(new DeskWire.Tile(slot, "a".repeat(DeskWire.MAX_ITEM_ID),
+                    wide.substring(0, DeskWire.MAX_NAME),
+                    java.util.Collections.nCopies(DeskWire.MAX_LORE_LINES, wide)));
+        }
+        var full = new DeskWire.View("sess-abc", 3, wide.substring(0, DeskWire.MAX_TITLE),
+                DeskWire.MAX_ROWS, tiles);
+
+        assertTrue(DeskWire.fitsOpenPacket(sampleView()));
+        assertFalse(DeskWire.fitsOpenPacket(full));
+
+        DeskWire.View slim = DeskWire.withoutLore(full);
+        assertTrue(DeskWire.fitsOpenPacket(slim));
+        assertEquals(full.sessionId(), slim.sessionId());
+        assertEquals(full.seq(), slim.seq());
+        assertEquals(full.tiles().size(), slim.tiles().size());
+        assertEquals(full.tiles().get(53).name(), slim.tiles().get(53).name());
     }
 
     @Test

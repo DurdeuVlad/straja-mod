@@ -33,12 +33,12 @@ def _dep(name="envelope", **over):
 def _manifest(**over):
     manifest = {
         "schema": 1,
-        "neoforge": {
-            "version": "21.1.248",
-            "groupId": "net.neoforged",
-            "artifactId": "neoforge",
+        "forge": {
+            "version": "1.20.1-47.4.32",
+            "groupId": "net.minecraftforge",
+            "artifactId": "forge",
             "classifier": "installer",
-            "mavenBase": "https://maven.neoforged.net/releases",
+            "mavenBase": "https://maven.minecraftforge.net",
             "checksumSidecars": ["sha256", "sha512"],
         },
         "dependencies": {"envelope": _dep()},
@@ -66,7 +66,7 @@ def _write_manifest(tmp, manifest):
 def _make_jar(path, mod_ids=("testmod",)):
     toml = "".join(f'[[mods]]\nmodId="{mid}"\n' for mid in mod_ids)
     with zipfile.ZipFile(path, "w") as zf:
-        zf.writestr("META-INF/neoforge.mods.toml", toml)
+        zf.writestr("META-INF/mods.toml", toml)
         zf.writestr("dummy.txt", "payload")
 
 
@@ -130,7 +130,7 @@ class ManifestTests(unittest.TestCase):
         repo_manifest = os.path.join(os.path.dirname(__file__),
                                      "server_manifest.json")
         m = h.load_manifest(repo_manifest)
-        self.assertEqual(m["neoforge"]["version"], "21.1.248")
+        self.assertEqual(m["forge"]["version"], "1.20.1-47.4.32")
         self.assertIn("foreign-npc", m["profiles"])
         self.assertFalse(m["profiles"]["foreign-npc"]["blocking"])
 
@@ -192,7 +192,7 @@ class SidecarTests(unittest.TestCase):
         self.assertEqual(h._parse_sidecar("a" * 64 + "\n"), "a" * 64)
 
     def test_parse_hex_with_filename(self):
-        self.assertEqual(h._parse_sidecar("b" * 64 + "  neoforge.jar\n"),
+        self.assertEqual(h._parse_sidecar("b" * 64 + "  forge.jar\n"),
                          "b" * 64)
 
     def test_parse_garbage_returns_empty(self):

@@ -1,5 +1,6 @@
 package com.dwurdy.straja.adapter.out.minecraft;
 
+import com.dwurdy.straja.compat.CustomData;
 import com.dwurdy.straja.application.port.out.InventoryView;
 import com.dwurdy.straja.application.port.out.ItemView;
 import com.dwurdy.straja.domain.model.ItemSpec;
@@ -7,13 +8,10 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.item.component.ItemContainerContents;
 
 /** Read/mutate view over a Player inventory. */
 public class MinecraftInventoryView implements InventoryView {
@@ -25,16 +23,16 @@ public class MinecraftInventoryView implements InventoryView {
 
     public static ItemStack build(ItemSpec spec) {
         var item = net.minecraft.core.registries.BuiltInRegistries.ITEM
-                .get(net.minecraft.resources.ResourceLocation.parse(spec.id()));
+                .get(new net.minecraft.resources.ResourceLocation(spec.id()));
         ItemStack stack = new ItemStack(item, Math.max(1, spec.count()));
         if (spec.displayName() != null) {
-            stack.set(DataComponents.CUSTOM_NAME,
+            stack.setHoverName(
                     net.minecraft.network.chat.Component.literal(spec.displayName()));
         }
         if (!spec.customData().isEmpty()) {
             CompoundTag tag = new CompoundTag();
             spec.customData().forEach(tag::putString);
-            stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+            CustomData.set(stack, tag);
         }
         return stack;
     }
@@ -42,7 +40,7 @@ public class MinecraftInventoryView implements InventoryView {
     public static ItemView view(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return ItemView.EMPTY;
         Map<String, String> data = new LinkedHashMap<>();
-        CustomData custom = stack.get(DataComponents.CUSTOM_DATA);
+        CustomData custom = CustomData.get(stack);
         if (custom != null) {
             CompoundTag tag = custom.copyTag();
             for (String key : tag.getAllKeys()) {
@@ -52,7 +50,8 @@ public class MinecraftInventoryView implements InventoryView {
                 }
             }
         }
-        return new ItemView(stack.getItem().toString(), stack.getCount(),
+        return new ItemView(net.minecraft.core.registries.BuiltInRegistries.ITEM
+                .getKey(stack.getItem()).toString(), stack.getCount(),
                 stack.getMaxStackSize(), data);
     }
 
@@ -79,7 +78,7 @@ public class MinecraftInventoryView implements InventoryView {
         ItemStack stack = inventory.getItem(slot);
         if (stack == null || stack.isEmpty()) return null;
         try {
-            Tag saved = stack.save(inventory.player.registryAccess());
+            Tag saved = stack.save(new CompoundTag());
             return saved instanceof CompoundTag tag ? tag.toString() : null;
         } catch (RuntimeException ex) {
             return null;
@@ -103,7 +102,7 @@ public class MinecraftInventoryView implements InventoryView {
             for (ItemStack slotStack : virtual) {
                 if (remaining <= 0) break;
                 if (slotStack.isEmpty() || slotStack.getCount() >= slotStack.getMaxStackSize()) continue;
-                if (!ItemStack.isSameItemSameComponents(slotStack, probe)) continue;
+                if (!ItemStack.isSameItemSameTags(slotStack, probe)) continue;
                 int room = slotStack.getMaxStackSize() - slotStack.getCount();
                 int move = Math.min(remaining, room);
                 slotStack.grow(move);

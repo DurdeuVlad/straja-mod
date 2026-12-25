@@ -1,5 +1,6 @@
 package com.dwurdy.straja.application.service;
 
+import com.dwurdy.straja.TestLists;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.dwurdy.straja.application.StrajaContext;
@@ -562,7 +563,7 @@ class GuardServiceTest {
         for (int i = 0; i < ctx.policies().quiz.size(); i++) {
             assertTrue(prompt.progress().contains((i + 1) + " of 6"), prompt.progress());
             var letters = policyQuiz(prompt.questionId()).answers();
-            assertTrue(guards.answerQuiz(p, prompt.questionId(), letters.getLast() + ")"));
+            assertTrue(guards.answerQuiz(p, prompt.questionId(), TestLists.last(letters) + ")"));
             if (i < 5) prompt = guards.nextExamQuestion(p).orElseThrow();
         }
         assertTrue(players.state(p.uuid()).quizPassed);
@@ -593,7 +594,7 @@ class GuardServiceTest {
         guards.guidePatrol(p);
         assertEquals("ACTIVE", players.state(p.uuid()).patrolState);
         // 99 blocks to the west while looking south: turn right
-        assertEquals("Checkpoint 1: 99 blocks to the right", p.actionbarMessages.getLast());
+        assertEquals("Checkpoint 1: 99 blocks to the right", TestLists.last(p.actionbarMessages));
         standAt(p, 1);
         var second = players.state(p.uuid());
         second.patrolRounds = 1;

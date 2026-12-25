@@ -3,7 +3,7 @@ name: Release candidate
 on:
   push:
     tags:
-      - 'v[0-9]+.[0-9]+.[0-9]+-rc.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-mc1.20.1-rc.[0-9]+'
   workflow_dispatch:
     inputs:
       final_mc_acceptance:
@@ -33,11 +33,14 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Set up JDK 21
+      - name: Set up Java 17 and 21
+        # Minecraft 1.20.1 compiles for and runs on 17; Gradle and its Forge plugin need 21.
         uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: |
+            17
+            21
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
@@ -48,6 +51,9 @@ jobs:
       - name: Validate release tag contract
         if: startsWith(github.ref, 'refs/tags/')
         run: python3 tools/ci/release_contract.py version --properties gradle.properties --tag "$GITHUB_REF_NAME"
+
+      - name: Fetch dependencies
+        run: bash .github/scripts/gradle-retry.sh compileJava --no-daemon
 
       - name: Build distributable JAR
         run: ./gradlew jar --no-daemon --stacktrace
@@ -94,7 +100,7 @@ jobs:
           retention-days: 14
 
   game-tests:
-    name: NeoForge GameTests
+    name: Forge GameTests
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -103,11 +109,14 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Set up JDK 21
+      - name: Set up Java 17 and 21
+        # Minecraft 1.20.1 compiles for and runs on 17; Gradle and its Forge plugin need 21.
         uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: |
+            17
+            21
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
@@ -115,7 +124,10 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x gradlew
 
-      - name: Run NeoForge GameTests
+      - name: Fetch dependencies
+        run: bash .github/scripts/gradle-retry.sh compileGameTestJava --no-daemon
+
+      - name: Run Forge GameTests
         run: |
           ./gradlew runGameTestServer --no-daemon --stacktrace
           ./gradlew runRpExpansionGameTestServer --no-daemon --stacktrace
@@ -151,11 +163,11 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Set up JDK 21
+      - name: Set up Java 17
         uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: 17
 
       - name: Download staged artifact
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
@@ -195,7 +207,7 @@ jobs:
       (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
       || (github.event_name == 'workflow_dispatch'
           && inputs.final_mc_acceptance
-          && github.ref == 'refs/heads/main')
+          && github.ref == 'refs/heads/ver/1.20.1')
     continue-on-error: true
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -205,11 +217,11 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Set up JDK 21
+      - name: Set up Java 17
         uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: 17
 
       - name: Download staged artifact
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
@@ -253,11 +265,11 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Set up JDK 21
+      - name: Set up Java 17
         uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: 17
 
       - name: Download staged artifact
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
@@ -302,11 +314,11 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Set up JDK 21
+      - name: Set up Java 17
         uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: 17
 
       - name: Download staged artifact
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
@@ -336,7 +348,7 @@ jobs:
 
   client-ui-advisory:
     name: Advisory — real client UI
-    # CI-008: a genuine NeoForge client under Xvfb joins the disposable
+    # CI-008: a genuine Forge client under Xvfb joins the disposable
     # combined-profile server and runs declarative UI scenarios via MC
     # Pilot (semantic assertions + screenshot evidence). Always advisory:
     # pass/fail/blocked is reported but never gates publication. Runs in
@@ -351,11 +363,11 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Set up JDK 21
+      - name: Set up Java 17
         uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: 17
 
       - name: Set up Node.js 20
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -402,7 +414,7 @@ jobs:
       (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
       || (github.event_name == 'workflow_dispatch'
           && inputs.final_mc_acceptance
-          && github.ref == 'refs/heads/main')
+          && github.ref == 'refs/heads/ver/1.20.1')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -459,11 +471,11 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Set up JDK 21
+      - name: Set up Java 17
         uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: 17
 
       - name: Set up Node.js 20
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -515,7 +527,7 @@ jobs:
       && ((github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
           || (github.event_name == 'workflow_dispatch'
               && inputs.final_mc_acceptance
-              && github.ref == 'refs/heads/main'))
+              && github.ref == 'refs/heads/ver/1.20.1'))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -581,11 +593,12 @@ jobs:
           fi
 
   publish-beta:
-    name: Publish beta (RC evidence ledger)
-    # Runs only after every blocking gate passed. Publishes the exact
-    # staged JAR as a beta on Modrinth + CurseForge, then finalizes the
-    # GitHub prerelease LAST — it is the long-lived evidence ledger the
+    name: Publish prerelease (RC evidence ledger)
+    # Runs only after every blocking gate passed. Attaches the exact staged
+    # JAR to a GitHub prerelease, the long-lived evidence ledger that the
     # stable promotion consumes (workflow artifacts expire in days).
+    # CurseForge gets the file once, from the stable tag: it refuses the same
+    # bytes a second time, so a beta upload here would block the release.
     needs: [package, game-tests, server-profiles, foreign-npc-advisory,
             rc-scenarios, rc-performance, client-ui-advisory, profiles-gate]
     # The gate job uses if:always(), so its own result must be checked —
@@ -665,75 +678,12 @@ jobs:
           cp staged/*.sha256 staged/*.sha512 staged/sbom.json .
           echo "JAR=$JAR" >> "$GITHUB_ENV"
 
-      - name: Validate publication configuration
-        # CurseForge is the required external target. Modrinth is opt-in:
-        # when both its values are configured the publish step runs and its
-        # ledger joins the manifest; otherwise it is skipped cleanly.
-        env:
-          MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
-          CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
-          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
-          CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
-        run: |
-          missing=()
-          [[ -n "$CURSEFORGE_PROJECT_ID" ]] || missing+=(CURSEFORGE_PROJECT_ID)
-          [[ -n "$CURSEFORGE_API_KEY" ]] || missing+=(CURSEFORGE_API_KEY)
-          if (( ${#missing[@]} > 0 )); then
-            echo "::error::missing repository configuration: ${missing[*]}"
-            exit 1
-          fi
-          echo "CURSEFORGE_PROJECT_ID=$CURSEFORGE_PROJECT_ID" >> "$GITHUB_ENV"
-          if [[ -n "$MODRINTH_PROJECT_ID" && -n "$MODRINTH_TOKEN" ]]; then
-            echo "MODRINTH_ENABLED=true" >> "$GITHUB_ENV"
-            echo "MODRINTH_PROJECT_ID=$MODRINTH_PROJECT_ID" >> "$GITHUB_ENV"
-          else
-            echo "MODRINTH_ENABLED=false" >> "$GITHUB_ENV"
-            echo "::notice::Modrinth not configured — Modrinth publication skipped"
-          fi
-
-      - name: Publish beta to Modrinth
-        if: env.MODRINTH_ENABLED == 'true'
-        env:
-          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
-        run: >-
-          python3 tools/ci/publish.py modrinth
-          --project-id "$MODRINTH_PROJECT_ID"
-          --tag "$GITHUB_REF_NAME" --name "Straja $GITHUB_REF_NAME"
-          --version-type beta --jar "$JAR"
-          --sha256 "$(cut -d' ' -f1 straja-*.sha256 | head -1)"
-          --game-versions 1.21.1 --loaders neoforge
-          --changelog "Release candidate $GITHUB_REF_NAME — see GitHub prerelease for full evidence."
-          --ledger modrinth-ledger.json
-
-      - name: Publish beta to CurseForge
-        env:
-          CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
-          CURSEFORGE_GAME_VERSIONS: ${{ vars.CURSEFORGE_GAME_VERSIONS }}
-        run: >-
-          python3 tools/ci/publish.py curseforge
-          --project-id "$CURSEFORGE_PROJECT_ID"
-          --tag "$GITHUB_REF_NAME" --name "Straja $GITHUB_REF_NAME"
-          --release-type beta --jar "$JAR"
-          --game-versions "${CURSEFORGE_GAME_VERSIONS:-1.21.1,NeoForge}"
-          --changelog "Release candidate $GITHUB_REF_NAME — see GitHub prerelease for full evidence."
-          --ledger curseforge-ledger.json
-
       - name: Finalize GitHub prerelease (evidence ledger)
-        # Always runs: the prerelease doubles as the publication ledger, so
-        # a partial external failure still leaves an inspectable record.
-        if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          LEDGERS="curseforge-ledger.json"
-          # Skipped Modrinth leaves no ledger — don't let merge-ledger mark
-          # an intentionally-absent platform as failed.
-          if [ "${MODRINTH_ENABLED:-false}" = "true" ]; then
-            LEDGERS="modrinth-ledger.json $LEDGERS"
-          fi
-          python3 tools/ci/publish.py merge-ledger --ledgers $LEDGERS \
-            --out publication-ledger.json
+          echo '{"entries":[]}' > publication-ledger.json
           python3 tools/ci/publish.py github \
             --repo "$GITHUB_REPOSITORY" --tag "$GITHUB_REF_NAME" \
             --name "Straja $GITHUB_REF_NAME (release candidate)" \

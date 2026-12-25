@@ -6,12 +6,13 @@ credentials are read. It enforces:
 
 * ``mod_version`` in ``gradle.properties`` is declared exactly once and uses
   bare semver ``X.Y.Z``. It is the single source of truth.
-* Stable release tags are ``v<mod_version>`` and release-candidate tags are
-  ``v<mod_version>-rc.N`` with N >= 1. Anything else fails closed.
-* Exactly one unclassifiered ``<mod_id>-<mod_version>.jar`` exists in the libs
-  directory. Source/dev/test/GameTest JARs are never distributable, and any
+* Stable release tags are ``v<mod_version>-mc1.20.1`` and release-candidate
+  tags are ``v<mod_version>-mc1.20.1-rc.N`` with N >= 1. Anything else fails
+  closed. The Minecraft part keeps these apart from the 1.21.1 tags on main.
+* Exactly one unclassifiered ``<mod_id>-1.20.1-<mod_version>.jar`` exists in
+  the libs directory. Source/dev/test/GameTest JARs are never distributable, and any
   unexpected ``<mod_id>-*.jar`` fails the contract instead of being guessed at.
-* The selected JAR embeds ``META-INF/neoforge.mods.toml`` whose ``modId`` and
+* The selected JAR embeds ``META-INF/mods.toml`` whose ``modId`` and
   ``version`` agree with ``mod_id``/``mod_version``, and it contains no
   test/GameTest classes or ``.java`` sources.
 """
@@ -28,9 +29,10 @@ from pathlib import Path
 
 SEMVER_RE = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
 MOD_ID_RE = re.compile(r"^[a-z][a-z0-9_]{1,63}$")
-STABLE_TAG_RE = re.compile(r"^v((0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*))$")
+MINECRAFT = "1.20.1"
+STABLE_TAG_RE = re.compile(r"^v((0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*))-mc1\.20\.1$")
 RC_TAG_RE = re.compile(
-    r"^v((0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*))-rc\.([1-9]\d*)$"
+    r"^v((0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*))-mc1\.20\.1-rc\.([1-9]\d*)$"
 )
 
 # Entries that must never appear in the distributable JAR: GameTest classes
@@ -96,8 +98,8 @@ def classify_tag(tag: str) -> Tag:
     if match:
         return Tag(kind="rc", version=match.group(1), rc=int(match.group(5)))
     raise ContractError(
-        f"malformed release tag {tag!r}: expected v<mod_version> or "
-        "v<mod_version>-rc.N with N >= 1"
+        f"malformed release tag {tag!r}: expected v<mod_version>-mc1.20.1 "
+        "or v<mod_version>-mc1.20.1-rc.N with N >= 1"
     )
 
 
@@ -117,7 +119,7 @@ def select_distributable(libs_dir: Path, mod_id: str, mod_version: str) -> Path:
     if not libs_dir.is_dir():
         raise ContractError(f"libs directory {libs_dir} does not exist")
     jars = sorted(libs_dir.glob("*.jar"))
-    expected_name = f"{mod_id}-{mod_version}.jar"
+    expected_name = f"{mod_id}-{MINECRAFT}-{mod_version}.jar"
     candidates = [p for p in jars if p.name == expected_name]
     unexpected = [
         p for p in jars if p.name.startswith(f"{mod_id}-") and p.name != expected_name
@@ -143,19 +145,19 @@ def _read_mods_section(mods_toml: str) -> str:
         r"(?ms)^\s*\[\[mods\]\][^\n]*\n(.*?)(?=^\s*\[\[|\Z)", mods_toml
     )
     if not match:
-        raise ContractError("neoforge.mods.toml has no [[mods]] section")
+        raise ContractError("mods.toml has no [[mods]] section")
     return match.group(1)
 
 
 def jar_mod_metadata(jar_path: Path) -> tuple[str, str]:
-    """Return (modId, version) from the JAR's neoforge.mods.toml."""
+    """Return (modId, version) from the JAR's mods.toml."""
     try:
         with zipfile.ZipFile(jar_path) as jar:
             try:
-                text = jar.read("META-INF/neoforge.mods.toml").decode("utf-8")
+                text = jar.read("META-INF/mods.toml").decode("utf-8")
             except KeyError as exc:
                 raise ContractError(
-                    f"{jar_path.name} is missing META-INF/neoforge.mods.toml"
+                    f"{jar_path.name} is missing META-INF/mods.toml"
                 ) from exc
     except zipfile.BadZipFile as exc:
         raise ContractError(f"{jar_path.name} is not a readable JAR: {exc}") from exc
@@ -164,7 +166,7 @@ def jar_mod_metadata(jar_path: Path) -> tuple[str, str]:
     version = re.search(r'(?m)^\s*version\s*=\s*"([^"]+)"', section)
     if not mod_id or not version:
         raise ContractError(
-            f"{jar_path.name} neoforge.mods.toml [[mods]] lacks modId/version"
+            f"{jar_path.name} mods.toml [[mods]] lacks modId/version"
         )
     return mod_id.group(1), version.group(1)
 
@@ -198,7 +200,7 @@ def inspect_jar(jar_path: Path, mod_id: str, mod_version: str) -> None:
     if jar_version != mod_version:
         raise ContractError(
             f"{jar_path.name} declares version={jar_version!r} in "
-            f"neoforge.mods.toml but gradle.properties declares {mod_version!r}"
+            f"mods.toml but gradle.properties declares {mod_version!r}"
         )
 
 

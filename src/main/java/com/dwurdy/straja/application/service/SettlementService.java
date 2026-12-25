@@ -115,8 +115,8 @@ public final class SettlementService {
         attempt.attemptId = ids.newId("PAY"); attempt.startedAt = clock.nowMillis(); attempt.status = "IN_PROGRESS";
         // A failed attempt moved no coins, so the next one takes its place in the record.
         while (!current.payoutAttempts.isEmpty()
-                && "FAILED_RETRYABLE".equals(current.payoutAttempts.getLast().status)) {
-            current.payoutAttempts.removeLast();
+                && "FAILED_RETRYABLE".equals(current.payoutAttempts.get(current.payoutAttempts.size() - 1).status)) {
+            current.payoutAttempts.remove(current.payoutAttempts.size() - 1);
         }
         current.payoutAttempts.add(attempt); current.version++;
         store.storeRevision++; repository.write(store);

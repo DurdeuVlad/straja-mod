@@ -1,5 +1,6 @@
 package com.dwurdy.straja.adapter.out.network;
 
+import com.dwurdy.straja.compat.Net;
 import com.dwurdy.straja.adapter.in.network.CustodyVisualPayload;
 import com.dwurdy.straja.application.port.in.CustodyRoleplayUseCase.VisualState;
 import java.util.HashMap;
@@ -7,9 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.registration.NetworkRegistry;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import net.minecraftforge.server.ServerLifecycleHooks;
 
 /** Sends only changed visual projections and clears departed player state. */
 public final class CustodyVisualSync {
@@ -46,10 +45,10 @@ public final class CustodyVisualSync {
 
     public static void syncToPlayer(ServerPlayer player, List<VisualState> states) {
         if (player == null) return;
-        if (!NetworkRegistry.hasChannel(player.connection, CustodyVisualPayload.TYPE.id())) return;
+        if (!Net.hasChannel(player)) return;
         for (var state : states) {
             if (state != null && state.playerId() != null && state.mode() != null) {
-                PacketDistributor.sendToPlayer(player, CustodyVisualPayload.from(state));
+                Net.sendToPlayer(player, CustodyVisualPayload.from(state));
             }
         }
     }
@@ -63,9 +62,7 @@ public final class CustodyVisualSync {
         var server = ServerLifecycleHooks.getCurrentServer();
         if (server == null) return;
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (NetworkRegistry.hasChannel(player.connection, payload.type().id())) {
-                PacketDistributor.sendToPlayer(player, payload);
-            }
+            Net.sendToPlayer(player, payload);
         }
     }
 }

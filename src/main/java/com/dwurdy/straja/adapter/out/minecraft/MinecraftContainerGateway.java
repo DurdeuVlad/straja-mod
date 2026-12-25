@@ -76,7 +76,7 @@ public final class MinecraftContainerGateway implements WorldContainerGateway {
         var template = new ItemStack(resolved);
         for (int i = 0; i < container.getContainerSize() && remaining > 0; i++) {
             ItemStack cur = container.getItem(i);
-            if (cur.isEmpty() || !ItemStack.isSameItemSameComponents(cur, template)
+            if (cur.isEmpty() || !ItemStack.isSameItemSameTags(cur, template)
                     || cur.getCount() >= cur.getMaxStackSize()) continue;
             int move = Math.min(remaining, cur.getMaxStackSize() - cur.getCount());
             cur.grow(move);
@@ -85,7 +85,7 @@ public final class MinecraftContainerGateway implements WorldContainerGateway {
         }
         for (int i = 0; i < container.getContainerSize() && remaining > 0; i++) {
             if (!container.getItem(i).isEmpty()) continue;
-            ItemStack fresh = new ItemStack(resolved, Math.min(remaining, resolved.getDefaultMaxStackSize()));
+            ItemStack fresh = new ItemStack(resolved, Math.min(remaining, resolved.getMaxStackSize()));
             container.setItem(i, fresh);
             remaining -= fresh.getCount();
         }
@@ -123,7 +123,7 @@ public final class MinecraftContainerGateway implements WorldContainerGateway {
         // merge pass — component-aware so identical evidence stacks consolidate
         for (int i = 0; i < container.getContainerSize() && remaining > 0; i++) {
             ItemStack cur = container.getItem(i);
-            if (cur.isEmpty() || !ItemStack.isSameItemSameComponents(cur, template)
+            if (cur.isEmpty() || !ItemStack.isSameItemSameTags(cur, template)
                     || cur.getCount() >= cur.getMaxStackSize()) continue;
             int move = Math.min(remaining, cur.getMaxStackSize() - cur.getCount());
             cur.grow(move);
@@ -155,9 +155,9 @@ public final class MinecraftContainerGateway implements WorldContainerGateway {
             }
             int room = stack.getMaxStackSize() - stack.getCount();
             // Only component-free stacks advertise merge room: insertStack
-            // merges on isSameItemSameComponents, so a modified stack's
+            // merges on isSameItemSameTags, so a modified stack's
             // headroom is unusable for a plain incoming stack.
-            if (room > 0 && stack.getComponentsPatch().isEmpty()) {
+            if (room > 0 && !stack.hasTag()) {
                 mergeRoom.merge(BuiltInRegistries.ITEM.getKey(stack.getItem())
                         .toString(), room, Integer::sum);
             }
@@ -168,7 +168,7 @@ public final class MinecraftContainerGateway implements WorldContainerGateway {
     @Override public int stackLimit(String itemId) {
         var item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.tryParse(itemId));
         if (item.isEmpty() || item.get() == net.minecraft.world.item.Items.AIR) return -1;
-        return item.get().getDefaultMaxStackSize();
+        return item.get().getMaxStackSize();
     }
 
     /** {@inheritDoc} Pulls matching stacks out of the resolved container. */
@@ -201,8 +201,7 @@ public final class MinecraftContainerGateway implements WorldContainerGateway {
             String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
             String snbt;
             try {
-                var tag = stack.save(server.registryAccess());
-                snbt = tag instanceof net.minecraft.nbt.CompoundTag c ? c.toString() : null;
+                snbt = stack.save(new net.minecraft.nbt.CompoundTag()).toString();
             } catch (RuntimeException ex) {
                 snbt = null;
             }
@@ -214,13 +213,13 @@ public final class MinecraftContainerGateway implements WorldContainerGateway {
         return out;
     }
 
-    /** Rebuilds a stack from SNBT (ItemStack.parse); falls back to id+count. */
+    /** Rebuilds a stack from SNBT (ItemStack.of); falls back to id+count. */
     private ItemStack stackFromSnbt(String itemId, int count, String snbt, Item fallback) {
         if (snbt != null && !snbt.isBlank()) {
             try {
                 var tag = net.minecraft.nbt.TagParser.parseTag(snbt);
-                var parsed = ItemStack.parse(server.registryAccess(), tag);
-                if (parsed.isPresent() && !parsed.get().isEmpty()) return parsed.get();
+                var parsed = ItemStack.of(tag);
+                if (!parsed.isEmpty()) return parsed;
             } catch (Exception ignored) {
                 // malformed SNBT — plain stack below
             }

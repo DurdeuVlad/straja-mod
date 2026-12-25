@@ -8,7 +8,7 @@ import java.util.Map;
 
 /**
  * All tunable rules, resolved at bootstrap. Domain/application code reads this
- * object only — never ModConfigSpec — so tests construct it directly.
+ * object only — never ForgeConfigSpec — so tests construct it directly.
  * Defaults mirror kubejs/startup_scripts/00_straja_config.js.
  */
 public class StrajaPolicies {

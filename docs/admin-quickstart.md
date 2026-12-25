@@ -6,12 +6,11 @@ the game, the fix is here.
 
 ## 1. Install
 
-- **Minecraft** 1.21.1, **NeoForge** 21.1.x, **Java** 21.
-- Put `straja-<version>.jar` in `mods/` on the server **and on every client**.
+- **Minecraft** 1.20.1, **Forge** 47.1.10 or newer (or NeoForge for 1.20.1), **Java** 17.
+- Put `straja-1.20.1-<version>.jar` in `mods/` on the server **and on every client**.
 - No other mod is required.
-- Optional: [Envelope](https://www.curseforge.com/minecraft/mc-mods/envelope)
-  0.6.2 or newer. With it, official mail arrives in its mailboxes. Without it,
-  Straja keeps a queue and hands letters to the player.
+- Official mail: Straja keeps a queue and hands letters to the player. Envelope's
+  mailboxes work on 1.21.1 only.
 
 Settings are in `config/straja-server.toml`. Start the server once to create it.
 

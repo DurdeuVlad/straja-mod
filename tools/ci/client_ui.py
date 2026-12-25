@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Advisory real-client UI verification — MC Pilot + Xvfb.
 
-Launches a genuine NeoForge 1.21.1 client under Xvfb/Mesa on a hosted
+Launches a genuine Forge 1.20.1 client under Xvfb/Mesa on a hosted
 runner, joins the disposable combined-profile server built from the exact
 staged JAR, drives declarative scenario steps through the `mct` CLI
 (semantic state first, screenshots as retained evidence), and reports an
@@ -987,7 +987,8 @@ def create_client(mct: Mct, manifest: dict, jar_path: str,
         client.setdefault("wsPorts", {})[name] = int(out["wsPort"])
     # mct has no locale flag — pin the language via options.txt so
     # assertions never depend on the host OS locale.
-    minecraft_dir = out.get("minecraftDir")
+    # MC Pilot 0.14 reports only modsDir, which sits in the game folder.
+    minecraft_dir = out.get("minecraftDir") or os.path.dirname(mods_dir)
     if minecraft_dir and os.path.isdir(minecraft_dir):
         options = os.path.join(minecraft_dir, "options.txt")
         existing = ""
@@ -998,6 +999,14 @@ def create_client(mct: Mct, manifest: dict, jar_path: str,
         lines.append(f"lang:{client.get('language', 'en_us')}")
         with open(options, "w", encoding="utf-8") as fh:
             fh.write("\n".join(lines) + "\n")
+        # FML's early loading window can lose a race with Minecraft's own
+        # window and crash the client before any mod loads
+        # (DisplayWindow.setupMinecraftWindow, "windowTick" is null).
+        config_dir = os.path.join(minecraft_dir, "config")
+        os.makedirs(config_dir, exist_ok=True)
+        with open(os.path.join(config_dir, "fml.toml"), "w",
+                  encoding="utf-8") as fh:
+            fh.write("earlyWindowControl = false\n")
     # checksum-verify the injected automation bridge
     bridge = os.path.join(mods_dir, manifest["clientMod"]["file"])
     if not os.path.exists(bridge):
@@ -1073,28 +1082,27 @@ def _launch_and_wait(ctx, timeout: int) -> None:
 
 def _await_ws_port_release(manifest: dict, name: str,
                            transcript: "Transcript",
-                           timeout_s: float = 60.0) -> None:
+                           timeout_s: float = 90.0) -> None:
     """Wait for the client bridge's control port to become free.
 
     `mct client stop` returns once the stop is requested, but the client
-    process may still hold its ws listener briefly. A relaunch attempted
-    while the port is bound leaves the new client running with no control
+    process may still hold its ws listener briefly. Afterwards the kernel
+    keeps its closed connections in TIME_WAIT for a minute, and the bridge
+    cannot bind the port during that time although nobody answers on it. A
+    relaunch in either phase leaves the new client running with no control
     channel (`processAlive=true, portListening=false` until wait-ready
-    times out). Poll until the port refuses connections before launching.
+    times out). So bind the port the way the bridge does, without
+    SO_REUSEADDR, and launch once that works.
     """
     port = _ws_port(manifest, name)
     deadline = time.time() + timeout_s
-    refusals = 0
     while time.time() < deadline:
-        try:
-            socket.create_connection(("127.0.0.1", port), timeout=1).close()
-            refusals = 0
-        except OSError:
-            refusals += 1
-            # A full accept queue can refuse a probe while a listener still
-            # holds the port; require consecutive refusals before launching.
-            if refusals >= 2:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+            try:
+                probe.bind(("", port))
                 return
+            except OSError:
+                pass
         time.sleep(0.75)
     transcript.record(
         "ws-port-release",
@@ -1125,9 +1133,9 @@ def run_client_ui(args, log=print) -> dict:
         prof = server_manifest["profiles"][args.profile]
         sh.verify_artifact(args.jar, sha256=args.jar_sha256,
                            label="straja artifact")
-        argfile = sh.provision_neoforge(
+        argfile = sh.provision_forge(
             server_dir, server_manifest,
-            os.path.join(args.dep_cache, "neoforge"), log)
+            os.path.join(args.dep_cache, "forge"), log)
         dep_paths = [sh.download_dependency(server_manifest["dependencies"][d],
                                             args.dep_cache)
                      for d in prof["deps"]]

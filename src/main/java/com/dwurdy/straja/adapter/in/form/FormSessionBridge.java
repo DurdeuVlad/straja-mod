@@ -1,18 +1,19 @@
 package com.dwurdy.straja.adapter.in.form;
 
+import net.minecraftforge.network.NetworkHooks;
 import com.dwurdy.straja.adapter.in.PlayerLanguage;
 import com.dwurdy.straja.application.port.in.FormSessionUseCase;
+import com.dwurdy.straja.compat.Net;
 import com.dwurdy.straja.domain.model.Tr;
 import java.util.Map;
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.UUID;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleMenuProvider;
 
 /**
- * Adapter bridge between the NeoForge menu/payload transport and the inbound
+ * Adapter bridge between the Forge menu/payload transport and the inbound
  * form-session port. Configured once at bootstrap; depends only on the port.
  */
 public final class FormSessionBridge {
@@ -31,15 +32,15 @@ public final class FormSessionBridge {
     public static Optional<FormSessionUseCase.View> open(
             ServerPlayer player, FormSessionUseCase.Request request) {
         FormSessionUseCase port = sessions;
-        if (player == null || port == null) return Optional.empty();
+        if (player == null || port == null || !Net.hasChannel(player)) return Optional.empty();
         Optional<FormSessionUseCase.View> view = port.open(player.getUUID(),
                 PlayerLanguage.build(player, () -> inOwnLanguage(request)));
         if (view.isEmpty()) return Optional.empty();
-        OptionalInt opened = player.openMenu(new SimpleMenuProvider(
+        NetworkHooks.openScreen(player, new SimpleMenuProvider(
                         (id, inv, p) -> new StrajaFormMenu(id, inv, view.get()),
                         StrajaFormMenu.textComponent(view.get().title())),
                 buf -> StrajaFormMenu.writeView(buf, view.get()));
-        if (opened.isEmpty()) {
+        if (!(player.containerMenu instanceof StrajaFormMenu)) {
             port.cancel(player.getUUID(), view.get().sessionId());
             return Optional.empty();
         }

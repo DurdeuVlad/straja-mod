@@ -21,7 +21,7 @@ public final class GuiItemIcons {
 
     /** Returns a vanilla item stack for the icon id, or null when unmapped. */
     public static Object mcItemStack(String itemId) {
-        Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(itemId));
+        Item item = BuiltInRegistries.ITEM.get(new ResourceLocation(itemId));
         if (item == null || item == Items.AIR) {
             return null;
         }

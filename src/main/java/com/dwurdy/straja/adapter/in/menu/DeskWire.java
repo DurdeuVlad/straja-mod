@@ -1,5 +1,6 @@
 package com.dwurdy.straja.adapter.in.menu;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -31,6 +32,8 @@ public final class DeskWire {
      */
     static final int MAX_LORE_LINES = 12;
     static final int MAX_LORE_LINE = 160;
+    /** Forge 1.20.1 refuses to open a menu that carries more data than this. */
+    static final int MAX_OPEN_BYTES = 32_600;
 
     /** The minimal buffer surface the codec requires. */
     public interface Buf {
@@ -70,6 +73,42 @@ public final class DeskWire {
                     icon == null ? List.of() : icon.lore()));
         }
         return new View(sessionId, seq, page.title(), page.rows(), tiles);
+    }
+
+    /** Whether Forge accepts this page inside the packet that opens the menu. */
+    static boolean fitsOpenPacket(View view) {
+        var counter = new ByteCounter();
+        write(counter, view);
+        return counter.bytes <= MAX_OPEN_BYTES;
+    }
+
+    /** Measures a page: UTF-8 text plus the longest length prefix and number. */
+    private static final class ByteCounter implements Buf {
+        private static final int VAR_INT = 5;
+        private int bytes;
+
+        @Override public void writeUtf(String value, int maxLength) {
+            bytes += VAR_INT + value.getBytes(StandardCharsets.UTF_8).length;
+        }
+
+        @Override public void writeVarInt(int value) { bytes += VAR_INT; }
+
+        @Override public String readUtf(int maxLength) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override public int readVarInt() { throw new UnsupportedOperationException(); }
+    }
+
+    /**
+     * The same page without its descriptions. It always fits in the packet
+     * that opens the menu; the full page follows in a {@code desk_page}.
+     */
+    static View withoutLore(View view) {
+        return new View(view.sessionId(), view.seq(), view.title(), view.rows(),
+                view.tiles().stream()
+                        .map(tile -> new Tile(tile.slot(), tile.itemId(), tile.name(), List.of()))
+                        .toList());
     }
 
     public static void write(Buf buf, View view) {

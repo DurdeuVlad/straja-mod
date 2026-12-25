@@ -61,7 +61,7 @@ class NpcCivicSurfaceTest {
                 surface.quests().stream()
                         .filter(entry -> entry.questId().equals(NpcContentId.of("civic-accountability")))
                         .findFirst().orElseThrow().state());
-        assertEquals(surface.actions().size(), surface.dialogue().getFirst().choices().size());
+        assertEquals(surface.actions().size(), surface.dialogue().get(0).choices().size());
         assertTrue(surface.actions().stream().flatMap(action -> action.inputs().stream())
                 .allMatch(input -> input.maxLength() <= 512));
     }

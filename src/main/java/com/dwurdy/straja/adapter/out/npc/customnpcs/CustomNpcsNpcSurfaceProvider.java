@@ -71,18 +71,18 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
     // Rendered components translate on Z by id, so an icon must carry a
     // higher id than the button it decorates or the button occludes it
     // (verified live: ids below the row buttons drew nothing). Keep every
-    // icon id above its button band but far below the ~1000+ clip risk zone
-    // observed at 95_000.
+    // icon id above its button band, and every id well below 9_000: Forge
+    // 1.20.1 clips anything deeper, so a button at 9_010 lost its text.
     private static final int ROW_GLYPH_BASE = 300;
     private static final int PROFILE_GLYPH_BASE = 2_100;
-    private static final int FOOTER_GLYPH_BASE = 9_100;
-    private static final int INLINE_ICON_ID = 9_600;
+    private static final int FOOTER_GLYPH_BASE = 5_100;
+    private static final int INLINE_ICON_ID = 5_600;
     private static final int QUEST_GLYPH_BASE = 70;
     private static final int CHOICE_PAGE_SIZE = 3;
     private static final int[] CHOICE_SLOT_Y = {134, 158, 182};
-    private static final int PAGER_PREV_ID = 9_520;
-    private static final int PAGER_NEXT_ID = 9_521;
-    private static final int PAGER_LABEL_ID = 9_522;
+    private static final int PAGER_PREV_ID = 5_520;
+    private static final int PAGER_NEXT_ID = 5_521;
+    private static final int PAGER_LABEL_ID = 5_522;
     // CustomNPCs labels draw on a single line and overflow their width;
     // these budgets keep wrapped lines inside their columns.
     private static final int NARROW_LABEL_CHARS = 30;
@@ -443,7 +443,7 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
                     if (nodeLines == 2 && i + 1 < lines.size()) {
                         line = ellipsize(line, NARROW_LABEL_CHARS - 1);
                     }
-                    invoke(gui, "addLabel", 100 + y, line, GuiTheme.MARGIN, y,
+                    addPaperLabel(gui, 100 + y, line, GuiTheme.MARGIN, y,
                             GuiTheme.CHOICE_W - 5, 14);
                     y += 14;
                     nodeLines++;
@@ -497,7 +497,7 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
                 questY += 6;
             }
         }
-        Object close = invoke(gui, "addButton", 9_500, "Close",
+        Object close = invoke(gui, "addButton", 5_500, "Close",
                 GuiTheme.MARGIN, GuiTheme.FOOTER_Y, 190, GuiTheme.FOOTER_H);
         setCloseHandler(close);
         invoke(playerApi, "showCustomGui", gui);
@@ -515,7 +515,7 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
         int last = Math.max(0, (totalChoices - 1) / CHOICE_PAGE_SIZE);
         Object prev = invoke(gui, "addButton", PAGER_PREV_ID, "< Prev",
                 218, GuiTheme.FOOTER_Y, 60, GuiTheme.FOOTER_H);
-        invoke(gui, "addLabel", PAGER_LABEL_ID, (page + 1) + "/" + (last + 1),
+        addPaperLabel(gui, PAGER_LABEL_ID, (page + 1) + "/" + (last + 1),
                 288, GuiTheme.FOOTER_Y + 5, 46, 14);
         Object next = invoke(gui, "addButton", PAGER_NEXT_ID, "Next >",
                 340, GuiTheme.FOOTER_Y, 68, GuiTheme.FOOTER_H);
@@ -576,10 +576,10 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
                         + " · role " + assignment.roleId()
                         + (recoveryPending ? " · provider recovery pending" : ""))
                 .orElse("Current: unassigned");
-        invoke(gui, "addLabel", 2, ellipsize(currentText, WIDE_LABEL_CHARS),
+        addPaperLabel(gui, 2, ellipsize(currentText, WIDE_LABEL_CHARS),
                 GuiTheme.MARGIN, GuiTheme.BODY_Y, GuiTheme.CONTENT_WIDTH, 20);
         if (duplicateAssignments) {
-            invoke(gui, "addLabel", 3,
+            addPaperLabel(gui, 3,
                     "Multiple durable bindings found. Resolve one exact binding before editing the profile.",
                     GuiTheme.MARGIN, 48, GuiTheme.CONTENT_WIDTH, 14);
         }
@@ -626,9 +626,9 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
             y += 25;
         }
         if (options.size() > pageSize) {
-            Object previous = invoke(gui, "addButton", 9_010, "Previous", 12, 185, 120, 22);
-            Object next = invoke(gui, "addButton", 9_011, "Next", 276, 185, 132, 22);
-            invoke(gui, "addLabel", 9_012, "Page " + (page + 1) + " / "
+            Object previous = invoke(gui, "addButton", 5_010, "Previous", 12, 185, 120, 22);
+            Object next = invoke(gui, "addButton", 5_011, "Next", 276, 185, 132, 22);
+            addPaperLabel(gui, 5_012, "Page " + (page + 1) + " / "
                     + (1 + (options.size() - 1) / pageSize), 138, 185, 132, 22);
             invoke(previous, "setEnabled", page > 0);
             invoke(next, "setEnabled", (page + 1) * pageSize < options.size());
@@ -638,12 +638,12 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
 
         if (current.isPresent()) {
             // Keep these actions below the profile panel and inside the 240px GUI.
-            Object status = invoke(gui, "addButton", 9_000, "Status",
+            Object status = invoke(gui, "addButton", 5_000, "Status",
                     GuiTheme.MARGIN, GuiTheme.FOOTER_Y, 120, GuiTheme.FOOTER_H);
             setAdminStatusHandler(status, gui, playerApi, player, hostUuid);
             addItemIcon(gui, FOOTER_GLYPH_BASE, 15, GuiTheme.FOOTER_Y + 3, GuiTheme.ICON_STATUS);
             if (!recoveryPending && !duplicateAssignments) {
-                Object reproject = invoke(gui, "addButton", 9_001, "Re-sync profile",
+                Object reproject = invoke(gui, "addButton", 5_001, "Re-sync profile",
                         138, GuiTheme.FOOTER_Y, 132, GuiTheme.FOOTER_H);
                 setAdminReprojectHandler(reproject, gui, playerApi, player, hostUuid);
                 addItemIcon(gui, FOOTER_GLYPH_BASE + 1, 141, GuiTheme.FOOTER_Y + 3, GuiTheme.ICON_CONFIRM);
@@ -652,7 +652,7 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
                     .map(NpcProvisioningUseCase.AssignmentStatus::pendingOperation).orElse("");
             String unassignLabel = duplicateAssignments
                     ? "Resolve duplicates" : unassignButtonLabel(recoveryPending, pendingOperation);
-            Object unassign = invoke(gui, "addButton", 9_002, unassignLabel,
+            Object unassign = invoke(gui, "addButton", 5_002, unassignLabel,
                     276, GuiTheme.FOOTER_Y, 132, GuiTheme.FOOTER_H);
             addItemIcon(gui, FOOTER_GLYPH_BASE + 2, 279, GuiTheme.FOOTER_Y + 3, GuiTheme.ICON_UNASSIGN);
             if (duplicateAssignments) {
@@ -746,7 +746,7 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
         for (String line : wrapText(
                 "Two bindings claim this NPC. Release one; the other remains.",
                 WIDE_LABEL_CHARS)) {
-            invoke(gui, "addLabel", 2 + descriptionY, line,
+            addPaperLabel(gui, 2 + descriptionY, line,
                     GuiTheme.MARGIN, descriptionY, GuiTheme.CONTENT_WIDTH, 14);
             descriptionY += 14;
         }
@@ -772,16 +772,16 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
             y += 25;
         }
         if (assignments.size() > pageSize) {
-            Object previous = invoke(gui, "addButton", 12_901, "Previous", 12, 185, 120, 22);
-            Object next = invoke(gui, "addButton", 12_902, "Next", 276, 185, 132, 22);
-            invoke(gui, "addLabel", 12_903, "Page " + (page + 1) + " / "
+            Object previous = invoke(gui, "addButton", 5_901, "Previous", 12, 185, 120, 22);
+            Object next = invoke(gui, "addButton", 5_902, "Next", 276, 185, 132, 22);
+            addPaperLabel(gui, 5_903, "Page " + (page + 1) + " / "
                     + (1 + (assignments.size() - 1) / pageSize), 138, 185, 132, 22);
             invoke(previous, "setEnabled", page > 0);
             invoke(next, "setEnabled", (page + 1) * pageSize < assignments.size());
             setAdminDuplicatePageHandler(previous, gui, playerApi, player, hostUuid, expectedRevision, page - 1);
             setAdminDuplicatePageHandler(next, gui, playerApi, player, hostUuid, expectedRevision, page + 1);
         }
-        Object back = invoke(gui, "addButton", 12_900, "Back", 218, 214, 190, 22);
+        Object back = invoke(gui, "addButton", 5_900, "Back", 218, 214, 190, 22);
         setAdminCancelHandler(back, gui, playerApi, player, hostUuid);
         invoke(playerApi, "showCustomGui", gui);
     }
@@ -816,13 +816,13 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
                 playerApi);
         addGuiHeader(gui, 1, "Confirm profile — NPC " + shortHostId(hostUuid),
                 GuiTheme.ICON_CONFIRM, GuiTheme.COLOR_PAPER_BRIGHT);
-        invoke(gui, "addLabel", 2,
+        addPaperLabel(gui, 2,
                 "Profile: " + ellipsize(option.profileId(), WIDE_LABEL_CHARS)
                         + " · " + ellipsize(option.title(), 24) + " · " + option.roleId(),
                 GuiTheme.MARGIN, GuiTheme.BODY_Y, GuiTheme.CONTENT_WIDTH, 14);
         String previousProfile = provisioning.current(providerId(), hostUuid)
                 .map(NpcProvisioningUseCase.AssignmentView::profileId).orElse("unassigned");
-        invoke(gui, "addLabel", 4, "Replacing: " + ellipsize(previousProfile, WIDE_LABEL_CHARS - 11),
+        addPaperLabel(gui, 4, "Replacing: " + ellipsize(previousProfile, WIDE_LABEL_CHARS - 11),
                 GuiTheme.MARGIN, 48, GuiTheme.CONTENT_WIDTH, 14);
         // Reference rows go through a disabled text area: labels placed
         // inside this scrolling panel render blank in CustomNPCs builds.
@@ -835,9 +835,9 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
                 GuiTheme.CONTENT_WIDTH, 60);
         invoke(summary, "setText", String.join("\n", referenceRows));
         invoke(summary, "setEnabled", false);
-        Object confirm = invoke(gui, "addButton", 9_100, "Assign profile", 12, 150, 190, 22);
+        Object confirm = invoke(gui, "addButton", 5_100, "Assign profile", 12, 150, 190, 22);
         addItemIcon(gui, INLINE_ICON_ID + 1, 15, 153, GuiTheme.ICON_CONFIRM);
-        Object cancel = invoke(gui, "addButton", 9_101, "Cancel", 218, 150, 190, 22);
+        Object cancel = invoke(gui, "addButton", 5_101, "Cancel", 218, 150, 190, 22);
         setAdminConfirmHandler(confirm, gui, playerApi, player, hostUuid, option, expectedRevision);
         setAdminCancelHandler(cancel, gui, playerApi, player, hostUuid);
         invoke(playerApi, "showCustomGui", gui);
@@ -919,7 +919,7 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
                 .filter(assignment -> assignment.bindingId().equals(bindingId))
                 .map(NpcProvisioningUseCase.AssignmentView::profileId)
                 .findFirst().orElse("no longer assigned");
-        invoke(gui, "addLabel", 2, "Profile: " + ellipsize(profileId, WIDE_LABEL_CHARS - 9),
+        addPaperLabel(gui, 2, "Profile: " + ellipsize(profileId, WIDE_LABEL_CHARS - 9),
                 GuiTheme.MARGIN, GuiTheme.BODY_Y, GuiTheme.CONTENT_WIDTH, 14);
         String unassignNote = recoveryPending
                 ? "Straja will remove this assignment only after the provider confirms it is unbound."
@@ -928,14 +928,14 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
                         : "This NPC will return to native CustomNPCs behavior.";
         int noteY = 48;
         for (String line : wrapText(unassignNote, WIDE_LABEL_CHARS)) {
-            invoke(gui, "addLabel", 3 + noteY, line, GuiTheme.MARGIN, noteY,
+            addPaperLabel(gui, 3 + noteY, line, GuiTheme.MARGIN, noteY,
                     GuiTheme.CONTENT_WIDTH, 14);
             noteY += 14;
         }
-        Object confirm = invoke(gui, "addButton", 9_200,
+        Object confirm = invoke(gui, "addButton", 5_200,
                 recoveryPending ? "Confirm cancellation" : "Unassign", 12, 150, 190, 22);
         addItemIcon(gui, INLINE_ICON_ID + 1, 15, 153, GuiTheme.ICON_UNASSIGN);
-        Object cancel = invoke(gui, "addButton", 9_201, "Cancel", 218, 150, 190, 22);
+        Object cancel = invoke(gui, "addButton", 5_201, "Cancel", 218, 150, 190, 22);
         setAdminUnassignConfirmHandler(confirm, gui, playerApi, player, hostUuid, bindingId, expectedRevision);
         setAdminCancelHandler(cancel, gui, playerApi, player, hostUuid);
         invoke(playerApi, "showCustomGui", gui);
@@ -974,10 +974,10 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
                 + "\nLast projection error: " + projectionError;
         invoke(details, "setText", text);
         invoke(details, "setEnabled", false);
-        Object audit = invoke(gui, "addButton", 9_100, "Audit history",
+        Object audit = invoke(gui, "addButton", 5_100, "Audit history",
                 GuiTheme.MARGIN, GuiTheme.FOOTER_Y, 190, GuiTheme.FOOTER_H);
         addItemIcon(gui, INLINE_ICON_ID, 15, GuiTheme.FOOTER_Y + 3, GuiTheme.ICON_AUDIT);
-        Object back = invoke(gui, "addButton", 9_101, "Back",
+        Object back = invoke(gui, "addButton", 5_101, "Back",
                 218, GuiTheme.FOOTER_Y, 190, GuiTheme.FOOTER_H);
         setAdminAuditHandler(audit, gui, playerApi, player, hostUuid);
         setAdminCancelHandler(back, gui, playerApi, player, hostUuid);
@@ -1007,7 +1007,7 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
                         .collect(java.util.stream.Collectors.joining("\n"));
         invoke(details, "setText", history);
         invoke(details, "setEnabled", false);
-        Object back = invoke(gui, "addButton", 9_102, "Back to status",
+        Object back = invoke(gui, "addButton", 5_102, "Back to status",
                 GuiTheme.MARGIN, GuiTheme.FOOTER_Y, 190, GuiTheme.FOOTER_H);
         setGuiCallback(back, args -> {
             Object clickedGui = callbackGui(args, gui);
@@ -1416,6 +1416,11 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
         }
     }
 
+    /** A label in the theme's paper color; CustomNPCs' own dark grey is unreadable here. */
+    private void addPaperLabel(Object gui, int id, String text, int x, int y, int width, int height) {
+        setLabelColor(invoke(gui, "addLabel", id, text, x, y, width, height), GuiTheme.COLOR_PAPER);
+    }
+
     private void setLabelColor(Object label, int color) {
         try {
             invoke(label, "setColor", color);
@@ -1506,16 +1511,7 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
             String hostUuid,
             NpcProvisioningUseCase.ProvisioningResult result) {
         if (player == null) return;
-        try {
-            Class<?> component = Class.forName(
-                    "net.minecraft.network.chat.Component", true, player.getClass().getClassLoader());
-            Object message = component.getMethod("literal", String.class)
-                    .invoke(null, "[Straja NPC] " + result.message());
-            invoke(player, "sendSystemMessage", message);
-        } catch (ReflectiveOperationException | RuntimeException error) {
-            diagnostics.accept("Could not send NPC provisioning result to player chat: "
-                    + error.getClass().getSimpleName());
-        }
+        ProvisioningChat.send(player, "[Straja NPC] " + result.message());
         // Inline labels draw underneath the scrolling panels on these admin
         // GUIs, so outcomes get their own terminal screen instead.
         Object guiPlayerApi = guiPlayer(gui, null);
@@ -1555,10 +1551,10 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
         int y = 42;
         int rowId = 200;
         for (String line : wrapText(result.message(), RESULT_LABEL_CHARS)) {
-            invoke(gui, "addLabel", rowId++, line, 36, y, 372, 14);
+            addPaperLabel(gui, rowId++, line, 36, y, 372, 14);
             y += 14;
         }
-        Object back = invoke(gui, "addButton", 9_300, "Back",
+        Object back = invoke(gui, "addButton", 5_300, "Back",
                 GuiTheme.MARGIN, GuiTheme.FOOTER_Y, 190, GuiTheme.FOOTER_H);
         setAdminCancelHandler(back, gui, playerApi, player, hostUuid);
         invoke(playerApi, "showCustomGui", gui);
@@ -1642,7 +1638,7 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
             // Single-field surfaces restate the label in the prompt band; a
             // multi-field form keeps each label directly above its field.
             if (field.visible() && multiField) {
-                invoke(gui, "addLabel", 10_000 + nextId, field.label(), GuiTheme.MARGIN, y,
+                addPaperLabel(gui, 6_000 + nextId, field.label(), GuiTheme.MARGIN, y,
                         GuiTheme.CONTENT_WIDTH, 12);
                 y += 12;
             } else if (field.visible()) {
@@ -1660,11 +1656,11 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
             y += field.visible() ? (multiField ? 34 : 28) : 2;
         }
         Object fieldHost = gui;
-        Object submit = invoke(gui, "addButton", 9_500, "Submit",
+        Object submit = invoke(gui, "addButton", 5_500, "Submit",
                 GuiTheme.MARGIN, GuiTheme.FOOTER_Y, 190, GuiTheme.FOOTER_H);
         addItemIcon(gui, INLINE_ICON_ID + 2, 15, GuiTheme.FOOTER_Y + 3, GuiTheme.ICON_INPUT);
         setInputButtonHandler(submit, fieldHost, binding, surface, action, fieldIds, page);
-        Object cancel = invoke(gui, "addButton", 9_501, "Cancel",
+        Object cancel = invoke(gui, "addButton", 5_501, "Cancel",
                 218, GuiTheme.FOOTER_Y, 190, GuiTheme.FOOTER_H);
         setInputCancelHandler(cancel, binding, page);
         invoke(playerApi, "showCustomGui", gui);
@@ -1818,11 +1814,11 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
             diagnostics.accept("CustomNPCs result sink unavailable; using label fallback");
         }
         try {
-            invoke(gui, "removeComponent", 9_000);
+            invoke(gui, "removeComponent", 5_000);
         } catch (RuntimeException ignored) {
             // Removing a first result label is optional.
         }
-        invoke(gui, "addLabel", 9_000, result.message(), GuiTheme.MARGIN, 190,
+        addPaperLabel(gui, 5_000, result.message(), GuiTheme.MARGIN, 190,
                 GuiTheme.CONTENT_WIDTH, 14);
         invoke(gui, "update");
     }
@@ -1895,13 +1891,20 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
             Consumer<Object> listener) {
         Method addListener = java.util.Arrays.stream(eventBus.getClass().getMethods())
                 .filter(method -> method.getName().equals("addListener")
-                        && method.getParameterCount() == 2
-                        && method.getParameterTypes()[0].equals(Class.class)
-                        && Consumer.class.isAssignableFrom(method.getParameterTypes()[1]))
+                        && method.getParameterCount() == 4
+                        && method.getParameterTypes()[1].equals(boolean.class)
+                        && method.getParameterTypes()[2].equals(Class.class)
+                        && Consumer.class.isAssignableFrom(method.getParameterTypes()[3]))
                 .findFirst()
-                .orElseThrow(() -> new IllegalStateException("CustomNPCs addListener(Class, Consumer) is missing"));
+                .orElseThrow(() -> new IllegalStateException("CustomNPCs addListener(EventPriority, boolean, Class, Consumer) is missing"));
         try {
-            addListener.invoke(eventBus, eventType, listener);
+            // Forge's EventPriority, read from the signature: this class stays
+            // loadable in the unit tests, which have no Forge.
+            Object normal = java.util.Arrays.stream(addListener.getParameterTypes()[0].getEnumConstants())
+                    .filter(priority -> priority.toString().equals("NORMAL"))
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalStateException("Forge has no normal event priority"));
+            addListener.invoke(eventBus, normal, false, eventType, listener);
         } catch (ReflectiveOperationException exception) {
             throw new IllegalStateException("CustomNPCs listener registration failed", exception);
         }
@@ -1932,7 +1935,7 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
                 return new ReflectionBridge(api, true);
             } catch (ReflectiveOperationException | RuntimeException exception) {
                 diagnostics.accept("CustomNPCs API unavailable: "
-                        + exception.getClass().getSimpleName());
+                        + exception.getClass().getSimpleName() + ": " + exception.getMessage());
                 return new ReflectionBridge(null, false);
             }
         }

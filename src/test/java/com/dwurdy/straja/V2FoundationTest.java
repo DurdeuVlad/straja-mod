@@ -442,11 +442,11 @@ class V2FoundationTest {
         assertEquals(1, claims.size());
         assertEquals(com.dwurdy.straja.domain.model.OutboxEvent.OutboxStatus.SENDING,
                 outbox.all().get(0).status);
-        assertFalse(outbox.completeDelivery(claims.getFirst(), false, "offline"));
+        assertFalse(outbox.completeDelivery(claims.get(0), false, "offline"));
         assertEquals(com.dwurdy.straja.domain.model.OutboxEvent.OutboxStatus.RETRY,
                 outbox.all().get(0).status);
         clock.advance(2_000);
-        var retry = outbox.claimDue(1).getFirst();
+        var retry = outbox.claimDue(1).get(0);
         assertTrue(outbox.completeDelivery(retry, true, ""));
         assertEquals(com.dwurdy.straja.domain.model.OutboxEvent.OutboxStatus.SENT,
                 outbox.all().get(0).status);
@@ -464,7 +464,7 @@ class V2FoundationTest {
         assertThrows(IllegalStateException.class, () -> new PromotionService(
                 new SavedStores.Promotions(access), people, null, clock, ids).addEvidence(
                         "missing", "caller", "EXAM", "COMMAND", "PASS", null, "fingerprint"));
-        assertEquals("personnel:candidate:v1", outbox.all().getFirst().dedupeKey);
+        assertEquals("personnel:candidate:v1", outbox.all().get(0).dedupeKey);
     }
 
     @Test

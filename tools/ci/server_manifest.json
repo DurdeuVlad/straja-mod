@@ -1,103 +1,91 @@
 {
   "schema": 1,
   "comment": "Canonical dependency + profile manifest for the dedicated-server harness. Third-party JARs are downloaded at run time, verified against the pinned digests below, and never committed.",
-  "minecraft": "1.21.1",
-  "java": 21,
-  "neoforge": {
-    "version": "21.1.248",
-    "groupId": "net.neoforged",
-    "artifactId": "neoforge",
+  "minecraft": "1.20.1",
+  "java": 17,
+  "forge": {
+    "version": "1.20.1-47.4.32",
+    "groupId": "net.minecraftforge",
+    "artifactId": "forge",
     "classifier": "installer",
-    "mavenBase": "https://maven.neoforged.net/releases",
+    "mavenBase": "https://maven.minecraftforge.net",
     "checksumSidecars": [
       "sha256",
       "sha512"
     ]
   },
   "dependencies": {
-    "envelope": {
-      "name": "Envelope",
+    "lightmanscurrency": {
+      "name": "Lightman's Currency",
       "source": "modrinth",
-      "sourceId": "modrinth:envelope:MmLbWZuv",
-      "url": "https://api.modrinth.com/maven/maven/modrinth/envelope/MmLbWZuv/envelope-MmLbWZuv.jar",
-      "fileName": "envelope-MmLbWZuv.jar",
-      "size": 1639440,
+      "sourceId": "modrinth:wvMc8AJt:CmqiNDe3",
+      "url": "https://cdn.modrinth.com/data/wvMc8AJt/versions/CmqiNDe3/lightmanscurrency-1.20.1-2.3.0.6.jar",
+      "fileName": "lightmanscurrency-1.20.1-2.3.0.6.jar",
+      "size": 10445573,
       "side": "server",
-      "expectedModId": "envelope",
-      "sha256": "5ed3f0797c2c752739071c52bd77e8f7ff18a11224d9679176ab25387ab9d7b9",
-      "sha512": "c6c076e40ec421eb276b3ef6529d73482dfa2b59fe22871f47acc534ed9c2179b6c0f03d611ab2893701ded271334b61daa83a70c7ecdf57b03efe87e2380ed9"
-    },
-    "adys_decorations": {
-      "name": "Ady's Decorations",
-      "source": "curseforge",
-      "sourceId": "curseforge:file:8626629",
-      "url": "https://mediafilez.forgecdn.net/files/8626/629/adys_decorations-1.0.7.2-neoforge-1.21.1.jar",
-      "fileName": "adys_decorations-1.0.7.2-neoforge-1.21.1.jar",
-      "size": 1814461,
-      "side": "server",
-      "expectedModId": "adys_decorations",
-      "sha256": "0924efd88c94b2f43c337533d7e3e863a87e85feb9daae930c36413c70bced39",
-      "sha512": "0bc29292aa659b6e8fa379df0f34183a98a4f720d23343b79fc39f7b014bd09d8923fc708ae5dec935cb3938dae15b1ed208d801ad6d676ace60f79da1ccb9fb"
+      "expectedModId": "lightmanscurrency",
+      "sha256": "cf232aedaa4ac553a9e5f2bd8571a10306bfcd39aff7e689d13cb1a0de636d1e",
+      "sha512": "3c32ccea9b7533ae72b4758c8d4655e72ae6282c39dd53d297a394da6b27861d7560ac2ffdc297ed14dcca11e902539601a7e34af44ddce3a2ebfbf4bf6e39df"
     },
     "vampirism": {
       "name": "Vampirism",
-      "source": "maven",
-      "sourceId": "maven:de.teamlapen.vampirism:Vampirism:1.21-1.10.13",
-      "url": "https://maven.maxanier.de/releases/de/teamlapen/vampirism/Vampirism/1.21-1.10.13/Vampirism-1.21-1.10.13.jar",
-      "fileName": "Vampirism-1.21-1.10.13.jar",
-      "size": 12478440,
+      "source": "modrinth",
+      "sourceId": "modrinth:jVZ0F1wn:yg8B0dzt",
+      "url": "https://cdn.modrinth.com/data/jVZ0F1wn/versions/yg8B0dzt/Vampirism-1.20.1-1.10.17.jar",
+      "fileName": "Vampirism-1.20.1-1.10.17.jar",
+      "size": 12406393,
       "side": "server",
       "expectedModId": "vampirism",
-      "sha256": "adc983018afe60e7a58a00851cc651f27826879eb14144947d0b477434395bd1",
-      "sha512": "beff6b3f741229bbc5ede01f455040a5a144a9012841e171d8903949f271f9bb1912d02c8732725bb3de816e75db38668da772d8f1034268b9b65457d612c308"
+      "sha256": "a02309c8480f40ee3e77e85e9b200e9412be9b22b6adeb58d3043997b191b057",
+      "sha512": "d00858ca081a3856f0d8fe0a1ad614bfe977809532054e94eb17b7885fbfc7fa3d790924636adf49f9d09a53bca2b1fa449d65699ab803e668b5272a76a83e3f"
     },
     "customnpcs": {
-      "name": "CustomNPCs Unofficial NeoForge",
-      "source": "curseforge",
-      "sourceId": "curseforge:file:7411561",
-      "url": "https://mediafilez.forgecdn.net/files/7411/561/CustomNPCs-Unofficial-NeoForge-1.21.1.20251230.jar",
-      "fileName": "CustomNPCs-Unofficial-NeoForge-1.21.1.20251230.jar",
-      "size": 10789250,
+      "name": "CustomNPCs Unofficial",
+      "source": "modrinth",
+      "sourceId": "modrinth:vFAmwl6B:CaWlRoYD",
+      "url": "https://cdn.modrinth.com/data/vFAmwl6B/versions/CaWlRoYD/CustomNPCs-1.20.1-GBPort-Unofficial-1.20.1.20260227.jar",
+      "fileName": "CustomNPCs-1.20.1-GBPort-Unofficial-1.20.1.20260227.jar",
+      "size": 10846030,
       "side": "server",
       "expectedModId": "customnpcs",
-      "sha256": "6c28d87b215fc1191488194188ec8a39dd908ae7d2d887b7c9d7d463be0a162c",
-      "sha512": "22fd03cc2525fc74f03112348e0a6c2deb127e55f1737b6afe02c482308182e925f37466610c659835b35d9e8a228e0a7dc9bc785b9c630b63dc26c9fcec053d"
+      "sha256": "3756bed8a2b8b2a45fd8ba8aab2be54b0ea3d2e258819426f65e00a5f83ef4d9",
+      "sha512": "0b54411d98f903e0d01094634b0e79d6bddec146a70addf40656c254bcf1c7e7aa920bf31012061212d87d23e7ed3e9954623e4992b88b4c35ef18196102c4af"
     },
     "incapacitated": {
       "name": "Incapacitated",
       "source": "modrinth",
-      "sourceId": "modrinth:CmDgNtOI:cx5B4Q0k",
-      "url": "https://cdn.modrinth.com/data/CmDgNtOI/versions/cx5B4Q0k/incapacitated-neoforge-1.21.1-2.0.1.jar",
-      "fileName": "incapacitated-neoforge-1.21.1-2.0.1.jar",
-      "size": 108643,
+      "sourceId": "modrinth:CmDgNtOI:iyEtB1EB",
+      "url": "https://cdn.modrinth.com/data/CmDgNtOI/versions/iyEtB1EB/incapacitated-1.20.1-1.4.4.2.jar",
+      "fileName": "incapacitated-1.20.1-1.4.4.2.jar",
+      "size": 54587,
       "side": "server",
       "expectedModId": "incapacitated",
-      "sha256": "475fe8bb3a29ef14a0ccc70e9089d72f1f92326446d229bc3799ccd52a5e9378",
-      "sha512": "bbe913de3769ae6ef6cfc3b6c391cfd9213cd3ea5754505b07c27c1129ff41d64f9304d61840fff1a9244bbead0bbb0b4b8b1cbb744d9275c189f0be93d2b16e"
+      "sha256": "11cc59742bfabab04951d843f99d0702abbe150dad20b253087862298ffb4306",
+      "sha512": "df385f83b0e36284570d4c13d6281a1fa2e6ab06e76b8b7b60604b73741440ca98ba37ce9efc764b482f3b50c9381624e973c00bb273d751b91e9b379ac7239e"
     },
     "faewulf_lib": {
       "name": "Faewulf's Lib",
       "source": "modrinth",
-      "sourceId": "modrinth:q4N9H96q:GMRYipxG",
-      "url": "https://cdn.modrinth.com/data/q4N9H96q/versions/GMRYipxG/faewulf_lib-neoforge-1.21.1-1.4.0.jar",
-      "fileName": "faewulf_lib-neoforge-1.21.1-1.4.0.jar",
-      "size": 329492,
+      "sourceId": "modrinth:q4N9H96q:ocmSZ2t8",
+      "url": "https://cdn.modrinth.com/data/q4N9H96q/versions/ocmSZ2t8/faewulf_lib-forge-1.20.1-1.4.0.jar",
+      "fileName": "faewulf_lib-forge-1.20.1-1.4.0.jar",
+      "size": 967412,
       "side": "server",
       "expectedModId": "faewulf_lib",
-      "sha256": "c333a8f91acc5b4db6658e1de40b5039689f0dd5a46588ebae32b638705637eb",
-      "sha512": "3f2c5adbd926719e6dd0e11e5dbfaff5fb87cf21e2af9e8963b354431c673742dee5eb3cd68858d640e2bc91f84e87ea93f02df00199a23d1ea3c9a7422549da"
+      "sha256": "ad52abfcd724e7833de26f3a939d00ac31189e53a249a6e7c8b5c94b53e4a1aa",
+      "sha512": "b93cc669fefcae09acae0997c3758d08115ed698838810374f3e9f44e50cc45e46d02677ec465dee293f9f24918d3c1d4e5e318b43fee3cd0b4745f4d5197f5e"
     },
     "piggyback": {
       "name": "Piggyback",
       "source": "modrinth",
-      "sourceId": "modrinth:yP77bAiA:zBNKQZnP",
-      "url": "https://cdn.modrinth.com/data/yP77bAiA/versions/zBNKQZnP/piggyback-neoforge-1.21.1-1.1.1.jar",
-      "fileName": "piggyback-neoforge-1.21.1-1.1.1.jar",
-      "size": 342949,
+      "sourceId": "modrinth:yP77bAiA:bEsZeeqZ",
+      "url": "https://cdn.modrinth.com/data/yP77bAiA/versions/bEsZeeqZ/piggyback-forge-1.20.1-1.1.1.jar",
+      "fileName": "piggyback-forge-1.20.1-1.1.1.jar",
+      "size": 974507,
       "side": "server",
       "expectedModId": "piggyback",
-      "sha256": "a9712c6d333302297db876beb973e105097e2660a22157c083c94954222c14eb",
-      "sha512": "5ba29acc66d5782af44d9d4e3807ad249e1c16a33e0be870e194b59f7d9b5d09ca88081585a91be306866ef3e1004adb83fcbe7a062b3fb842c09de6192d8991"
+      "sha256": "cccd3842698c8a57951edada3cca8221d560f987362363ec855ba4338f4873b7",
+      "sha512": "c3f608d30defbf984bfb54c02a13a42dff1c045fa23793a8ad8afcec6ba894a1918629092e865ddc82c0dcc07c4ad3aadc6070629927578ad35180aace49bda4"
     }
   },
   "profiles": {
@@ -112,18 +100,18 @@
       "timeoutSeconds": 180
     },
     "coin-provider": {
-      "description": "Pays in Ady's Decorations coins, set by item id in the config.",
+      "description": "Pays in Lightman's Currency coins, set by item id in the config.",
       "blocking": true,
       "deps": [
-        "adys_decorations"
+        "lightmanscurrency"
       ],
       "config": {
         "identity.environment": "local",
         "testing.enableTestCommands": true,
-        "economy.bronzeCoin": "adys_decorations:bronze_coin",
-        "economy.brassCoin": "adys_decorations:brass_coin",
-        "economy.silverCoin": "adys_decorations:silver_coin",
-        "economy.goldCoin": "adys_decorations:gold_coin"
+        "economy.bronzeCoin": "lightmanscurrency:coin_copper",
+        "economy.brassCoin": "lightmanscurrency:coin_iron",
+        "economy.silverCoin": "lightmanscurrency:coin_gold",
+        "economy.goldCoin": "lightmanscurrency:coin_emerald"
       },
       "timeoutSeconds": 300
     },
@@ -131,7 +119,6 @@
       "description": "Adds Vampirism so OptionalModCompatibility routes ownership to the real provider.",
       "blocking": true,
       "deps": [
-        "envelope",
         "vampirism"
       ],
       "config": {
@@ -141,11 +128,9 @@
       "timeoutSeconds": 300
     },
     "combined": {
-      "description": "All declared server-side dependencies together.",
+      "description": "What the scenarios, the soak and the real client run on. Lightman's Currency stays out: it does not start on the NeoForge 47.1.106 client that MC Pilot installs.",
       "blocking": true,
       "deps": [
-        "envelope",
-        "adys_decorations",
         "vampirism"
       ],
       "config": {
@@ -158,8 +143,7 @@
       "description": "Combined dependencies under a hardened production-like config. Debug/test surfaces must fail closed.",
       "blocking": true,
       "deps": [
-        "envelope",
-        "adys_decorations",
+        "lightmanscurrency",
         "vampirism"
       ],
       "config": {
@@ -174,7 +158,6 @@
       "description": "Advisory: CustomNPCs co-installed. Reported pass/fail/blocked; never blocks.",
       "blocking": false,
       "deps": [
-        "envelope",
         "customnpcs"
       ],
       "config": {
@@ -187,7 +170,6 @@
       "description": "DC-014 matrix leg: Incapacitated owns generic downed/death; Straja downed must be disabled.",
       "blocking": true,
       "deps": [
-        "envelope",
         "incapacitated"
       ],
       "config": {
@@ -200,7 +182,6 @@
       "description": "DC-014 matrix leg: Piggyback owns the carry interaction; Straja's crouch carry must be disabled.",
       "blocking": true,
       "deps": [
-        "envelope",
         "faewulf_lib",
         "piggyback"
       ],
@@ -214,7 +195,6 @@
       "description": "DC-014 matrix leg: both custody providers co-installed; Straja downed and crouch carry must both be disabled.",
       "blocking": true,
       "deps": [
-        "envelope",
         "faewulf_lib",
         "incapacitated",
         "piggyback"
@@ -226,11 +206,10 @@
       "timeoutSeconds": 300
     },
     "full-modpack": {
-      "description": "DC-014 matrix leg: full intended pack (Envelope, Ady's Decorations, Vampirism, Incapacitated, Piggyback, CustomNPCs) together.",
+      "description": "DC-014 matrix leg: every supported optional mod (Lightman's Currency, Vampirism, Incapacitated, Piggyback, CustomNPCs) together.",
       "blocking": true,
       "deps": [
-        "envelope",
-        "adys_decorations",
+        "lightmanscurrency",
         "vampirism",
         "faewulf_lib",
         "incapacitated",

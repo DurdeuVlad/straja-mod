@@ -47,8 +47,8 @@ CURSEFORGE_UPLOAD_API = "https://minecraft.curseforge.com/api"
 CURSEFORGE_READ_KEY = "$2a$10$QI/yeSnjiEZHZmFlmiJVI.2xmWYlPbkAXW8rQ.xM65vktAssaJpmi"
 USER_AGENT = "straja-mod release pipeline (github.com/DurdeuVlad/straja-mod)"
 
-RC_TAG_RE = re.compile(r"^v((0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*))-rc\.([1-9]\d*)$")
-STABLE_TAG_RE = re.compile(r"^v((0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*))$")
+RC_TAG_RE = re.compile(r"^v((0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*))-mc1\.20\.1-rc\.([1-9]\d*)$")
+STABLE_TAG_RE = re.compile(r"^v((0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*))-mc1\.20\.1$")
 
 
 class PublishError(Exception):
@@ -191,9 +191,9 @@ def build_sbom(version: str, server_manifest: dict) -> dict:
     """Minimal CycloneDX document listing every dependency the profiles
     actually ran against — honest scope: test-profile deps, not a full
     transitive Gradle resolution."""
-    components = [{"type": "application", "name": "neoforge",
-                   "version": server_manifest.get("neoforge", {}).get("version", ""),
-                   "purl": f"pkg:maven/net.neoforged/neoforge@{server_manifest.get('neoforge', {}).get('version', '')}"}]
+    components = [{"type": "application", "name": "forge",
+                   "version": server_manifest.get("forge", {}).get("version", ""),
+                   "purl": f"pkg:maven/net.minecraftforge/forge@{server_manifest.get('forge', {}).get('version', '')}"}]
     for name, dep in sorted(server_manifest.get("dependencies", {}).items()):
         components.append({"type": "library", "name": name,
                            "version": dep.get("version", ""),
@@ -269,7 +269,7 @@ def gh_release_for_tag(repo: str, tag: str, token: str = None) -> dict:
 
 
 def gh_create_release(repo: str, tag: str, name: str, notes: str,
-                      files: list, prerelease: bool, latest: bool,
+                      files: list, prerelease: bool, latest: bool | None,
                       commit: str, dry_run: bool,
                       ledger: Ledger, generate_notes: bool = False) -> LedgerEntry:
     """Idempotent release create: an existing release for the tag gets its
@@ -298,8 +298,8 @@ def gh_create_release(repo: str, tag: str, name: str, notes: str,
         args.append("--generate-notes")
     if prerelease:
         args.append("--prerelease")
-    if latest:
-        args.append("--latest")
+    if latest is not None:
+        args.append(f"--latest={'true' if latest else 'false'}")
     _gh(args)
     if files:
         _gh_upload_release_assets(repo, tag, files)
@@ -662,8 +662,41 @@ def _cmd_modrinth(args):
     print(f"modrinth: {entry.state} {entry.url or entry.detail}")
 
 
+def release_notes(changelog: str, tag: str) -> str:
+    """The body of ``## [<version>+mc1.20.1]``, what players read on CurseForge."""
+    match = STABLE_TAG_RE.match(tag) or RC_TAG_RE.match(tag)
+    if not match:
+        raise PublishError(f"tag {tag!r} is not a valid release tag")
+    heading = f"## [{match.group(1)}+mc1.20.1]"
+    lines = changelog.splitlines()
+    start = next((i for i, line in enumerate(lines)
+                  if line.startswith(heading)), None)
+    if start is None:
+        raise PublishError(f"CHANGELOG.md has no section {heading!r}")
+    body = []
+    for line in lines[start + 1:]:
+        if line.startswith("## "):
+            break
+        body.append(line)
+    text = "\n".join(body).strip()
+    if not text:
+        raise PublishError(f"CHANGELOG.md section {heading!r} is empty")
+    return text + "\n"
+
+
+def _cmd_notes(args):
+    with open(args.changelog, encoding="utf-8") as fh:
+        text = release_notes(fh.read(), args.tag)
+    with open(args.out, "w", encoding="utf-8") as fh:
+        fh.write(text)
+    print(f"notes: {len(text)} characters -> {args.out}")
+
+
 def _cmd_curseforge(args):
     ledger = Ledger()
+    if args.changelog_file:
+        with open(args.changelog_file, encoding="utf-8") as fh:
+            args.changelog = fh.read()
     entry = curseforge_publish(
         args.project_id, _env("CURSEFORGE_API_KEY"), args.tag, args.name,
         args.release_type, args.jar, _split_csv(args.game_versions),
@@ -738,13 +771,19 @@ def main(argv=None) -> int:
     mr.add_argument("--version-type", default="beta")
     mr.add_argument("--jar", default="")
     mr.add_argument("--sha256", required=True)
-    mr.add_argument("--game-versions", default="1.21.1")
-    mr.add_argument("--loaders", default="neoforge")
+    mr.add_argument("--game-versions", default="1.20.1")
+    mr.add_argument("--loaders", default="forge")
     mr.add_argument("--changelog", default="")
     mr.add_argument("--promote-from", default="")
     mr.add_argument("--dry-run", action="store_true")
     mr.add_argument("--ledger", required=True)
     mr.set_defaults(fn=_cmd_modrinth)
+
+    rn = sub.add_parser("notes")
+    rn.add_argument("--tag", required=True)
+    rn.add_argument("--changelog", default="CHANGELOG.md")
+    rn.add_argument("--out", required=True)
+    rn.set_defaults(fn=_cmd_notes)
 
     cf = sub.add_parser("curseforge")
     cf.add_argument("--project-id", required=True)
@@ -754,6 +793,7 @@ def main(argv=None) -> int:
     cf.add_argument("--jar", required=True)
     cf.add_argument("--game-versions", default="")
     cf.add_argument("--changelog", default="")
+    cf.add_argument("--changelog-file", default=None)
     cf.add_argument("--dry-run", action="store_true")
     cf.add_argument("--ledger", required=True)
     cf.set_defaults(fn=_cmd_curseforge)
@@ -765,7 +805,8 @@ def main(argv=None) -> int:
     gh.add_argument("--notes", default="")
     gh.add_argument("--files", nargs="*", default=[])
     gh.add_argument("--prerelease", action="store_true")
-    gh.add_argument("--latest", action="store_true")
+    gh.add_argument("--latest", action="store_true", default=None)
+    gh.add_argument("--not-latest", dest="latest", action="store_false")
     gh.add_argument("--commit", required=True)
     gh.add_argument("--generate-notes", action="store_true")
     gh.add_argument("--dry-run", action="store_true")

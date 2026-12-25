@@ -2,7 +2,7 @@ package com.dwurdy.straja.adapter.in.menu;
 
 import com.dwurdy.straja.bootstrap.StrajaMenus;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -38,9 +38,9 @@ public class DeskGuiMenu extends AbstractContainerMenu {
         this.view = view;
     }
 
-    /** Client-side factory for {@code IMenuTypeExtension}; decodes the open data. */
+    /** Client-side factory for {@code IForgeMenuType}; decodes the open data. */
     public static DeskGuiMenu client(int containerId, Inventory inventory,
-                                     RegistryFriendlyByteBuf data) {
+                                     FriendlyByteBuf data) {
         return new DeskGuiMenu(containerId, inventory, readView(data));
     }
 

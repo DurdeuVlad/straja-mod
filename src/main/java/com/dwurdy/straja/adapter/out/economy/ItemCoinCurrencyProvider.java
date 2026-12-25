@@ -46,9 +46,9 @@ public class ItemCoinCurrencyProvider implements CurrencyProvider {
 
     @Override public boolean available() {
         for (String id : denominationsTable().values()) {
-            ResourceLocation location = ResourceLocation.parse(id);
+            ResourceLocation location = new ResourceLocation(id);
             var item = BuiltInRegistries.ITEM.getOptional(location);
-            if (item.isEmpty() || "minecraft:air".equals(item.get().toString())) return false;
+            if (item.isEmpty() || item.get() == net.minecraft.world.item.Items.AIR) return false;
         }
         return true;
     }

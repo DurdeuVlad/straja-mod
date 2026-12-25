@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Disposable dedicated-server harness for Straja CI.
 
-Installs NeoForge from the official Maven (checksum-verified sidecars),
+Installs Forge from the official Maven (checksum-verified sidecars),
 stages the exact packaged artifact by SHA-256 (never rebuilt), downloads
 and verifies pinned dependency profiles from canonical sources, boots the
 server with loopback-only RCON, runs profile checks, performs a clean
@@ -109,12 +109,12 @@ def load_manifest(path: str) -> dict:
     except (OSError, json.JSONDecodeError) as exc:
         raise HarnessError(ERROR, f"cannot load manifest {path}: {exc}")
 
-    nf = manifest.get("neoforge", {})
+    nf = manifest.get("forge", {})
     for key in ("version", "groupId", "artifactId", "classifier", "mavenBase"):
         if not nf.get(key):
-            raise HarnessError(ERROR, f"manifest neoforge.{key} missing")
+            raise HarnessError(ERROR, f"manifest forge.{key} missing")
     if not str(nf["mavenBase"]).startswith("https://"):
-        raise HarnessError(ERROR, "neoforge.mavenBase must be https")
+        raise HarnessError(ERROR, "forge.mavenBase must be https")
 
     deps = manifest.get("dependencies", {})
     for name, dep in deps.items():
@@ -201,11 +201,11 @@ def verify_artifact(path: str, sha256: str = None, sha512: str = None,
 
 
 def jar_mod_ids(path: str) -> set:
-    """Return the modIds declared in a mod JAR's neoforge.mods.toml."""
+    """Return the modIds declared in a mod JAR's mods.toml."""
     try:
         with zipfile.ZipFile(path) as zf:
             names = [n for n in zf.namelist()
-                     if n.endswith("neoforge.mods.toml") or n.endswith("mods.toml")]
+                     if n.endswith("mods.toml")]
             ids = set()
             for name in names:
                 text = zf.read(name).decode("utf-8", "replace")
@@ -247,9 +247,9 @@ def download_dependency(dep: dict, cache_dir: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# NeoForge provisioning
+# Forge provisioning
 
-def neoforge_installer_url(nf: dict) -> tuple:
+def forge_installer_url(nf: dict) -> tuple:
     version = nf["version"]
     jar = f"{nf['artifactId']}-{version}-{nf['classifier']}.jar"
     group_path = nf["groupId"].replace(".", "/")
@@ -261,11 +261,11 @@ def _parse_sidecar(text: str) -> str:
     return m.group(1).lower() if m else ""
 
 
-def provision_neoforge(server_dir: str, manifest: dict, cache_dir: str,
-                       log_fn) -> str:
-    """Install a verified NeoForge server into server_dir; return argfile."""
-    nf = manifest["neoforge"]
-    url, jar_name = neoforge_installer_url(nf)
+def provision_forge(server_dir: str, manifest: dict, cache_dir: str,
+                    log_fn) -> str:
+    """Install a verified Forge server into server_dir; return argfile."""
+    nf = manifest["forge"]
+    url, jar_name = forge_installer_url(nf)
     expected = {}
     for sidecar in nf.get("checksumSidecars", ["sha256"]):
         text = fetch_bytes(f"{url}.{sidecar}", timeout=30).decode("ascii", "replace")
@@ -303,11 +303,11 @@ def provision_neoforge(server_dir: str, manifest: dict, cache_dir: str,
             cwd=server_dir, stdout=out, stderr=subprocess.STDOUT,
             timeout=600, env=env)
     if proc.returncode != 0:
-        raise HarnessError(ERROR, f"neoforge installer exited {proc.returncode}; see installer.log")
+        raise HarnessError(ERROR, f"forge installer exited {proc.returncode}; see installer.log")
 
     argfile_name = "win_args.txt" if os.name == "nt" else "unix_args.txt"
-    argfile = os.path.join(server_dir, "libraries", "net", "neoforged",
-                           "neoforge", nf["version"], argfile_name)
+    argfile = os.path.join(server_dir, "libraries", *nf["groupId"].split("."),
+                           nf["artifactId"], nf["version"], argfile_name)
     if not os.path.isfile(argfile):
         raise HarnessError(ERROR, f"missing {argfile_name} after install")
     return argfile
@@ -362,7 +362,7 @@ def _toml_value(val) -> str:
 
 
 def write_straja_config(server_dir: str, config: dict):
-    """Write a minimal straja-server.toml; NeoForge fills unset defaults.
+    """Write a minimal straja-server.toml; Forge fills unset defaults.
 
     Scenarios assert the English text, so the server runs in en_us
     unless a profile sets ``general.language``.
@@ -633,8 +633,12 @@ def check_server_boot(ctx):
 
 @_check
 def check_expected_mods(ctx):
-    """Expected mod ids appear in the server's startup mod list."""
-    log = _read_log(ctx["server_log"])
+    """Expected mod ids appear in the server's startup mod list.
+
+    Forge 1.20.1 writes that list to logs/debug.log only.
+    """
+    log = _read_log(ctx["server_log"]) + _read_log(os.path.join(
+        os.path.dirname(ctx["server_log"]), "debug.log"))
     missing = [mid for mid in ctx["expect_mod_ids"]
                if not re.search(rf"\b{re.escape(mid)}\b", log)]
     if missing:
@@ -788,6 +792,9 @@ def check_debug_refused(ctx):
 def check_customnpcs_loaded(ctx):
     if not re.search(r"\bcustomnpcs\b", _read_log(ctx["server_log"])):
         raise HarnessError(FAIL, "customnpcs not present in server log")
+    # Loaded is not enough: Straja must have found its API and event bus.
+    if not _log_grep(ctx, "CustomNPCs available=true"):
+        raise HarnessError(FAIL, "Straja did not connect to CustomNPCs")
 
 
 @_check
@@ -903,10 +910,10 @@ def run_profile(args) -> ProfileResult:
         # 0. Fail fast on a wrong/corrupt artifact before any downloads.
         verify_artifact(args.jar, sha256=args.jar_sha256, label="straja artifact")
 
-        # 1. Provision NeoForge (checksum-verified installer).
-        log("provisioning NeoForge")
-        argfile = provision_neoforge(server_dir, manifest,
-                                     os.path.join(dep_cache, "neoforge"), log)
+        # 1. Provision Forge (checksum-verified installer).
+        log("provisioning Forge")
+        argfile = provision_forge(server_dir, manifest,
+                                  os.path.join(dep_cache, "forge"), log)
 
         # 2. Download + verify dependencies and stage the exact artifact.
         dep_paths = [download_dependency(manifest["dependencies"][d], dep_cache)

@@ -1,6 +1,5 @@
 package com.dwurdy.straja.adapter.out.persistence;
 
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.saveddata.SavedData;
 import org.jetbrains.annotations.NotNull;
@@ -38,16 +37,14 @@ public final class JsonStore extends SavedData {
     }
 
     @Override
-    public @NotNull CompoundTag save(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider provider) {
+    public @NotNull CompoundTag save(@NotNull CompoundTag tag) {
         tag.put("straja", data());
         return tag;
     }
 
-    public static Factory<JsonStore> factory() {
-        return new Factory<>(JsonStore::new, (tag, provider) -> {
-            JsonStore store = new JsonStore();
-            store.data = tag.contains("straja") ? tag.getCompound("straja") : new CompoundTag();
-            return store;
-        });
+    public static JsonStore load(CompoundTag tag) {
+        JsonStore store = new JsonStore();
+        store.data = tag.contains("straja") ? tag.getCompound("straja") : new CompoundTag();
+        return store;
     }
 }

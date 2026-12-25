@@ -60,8 +60,8 @@ class NpcCustodySurfaceTest {
         assertFalse(action(surface, "custody-remove-head-sack").enabled());
         assertFalse(action(surface, "custody-wake-downed").enabled());
         assertTrue(surface.body().contains("ACTIVE"));
-        assertEquals(NpcSurfaceSnapshot.QuestState.ACTIVE, surface.quests().getFirst().state());
-        assertEquals(surface.actions().size(), surface.dialogue().getFirst().choices().size());
+        assertEquals(NpcSurfaceSnapshot.QuestState.ACTIVE, surface.quests().get(0).state());
+        assertEquals(surface.actions().size(), surface.dialogue().get(0).choices().size());
 
         NpcSurfaceSnapshot unauthorized = new NpcCustodySurfaceService().resolve(
                 profile.bind(binding), List.of(), false, false, false, false, null);

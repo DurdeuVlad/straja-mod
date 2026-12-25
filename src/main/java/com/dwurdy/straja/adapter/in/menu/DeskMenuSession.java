@@ -1,5 +1,7 @@
 package com.dwurdy.straja.adapter.in.menu;
 
+import net.minecraftforge.network.NetworkHooks;
+import com.dwurdy.straja.compat.Net;
 import com.dwurdy.straja.adapter.in.PlayerLanguage;
 import com.dwurdy.straja.adapter.in.StrajaText;
 import com.dwurdy.straja.adapter.in.npc.NpcFaqSurface;
@@ -15,7 +17,6 @@ import java.util.UUID;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleMenuProvider;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * One desk-menu session — lifetime equals the container's. Owns the nav stack
@@ -113,22 +114,27 @@ final class DeskMenuSession {
     }
 
     private boolean openContainer(DeskPage first) {
+        // A player without a Straja screen (a test player) reads the desk in chat.
+        if (!Net.hasChannel(player)) return false;
         page = first;
         String title = page.title().length() > MAX_TITLE
                 ? page.title().substring(0, MAX_TITLE) : page.title();
-        var opened = player.openMenu(new SimpleMenuProvider(
+        DeskWire.View full = DeskWire.viewOf(sessionId, seq, first);
+        boolean fits = DeskWire.fitsOpenPacket(full);
+        NetworkHooks.openScreen(player, new SimpleMenuProvider(
                 (containerId, inv, p) -> {
                     menu = new DeskGuiMenu(containerId, inv, this, sessionId);
                     return menu;
                 },
                 Component.literal(title)),
                 buf -> DeskGuiMenu.writeView(buf,
-                        DeskWire.viewOf(sessionId, seq, first)));
-        if (opened.isEmpty() || menu == null) {
+                        fits ? full : DeskWire.withoutLore(full)));
+        if (menu == null || player.containerMenu != menu) {
             alive = false;
             menu = null;
             return false;
         }
+        if (!fits) Net.sendToPlayer(player, new DeskPayloads.Page(full));
         return true;
     }
 
@@ -336,7 +342,7 @@ final class DeskMenuSession {
         if (!isAlive()) return;
         page = PlayerLanguage.build(player, () -> renderPage(source));
         seq++;
-        PacketDistributor.sendToPlayer(player,
+        Net.sendToPlayer(player,
                 new DeskPayloads.Page(DeskWire.viewOf(sessionId, seq, page)));
         // Brief click grace after a page swap: a double-click's second hit
         // must not land on a freshly painted confirm/nav slot.
@@ -345,24 +351,25 @@ final class DeskMenuSession {
 
     private DeskPage renderPage(DeskPageSource source) {
         try {
-            return switch (source) {
-                case DeskPageSource.RolePage role -> rolePage(
-                        NpcRoles.orderedSurfaceFor(roleId, player, player.serverLevel()),
+            if (source instanceof DeskPageSource.RolePage role) {
+                return rolePage(NpcRoles.orderedSurfaceFor(roleId, player, player.serverLevel()),
                         role.page());
-                case DeskPageSource.SectionPage section -> sectionPage(
-                        NpcRoles.orderedSurfaceFor(roleId, player, player.serverLevel()),
+            }
+            if (source instanceof DeskPageSource.SectionPage section) {
+                return sectionPage(NpcRoles.orderedSurfaceFor(roleId, player, player.serverLevel()),
                         section.section(), section.page());
-                case DeskPageSource.FaqPage faq -> faqPage(faq.target());
-                case DeskPageSource.ConfirmPage confirm -> DeskLayout.confirm(
-                        Tr.t("Confirm: %s", confirm.label()),
+            }
+            if (source instanceof DeskPageSource.FaqPage faq) return faqPage(faq.target());
+            if (source instanceof DeskPageSource.ConfirmPage confirm) {
+                return DeskLayout.confirm(Tr.t("Confirm: %s", confirm.label()),
                         new DeskIcon(DeskActionStyle.itemFor(confirm.actionId()),
                                 confirm.label(), confirm.detail()),
                         true);
-                case DeskPageSource.ListPage list -> listPage(list);
-                case DeskPageSource.SurfacePage surface -> surfacePage(surface);
-                case DeskPageSource.DynamicPage dynamic ->
-                        dynamicPage(dynamic.kind(), dynamic.id(), dynamic.page());
-            };
+            }
+            if (source instanceof DeskPageSource.ListPage list) return listPage(list);
+            if (source instanceof DeskPageSource.SurfacePage surface) return surfacePage(surface);
+            var dynamic = (DeskPageSource.DynamicPage) source;
+            return dynamicPage(dynamic.kind(), dynamic.id(), dynamic.page());
         } catch (RuntimeException renderFailed) {
             com.dwurdy.straja.StrajaMod.LOGGER.warn(
                     com.dwurdy.straja.domain.model.Text.STRAJA_PREFIX

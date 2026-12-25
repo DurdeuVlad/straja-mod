@@ -9,9 +9,10 @@ guard the prison. It keeps running when no admin is online.
 "Straja" (say STRAH-zhah) is Romanian for "the watch". In the game it is the
 name of the force, like a proper name; everything else is in plain English.
 
-- **Minecraft** 1.21.1, **NeoForge** 21.1.x, **Java** 21
+- **Minecraft** 1.20.1, **Forge** 47.1.10 or newer (or NeoForge for 1.20.1), **Java** 17.
+  This is the `ver/1.20.1` branch; the 1.21.1 version lives on `main`.
 - **Required mods:** none. Install Straja on the server and on every client.
-- **Optional:** Envelope (mailboxes for official mail), Vampirism (vampires keep
+- **Optional:** Vampirism (vampires keep
   its own downed rules), CustomNPCs (use its NPCs as Straja officials), and any
   mod's coins
 - **Languages:** English and Romanian. Menus, forms and chat follow each
@@ -52,7 +53,7 @@ application/
   StrajaContext       the assembled ports record injected into every service
 adapter/
   in/command          Brigadier command trees (Straja/Test/Debug/Npc commands)
-  in/event            NeoForge events (tick, login recovery, damage hooks, cell guard)
+  in/event            Forge events (tick, login recovery, damage hooks, cell guard)
   in/npc              StrajaNpcEntity + role routing
   in/form             StrajaFormMenu + FormPayloads + FormSubmissionRouter
   in/item             physical Straja items → inbound port calls
@@ -60,15 +61,15 @@ adapter/
   out/minecraft       ServerPlayer-backed gateways (inventory, position, effects)
   out/client          StrajaFormScreen (native EditBox/MultiLineEditBox UI)
   out/persistence     JsonBackedStore + NbtStore SavedData adapters
-  out/delivery        EnvelopeDeliveryProvider (Envelope's mail), LetterDeliveryProvider
-                      (Straja's own queue, used without Envelope)
+  out/delivery        LetterDeliveryProvider (Straja's own queue; Envelope has no
+                      1.20.1 version)
   out/economy         ItemCoinCurrencyProvider (configurable coin items)
   out/migration       KubeJsNbtReader (pure-Java gzipped NBT reader)
 bootstrap/            StrajaRuntime composition root, StrajaServerConfig → StrajaPolicies
 ```
 
 Rules: adapters never contain business rules; domain/application never import
-Minecraft or NeoForge classes (`ArchitectureBoundaryTest` enforces it).
+Minecraft or Forge classes (`ArchitectureBoundaryTest` enforces it).
 
 ## Player experience and commands
 
@@ -316,9 +317,8 @@ does not exist, Straja uses its own coin for it.
 
 ## Configuration
 
-Every tunable rule lives in `config/straja-server.toml`, editable by hand or
-through the in-game config screen (mod list → Straja → Config). Changes apply
-on the next server start. Sections include `identity`, `timers`, `mission`,
+Every tunable rule lives in `config/straja-server.toml`, editable by hand.
+Changes apply on the next server start. Sections include `identity`, `timers`, `mission`,
 `incidents`, `bolo`, `evidence`, `reputation`, `cuffs`, `restraints`, `downed`, `arrestRewards`, `economy`, `salary`,
 `promotion`, `quiz`, `jailer`, `equipment`, `trainer`, `security`, `envelope`, `archive`,
 `rooms`, `fines`, `prison`, `audit`, `complaints`, `ranks`, `reports`,
@@ -365,37 +365,34 @@ as the TOML. Identity, security gates and debug/test flags are deliberately
 ## Building & releasing
 
 ```bash
-./gradlew build         # produces build/libs/straja-<version>.jar
+./gradlew build         # produces build/libs/straja-1.20.1-<version>.jar
 ```
 
-For dev runs, Envelope resolves automatically from Modrinth Maven.
+Gradle itself needs Java 21; it compiles for Java 17 and runs the game on it.
 
-Releases are evidence-gated. Push `vX.Y.Z-rc.N` to run
+Releases are evidence-gated. Push `vX.Y.Z-mc1.20.1-rc.N` to run
 [`.github/workflows/rc.yml`](.github/workflows/rc.yml): the JAR is built once,
 attested with Sigstore provenance, verified by digest through GameTests,
 dedicated-server profiles, the RCON scenario suite, and the performance
-budgets, then published as a **beta** to CurseForge and
-finalized as a GitHub **prerelease** carrying the release manifest, SBOM,
+budgets, then published as a GitHub **prerelease** carrying the release manifest, SBOM,
 checksums, and publication ledger. The advisory real-client UI job reports
 its verdict in the manifest but never blocks publication.
 
-Push the matching stable tag `vX.Y.Z` on the **same commit** to run
+Push the matching stable tag `vX.Y.Z-mc1.20.1` on the **same commit** to run
 [`.github/workflows/release.yml`](.github/workflows/release.yml): it locates
 the highest green RC for that version+commit, downloads the exact RC bytes,
-re-verifies the digest and attestation, promotes the Modrinth version to a
-release (retaining the file hash), uploads the identical bytes to CurseForge
-as a release file, and creates the stable GitHub Release last. No compile or
+re-verifies the digest and attestation, uploads the identical bytes to CurseForge
+as a release file with the notes of the `CHANGELOG.md` section
+`## [X.Y.Z+mc1.20.1]`, and creates the stable GitHub Release last. No compile or
 JAR task runs during promotion. `workflow_dispatch` supports `dry_run` for a
 no-mutation validation pass.
 
 Repository setup (names only — values stay in GitHub settings):
 
-- **Secrets:** `MODRINTH_TOKEN`, `CURSEFORGE_API_KEY`
-- **Variables:** `MODRINTH_PROJECT_ID`, `CURSEFORGE_PROJECT_ID`,
-  optionally `CURSEFORGE_GAME_VERSIONS` (numeric IDs; names are resolved
-  through the CurseForge API when unset)
+- **Secrets:** `CURSEFORGE_API_KEY`
+- **Variables:** `CURSEFORGE_PROJECT_ID`
 - **Environment:** `release`, restricted to release workflows/tags
-- **Tags:** restrict `v*` creation to maintainers; protect `main` with the
+- **Tags:** restrict `v*` creation to maintainers; protect `ver/1.20.1` with the
   PR checks from `ci.yml`
 
 All external mutations are query-before-create: a matching remote
@@ -406,7 +403,7 @@ different bytes fails closed. The workflow never deletes remote releases.
 
 ```bash
 ./gradlew test          # unit tests — pure domain, in-memory fakes
-./gradlew runGameTestServer # upstream NeoForge GameTests (8 required tests)
+./gradlew runGameTestServer # Forge GameTests
 ./gradlew runRpExpansionGameTestServer # RP expansion GameTests (7 required tests)
 ./gradlew runServer     # headless dev server (RCON on :25575, password in run/server.properties)
 ```

@@ -46,14 +46,15 @@ Most police mods add handcuffs and a `/jail` command. Straja adds everything aro
 - **Payroll for anyone:** put a judge, a mayor or a builder on a wage with `/straja payroll`.
 - **Letters:** send a summons, an order or a parcel with `/straja letter`. It waits until the player is online.
 - **Audited and backed up:** arrests, payments, promotions and admin actions go to an audit log; `/straja backup` snapshots the data.
-- **No scripting runtime:** native NeoForge. No KubeJS, no CustomNPCs needed. CustomNPCs hosts are supported if you already use them.
+- **No scripting runtime:** a native mod. No KubeJS, no CustomNPCs needed. CustomNPCs hosts are supported if you already use them.
 - **Console and RCON** can arrest, release, change policies, declare an emergency and make backups.
 
 ## Requirements
 
-- Minecraft **1.21.1**, NeoForge **21.1.x**, Java 21
+- Minecraft **1.21.1** with NeoForge **21.1.x** and Java 21, or
+- Minecraft **1.20.1** with Forge **47.1.10** or newer (or NeoForge for 1.20.1) and Java 17
 - No other mod is required
-- Optional: [Envelope](https://www.curseforge.com/minecraft/mc-mods/envelope) 0.6.2+, to deliver official mail to mailboxes
+- Optional: [Envelope](https://www.curseforge.com/minecraft/mc-mods/envelope) 0.6.2+, to deliver official mail to mailboxes (1.21.1 only)
 - Optional: Vampirism. When it is present, vampires use Vampirism's own downed and resurrection rules.
 
 Install Straja on the server and on every client: it adds items, NPCs and screens.

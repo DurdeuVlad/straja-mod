@@ -194,7 +194,6 @@ public final class CustomNpcsGuardGateway implements NpcGuardGateway {
         return item instanceof net.minecraft.world.item.SwordItem
                 || item instanceof net.minecraft.world.item.AxeItem
                 || item instanceof net.minecraft.world.item.ProjectileWeaponItem
-                || item instanceof net.minecraft.world.item.TridentItem
-                || item instanceof net.minecraft.world.item.MaceItem;
+                || item instanceof net.minecraft.world.item.TridentItem;
     }
 }

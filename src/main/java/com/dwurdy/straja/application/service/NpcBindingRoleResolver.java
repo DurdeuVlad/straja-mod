@@ -22,7 +22,7 @@ public final class NpcBindingRoleResolver {
                 .toList();
         if (roles.isEmpty()) return Optional.empty();
         if (roles.contains("jailer")) return Optional.of("jailer");
-        return roles.size() == 1 ? Optional.of(roles.getFirst()) : Optional.of("");
+        return roles.size() == 1 ? Optional.of(roles.get(0)) : Optional.of("");
     }
 
     private static List<NpcBinding> bindingsForHost(

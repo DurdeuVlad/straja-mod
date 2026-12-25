@@ -1,23 +1,18 @@
 package com.dwurdy.straja.adapter.in.network;
 
-import com.dwurdy.straja.StrajaMod;
+import com.dwurdy.straja.compat.StreamCodec;
+import com.dwurdy.straja.compat.Net;
 import com.dwurdy.straja.application.port.in.CustodyRoleplayUseCase.VisualState;
 import java.util.UUID;
 import java.util.function.Consumer;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.network.FriendlyByteBuf;
 
 /**
  * Server-to-client custody visual state. It is intentionally a tiny render
  * projection: the client cannot use it to authorize movement, damage,
  * release, or custody actions.
  */
-public record CustodyVisualPayload(UUID playerId, byte mode, byte restraint, boolean blindfolded)
-        implements CustomPacketPayload {
+public record CustodyVisualPayload(UUID playerId, byte mode, byte restraint, boolean blindfolded) {
     public static final byte NORMAL = 0;
     public static final byte FAINT = 1;
     public static final byte CARRIED = 2;
@@ -26,10 +21,8 @@ public record CustodyVisualPayload(UUID playerId, byte mode, byte restraint, boo
     public static final byte ROPE = 1;
     public static final byte CUFFS = 2;
 
-    public static final Type<CustodyVisualPayload> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(StrajaMod.MOD_ID, "custody_visual"));
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, CustodyVisualPayload> CODEC =
+    public static final StreamCodec<CustodyVisualPayload> CODEC =
             StreamCodec.of(
                     (buf, payload) -> {
                         buf.writeUUID(payload.playerId());
@@ -42,8 +35,8 @@ public record CustodyVisualPayload(UUID playerId, byte mode, byte restraint, boo
 
     private static volatile Consumer<CustodyVisualPayload> clientConsumer = payload -> {};
 
-    public static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToClient(TYPE, CODEC, CustodyVisualPayload::handle);
+    public static void register() {
+        Net.playToClient(CustodyVisualPayload.class, CODEC, payload -> clientConsumer.accept(payload));
     }
 
     public static void setClientConsumer(Consumer<CustodyVisualPayload> consumer) {
@@ -63,14 +56,5 @@ public record CustodyVisualPayload(UUID playerId, byte mode, byte restraint, boo
             case CUFFS -> CUFFS;
         };
         return new CustodyVisualPayload(state.playerId(), mode, restraint, state.blindfolded());
-    }
-
-    @Override
-    public Type<CustodyVisualPayload> type() {
-        return TYPE;
-    }
-
-    private static void handle(CustodyVisualPayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> clientConsumer.accept(payload));
     }
 }

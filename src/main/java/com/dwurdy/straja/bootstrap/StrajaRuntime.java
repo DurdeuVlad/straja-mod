@@ -1,6 +1,5 @@
 package com.dwurdy.straja.bootstrap;
 
-import com.dwurdy.straja.adapter.out.delivery.EnvelopeDeliveryProvider;
 import com.dwurdy.straja.adapter.out.economy.ItemCoinCurrencyProvider;
 import com.dwurdy.straja.adapter.out.minecraft.MinecraftServerGateway;
 import com.dwurdy.straja.adapter.out.persistence.NbtStore;
@@ -136,11 +135,9 @@ public final class StrajaRuntime {
         return payroll;
     }
 
-    /** Envelope mail when that mod is installed, else books through the Straja post. */
+    /** Letters arrive as books: the Envelope mod has no version for Minecraft 1.20.1. */
     private com.dwurdy.straja.application.port.out.DeliveryProvider delivery() {
-        return net.neoforged.fml.ModList.get().isLoaded("envelope")
-                ? new EnvelopeDeliveryProvider(server, policies)
-                : new com.dwurdy.straja.adapter.out.delivery.LetterDeliveryProvider(this::letters);
+        return new com.dwurdy.straja.adapter.out.delivery.LetterDeliveryProvider(this::letters);
     }
 
     public com.dwurdy.straja.application.service.LetterService letters() {
@@ -439,7 +436,7 @@ public final class StrajaRuntime {
         this.policyService = new com.dwurdy.straja.application.service.PolicyService(
                 ctx, players, audit, baseline,
                 new com.dwurdy.straja.adapter.out.config.YamlPolicyOverrideStore(
-                        net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get().resolve("straja-policies.yaml")));
+                        net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get().resolve("straja-policies.yaml")));
         for (String failed : policyService.applyPersistedOverrides()) {
             com.dwurdy.straja.StrajaMod.LOGGER.warn(
                     Text.STRAJA_PREFIX + "Ignored malformed policy override '{}' in straja-policies.yaml", failed);

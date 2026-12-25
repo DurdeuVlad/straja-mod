@@ -1,0 +1,14 @@
+// Reads Maven Central through Google's public mirror of it. Installed by
+// gradle-retry.sh only after a build failed, because Maven Central answers
+// 429 Too Many Requests to GitHub's shared runner addresses.
+def useMirror = { repos ->
+  repos.withType(MavenArtifactRepository).configureEach { repo ->
+    if (repo.url.host in ['repo.maven.apache.org', 'repo1.maven.org'])
+      repo.url = uri('https://maven-central.storage-download.googleapis.com/maven2/')
+  }
+}
+settingsEvaluated { settings -> useMirror(settings.pluginManagement.repositories) }
+allprojects { project ->
+  useMirror(project.repositories)
+  useMirror(project.buildscript.repositories)
+}

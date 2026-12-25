@@ -36,12 +36,14 @@ class FormPayloadSurfaceTest {
     @Test
     void handlersRejectNonPlayerSenders() throws IOException {
         String src = source();
-        int handlers = 0;
-        for (String line : src.split("\n")) {
-            if (line.contains("instanceof ServerPlayer")) handlers++;
-        }
-        assertTrue(handlers >= 2,
+        assertTrue(src.contains("handleSubmit(Submit payload, ServerPlayer player)")
+                        && src.contains("handleCancel(Cancel payload, ServerPlayer player)"),
                 "submit and cancel must both require an authenticated ServerPlayer");
+        // The channel names the sender itself and drops a message that has none.
+        String net = Files.readString(Path.of("src/main/java/com/dwurdy/straja/compat/Net.java"));
+        assertTrue(net.contains("ServerPlayer sender = context.getSender();")
+                        && net.contains("if (sender != null) handler.accept(message, sender);"),
+                "the channel must hand over only the authenticated sender");
     }
 
     @Test

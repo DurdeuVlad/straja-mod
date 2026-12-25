@@ -36,8 +36,8 @@ class NpcAdmissionSurfaceTest {
         NpcSurfaceAction apply = action(surface, "application-submit");
         assertTrue(surface.body().contains("Application recorded"));
         assertEquals(false, apply.enabled());
-        assertEquals(NpcSurfaceSnapshot.QuestState.ACTIVE, surface.quests().getFirst().state());
-        assertEquals(false, surface.dialogue().getFirst().choices().getFirst().enabled());
+        assertEquals(NpcSurfaceSnapshot.QuestState.ACTIVE, surface.quests().get(0).state());
+        assertEquals(false, surface.dialogue().get(0).choices().get(0).enabled());
     }
 
     @Test
@@ -62,7 +62,7 @@ class NpcAdmissionSurfaceTest {
         assertTrue(answer.enabled());
         assertEquals("question-7", questionId.initialValue());
         assertEquals(false, questionId.visible());
-        assertEquals(NpcSurfaceSnapshot.QuestState.ACTIVE, surface.quests().getFirst().state());
+        assertEquals(NpcSurfaceSnapshot.QuestState.ACTIVE, surface.quests().get(0).state());
     }
 
     @Test
@@ -77,7 +77,7 @@ class NpcAdmissionSurfaceTest {
                 instructor(binding), state, Optional.empty());
 
         assertEquals(false, action(surface, "quiz-answer").enabled());
-        assertEquals(NpcSurfaceSnapshot.QuestState.COMPLETED, surface.quests().getFirst().state());
+        assertEquals(NpcSurfaceSnapshot.QuestState.COMPLETED, surface.quests().get(0).state());
         assertTrue(surface.body().contains("Admission complete"));
     }
 

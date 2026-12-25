@@ -46,7 +46,7 @@ class NpcCareerSurfaceTest {
         assertTrue(action(surface, "training-promote").enabled());
         assertTrue(surface.body().contains("Next rank: Guard"));
         assertEquals(NpcSurfaceSnapshot.QuestState.ACTIVE, quest(surface, "career-progression").state());
-        assertTrue(surface.dialogue().getFirst().choices().stream()
+        assertTrue(surface.dialogue().get(0).choices().stream()
                 .anyMatch(choice -> choice.actionId().value().equals("training-promote") && choice.enabled()));
     }
 

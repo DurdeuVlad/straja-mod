@@ -1,18 +1,16 @@
 package com.dwurdy.straja.adapter.out.minecraft;
 
+import com.dwurdy.straja.compat.ItemData;
+import com.dwurdy.straja.compat.CustomData;
 import com.dwurdy.straja.application.service.PatrolGuideService;
 import com.dwurdy.straja.domain.model.Tr;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.Filterable;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.item.component.WrittenBookContent;
 
 /**
  * #248 — the physical patrol book. Builds a written_book whose
@@ -46,7 +44,7 @@ public final class PatrolBookSurface {
         if (stack == null || stack.isEmpty() || depth > 2) return -1;
         long best = -1;
         if (stack.is(Items.WRITTEN_BOOK)) {
-            CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+            CustomData data = CustomData.get(stack);
             if (data != null) {
                 String stamp = data.copyTag().getString(PatrolGuideService.PATROL_DAY_KEY);
                 if (stamp != null && !stamp.isBlank()) {
@@ -57,17 +55,11 @@ public final class PatrolBookSurface {
                 }
             }
         }
-        var container = stack.get(DataComponents.CONTAINER);
-        if (container != null) {
-            for (ItemStack inner : container.nonEmptyItems()) {
-                best = Math.max(best, editionDayOn(inner, depth + 1));
-            }
+        for (ItemStack inner : ItemData.containerItems(stack)) {
+            best = Math.max(best, editionDayOn(inner, depth + 1));
         }
-        var bundle = stack.get(DataComponents.BUNDLE_CONTENTS);
-        if (bundle != null) {
-            for (ItemStack inner : bundle.items()) {
-                best = Math.max(best, editionDayOn(inner, depth + 1));
-            }
+        for (ItemStack inner : ItemData.bundleItems(stack)) {
+            best = Math.max(best, editionDayOn(inner, depth + 1));
         }
         return best;
     }
@@ -78,16 +70,15 @@ public final class PatrolBookSurface {
         if (carrier == null || guide == null) return false;
         if (carriedEditionDay(carrier) == worldDay) return false;
         ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
-        List<Filterable<Component>> pages = new ArrayList<>();
+        List<Component> pages = new ArrayList<>();
         for (String page : guide.pages(worldDay)) {
-            pages.add(Filterable.passThrough(Component.literal(page == null ? "" : page)));
+            pages.add(Component.literal(page == null ? "" : page));
         }
-        book.set(DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(
-                Filterable.passThrough(Tr.t("Patrol guide: day %s", Math.max(0, worldDay))),
-                Tr.t("Straja Headquarters"), 0, pages, true));
+        ItemData.writeBook(book, Tr.t("Patrol guide: day %s", Math.max(0, worldDay)),
+                Tr.t("Straja Headquarters"), pages);
         CompoundTag tag = new CompoundTag();
         tag.putString(PatrolGuideService.PATROL_DAY_KEY, guide.edition(worldDay));
-        book.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        CustomData.set(book, tag);
         if (!carrier.getInventory().add(book)) {
             carrier.drop(book, false);
         }
