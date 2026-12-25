@@ -128,10 +128,9 @@
       "timeoutSeconds": 300
     },
     "combined": {
-      "description": "All declared server-side dependencies together.",
+      "description": "What the scenarios, the soak and the real client run on. Lightman's Currency stays out: it does not start on the NeoForge 47.1.106 client that MC Pilot installs.",
       "blocking": true,
       "deps": [
-        "lightmanscurrency",
         "vampirism"
       ],
       "config": {
