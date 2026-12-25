@@ -2,7 +2,7 @@
 
 ## 1.2.3 - 2026-12-25
 
-One bug fix, for worlds that move from Minecraft 1.20.1 to 1.21.1. Only the
+Bug fixes only, for worlds that move from Minecraft 1.20.1 to 1.21.1. Only the
 server needs it, and there is no 1.2.3 for Minecraft 1.20.1.
 
 ### Fixed
@@ -14,6 +14,12 @@ server needs it, and there is no 1.2.3 for Minecraft 1.20.1.
   The official's own gear did too. Update Straja before you open the old world.
   Places nobody has visited since the move are still saved in the old form and
   come through fine; items that already lost their data stay plain.
+- Wanted posters from a Minecraft 1.20.1 world stayed up forever, with the new
+  ones hanging in the same place, so two names covered each other. Old posters
+  are recognized now and replaced as usual. If you already moved a world, stand
+  at the board and run `/kill @e[type=minecraft:text_display,distance=..3]` and
+  the same with `minecraft:item_display`; the board puts up a new poster once
+  you walk away.
 
 ## 1.2.2 - 2026-12-25
 

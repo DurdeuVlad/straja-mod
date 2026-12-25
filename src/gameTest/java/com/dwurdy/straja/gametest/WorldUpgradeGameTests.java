@@ -14,6 +14,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.util.datafix.fixes.References;
+import net.minecraft.world.entity.EntityType;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -67,6 +68,20 @@ public final class WorldUpgradeGameTests {
                 helper.assertValueEqual(mob.getList("ArmorItems", Tag.TAG_COMPOUND).getCompound(3)
                         .getCompound("components").getInt("minecraft:damage"), 17, "damage of the helmet of " + who);
             }
+        }
+        helper.succeed();
+    }
+
+    /** Forge kept the poster tag in a place NeoForge does not read; untagged posters are never taken down. */
+    @GameTest(template = "empty")
+    public static void posterFrom1201IsStillAPoster(GameTestHelper helper) throws Exception {
+        for (String id : new String[] {"minecraft:text_display", "minecraft:item_display"}) {
+            var poster = EntityType.loadEntityRecursive(
+                    TagParser.parseTag("{id:\"" + id + "\",ForgeData:{strajaPoster:\"board1\",othermod:1b}}"),
+                    helper.getLevel(), entity -> entity);
+            helper.assertTrue(poster != null, id + " loads");
+            helper.assertValueEqual(poster.getPersistentData(), TagParser.parseTag("{strajaPoster:\"board1\"}"),
+                    "tags on the " + id);
         }
         helper.succeed();
     }

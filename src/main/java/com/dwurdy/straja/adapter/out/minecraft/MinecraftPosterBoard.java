@@ -13,6 +13,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -114,6 +115,15 @@ public final class MinecraftPosterBoard implements PosterBoardGateway {
             if (dimension.equals(level.dimension().location().toString())) return level;
         }
         return null;
+    }
+
+    /** Copies the poster tag of an entity that was saved by Forge on Minecraft 1.20.1. */
+    public static void adoptTagFrom1201(Entity entity, CompoundTag saved) {
+        if (!(entity instanceof Display)) return;
+        var spotId = saved.getCompound("ForgeData").getString(TAG);
+        if (!spotId.isEmpty() && !entity.getPersistentData().contains(TAG)) {
+            entity.getPersistentData().putString(TAG, spotId);
+        }
     }
 
     private void clear(ServerLevel level, String spotId, double x, double y, double z) {
