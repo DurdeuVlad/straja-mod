@@ -117,6 +117,14 @@ final class TestCommands {
                         online.getInventory().clearContent();
                         runtime.players().save(online.getUUID(), new GuardState());
                     }
+                    // An escape stays on the prisoner's record and blocks parole
+                    // for paroleCleanHours, so the next scenario must not see it.
+                    var register = runtime.context().prisonerRegister().read();
+                    for (var online : ctx.getSource().getServer().getPlayerList().getPlayers()) {
+                        var record = register.prisoner(online.getUUID().toString());
+                        if (record != null) record.lastEscapeAt = 0;
+                    }
+                    runtime.context().prisonerRegister().write(register);
                     send(ctx, "all virtual player state reset; online state and inventories cleared");
                     return 1;
                 }));
