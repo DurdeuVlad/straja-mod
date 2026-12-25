@@ -12,12 +12,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
-import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SmithingRecipeInput;
 import net.minecraft.world.item.crafting.SmithingTransformRecipe;
 
 /**
- * #247 — forge recipe type. Behaves like {@code smithing_transform} but
+ * #247 — forge recipe. The smithing table finds it as an ordinary smithing
+ * recipe; only the serializer is Straja's. Behaves like {@code smithing_transform} but
  * stamps the produced stack with a {@code StrajaForgePending} marker plus a
  * serialized snapshot of the exemplar (template slot). The roll itself is
  * deferred to the take — the marker is what lets the take-hook tell "this
@@ -62,11 +62,6 @@ public class SmithingForgeRecipe extends SmithingTransformRecipe {
     @Override
     public RecipeSerializer<?> getSerializer() {
         return StrajaRecipes.SMITHING_FORGE_SERIALIZER.get();
-    }
-
-    @Override
-    public RecipeType<?> getType() {
-        return StrajaRecipes.SMITHING_FORGE_TYPE.get();
     }
 
     public static class Serializer implements RecipeSerializer<SmithingForgeRecipe> {

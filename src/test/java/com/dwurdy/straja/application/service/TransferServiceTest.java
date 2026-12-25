@@ -136,6 +136,34 @@ class TransferServiceTest {
                 ctx.prisonerRegister().read().prisoner(inmate.uuid().toString()).status);
     }
 
+    /** Camp without spawn points, 60 blocks wide, centered on this x and z. */
+    private void campWithoutSpawn(int x, int z) {
+        var store = ctx.laborCamps().read();
+        var camp = store.camp("mina_1");
+        camp.intakeSpawn = null;
+        camp.dormitorySpawn = null;
+        camp.boundary = LawBounds.of("minecraft:overworld", x - 30, 50, z - 30, x + 30, 80, z + 30);
+        ctx.laborCamps().write(store);
+    }
+
+    @Test
+    void aFarCampWithoutASpawnPointIsARideForAPrisonerNearTheWorldOrigin() {
+        campWithoutSpawn(2_000, 2_000);
+        assertTrue(prison.transferToCamp(admin, inmate, "mina_1"));
+        assertEquals(1, ctx.transfers().read().transfers.size(), "2,800 blocks is a ride");
+        assertEquals("ORDERED", ride().status);
+    }
+
+    @Test
+    void aNearCampWithoutASpawnPointIsNoRideFarFromTheWorldOrigin() {
+        inmate.x = 2_010; inmate.z = 2_010;
+        campWithoutSpawn(2_000, 2_000);
+        assertTrue(prison.transferToCamp(admin, inmate, "mina_1"));
+        assertTrue(ctx.transfers().read().transfers.isEmpty(), "the prisoner already stands there");
+        assertEquals(PrisonerStatus.IN_CAMP,
+                ctx.prisonerRegister().read().prisoner(inmate.uuid().toString()).status);
+    }
+
     @Test
     void oneLiveRidePerPrisoner() {
         orderRide();

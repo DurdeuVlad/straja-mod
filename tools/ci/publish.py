@@ -662,8 +662,41 @@ def _cmd_modrinth(args):
     print(f"modrinth: {entry.state} {entry.url or entry.detail}")
 
 
+def release_notes(changelog: str, tag: str) -> str:
+    """The body of ``## <version>``, what players read on CurseForge."""
+    match = STABLE_TAG_RE.match(tag) or RC_TAG_RE.match(tag)
+    if not match:
+        raise PublishError(f"tag {tag!r} is not a valid release tag")
+    heading = f"## {match.group(1)}"
+    lines = changelog.splitlines()
+    start = next((i for i, line in enumerate(lines)
+                  if line == heading or line.startswith(heading + " ")), None)
+    if start is None:
+        raise PublishError(f"CHANGELOG.md has no section {heading!r}")
+    body = []
+    for line in lines[start + 1:]:
+        if line.startswith("## "):
+            break
+        body.append(line)
+    text = "\n".join(body).strip()
+    if not text:
+        raise PublishError(f"CHANGELOG.md section {heading!r} is empty")
+    return text + "\n"
+
+
+def _cmd_notes(args):
+    with open(args.changelog, encoding="utf-8") as fh:
+        text = release_notes(fh.read(), args.tag)
+    with open(args.out, "w", encoding="utf-8") as fh:
+        fh.write(text)
+    print(f"notes: {len(text)} characters -> {args.out}")
+
+
 def _cmd_curseforge(args):
     ledger = Ledger()
+    if args.changelog_file:
+        with open(args.changelog_file, encoding="utf-8") as fh:
+            args.changelog = fh.read()
     entry = curseforge_publish(
         args.project_id, _env("CURSEFORGE_API_KEY"), args.tag, args.name,
         args.release_type, args.jar, _split_csv(args.game_versions),
@@ -746,6 +779,12 @@ def main(argv=None) -> int:
     mr.add_argument("--ledger", required=True)
     mr.set_defaults(fn=_cmd_modrinth)
 
+    rn = sub.add_parser("notes")
+    rn.add_argument("--tag", required=True)
+    rn.add_argument("--changelog", default="CHANGELOG.md")
+    rn.add_argument("--out", required=True)
+    rn.set_defaults(fn=_cmd_notes)
+
     cf = sub.add_parser("curseforge")
     cf.add_argument("--project-id", required=True)
     cf.add_argument("--tag", required=True)
@@ -754,6 +793,7 @@ def main(argv=None) -> int:
     cf.add_argument("--jar", required=True)
     cf.add_argument("--game-versions", default="")
     cf.add_argument("--changelog", default="")
+    cf.add_argument("--changelog-file", default=None)
     cf.add_argument("--dry-run", action="store_true")
     cf.add_argument("--ledger", required=True)
     cf.set_defaults(fn=_cmd_curseforge)

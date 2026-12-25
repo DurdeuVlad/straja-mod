@@ -581,11 +581,12 @@ jobs:
           fi
 
   publish-beta:
-    name: Publish beta (RC evidence ledger)
-    # Runs only after every blocking gate passed. Publishes the exact
-    # staged JAR as a beta on Modrinth + CurseForge, then finalizes the
-    # GitHub prerelease LAST — it is the long-lived evidence ledger the
+    name: Publish prerelease (RC evidence ledger)
+    # Runs only after every blocking gate passed. Attaches the exact staged
+    # JAR to a GitHub prerelease, the long-lived evidence ledger that the
     # stable promotion consumes (workflow artifacts expire in days).
+    # CurseForge gets the file once, from the stable tag: it refuses the same
+    # bytes a second time, so a beta upload here would block the release.
     needs: [package, game-tests, server-profiles, foreign-npc-advisory,
             rc-scenarios, rc-performance, client-ui-advisory, profiles-gate]
     # The gate job uses if:always(), so its own result must be checked —
@@ -665,75 +666,12 @@ jobs:
           cp staged/*.sha256 staged/*.sha512 staged/sbom.json .
           echo "JAR=$JAR" >> "$GITHUB_ENV"
 
-      - name: Validate publication configuration
-        # CurseForge is the required external target. Modrinth is opt-in:
-        # when both its values are configured the publish step runs and its
-        # ledger joins the manifest; otherwise it is skipped cleanly.
-        env:
-          MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
-          CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
-          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
-          CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
-        run: |
-          missing=()
-          [[ -n "$CURSEFORGE_PROJECT_ID" ]] || missing+=(CURSEFORGE_PROJECT_ID)
-          [[ -n "$CURSEFORGE_API_KEY" ]] || missing+=(CURSEFORGE_API_KEY)
-          if (( ${#missing[@]} > 0 )); then
-            echo "::error::missing repository configuration: ${missing[*]}"
-            exit 1
-          fi
-          echo "CURSEFORGE_PROJECT_ID=$CURSEFORGE_PROJECT_ID" >> "$GITHUB_ENV"
-          if [[ -n "$MODRINTH_PROJECT_ID" && -n "$MODRINTH_TOKEN" ]]; then
-            echo "MODRINTH_ENABLED=true" >> "$GITHUB_ENV"
-            echo "MODRINTH_PROJECT_ID=$MODRINTH_PROJECT_ID" >> "$GITHUB_ENV"
-          else
-            echo "MODRINTH_ENABLED=false" >> "$GITHUB_ENV"
-            echo "::notice::Modrinth not configured — Modrinth publication skipped"
-          fi
-
-      - name: Publish beta to Modrinth
-        if: env.MODRINTH_ENABLED == 'true'
-        env:
-          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
-        run: >-
-          python3 tools/ci/publish.py modrinth
-          --project-id "$MODRINTH_PROJECT_ID"
-          --tag "$GITHUB_REF_NAME" --name "Straja $GITHUB_REF_NAME"
-          --version-type beta --jar "$JAR"
-          --sha256 "$(cut -d' ' -f1 straja-*.sha256 | head -1)"
-          --game-versions 1.21.1 --loaders neoforge
-          --changelog "Release candidate $GITHUB_REF_NAME — see GitHub prerelease for full evidence."
-          --ledger modrinth-ledger.json
-
-      - name: Publish beta to CurseForge
-        env:
-          CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
-          CURSEFORGE_GAME_VERSIONS: ${{ vars.CURSEFORGE_GAME_VERSIONS }}
-        run: >-
-          python3 tools/ci/publish.py curseforge
-          --project-id "$CURSEFORGE_PROJECT_ID"
-          --tag "$GITHUB_REF_NAME" --name "Straja $GITHUB_REF_NAME"
-          --release-type beta --jar "$JAR"
-          --game-versions "${CURSEFORGE_GAME_VERSIONS:-1.21.1,NeoForge}"
-          --changelog "Release candidate $GITHUB_REF_NAME — see GitHub prerelease for full evidence."
-          --ledger curseforge-ledger.json
-
       - name: Finalize GitHub prerelease (evidence ledger)
-        # Always runs: the prerelease doubles as the publication ledger, so
-        # a partial external failure still leaves an inspectable record.
-        if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          LEDGERS="curseforge-ledger.json"
-          # Skipped Modrinth leaves no ledger — don't let merge-ledger mark
-          # an intentionally-absent platform as failed.
-          if [ "${MODRINTH_ENABLED:-false}" = "true" ]; then
-            LEDGERS="modrinth-ledger.json $LEDGERS"
-          fi
-          python3 tools/ci/publish.py merge-ledger --ledgers $LEDGERS \
-            --out publication-ledger.json
+          echo '{"entries":[]}' > publication-ledger.json
           python3 tools/ci/publish.py github \
             --repo "$GITHUB_REPOSITORY" --tag "$GITHUB_REF_NAME" \
             --name "Straja $GITHUB_REF_NAME (release candidate)" \

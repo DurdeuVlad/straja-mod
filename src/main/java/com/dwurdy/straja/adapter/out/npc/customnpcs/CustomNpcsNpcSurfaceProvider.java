@@ -443,7 +443,7 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
                     if (nodeLines == 2 && i + 1 < lines.size()) {
                         line = ellipsize(line, NARROW_LABEL_CHARS - 1);
                     }
-                    invoke(gui, "addLabel", 100 + y, line, GuiTheme.MARGIN, y,
+                    addPaperLabel(gui, 100 + y, line, GuiTheme.MARGIN, y,
                             GuiTheme.CHOICE_W - 5, 14);
                     y += 14;
                     nodeLines++;
@@ -515,7 +515,7 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
         int last = Math.max(0, (totalChoices - 1) / CHOICE_PAGE_SIZE);
         Object prev = invoke(gui, "addButton", PAGER_PREV_ID, "< Prev",
                 218, GuiTheme.FOOTER_Y, 60, GuiTheme.FOOTER_H);
-        invoke(gui, "addLabel", PAGER_LABEL_ID, (page + 1) + "/" + (last + 1),
+        addPaperLabel(gui, PAGER_LABEL_ID, (page + 1) + "/" + (last + 1),
                 288, GuiTheme.FOOTER_Y + 5, 46, 14);
         Object next = invoke(gui, "addButton", PAGER_NEXT_ID, "Next >",
                 340, GuiTheme.FOOTER_Y, 68, GuiTheme.FOOTER_H);
@@ -576,10 +576,10 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
                         + " · role " + assignment.roleId()
                         + (recoveryPending ? " · provider recovery pending" : ""))
                 .orElse("Current: unassigned");
-        invoke(gui, "addLabel", 2, ellipsize(currentText, WIDE_LABEL_CHARS),
+        addPaperLabel(gui, 2, ellipsize(currentText, WIDE_LABEL_CHARS),
                 GuiTheme.MARGIN, GuiTheme.BODY_Y, GuiTheme.CONTENT_WIDTH, 20);
         if (duplicateAssignments) {
-            invoke(gui, "addLabel", 3,
+            addPaperLabel(gui, 3,
                     "Multiple durable bindings found. Resolve one exact binding before editing the profile.",
                     GuiTheme.MARGIN, 48, GuiTheme.CONTENT_WIDTH, 14);
         }
@@ -628,7 +628,7 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
         if (options.size() > pageSize) {
             Object previous = invoke(gui, "addButton", 9_010, "Previous", 12, 185, 120, 22);
             Object next = invoke(gui, "addButton", 9_011, "Next", 276, 185, 132, 22);
-            invoke(gui, "addLabel", 9_012, "Page " + (page + 1) + " / "
+            addPaperLabel(gui, 9_012, "Page " + (page + 1) + " / "
                     + (1 + (options.size() - 1) / pageSize), 138, 185, 132, 22);
             invoke(previous, "setEnabled", page > 0);
             invoke(next, "setEnabled", (page + 1) * pageSize < options.size());
@@ -746,7 +746,7 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
         for (String line : wrapText(
                 "Two bindings claim this NPC. Release one; the other remains.",
                 WIDE_LABEL_CHARS)) {
-            invoke(gui, "addLabel", 2 + descriptionY, line,
+            addPaperLabel(gui, 2 + descriptionY, line,
                     GuiTheme.MARGIN, descriptionY, GuiTheme.CONTENT_WIDTH, 14);
             descriptionY += 14;
         }
@@ -774,7 +774,7 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
         if (assignments.size() > pageSize) {
             Object previous = invoke(gui, "addButton", 12_901, "Previous", 12, 185, 120, 22);
             Object next = invoke(gui, "addButton", 12_902, "Next", 276, 185, 132, 22);
-            invoke(gui, "addLabel", 12_903, "Page " + (page + 1) + " / "
+            addPaperLabel(gui, 12_903, "Page " + (page + 1) + " / "
                     + (1 + (assignments.size() - 1) / pageSize), 138, 185, 132, 22);
             invoke(previous, "setEnabled", page > 0);
             invoke(next, "setEnabled", (page + 1) * pageSize < assignments.size());
@@ -816,13 +816,13 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
                 playerApi);
         addGuiHeader(gui, 1, "Confirm profile — NPC " + shortHostId(hostUuid),
                 GuiTheme.ICON_CONFIRM, GuiTheme.COLOR_PAPER_BRIGHT);
-        invoke(gui, "addLabel", 2,
+        addPaperLabel(gui, 2,
                 "Profile: " + ellipsize(option.profileId(), WIDE_LABEL_CHARS)
                         + " · " + ellipsize(option.title(), 24) + " · " + option.roleId(),
                 GuiTheme.MARGIN, GuiTheme.BODY_Y, GuiTheme.CONTENT_WIDTH, 14);
         String previousProfile = provisioning.current(providerId(), hostUuid)
                 .map(NpcProvisioningUseCase.AssignmentView::profileId).orElse("unassigned");
-        invoke(gui, "addLabel", 4, "Replacing: " + ellipsize(previousProfile, WIDE_LABEL_CHARS - 11),
+        addPaperLabel(gui, 4, "Replacing: " + ellipsize(previousProfile, WIDE_LABEL_CHARS - 11),
                 GuiTheme.MARGIN, 48, GuiTheme.CONTENT_WIDTH, 14);
         // Reference rows go through a disabled text area: labels placed
         // inside this scrolling panel render blank in CustomNPCs builds.
@@ -919,7 +919,7 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
                 .filter(assignment -> assignment.bindingId().equals(bindingId))
                 .map(NpcProvisioningUseCase.AssignmentView::profileId)
                 .findFirst().orElse("no longer assigned");
-        invoke(gui, "addLabel", 2, "Profile: " + ellipsize(profileId, WIDE_LABEL_CHARS - 9),
+        addPaperLabel(gui, 2, "Profile: " + ellipsize(profileId, WIDE_LABEL_CHARS - 9),
                 GuiTheme.MARGIN, GuiTheme.BODY_Y, GuiTheme.CONTENT_WIDTH, 14);
         String unassignNote = recoveryPending
                 ? "Straja will remove this assignment only after the provider confirms it is unbound."
@@ -928,7 +928,7 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
                         : "This NPC will return to native CustomNPCs behavior.";
         int noteY = 48;
         for (String line : wrapText(unassignNote, WIDE_LABEL_CHARS)) {
-            invoke(gui, "addLabel", 3 + noteY, line, GuiTheme.MARGIN, noteY,
+            addPaperLabel(gui, 3 + noteY, line, GuiTheme.MARGIN, noteY,
                     GuiTheme.CONTENT_WIDTH, 14);
             noteY += 14;
         }
@@ -1416,6 +1416,11 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
         }
     }
 
+    /** A label in the theme's paper color; CustomNPCs' own dark grey is unreadable here. */
+    private void addPaperLabel(Object gui, int id, String text, int x, int y, int width, int height) {
+        setLabelColor(invoke(gui, "addLabel", id, text, x, y, width, height), GuiTheme.COLOR_PAPER);
+    }
+
     private void setLabelColor(Object label, int color) {
         try {
             invoke(label, "setColor", color);
@@ -1555,7 +1560,7 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
         int y = 42;
         int rowId = 200;
         for (String line : wrapText(result.message(), RESULT_LABEL_CHARS)) {
-            invoke(gui, "addLabel", rowId++, line, 36, y, 372, 14);
+            addPaperLabel(gui, rowId++, line, 36, y, 372, 14);
             y += 14;
         }
         Object back = invoke(gui, "addButton", 9_300, "Back",
@@ -1642,7 +1647,7 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
             // Single-field surfaces restate the label in the prompt band; a
             // multi-field form keeps each label directly above its field.
             if (field.visible() && multiField) {
-                invoke(gui, "addLabel", 10_000 + nextId, field.label(), GuiTheme.MARGIN, y,
+                addPaperLabel(gui, 10_000 + nextId, field.label(), GuiTheme.MARGIN, y,
                         GuiTheme.CONTENT_WIDTH, 12);
                 y += 12;
             } else if (field.visible()) {
@@ -1822,7 +1827,7 @@ public final class CustomNpcsNpcSurfaceProvider implements NpcSurfaceProvider {
         } catch (RuntimeException ignored) {
             // Removing a first result label is optional.
         }
-        invoke(gui, "addLabel", 9_000, result.message(), GuiTheme.MARGIN, 190,
+        addPaperLabel(gui, 9_000, result.message(), GuiTheme.MARGIN, 190,
                 GuiTheme.CONTENT_WIDTH, 14);
         invoke(gui, "update");
     }

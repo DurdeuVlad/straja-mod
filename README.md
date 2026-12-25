@@ -374,26 +374,25 @@ Releases are evidence-gated. Push `vX.Y.Z-rc.N` to run
 [`.github/workflows/rc.yml`](.github/workflows/rc.yml): the JAR is built once,
 attested with Sigstore provenance, verified by digest through GameTests,
 dedicated-server profiles, the RCON scenario suite, and the performance
-budgets, then published as a **beta** to CurseForge and
-finalized as a GitHub **prerelease** carrying the release manifest, SBOM,
-checksums, and publication ledger. The advisory real-client UI job reports
+budgets, then attached to a GitHub **prerelease** with the release manifest,
+SBOM, checksums, and publication ledger. CurseForge refuses the same bytes a
+second time, so the candidate is not uploaded there. The advisory real-client UI job reports
 its verdict in the manifest but never blocks publication.
 
 Push the matching stable tag `vX.Y.Z` on the **same commit** to run
 [`.github/workflows/release.yml`](.github/workflows/release.yml): it locates
 the highest green RC for that version+commit, downloads the exact RC bytes,
-re-verifies the digest and attestation, promotes the Modrinth version to a
-release (retaining the file hash), uploads the identical bytes to CurseForge
-as a release file, and creates the stable GitHub Release last. No compile or
+re-verifies the digest and attestation, uploads the identical bytes to
+CurseForge as a release file with the notes of the `## X.Y.Z` section in
+`CHANGELOG.md`, and creates the stable GitHub Release last. If the CurseForge
+upload fails, no GitHub Release is made. No compile or
 JAR task runs during promotion. `workflow_dispatch` supports `dry_run` for a
 no-mutation validation pass.
 
 Repository setup (names only — values stay in GitHub settings):
 
-- **Secrets:** `MODRINTH_TOKEN`, `CURSEFORGE_API_KEY`
-- **Variables:** `MODRINTH_PROJECT_ID`, `CURSEFORGE_PROJECT_ID`,
-  optionally `CURSEFORGE_GAME_VERSIONS` (numeric IDs; names are resolved
-  through the CurseForge API when unset)
+- **Secrets:** `CURSEFORGE_API_KEY`
+- **Variables:** `CURSEFORGE_PROJECT_ID`
 - **Environment:** `release`, restricted to release workflows/tags
 - **Tags:** restrict `v*` creation to maintainers; protect `main` with the
   PR checks from `ci.yml`
