@@ -22,6 +22,9 @@ fixes; its release tag is `v1.2.2`.
   The face looks at you now and stands above WANTED, the name and the reward.
 - A wanted poster far from every player added a copy of itself every few
   seconds.
+- When an evidence chest was nearly full, the rest of a seized stack fell to the
+  ground as a whole stack, so a few items were duplicated.
+- IOU notes did not record who signed them or what for.
 
 ## [1.2.1+mc1.20.1] - 2026-12-25
 

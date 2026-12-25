@@ -484,11 +484,10 @@ public final class PrisonJobService {
     }
 
     private void issueIou(PlayerGateway debtor, PlayerGateway creditor, String text) {
-        // 1.21 component format: custom_data carries the debtor + note; the
-        // visible name comes from the item lang entry.
-        String snbt = "{id:\"straja:iou_note\",count:1,components:{"
-                + "\"minecraft:custom_data\":{debtor:\"" + safeSnbt(debtor.name())
-                + "\",note:\"" + safeSnbt(text) + "\"}}}";
+        // The tag carries the debtor + note; the visible name comes from the
+        // item lang entry.
+        String snbt = "{id:\"straja:iou_note\",Count:1b,tag:{debtor:\"" + safeSnbt(debtor.name())
+                + "\",note:\"" + safeSnbt(text) + "\"}}";
         creditor.giveStack("straja:iou_note", 1, snbt);
     }
 
