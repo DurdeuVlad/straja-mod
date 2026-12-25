@@ -51,6 +51,10 @@ description='''${mod_description}'''
 config="${mod_id}.mixins.json"
 requiredMods=["customnpcs"]
 
+# Not tied to another mod: keeps mobs intact when a world moves from Minecraft 1.20.1.
+[[mixins]]
+config="${mod_id}.world.mixins.json"
+
 # The [[accessTransformers]] block allows you to declare where your AT file is.
 # If this block is omitted, a fallback attempt will be made to load an AT from META-INF/accesstransformer.cfg
 #[[accessTransformers]]
