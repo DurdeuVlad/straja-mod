@@ -9,6 +9,12 @@
     "client joined as ci_straja"
   ],
   "steps": [
+    {"name": "home-position", "type": "mct", "setup": true, "args": ["position", "get"],
+     "captures": [
+       {"name": "home_x", "regex": "\"x\"\\s*:\\s*(-?[0-9.]+)"},
+       {"name": "home_y", "regex": "\"y\"\\s*:\\s*(-?[0-9.]+)"},
+       {"name": "home_z", "regex": "\"z\"\\s*:\\s*(-?[0-9.]+)"}
+     ]},
     {"name": "load-area", "type": "rcon", "setup": true, "command": "forceload add 80 80 125 125"},
     {"name": "area-loads", "type": "sleep", "seconds": 2, "setup": true},
     {"name": "ground", "type": "rcon", "setup": true, "command": "fill 85 99 85 120 99 120 minecraft:stone"},
@@ -64,6 +70,7 @@
     {"name": "forget-cell", "type": "rcon", "setup": true, "command": "execute as {account} run straja prison cell remove cui_cell"},
     {"name": "dig-clicks-back", "type": "rcon", "setup": true, "command": "straja policy reset escape.digClicks"},
     {"name": "jam-back", "type": "rcon", "setup": true, "command": "straja policy reset escape.cellPickJamPercent"},
+    {"name": "go-home", "type": "rcon", "setup": true, "command": "tp {account} {home_x} {home_y} {home_z}"},
     {"name": "clear-blocks", "type": "rcon", "setup": true, "command": "fill 85 99 85 120 104 120 minecraft:air"},
     {"name": "unload-area", "type": "rcon", "setup": true, "command": "forceload remove 80 80 125 125"},
     {"name": "survival-back", "type": "rcon", "setup": true, "command": "gamemode survival {account}"},
