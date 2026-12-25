@@ -12,8 +12,8 @@ import java.util.Set;
  * <p>Icons resolve in two tiers: registered Straja items rendered through the
  * CustomNPCs item-renderer component as the guaranteed base layer, and
  * generated PNGs under {@link #TEXTURE_ROOT} drawn as textured-rect overlays.
- * CustomNPCs 1.21.1.20251230 does not draw textured components client-side;
- * the overlay is a no-op there and upgrades automatically where fixed.</p>
+ * CustomNPCs for 1.20.1 stretches small textures, so that overlay is off here
+ * and players see the item icons, as on 1.21.1.</p>
  *
  * <p>Public since M4: {@code StrajaFormScreen} (the native form surface)
  * shares the same palette/grid tokens.</p>
@@ -54,10 +54,14 @@ public final class GuiTheme {
     public static final String TEXTURE_ROOT = "straja:textures/gui/";
     public static final String PANEL_TEXTURE = TEXTURE_ROOT + "panel_bg.png";
 
-    /** Tier-2 PNG overlay via textured rect (inert on this CNPC build). */
-    public static final boolean USE_TEXTURE_ICONS = true;
-    /** Generated parchment panel via {@code setBackgroundTexture} when on. */
-    public static final boolean USE_PANEL_BACKGROUND = true;
+    /**
+     * Tier-2 PNG overlay via textured rect. Off: CustomNPCs for 1.20.1 draws
+     * it, but reads every texture as 256 pixels wide, so a 16 pixel icon
+     * shows one stretched corner.
+     */
+    public static final boolean USE_TEXTURE_ICONS = false;
+    /** Panel tile via {@code setBackgroundTexture}. Off for the same reason. */
+    public static final boolean USE_PANEL_BACKGROUND = false;
 
     // Taxonomy keys (docs/icon-generation-prompt-pack.md); admin_selector has no
     // PNG yet and always exercises the item-renderer fallback.
