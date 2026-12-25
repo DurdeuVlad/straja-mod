@@ -2,9 +2,10 @@
 
 ## 1.2.2 - 2026-12-25
 
-Bug fixes only: every way out of a cell works now, and so does the wanted
-poster. The Minecraft 1.20.1 version of Straja has the same number and the same
-fixes; its release tag is `v1.2.2-mc1.20.1`.
+Bug fixes only: every way out of a cell works now, the wanted poster shows the
+face, and items keep their names, enchantments and counts. The Minecraft 1.20.1
+version of Straja has the same number and the same cell, poster and evidence
+chest fixes; its release tag is `v1.2.2-mc1.20.1`.
 
 ### Fixed
 
