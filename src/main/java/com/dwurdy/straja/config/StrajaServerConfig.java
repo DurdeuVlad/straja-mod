@@ -31,7 +31,8 @@ public final class StrajaServerConfig {
     public static final ModConfigSpec.IntValue NPC_SOLDIER_XP;
     public static final ModConfigSpec.BooleanValue NPC_MENUS_ENABLED;
     public static final ModConfigSpec.BooleanValue NPC_DESK_PROVIDER_ENABLED;
-    public static final ModConfigSpec.ConfigValue<String> DISCORD_WEBHOOK_URL;
+    /** Kept only so that a link set in an older version can be moved, see {@link StrajaCommonConfig}. */
+    public static final ModConfigSpec.ConfigValue<String> OLD_DISCORD_WEBHOOK_URL;
 
     public static final ModConfigSpec.IntValue CHECKPOINT_UNLOCK_MINUTES;
     public static final ModConfigSpec.IntValue CHECKPOINT_DEADLINE_MINUTES;
@@ -502,9 +503,9 @@ public final class StrajaServerConfig {
         B.pop();
 
         B.push("outbound");
-        DISCORD_WEBHOOK_URL = B.comment(
-                        "Optional Discord webhook URL. Leave blank to disable outbound delivery.",
-                        "Never expose this value through commands or diagnostics.")
+        OLD_DISCORD_WEBHOOK_URL = B.comment(
+                        "Moved to straja-common.toml, same section and key. Leave this blank.",
+                        "A link found here is moved over by itself.")
                 .define("discordWebhookUrl", "");
         B.pop();
 
@@ -1689,7 +1690,7 @@ public final class StrajaServerConfig {
         p.npcSoldierCoinsMin = NPC_SOLDIER_COINS_MIN.get();
         p.npcSoldierCoinsMax = NPC_SOLDIER_COINS_MAX.get();
         p.npcSoldierXp = NPC_SOLDIER_XP.get();
-        p.discordWebhookUrl = DISCORD_WEBHOOK_URL.get();
+        p.discordWebhookUrl = StrajaCommonConfig.DISCORD_WEBHOOK_URL.get();
 
         p.checkpointUnlockMinutes = CHECKPOINT_UNLOCK_MINUTES.get();
         p.checkpointDeadlineMinutes = CHECKPOINT_DEADLINE_MINUTES.get();

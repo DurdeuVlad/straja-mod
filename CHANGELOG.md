@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.4 - 2026-12-26
+
+For servers that send events to Discord. Only the server needs it; players can
+stay on 1.2.3. There is no 1.2.4 for Minecraft 1.20.1.
+
+### Changed
+
+- The Discord webhook link has its own file now, `config/straja-common.toml`,
+  section `[outbound]`, key `discordWebhookUrl`. A link you already set moves
+  there by itself on the first start, also from a world's own `serverconfig`
+  folder. If you use a webhook, read the line about it in the server log after
+  the update.
+
 ## 1.2.3 - 2026-12-25
 
 Bug fixes only, for worlds that move from Minecraft 1.20.1 to 1.21.1. Only the

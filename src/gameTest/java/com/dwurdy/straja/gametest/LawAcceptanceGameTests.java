@@ -1049,6 +1049,41 @@ public final class LawAcceptanceGameTests {
     }
 
     /**
+     * A webhook link set in straja-server.toml by an older version ends up in
+     * straja-common.toml, on disk too, and leaves nothing in the old file. The
+     * listener does it as soon as the old file is saved with a link in it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void webhookLinkMovesToCommonConfig(GameTestHelper helper) {
+        var oldKey = com.dwurdy.straja.config.StrajaServerConfig.OLD_DISCORD_WEBHOOK_URL;
+        var newKey = com.dwurdy.straja.config.StrajaCommonConfig.DISCORD_WEBHOOK_URL;
+        String link = "https://example.invalid/api/webhooks/1/gametest";
+        String before = newKey.get();
+        try {
+            oldKey.set(link);
+            oldKey.save();
+            helper.assertTrue(link.equals(newKey.get()), "the link must be in the common config");
+            helper.assertTrue(oldKey.get().isEmpty(), "the old key must be blank");
+            helper.assertTrue(link.equals(com.dwurdy.straja.config.StrajaServerConfig.toPolicies().discordWebhookUrl),
+                    "the rules must use the moved link");
+            var configs = net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get();
+            helper.assertTrue(java.nio.file.Files.readString(configs.resolve("straja-common.toml")).contains(link),
+                    "straja-common.toml must hold the link");
+            helper.assertTrue(!java.nio.file.Files.readString(configs.resolve("straja-server.toml")).contains(link),
+                    "straja-server.toml must not hold the link");
+            helper.assertTrue(!com.dwurdy.straja.config.StrajaCommonConfig.moveWebhook(),
+                    "a blank old key must change nothing");
+            helper.assertTrue(link.equals(newKey.get()), "a blank old key must not clear the link");
+        } catch (java.io.IOException error) {
+            helper.fail("config files must be readable: " + error);
+        } finally {
+            newKey.set(before);
+            newKey.save();
+        }
+        helper.succeed();
+    }
+
+    /**
      * LAW-008 migration proof: legacy KubeJS persistent-data blobs ingest into
      * the live SavedData-backed stores — a checkpoint site lands in
      * law_checkpoints and an offline jailed name lands in prisoner_register —

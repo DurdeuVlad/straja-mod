@@ -14,6 +14,8 @@ the game, the fix is here.
   Straja keeps a queue and hands letters to the player.
 
 Settings are in `config/straja-server.toml`. Start the server once to create it.
+Only the Discord webhook link lives elsewhere: `discordWebhookUrl` in
+`config/straja-common.toml`, which stays on the server.
 
 **Language.** Desks, forms and items show in the language of each player's game,
 English or Romanian today. Chat announcements, books and records are read by
