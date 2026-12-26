@@ -27,7 +27,13 @@ final class AdminCommandHelp {
     static final int ADMIN_PERMISSION = CommandPermissions.ADMIN;
     static final int SETUP_PERMISSION = CommandPermissions.SETUP;
 
-    private record RootEntry(String syntax, String description, int permission, String section) {}
+    record RootEntry(String syntax, String description, int permission, String section) {
+        /** The command as the permission list names it; the first one where a line shows several. */
+        String command() {
+            String words = syntax.substring("/straja ".length());
+            return words.startsWith("checkpoint add") ? "checkpoint add" : words.split("[ |]", 2)[0];
+        }
+    }
 
     private static final List<RootEntry> ROOT_ENTRIES = List.of(
             new RootEntry("/straja status", Tr.n("Shows your Straja status and rank."), 0, Tr.n("INFORMATION")),
@@ -85,6 +91,7 @@ final class AdminCommandHelp {
             new RootEntry(Tr.n("/straja set-mission-time <id> <minutes>"), Tr.n("Sets the default duration of a mission."), SETUP_PERMISSION, Tr.n("SETUP AND OPERATION: OP 4")),
             new RootEntry(Tr.n("/straja set-location <name>"), Tr.n("Saves the position and dimension of a Straja location."), SETUP_PERMISSION, Tr.n("SETUP AND OPERATION: OP 4")),
             new RootEntry("/straja setup ...", Tr.n("Shows the checklist or applies the guided headquarters setup."), SETUP_PERMISSION, Tr.n("SETUP AND OPERATION: OP 4")),
+            new RootEntry("/straja config ...", Tr.n("Shows and changes every setting, and applies ready-made setups."), SETUP_PERMISSION, Tr.n("SETUP AND OPERATION: OP 4")),
             new RootEntry("/straja policy ...", Tr.n("Reads or edits the persistent policy overrides."), SETUP_PERMISSION, Tr.n("SETUP AND OPERATION: OP 4")),
             new RootEntry("/straja commissioner ...", Tr.n("Manages who the Commissioner is; the selection is saved in the config."), SETUP_PERMISSION, Tr.n("SETUP AND OPERATION: OP 4")),
             new RootEntry("/straja migrate <worldPath>", Tr.n("Imports old KubeJS data into the native stores."), SETUP_PERMISSION, Tr.n("SETUP AND OPERATION: OP 4")),
@@ -279,6 +286,16 @@ final class AdminCommandHelp {
             Map.entry("setup patrol", Tr.n("Sets up the first patrol.")),
             Map.entry("setup npcs", Tr.n("Spawns the missing NPCs at their configured locations.")),
             Map.entry("setup tools", Tr.n("Gives the admin tool kit.")),
+            Map.entry("config", Tr.n("Shows and changes every setting of the server.")),
+            Map.entry("config list", Tr.n("Lists the sections, or the settings of one section.")),
+            Map.entry("config changed", Tr.n("Lists the settings that differ from the default.")),
+            Map.entry("config search", Tr.n("Finds settings by a word in their name or explanation.")),
+            Map.entry("config get", Tr.n("Shows a setting and explains it.")),
+            Map.entry("config set", Tr.n("Changes a setting, saves it and applies it.")),
+            Map.entry("config reset", Tr.n("Returns a setting to its default.")),
+            Map.entry("config add", Tr.n("Adds an entry to a list setting.")),
+            Map.entry("config remove", Tr.n("Removes an entry from a list setting.")),
+            Map.entry("config preset", Tr.n("Shows, applies and saves ready-made setups.")),
             Map.entry("policy", Tr.n("Manages policy overrides.")),
             Map.entry("policy list", Tr.n("Lists the available policies.")),
             Map.entry("policy get", Tr.n("Reads a policy.")),
@@ -362,7 +379,7 @@ final class AdminCommandHelp {
             // Root help is the player recovery surface — parseable at
             // permission 0; subtree help stays admin-only at the parse gate.
             if (!commandKey.isEmpty()) {
-                help.requires(source -> source.hasPermission(ADMIN_PERMISSION));
+                help.requires(CommandAccess::isStaff);
             }
             node.addChild(help.build());
         }
@@ -395,13 +412,13 @@ final class AdminCommandHelp {
         if (commandKey.isEmpty()) {
             return sendRoot(source);
         }
-        if (!source.hasPermission(ADMIN_PERMISSION)) {
+        if (!CommandAccess.isStaff(source)) {
             source.sendFailure(refusal("straja.cmd.help_op", "straja.remedy.ask_commissioner"));
             return 0;
         }
 
         int permission = permissionLevel(commandKey);
-        if (permission > effectivePermission(source)) {
+        if (!CommandAccess.may(source, commandKey)) {
             source.sendFailure(refusal("straja.cmd.command_op", "straja.remedy.ask_commissioner", permission));
             return 0;
         }
@@ -434,8 +451,7 @@ final class AdminCommandHelp {
                     ? child.getUsageText() : child.getName();
             String childKey = child instanceof ArgumentCommandNode<?, ?>
                     ? commandKey : append(commandKey, child.getName());
-            int childPermission = permissionLevel(childKey);
-            if (childPermission > effectivePermission(source)) continue;
+            if (!CommandAccess.may(source, childKey)) continue;
             String syntax = displayPath + " " + childDisplay;
             children.add("  " + syntax + " — " + description(childKey));
         }
@@ -459,23 +475,28 @@ final class AdminCommandHelp {
     }
 
     private static int sendRoot(CommandSourceStack source) {
-        int permission = effectivePermission(source);
-        if (permission >= ADMIN_PERMISSION) {
-            send(source, rootHelpLines(permission));
+        if (CommandAccess.isStaff(source)) {
+            var lines = rootHelpLines(entry -> CommandAccess.may(source, entry.command()));
+            if (CommandAccess.adminLevel() != ADMIN_PERMISSION || CommandAccess.setupLevel() != SETUP_PERMISSION) {
+                lines.add("");
+                lines.add(Tr.t("On this server, OP 3 above means level %s and OP 4 means level %s.",
+                        CommandAccess.adminLevel(), CommandAccess.setupLevel()));
+            }
+            send(source, lines);
             return 1;
         }
         for (Component line : playerHelp()) source.sendSystemMessage(line);
         return 1;
     }
 
-    static List<String> rootHelpLines(int permission) {
+    static List<String> rootHelpLines(java.util.function.Predicate<RootEntry> visible) {
         List<String> lines = new ArrayList<>();
         lines.add(Tr.t("§lStraja: admin help"));
         lines.add(Tr.t("Details: /straja <command> help"));
         lines.add(Tr.t("Help is available from OP 3; setup requires OP 4."));
         String section = "";
         for (RootEntry entry : ROOT_ENTRIES) {
-            if (entry.permission() > permission) continue;
+            if (!visible.test(entry)) continue;
             if (!entry.section().equals(section)) {
                 section = entry.section();
                 lines.add("");
@@ -517,13 +538,8 @@ final class AdminCommandHelp {
                 command.substring(0, command.lastIndexOf(' ')));
     }
 
-    private static int effectivePermission(CommandSourceStack source) {
-        return source.hasPermission(SETUP_PERMISSION) ? SETUP_PERMISSION
-                : source.hasPermission(ADMIN_PERMISSION) ? ADMIN_PERMISSION : 0;
-    }
-
     private static String accessLabel(int permission) {
         return permission == 0 ? "public"
-                : "OP " + permission;
+                : "OP " + CommandAccess.configured(permission);
     }
 }

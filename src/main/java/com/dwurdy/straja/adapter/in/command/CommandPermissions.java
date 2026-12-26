@@ -20,6 +20,15 @@ final class CommandPermissions {
             Map.entry("outbox", ADMIN),
             Map.entry("doctor", ADMIN),
             Map.entry("station", ADMIN),
+            Map.entry("station validate", SETUP),
+            Map.entry("station create", SETUP),
+            Map.entry("station remove", SETUP),
+            Map.entry("station set-fallback", SETUP),
+            Map.entry("station set-jurisdiction", SETUP),
+            Map.entry("station set-location", SETUP),
+            Map.entry("station set-message-template", SETUP),
+            Map.entry("station bind-npc", SETUP),
+            Map.entry("outbox test", SETUP),
             Map.entry("invite", ADMIN),
             Map.entry("recruit", ADMIN),
             Map.entry("recrute", ADMIN),
@@ -50,6 +59,7 @@ final class CommandPermissions {
             Map.entry("set-location", SETUP),
             Map.entry("setup", SETUP),
             Map.entry("policy", SETUP),
+            Map.entry("config", SETUP),
             Map.entry("commissioner", SETUP),
             Map.entry("report", ADMIN),
             Map.entry("storage", ADMIN),
@@ -114,13 +124,22 @@ final class CommandPermissions {
 
     private CommandPermissions() {}
 
+    /**
+     * The name under which the list holds a command: "station validate" is on
+     * it, "station list" goes with "station". Romanian names give the English one.
+     */
+    static String listed(String command) {
+        String[] words = command.trim().split(" ");
+        if (words.length > 1 && ROOT_LEVELS.containsKey(words[0] + " " + words[1])) return words[0] + " " + words[1];
+        return ROMANIAN_NAMES.getOrDefault(words[0], words[0]);
+    }
+
     static int permissionLevel(String command) {
         if (command == null || command.isBlank()) return ADMIN;
         String normalized = command.trim();
         Integer exact = ROOT_LEVELS.get(normalized);
         if (exact != null) return exact;
-        String root = normalized.split(" ", 2)[0];
-        return ROOT_LEVELS.getOrDefault(root, 0);
+        return ROOT_LEVELS.getOrDefault(listed(normalized), 0);
     }
 
     static boolean isAdminOnly(String command) {

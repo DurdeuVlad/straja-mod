@@ -268,4 +268,11 @@ class DispatchServiceTest {
         if (stored != null) stored.status = call.status;
         return data;
     }
+
+    @Test
+    void withoutDispatchNoCallIsRaised() {
+        ctx.policies().dispatchEnabled = false;
+        assertNull(raiseUrgent());
+        assertTrue(ctx.dispatch().read().calls.isEmpty());
+    }
 }

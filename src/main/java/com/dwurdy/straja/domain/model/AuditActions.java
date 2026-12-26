@@ -186,6 +186,7 @@ public final class AuditActions {
     /** Announced absence notice (the Comandament reads these as the
      *  "anunțați Comandamentul" channel for the weekly minimum). */
     public static final String PERSONNEL_ABSENCE = "personnel_absence";
+    public static final String CONFIG_SET = "config_set";
     public static final String POLICY_RESET = "policy_reset";
     public static final String POLICY_SET = "policy_set";
     public static final String PRISON_ARREST = "prison_arrest";

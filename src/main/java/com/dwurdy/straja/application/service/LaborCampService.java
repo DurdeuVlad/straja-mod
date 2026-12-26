@@ -189,6 +189,9 @@ public final class LaborCampService {
         camp.name = name == null ? "" : name;
         camp.dimension = actor.dimension();
         camp.boundary = bounds;
+        if ("fines_multiplier".equalsIgnoreCase(ctx.policies().laborFreedomPriceMode.trim())) {
+            camp.freedomMode = FreedomPriceMode.FINES_MULTIPLIER;
+        }
         store.put(camp);
         ctx.laborCamps().write(store);
         actor.tellKey("straja.camp.registered", id, camp.name);

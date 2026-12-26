@@ -103,4 +103,12 @@ class AudienceServiceTest {
         assertTrue(comisarActions.stream().anyMatch(a -> a.action()
                 == AudienceUseCase.Action.REVIEW && "A1".equals(a.requestId())));
     }
+
+    @Test
+    void withoutAudiencesOnlyWaitingRequestsRemain() {
+        assertTrue(audiences.request(member, "motiv"));
+        policies.audiencesEnabled = false;
+        assertFalse(audiences.request(member, "alt motiv"));
+        assertFalse(audiences.availableActions(comisar).isEmpty(), "the waiting request can be answered");
+    }
 }

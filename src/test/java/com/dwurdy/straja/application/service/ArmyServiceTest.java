@@ -8,6 +8,7 @@ import com.dwurdy.straja.domain.model.ArmyOperation;
 import com.dwurdy.straja.domain.model.ArmyStore;
 import com.dwurdy.straja.domain.model.CareerGrade;
 import com.dwurdy.straja.domain.model.EmploymentMode;
+import com.dwurdy.straja.domain.model.StrajaPolicies;
 import com.dwurdy.straja.support.Fakes;
 import com.dwurdy.straja.support.MemoryStore;
 import java.util.HashMap;
@@ -36,7 +37,9 @@ class ArmyServiceTest {
     private final PersonnelService personnel =
             new PersonnelService(personnelRepo, clock, new Fakes.SeqIds());
     private final Map<String, Integer> awarded = new HashMap<>();
-    private final ArmyService army = new ArmyService(armyRepo, personnelRepo, clock, new Fakes.SeqIds());
+    private final StrajaPolicies policies = new StrajaPolicies();
+    private final ArmyService army = new ArmyService(armyRepo, personnelRepo, clock, new Fakes.SeqIds(),
+            policies);
 
     ArmyServiceTest() {
         army.useAwardHook((uuid, blocks) -> awarded.merge(uuid, blocks, Integer::sum));
@@ -108,12 +111,12 @@ class ArmyServiceTest {
         var op = army.signup(P1);
         assertTrue(op.ensureSignups().contains(P1));
 
-        clock.advance(ArmyService.MUSTER_DELAY_MS + 1_000L);
+        clock.advance(army.musterDelayMs() + 1_000L);
         army.tick();
         assertEquals(ArmyOperation.Status.ACTIVE, army.findOperation(op.operationId).status);
 
         army.report(P1);
-        clock.advance(ArmyService.ACTIVE_WINDOW_MS + 1_000L);
+        clock.advance(army.activeWindowMs() + 1_000L);
         army.tick();
 
         var finished = army.findOperation(op.operationId);
@@ -130,10 +133,10 @@ class ArmyServiceTest {
         army.enlist(P1);
         army.tick();
         army.signup(P1);
-        clock.advance(ArmyService.MUSTER_DELAY_MS + 1_000L);
+        clock.advance(army.musterDelayMs() + 1_000L);
         army.tick();
         army.report(P1);
-        clock.advance(ArmyService.ACTIVE_WINDOW_MS + 1_000L);
+        clock.advance(army.activeWindowMs() + 1_000L);
         army.tick();
         int after = awarded.get(P1);
         army.tick();
@@ -148,7 +151,7 @@ class ArmyServiceTest {
         int readinessBefore = army.findUnit(unit.unitId).readiness;
         army.tick();
         var op = army.nextOpFor(unit.unitId);
-        clock.advance(ArmyService.MUSTER_DELAY_MS + ArmyService.ACTIVE_WINDOW_MS + 2_000L);
+        clock.advance(army.musterDelayMs() + army.activeWindowMs() + 2_000L);
         army.tick();
         // Nobody signed up and nobody showed — the unattended treadmill op
         // disappears instead of bleeding readiness and filling history.
@@ -165,7 +168,7 @@ class ArmyServiceTest {
         var op = army.nextOpFor(unit.unitId);
         army.signup(P1);
         int readinessBefore = army.findUnit(unit.unitId).readiness;
-        clock.advance(ArmyService.MUSTER_DELAY_MS + ArmyService.ACTIVE_WINDOW_MS + 2_000L);
+        clock.advance(army.musterDelayMs() + army.activeWindowMs() + 2_000L);
         army.tick();
         var finished = army.findOperation(op.operationId);
         assertEquals(ArmyOperation.Status.FAILED, finished.status);
@@ -179,7 +182,7 @@ class ArmyServiceTest {
         var unit = army.enlist(P1);
         var op = army.schedule(P1, unit.unitId, ArmyOperation.Kind.TRAINING, 0, 60_000L);
         int readinessBefore = army.findUnit(unit.unitId).readiness;
-        clock.advance(ArmyService.ACTIVE_WINDOW_MS + 62_000L);
+        clock.advance(army.activeWindowMs() + 62_000L);
         army.tick();
         var finished = army.findOperation(op.operationId);
         assertEquals(ArmyOperation.Status.FAILED, finished.status);
@@ -227,7 +230,7 @@ class ArmyServiceTest {
         army.enlist(P2);
         army.tick();
         var op = army.nextOpFor(unit.unitId);
-        clock.advance(ArmyService.MUSTER_DELAY_MS + 1_000L);
+        clock.advance(army.musterDelayMs() + 1_000L);
         army.tick();
         // P2 never signed up — walk-up muster still counts.
         var reported = army.report(P2);
@@ -298,7 +301,7 @@ class ArmyServiceTest {
         army.tick();
         var op = army.nextOpFor(unit.unitId);
         army.signup(P1); // a promise that flakes is a real failure row
-        clock.advance(ArmyService.MUSTER_DELAY_MS + ArmyService.ACTIVE_WINDOW_MS + 2_000L);
+        clock.advance(army.musterDelayMs() + army.activeWindowMs() + 2_000L);
         army.tick();
         var history = army.historyFor(unit.unitId, 5);
         assertEquals(1, history.size());
@@ -352,13 +355,13 @@ class ArmyServiceTest {
         army.tick();
         army.signup(P1);
         army.signup(P2);
-        clock.advance(ArmyService.MUSTER_DELAY_MS + 1_000L);
+        clock.advance(army.musterDelayMs() + 1_000L);
         army.tick();
         army.report(P1);
         army.report(P2);
         personnel.suspend("test", P2, "TEST"); // suspended between report and completion
 
-        clock.advance(ArmyService.ACTIVE_WINDOW_MS + 1_000L);
+        clock.advance(army.activeWindowMs() + 1_000L);
         army.tick();
 
         assertNotNull(awarded.get(P1), "active participant is paid");
@@ -386,7 +389,7 @@ class ArmyServiceTest {
         army.tick();
         var op = army.nextOpFor(army.unitFor(P1).unitId);
         army.signup(P1); // signed no-show completes FAILED; idle auto-ops drop instead
-        clock.advance(ArmyService.MUSTER_DELAY_MS + ArmyService.ACTIVE_WINDOW_MS + 2_000L);
+        clock.advance(army.musterDelayMs() + army.activeWindowMs() + 2_000L);
         army.tick();
         assertEquals(ArmyOperation.Status.FAILED, army.findOperation(op.operationId).status);
 
@@ -454,5 +457,24 @@ class ArmyServiceTest {
         assertDoesNotThrow(() -> army.tick(), "a hook failure must not abort the tick");
         assertNotNull(awarded.get(P2), "later payouts must still land after a hook failure");
         assertEquals(ArmyOperation.Status.COMPLETED, army.findOperation(op.operationId).status);
+    }
+
+    @Test
+    void unitsCanBeTurnedOffAndTheirTimesChanged() {
+        enlistMilitary(P1, CareerGrade.MILITARY_GUARD);
+        var unit = army.enlist(P1);
+        policies.armyAutoIntervalMinutes = 0;
+        army.tick();
+        assertNull(army.nextOpFor(unit.unitId), "0 leaves planning to officers");
+
+        policies.armyAutoIntervalMinutes = 60;
+        policies.armyMusterDelayMinutes = 1;
+        army.tick();
+        assertEquals(clock.nowMillis() + 60_000L, army.nextOpFor(unit.unitId).scheduledStart);
+
+        policies.armyEnabled = false;
+        enlistMilitary(P2, CareerGrade.MILITARY_GUARD);
+        var refused = assertThrows(IllegalStateException.class, () -> army.enlist(P2));
+        assertEquals(ArmyService.FEATURE_OFF, refused.getMessage());
     }
 }

@@ -16,17 +16,18 @@ public final class SavedStores {
     }
 
     public static class Audit extends JsonBackedStore implements AuditRepository {
-        private final int retentionLimit;
+        private final java.util.function.IntSupplier retentionLimit;
 
-        public Audit(StoreAccess access, int retentionLimit) {
+        public Audit(StoreAccess access, java.util.function.IntSupplier retentionLimit) {
             super(access, "audit");
-            this.retentionLimit = Math.max(1, retentionLimit);
+            this.retentionLimit = retentionLimit;
         }
 
         @Override public void append(AuditEntry entry) {
             List<AuditEntry> entries = new ArrayList<>(entries());
             entries.add(entry);
-            while (entries.size() > retentionLimit) entries.remove(0);
+            int limit = Math.max(1, retentionLimit.getAsInt());
+            while (entries.size() > limit) entries.remove(0);
             writeJson(entries);
         }
 

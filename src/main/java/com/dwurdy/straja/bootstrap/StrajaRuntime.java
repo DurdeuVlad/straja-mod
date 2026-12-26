@@ -198,7 +198,7 @@ public final class StrajaRuntime {
                 serverView,
                 new SavedPlayerStateRepository(stores),
                 new SavedStores.Setup(stores),
-                new SavedStores.Audit(stores, policies.auditRetentionLimit),
+                new SavedStores.Audit(stores, () -> policies.auditRetentionLimit),
                 new SavedStores.Inbox(stores),
                 new SavedStores.Missions(stores),
                 new SavedStores.Fines(stores),
@@ -237,7 +237,8 @@ public final class StrajaRuntime {
                 new SavedStores.MerchantDesks(stores),
                 new com.dwurdy.straja.adapter.out.minecraft.MinecraftContainerGateway(server),
                 com.dwurdy.straja.adapter.out.npc.customnpcs.CustomNpcsGuardGateway.create(server),
-                new com.dwurdy.straja.adapter.out.minecraft.MinecraftDeepScanGateway(server),
+                new com.dwurdy.straja.adapter.out.minecraft.MinecraftDeepScanGateway(server,
+                        () -> policies.nestedContainerDepth),
                 new SavedStores.Jobs(stores),
                 new SavedStores.Paroles(stores));
 
@@ -279,11 +280,11 @@ public final class StrajaRuntime {
         this.v2Campaigns = new com.dwurdy.straja.application.service.CampaignService(
                 campaignRepository, clock, ids, v2Authorization);
         this.v2Army = new com.dwurdy.straja.application.service.ArmyService(
-                new SavedStores.Army(stores), personnelRepository, clock, ids);
+                new SavedStores.Army(stores), personnelRepository, clock, ids, policies);
         this.v2Settlements = new com.dwurdy.straja.application.service.SettlementService(
                 settlementRepository, clock, ids, this.ctx.currency());
         this.v2Settlements.reconcile();
-        this.v2Mobilizations.useSettlementService(v2Settlements, policies.mobilizationPay);
+        this.v2Mobilizations.useSettlementService(v2Settlements, () -> policies.mobilizationPay);
         this.v2MissionRepository = this.ctx.missions();
         this.v2Missions = new com.dwurdy.straja.application.service.MissionV2Service(
                 v2MissionRepository, v2Authorization, v2Settlements, clock, ids);
@@ -329,7 +330,7 @@ public final class StrajaRuntime {
         this.v2ComplaintEscalation = new com.dwurdy.straja.application.service.ComplaintEscalationService(
                 this.ctx.complaints(), clock, ids, v2Authorization,
                 jurisdiction -> v2Personnel.findFirstByGrade(com.dwurdy.straja.domain.model.CareerGrade.OFFICER_CAPTAIN,
-                        jurisdiction, clock.nowMillis()), policies.complaintSlaMillis);
+                        jurisdiction, clock.nowMillis()), () -> policies.complaintSlaMillis);
         this.v2Stations.ensureDefault(this.ctx.setup().read());
 
         this.players = new PlayerService(ctx);
@@ -693,6 +694,11 @@ public final class StrajaRuntime {
 
     public static synchronized StrajaRuntime start(MinecraftServer server) {
         instance = new StrajaRuntime(server);
+        com.dwurdy.straja.domain.model.IdPatterns.useTags(StrajaRuntime::hasTag);
+        for (String unknown : unknownIds()) {
+            com.dwurdy.straja.StrajaMod.LOGGER.warn(
+                    Text.STRAJA_PREFIX + "No installed mod has the item or block in {} (straja-server.toml)", unknown);
+        }
         com.dwurdy.straja.adapter.out.network.CustodyVisualSync.reset();
         com.dwurdy.straja.adapter.in.form.FormSessionBridge.install(instance.formSessions);
         instance.npcFormRouter = new com.dwurdy.straja.adapter.in.form.FormSubmissionRouter(
@@ -750,6 +756,52 @@ public final class StrajaRuntime {
 
     public static StrajaRuntime get() {
         return instance;
+    }
+
+    /** Presets of {@code /straja config preset}; a server adds its own in this folder. */
+    public static com.dwurdy.straja.config.SettingPresets presets() {
+        return new com.dwurdy.straja.config.SettingPresets(net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get()
+                .resolve("straja").resolve("presets"));
+    }
+
+    /** Somebody may have saved the file in an editor. */
+    public void takeInSettingsEdits() {
+        if (server.getTickCount() % 20 == 0 && StrajaServerConfig.takeInEdits()) applySettings();
+    }
+
+    /** Takes over the settings as the file has them now. Runs on the server thread. */
+    public void applySettings() {
+        int adminLevel = policies.commandAdminLevel;
+        int setupLevel = policies.commandSetupLevel;
+        policyService.refresh(StrajaServerConfig.toPolicies());
+        OptionalModCompatibility.applyFailSafe(compatibility, policies);
+        if (adminLevel == policies.commandAdminLevel && setupLevel == policies.commandSetupLevel) return;
+        server.getPlayerList().getPlayers()
+                .forEach(com.dwurdy.straja.adapter.in.command.CommandAccess::resend);
+    }
+
+    public com.dwurdy.straja.application.service.PolicyService settings() { return policyService; }
+
+    /** Items and blocks named in the settings that no installed mod adds, as {@code setting: id}. */
+    public static java.util.List<String> unknownIds() {
+        return com.dwurdy.straja.config.StrajaSettings.unknownIds(id -> {
+            var key = net.minecraft.resources.ResourceLocation.tryParse(id);
+            return key != null && (net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(key)
+                    || net.minecraft.core.registries.BuiltInRegistries.BLOCK.containsKey(key));
+        });
+    }
+
+    /** Lets lists in the settings name item and block tags. */
+    private static boolean hasTag(String tag, String id) {
+        var tagId = net.minecraft.resources.ResourceLocation.tryParse(tag);
+        var key = net.minecraft.resources.ResourceLocation.tryParse(id);
+        if (tagId == null || key == null) return false;
+        var items = net.minecraft.core.registries.BuiltInRegistries.ITEM;
+        var blocks = net.minecraft.core.registries.BuiltInRegistries.BLOCK;
+        return items.getOptional(key).map(item -> item.builtInRegistryHolder().is(
+                        net.minecraft.tags.TagKey.create(items.key(), tagId))).orElse(false)
+                || blocks.getOptional(key).map(block -> block.builtInRegistryHolder().is(
+                        net.minecraft.tags.TagKey.create(blocks.key(), tagId))).orElse(false);
     }
 
     public MinecraftServer server() { return server; }

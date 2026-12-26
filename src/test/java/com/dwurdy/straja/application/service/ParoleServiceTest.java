@@ -659,4 +659,19 @@ class ParoleServiceTest {
                     ? -1 : links.get(0).ttlMillis();
         }
     }
+
+    @Test
+    void withoutParoleNothingNewIsFiledButAnOpenCaseGoesOn() {
+        makeEligible();
+        assertTrue(parole.file(inmate, "PAROLE", ""));
+        ctx.policies().paroleEnabled = false;
+        assertFalse(parole.reviewDocket().isEmpty(), "a filed case can still be decided");
+
+        inmate = server.add("second");
+        prison.arrest(inmate, null, 1, officer, null);
+        assertFalse(parole.file(inmate, "PAROLE", ""));
+        assertTrue(inmate.lastMessage().contains("turned off"), inmate.lastMessage());
+        parole.status(inmate);
+        assertTrue(inmate.lastMessage().contains("turned off"), inmate.lastMessage());
+    }
 }

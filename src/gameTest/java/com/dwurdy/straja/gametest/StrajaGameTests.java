@@ -183,19 +183,21 @@ public final class StrajaGameTests {
         attackerState.rank = Rank.GUARD.level();
         runtime.players().save(attacker.getUUID(), attackerState);
         target.setHealth(10.0f);
+        target.setPos(attacker.getX() + 2, attacker.getY(), attacker.getZ());
         var capped = new LivingIncomingDamageEvent(target,
                 target.damageSources().playerAttack(attacker), 4.0f);
         MinecraftForge.EVENT_BUS.post(capped);
         helper.assertFalse(capped.isCanceled(), "a guard's non-lethal whip strike must pass through");
-        helper.assertTrue(capped.getAmount() == WhipItem.MAX_DAMAGE,
+        helper.assertTrue(capped.getAmount() == WhipItem.maxDamage(),
                 "a whip strike must keep its low damage profile");
-        helper.assertTrue(WhipItem.KNOCKBACK_STRENGTH > WhipItem.MAX_DAMAGE,
+        helper.assertTrue(runtime.policies().whipKnockback > runtime.policies().whipDamage,
                 "a whip must have more knockback than damage");
         helper.assertTrue(WhipItem.ATTACK_SPEED_BONUS > 0.0D,
                 "a whip must provide faster follow-up attacks");
         var velocity = target.getDeltaMovement();
         helper.assertTrue(velocity.x * velocity.x + velocity.z * velocity.z > 0.1D,
                 "a successful whip strike must apply visible knockback");
+        helper.assertTrue(velocity.x > 0.1D, "the whip must push the target away from the attacker");
 
         target.setHealth(2.0f);
         var lethal = new LivingIncomingDamageEvent(target,
@@ -1177,7 +1179,7 @@ public final class StrajaGameTests {
 
         player.getInventory().offhand.set(0, new ItemStack(Items.TNT, 1));
 
-        var scanned = new com.dwurdy.straja.adapter.out.minecraft.MinecraftDeepScanGateway(server)
+        var scanned = new com.dwurdy.straja.adapter.out.minecraft.MinecraftDeepScanGateway(server, () -> 3)
                 .scanInventory(player);
         var ids = scanned.stream().map(s -> s.slot + "=" + s.itemId).toList();
 

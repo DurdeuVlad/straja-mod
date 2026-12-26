@@ -2229,4 +2229,16 @@ class GuardServiceTest {
         assertNull(factions.teamOf(p), "a dissolved team is never re-joined");
         assertTrue(p.told("no longer exists"));
     }
+
+    @Test
+    void withoutTheExamAnInvitedPlayerBecomesATraineeAtOnce() {
+        ctx.policies().quizEnabled = false;
+        TestPlayer p = server.add("recruit");
+        assertTrue(guards.invite(commissioner(), p));
+        assertFalse(p.told("exam"), "nobody is sent to an exam that does not exist");
+        guards.recruit(p);
+        assertEquals(Rank.TRAINEE.level(), players.state(p.uuid()).rank);
+        assertTrue(p.told("You are now a Trainee."));
+        assertFalse(p.told("Quiz"));
+    }
 }

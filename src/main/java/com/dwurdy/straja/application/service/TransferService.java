@@ -542,7 +542,9 @@ public final class TransferService {
         closeCall(t, "broken:" + reason);
         for (var e : t.escorts) {
             var esc = onlineByUuid(e.uuid);
-            if (esc != null) esc.tell(Tr.t("§cTransfer %s broke (%s): manhunt opened.", t.id, reason));
+            if (esc != null) esc.tell(ctx.policies().manhuntEnabled
+                    ? Tr.t("§cTransfer %s broke (%s): manhunt opened.", t.id, reason)
+                    : Tr.t("§cTransfer %s broke (%s): the prisoner is wanted.", t.id, reason));
         }
         audit.record(AuditActions.PRISON_FUGITIVE, "transfer", "", t.id, t.prisonerUuid,
                 AuditResults.SUCCESS, "ride_broken reason=" + reason);
