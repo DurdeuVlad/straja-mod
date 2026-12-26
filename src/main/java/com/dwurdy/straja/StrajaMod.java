@@ -47,10 +47,6 @@ public class StrajaMod {
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, StrajaServerConfig.SPEC,
                 StrajaMod.MOD_ID + "-server.toml");
         modBus.addListener((ModConfigEvent.Loading event) -> StrajaServerConfig.onLoaded(event));
-        modBus.addListener((ModConfigEvent.Reloading event) -> {
-            StrajaServerConfig.onLoaded(event);
-            StrajaRuntime.onSettingsFileChanged(event);
-        });
         StrajaItems.register(modBus);
         StrajaRecipes.register(modBus);
         modBus.addListener(StrajaMod::addCreativeItems);

@@ -59,6 +59,7 @@ public final class StrajaEvents {
         if (event.phase != TickEvent.Phase.END) return;
         StrajaRuntime runtime = StrajaRuntime.get();
         if (runtime == null) return;
+        runtime.takeInSettingsEdits();
         runtime.serverGateway().tick();
         runtime.missionRoleplay().tick();
         runtime.custodyRoleplay().tick();

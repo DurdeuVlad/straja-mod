@@ -2248,53 +2248,25 @@ public final class StrajaServerConfig {
 
     private StrajaServerConfig() {}
 
-    private static volatile java.nio.file.Path file;
-    private static volatile net.minecraftforge.fml.config.ModConfig loaded;
+    private static volatile SettingsFile file;
 
-    /**
-     * Remembers which file is in use: the world's own copy in {@code serverconfig/}
-     * wins over {@code config/}. A client also gets here with the settings of the
-     * server it joined; those have no file.
-     */
+    /** Remembers the file in use. */
     public static void onLoaded(net.minecraftforge.fml.event.config.ModConfigEvent event) {
         if (event.getConfig().getSpec() != SPEC) return;
-        loaded = event.getConfig();
-        try {
-            file = event.getConfig().getFullPath();
-        } catch (IllegalStateException | ClassCastException noFile) {
-            file = null;
-        }
+        file = SettingsFile.of(event.getConfig(), SPEC);
     }
 
-    /**
-     * Changes settings while the server runs. Forge writes the file in place on
-     * every {@code ConfigValue.set} and reads it again when it changes. A busy
-     * server can read a half written file, take it for a broken one and put
-     * every setting back to its default. Here the new file appears in one step.
-     */
+    /** Looks once a second whether somebody edited the file; true when the settings are new. */
+    public static boolean takeInEdits() {
+        var current = file;
+        return current != null && current.check();
+    }
+
+    /** Changes settings while the server runs, and saves them. */
     static void write(java.util.Map<ForgeConfigSpec.ConfigValue<Object>, Object> values) {
         var current = file;
-        if (current == null) {
-            values.forEach(ForgeConfigSpec.ConfigValue::set);
-            return;
-        }
-        values.forEach((setting, value) -> {
-            var path = setting.getPath();
-            // Only the file itself is written on every change; a section inside it is not.
-            com.electronwill.nightconfig.core.Config section =
-                    loaded.getConfigData().get(path.subList(0, path.size() - 1));
-            section.set(path.get(path.size() - 1), value);
-            setting.clearCache();
-        });
-        var next = current.resolveSibling(current.getFileName() + ".new");
-        try {
-            java.nio.file.Files.writeString(next, com.electronwill.nightconfig.toml.TomlFormat.instance()
-                    .createWriter().writeToString(loaded.getConfigData()));
-            java.nio.file.Files.move(next, current, java.nio.file.StandardCopyOption.REPLACE_EXISTING,
-                    java.nio.file.StandardCopyOption.ATOMIC_MOVE);
-        } catch (java.io.IOException notSaved) {
-            throw new java.io.UncheckedIOException(notSaved);
-        }
+        if (current == null) values.forEach(ForgeConfigSpec.ConfigValue::set);
+        else current.write(values);
     }
 
     @SuppressWarnings("unchecked")
@@ -2306,7 +2278,7 @@ public final class StrajaServerConfig {
     public static String fileName() {
         var current = file;
         if (current == null) return "straja-server.toml";
-        return current.getParent().getFileName() + "/" + current.getFileName();
+        return current.path().getParent().getFileName() + "/" + current.path().getFileName();
     }
 
     /** False on a client that plays on somebody else's server. */

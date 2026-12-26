@@ -764,12 +764,9 @@ public final class StrajaRuntime {
                 .resolve("straja").resolve("presets"));
     }
 
-    /** Somebody saved the file in an editor. The event comes from a file watcher's thread. */
-    public static void onSettingsFileChanged(net.minecraftforge.fml.event.config.ModConfigEvent event) {
-        StrajaRuntime runtime = instance;
-        if (runtime == null || event.getConfig().getSpec() != StrajaServerConfig.SPEC
-                || !StrajaServerConfig.isOwnFile()) return;
-        runtime.server.execute(runtime::applySettings);
+    /** Somebody may have saved the file in an editor. */
+    public void takeInSettingsEdits() {
+        if (server.getTickCount() % 20 == 0 && StrajaServerConfig.takeInEdits()) applySettings();
     }
 
     /** Takes over the settings as the file has them now. Runs on the server thread. */

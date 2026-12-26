@@ -323,9 +323,6 @@ restart. Two ways, both editing the same file:
 - **In the game, the console or a command block:** `/straja config`
 - **In a text editor:** `config/straja-server.toml`. Every setting has a comment
   with what it does, its default and its range. Saving the file applies it.
-  Stop the server before you replace the file over FTP: Forge can read a half
-  uploaded file, put the missing settings back to their defaults and keep yours as
-  `straja-server-1.toml.bak`. The command has no such risk.
 
 The file stays in `config/`, not inside a world. Modpacks ship
 `config/straja-server.toml`.
