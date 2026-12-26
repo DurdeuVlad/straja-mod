@@ -2402,5 +2402,12 @@
  "Unknown career grade. Grades: %s": "Grad necunoscut. Grade: %s",
  "Unknown document type. Types: %s": "Tip de document necunoscut. Tipuri: %s",
  "Unknown appointment. Types: %s": "Numire necunoscută. Tipuri: %s",
- "none": "niciunul"
+ "none": "niciunul",
+ "You were invited to join Straja, the Castle's guard. Go to the Instructor to start.": "Ai fost invitat în Straja, garda Castelului. Mergi la Instructor ca să începi.",
+ "Application registered at Reception. Go to the Instructor to start.": "Cererea ta a fost înregistrată la Recepție. Mergi la Instructor ca să începi.",
+ "You are now a Trainee.": "Acum ești Stagiar.",
+ "§cTransfer %s broke (%s): the prisoner is wanted.": "§cTransferul %s s-a rupt (%s): prizonierul este dat în urmărire.",
+ "No operation is planned.": "Nu este planificată nicio operațiune.",
+ "§cYou are on the run; there is an arrest warrant for you.": "§cEști fugar; ai un mandat de reținere.",
+ "Join Straja": "Intră în Straja"
 }

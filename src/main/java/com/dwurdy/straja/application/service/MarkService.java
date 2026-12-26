@@ -27,7 +27,6 @@ import java.util.Set;
 public class MarkService {
     private static final String AUDIT_ACTION = "auto_mark";
     private static final long SWEEP_INTERVAL_MS = 10_000L;
-    private static final double WITNESS_RADIUS = 40.0;
     private static final String SYSTEM_ISSUER = "Straja";
 
     private final StrajaContext ctx;
@@ -100,13 +99,14 @@ public class MarkService {
 
     /** A third player inside witness range makes the kill public record. */
     private boolean witnessed(PlayerGateway killer, PlayerGateway victim) {
+        double radius = ctx.policies().witnessRadius;
         for (var p : ctx.server().onlinePlayers()) {
             if (p.uuid() == null || p.uuid().equals(killer.uuid())
                     || p.uuid().equals(victim.uuid())) continue;
             if (!p.dimension().equals(killer.dimension())) continue;
             double dx = p.x() - killer.x(), dy = p.y() - killer.y(),
                     dz = p.z() - killer.z();
-            if (dx * dx + dy * dy + dz * dz <= WITNESS_RADIUS * WITNESS_RADIUS) {
+            if (dx * dx + dy * dy + dz * dz <= radius * radius) {
                 return true;
             }
         }

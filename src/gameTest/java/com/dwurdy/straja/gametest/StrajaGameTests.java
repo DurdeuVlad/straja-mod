@@ -189,9 +189,9 @@ public final class StrajaGameTests {
                 new DamageContainer(target.damageSources().playerAttack(attacker), 4.0f));
         NeoForge.EVENT_BUS.post(capped);
         helper.assertFalse(capped.isCanceled(), "a guard's non-lethal whip strike must pass through");
-        helper.assertTrue(capped.getAmount() == WhipItem.MAX_DAMAGE,
+        helper.assertTrue(capped.getAmount() == WhipItem.maxDamage(),
                 "a whip strike must keep its low damage profile");
-        helper.assertTrue(WhipItem.KNOCKBACK_STRENGTH > WhipItem.MAX_DAMAGE,
+        helper.assertTrue(runtime.policies().whipKnockback > runtime.policies().whipDamage,
                 "a whip must have more knockback than damage");
         helper.assertTrue(WhipItem.ATTACK_SPEED_BONUS > 0.0D,
                 "a whip must provide faster follow-up attacks");
@@ -1169,7 +1169,7 @@ public final class StrajaGameTests {
 
         player.getInventory().offhand.set(0, new ItemStack(Items.TNT, 1));
 
-        var scanned = new com.dwurdy.straja.adapter.out.minecraft.MinecraftDeepScanGateway(server)
+        var scanned = new com.dwurdy.straja.adapter.out.minecraft.MinecraftDeepScanGateway(server, () -> 3)
                 .scanInventory(player);
         var ids = scanned.stream().map(s -> s.slot + "=" + s.itemId).toList();
 

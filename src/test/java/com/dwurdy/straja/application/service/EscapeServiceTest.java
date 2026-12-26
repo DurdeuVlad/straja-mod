@@ -569,4 +569,24 @@ class EscapeServiceTest {
         assertTrue(escapes.postRemove(admin, "turn"));
         assertTrue(ctx.setup().read().bribePosts.isEmpty());
     }
+
+    @Test
+    void eachWayOutOfACellCanBeTurnedOff() {
+        ctx.policies().escapeDiggingEnabled = false;
+        swingDig();
+        assertTrue(ctx.escapes().read().tunnels.isEmpty(), "digging is off");
+
+        ctx.policies().escapeLockBreakingEnabled = false;
+        pickWeakLock();
+        assertEquals(0, ctx.prison().read().cell("cell_1").brokenUntil, "lock breaking is off");
+        assertFalse(doorOpen());
+
+        ctx.policies().escapeBribesEnabled = false;
+        var g = guard("strajer", inmate.x + 2, inmate.z);
+        ((TestCurrency) ctx.currency()).balance = 100;
+        assertFalse(escapes.bribe(inmate));
+        assertFalse(escapes.bribeAt(inmate, g));
+        assertEquals(0, escapes.pendingOffers());
+        assertEquals(100, ((TestCurrency) ctx.currency()).balance, "no coin leaves the purse");
+    }
 }

@@ -75,7 +75,8 @@ public final class EscapeService {
      * cancelled either way — the block never breaks to the swing itself).
      */
     public boolean onDigSwing(PlayerGateway player, String dimension, int x, int y, int z) {
-        if (player == null || player.uuid() == null || !ctx.policies().prisonEnabled) return false;
+        if (player == null || player.uuid() == null || !ctx.policies().prisonEnabled
+                || !ctx.policies().escapeDiggingEnabled) return false;
         var block = ctx.world().blockAt(dimension, x, y, z);
         if (block == null || !isTunnelBlock(block.id())) return false;
         var cell = cellAt(dimension, x, y, z);
@@ -164,6 +165,10 @@ public final class EscapeService {
     /** `/straja bribe` — pay a corruptible post or offer a player guard. */
     public synchronized boolean bribe(PlayerGateway prisoner) {
         if (prisoner == null || prisoner.uuid() == null) return false;
+        if (!ctx.policies().escapeBribesEnabled) {
+            prisoner.refuse("straja.feature.off", "straja.remedy.ask_commissioner");
+            return false;
+        }
         var rec = ctx.prisonerRegister().read().prisoner(uuidOf(prisoner));
         if (rec == null || rec.status != PrisonerStatus.IN_CELL) {
             prisoner.refuse("straja.escape.bribe_not_jailed", "straja.remedy.wait");
@@ -229,7 +234,8 @@ public final class EscapeService {
      */
     public synchronized boolean bribeAt(PlayerGateway prisoner, PlayerGateway guard) {
         if (prisoner == null || prisoner.uuid() == null
-                || guard == null || guard.uuid() == null) return false;
+                || guard == null || guard.uuid() == null
+                || !ctx.policies().escapeBribesEnabled) return false;
         var rec = ctx.prisonerRegister().read().prisoner(uuidOf(prisoner));
         if (rec == null || rec.status != PrisonerStatus.IN_CELL) {
             prisoner.refuse("straja.escape.bribe_not_jailed", "straja.remedy.wait");
@@ -285,7 +291,8 @@ public final class EscapeService {
                                                String npcUuid, String npcName,
                                                boolean corruptible) {
         if (prisoner == null || prisoner.uuid() == null
-                || npcUuid == null || npcUuid.isBlank()) return NpcBribeOutcome.IGNORED;
+                || npcUuid == null || npcUuid.isBlank()
+                || !ctx.policies().escapeBribesEnabled) return NpcBribeOutcome.IGNORED;
         var rec = ctx.prisonerRegister().read().prisoner(uuidOf(prisoner));
         if (rec == null || rec.status != PrisonerStatus.IN_CELL) {
             prisoner.refuse("straja.escape.bribe_not_jailed", "straja.remedy.wait");
@@ -470,7 +477,7 @@ public final class EscapeService {
             blended.remove(key); // stale cover — the breach path flags normally
             return false;
         }
-        if (!carriesUniform(prisoner)) return false;
+        if (!ctx.policies().escapeDisguiseEnabled || !carriesUniform(prisoner)) return false;
         blended.put(key, now() + Math.max(1, ctx.policies().blendGraceSeconds) * 1_000L);
         prisoner.tell(Tr.t("§6The uniform covers you; patrols still walk past you. Get far away."));
         audit.record(AuditActions.PRISON_BREAK, prisoner.name(), key, sentence.id, "",

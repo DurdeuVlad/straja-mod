@@ -340,4 +340,18 @@ class DelegationServiceTest {
                 e.action() == DelegableAction.AUDIENCE_REQUEST
                         && e.reviewActionId().startsWith("audience-review:")));
     }
+
+    @Test
+    void withoutDelegationStandingOrdersRest() {
+        setMode(comisar, "JOIN_PETITION", DelegationMode.STANDING_ORDER);
+        delegation.issueOrder(comisar, "JOIN_PETITION", "FIERAR");
+        ctx.policies().delegationEnabled = false;
+        joins.submit("newbie", "fierar", "");
+        delegation.tick();
+        assertEquals(1, joins.pending().size());
+        assertTrue(delegation.surface(comisar).policies().isEmpty());
+        ctx.policies().delegationEnabled = true;
+        delegation.tick();
+        assertEquals(0, joins.pending().size(), "the order is still there when it is turned on again");
+    }
 }

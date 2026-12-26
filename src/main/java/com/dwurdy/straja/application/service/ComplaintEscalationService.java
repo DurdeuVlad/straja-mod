@@ -17,32 +17,32 @@ public final class ComplaintEscalationService {
     private final AuthorizationService authorization;
     private final Predicate<String> inspectorAvailable;
     private final java.util.function.Function<String, String> inspectorResolver;
-    private final long defaultSlaMillis;
+    private final java.util.function.LongSupplier defaultSlaMillis;
     private AuditService audit = AuditService.NONE;
 
     public ComplaintEscalationService(ComplaintRepository repository, Clock clock, IdGenerator ids,
                                       Predicate<String> inspectorAvailable) {
-        this(repository, clock, ids, null, inspectorAvailable, 7L * 24 * 60 * 60 * 1000);
+        this(repository, clock, ids, null, inspectorAvailable, () -> 7L * 24 * 60 * 60 * 1000);
     }
 
     public ComplaintEscalationService(ComplaintRepository repository, Clock clock, IdGenerator ids,
                                       AuthorizationService authorization, Predicate<String> inspectorAvailable) {
-        this(repository, clock, ids, authorization, inspectorAvailable, 7L * 24 * 60 * 60 * 1000);
+        this(repository, clock, ids, authorization, inspectorAvailable, () -> 7L * 24 * 60 * 60 * 1000);
     }
 
     public ComplaintEscalationService(ComplaintRepository repository, Clock clock, IdGenerator ids,
                                       AuthorizationService authorization,
                                       java.util.function.Function<String, String> inspectorResolver,
-                                      long defaultSlaMillis) {
+                                      java.util.function.LongSupplier defaultSlaMillis) {
         this.repository = repository; this.clock = clock; this.ids = ids; this.authorization = authorization;
         this.inspectorResolver = inspectorResolver == null ? ignored -> null : inspectorResolver;
         this.inspectorAvailable = ignored -> this.inspectorResolver.apply(ignored) != null;
-        this.defaultSlaMillis = defaultSlaMillis <= 0 ? 7L * 24 * 60 * 60 * 1000 : defaultSlaMillis;
+        this.defaultSlaMillis = defaultSlaMillis;
     }
 
     private ComplaintEscalationService(ComplaintRepository repository, Clock clock, IdGenerator ids,
                                        AuthorizationService authorization, Predicate<String> inspectorAvailable,
-                                       long defaultSlaMillis) {
+                                       java.util.function.LongSupplier defaultSlaMillis) {
         this.repository = repository; this.clock = clock; this.ids = ids; this.authorization = authorization;
         this.inspectorAvailable = inspectorAvailable == null ? ignored -> false : inspectorAvailable;
         this.inspectorResolver = ignored -> this.inspectorAvailable.test(ignored) ? "INSPECTOR_SCOPE" : null;
@@ -74,7 +74,7 @@ public final class ComplaintEscalationService {
         ComplaintStore store = repository.read(); int changed = 0; long now = clock.nowMillis();
         for (Complaint complaint : store.ensureComplaints()) {
             if (complaint == null || !complaint.isOpen()) continue;
-            if (complaint.originalDeadline == null) complaint.originalDeadline = complaint.createdAt + defaultSlaMillis;
+            if (complaint.originalDeadline == null) complaint.originalDeadline = complaint.createdAt + defaultSlaMillis.getAsLong();
             long deadline = complaint.deadlineExtensions == null || complaint.deadlineExtensions.isEmpty()
                     ? complaint.originalDeadline : complaint.deadlineExtensions.get(complaint.deadlineExtensions.size() - 1);
             if (deadline > now) continue;

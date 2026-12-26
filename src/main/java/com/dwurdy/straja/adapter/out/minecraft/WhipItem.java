@@ -16,8 +16,6 @@ import net.minecraft.world.item.component.ItemAttributeModifiers;
 
 /** Native hit feedback for the service whip; permission remains in CustodyService. */
 public final class WhipItem extends Item {
-    public static final float MAX_DAMAGE = 1.0F;
-    public static final double KNOCKBACK_STRENGTH = 1.75D;
     public static final double ATTACK_SPEED_BONUS = 2.0D;
     private static final ResourceLocation ATTACK_SPEED_ID =
             ResourceLocation.fromNamespaceAndPath(StrajaMod.MOD_ID, "whip_attack_speed");
@@ -47,7 +45,19 @@ public final class WhipItem extends Item {
                 SoundSource.PLAYERS, 0.8F, 0.85F);
     }
 
+    /** Most damage a hit does to a player. */
+    public static float maxDamage() {
+        return (float) policies().whipDamage;
+    }
+
+    private static com.dwurdy.straja.domain.model.StrajaPolicies policies() {
+        var runtime = com.dwurdy.straja.bootstrap.StrajaRuntime.get();
+        return runtime == null ? new com.dwurdy.straja.domain.model.StrajaPolicies() : runtime.policies();
+    }
+
     private static void applyKnockback(LivingEntity attacker, LivingEntity target) {
+        double strength = policies().whipKnockback;
+        if (strength <= 0) return;
         double x = target.getX() - attacker.getX();
         double z = target.getZ() - attacker.getZ();
         if (x * x + z * z < 1.0E-6D) {
@@ -55,7 +65,7 @@ public final class WhipItem extends Item {
             x = -Math.sin(radians);
             z = Math.cos(radians);
         }
-        target.knockback(KNOCKBACK_STRENGTH, x, z);
+        target.knockback(strength, x, z);
     }
 
     @Override

@@ -201,7 +201,7 @@ public final class StrajaRuntime {
                 serverView,
                 new SavedPlayerStateRepository(stores),
                 new SavedStores.Setup(stores),
-                new SavedStores.Audit(stores, policies.auditRetentionLimit),
+                new SavedStores.Audit(stores, () -> policies.auditRetentionLimit),
                 new SavedStores.Inbox(stores),
                 new SavedStores.Missions(stores),
                 new SavedStores.Fines(stores),
@@ -240,7 +240,8 @@ public final class StrajaRuntime {
                 new SavedStores.MerchantDesks(stores),
                 new com.dwurdy.straja.adapter.out.minecraft.MinecraftContainerGateway(server),
                 com.dwurdy.straja.adapter.out.npc.customnpcs.CustomNpcsGuardGateway.create(server),
-                new com.dwurdy.straja.adapter.out.minecraft.MinecraftDeepScanGateway(server),
+                new com.dwurdy.straja.adapter.out.minecraft.MinecraftDeepScanGateway(server,
+                        () -> policies.nestedContainerDepth),
                 new SavedStores.Jobs(stores),
                 new SavedStores.Paroles(stores));
 
@@ -282,11 +283,11 @@ public final class StrajaRuntime {
         this.v2Campaigns = new com.dwurdy.straja.application.service.CampaignService(
                 campaignRepository, clock, ids, v2Authorization);
         this.v2Army = new com.dwurdy.straja.application.service.ArmyService(
-                new SavedStores.Army(stores), personnelRepository, clock, ids);
+                new SavedStores.Army(stores), personnelRepository, clock, ids, policies);
         this.v2Settlements = new com.dwurdy.straja.application.service.SettlementService(
                 settlementRepository, clock, ids, this.ctx.currency());
         this.v2Settlements.reconcile();
-        this.v2Mobilizations.useSettlementService(v2Settlements, policies.mobilizationPay);
+        this.v2Mobilizations.useSettlementService(v2Settlements, () -> policies.mobilizationPay);
         this.v2MissionRepository = this.ctx.missions();
         this.v2Missions = new com.dwurdy.straja.application.service.MissionV2Service(
                 v2MissionRepository, v2Authorization, v2Settlements, clock, ids);
@@ -332,7 +333,7 @@ public final class StrajaRuntime {
         this.v2ComplaintEscalation = new com.dwurdy.straja.application.service.ComplaintEscalationService(
                 this.ctx.complaints(), clock, ids, v2Authorization,
                 jurisdiction -> v2Personnel.findFirstByGrade(com.dwurdy.straja.domain.model.CareerGrade.OFFICER_CAPTAIN,
-                        jurisdiction, clock.nowMillis()), policies.complaintSlaMillis);
+                        jurisdiction, clock.nowMillis()), () -> policies.complaintSlaMillis);
         this.v2Stations.ensureDefault(this.ctx.setup().read());
 
         this.players = new PlayerService(ctx);

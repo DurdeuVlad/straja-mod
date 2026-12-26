@@ -32,6 +32,45 @@ public class StrajaPolicies {
     /** Optional secret; never included in diagnostics or persisted domain data. */
     public String discordWebhookUrl = "";
 
+    // switches for whole features; everything is on by default
+    public boolean quizEnabled = true;
+    public boolean manhuntEnabled = true;
+    public boolean paroleEnabled = true;
+    public boolean escapeDiggingEnabled = true;
+    public boolean escapeLockBreakingEnabled = true;
+    public boolean escapeBribesEnabled = true;
+    public boolean escapeDisguiseEnabled = true;
+    public boolean jobsEnabled = true;
+    public boolean jobsTradeEnabled = true;
+    public boolean dispatchEnabled = true;
+    public boolean reportsEnabled = true;
+    public boolean audiencesEnabled = true;
+    public boolean delegationEnabled = true;
+    public boolean armyEnabled = true;
+
+    /** Operator level for admin and for setup commands. */
+    public int commandAdminLevel = 3;
+    public int commandSetupLevel = 4;
+
+    /** 0 = units never get an operation by themselves. */
+    public int armyAutoIntervalMinutes = 60;
+    public int armyMusterDelayMinutes = 5;
+    public int armyActiveWindowMinutes = 15;
+
+    public double whipDamage = 1.0;
+    public double whipKnockback = 1.75;
+    public int nestedContainerDepth = 3;
+    public double documentInspectRadius = 8.0;
+    public double witnessRadius = 40.0;
+    /** Officers and up: Lieutenant is the first officer rank. */
+    public int bountyMinPosterRank = Rank.LIEUTENANT.level();
+    public double patrolCuffRange = 2.5;
+    public double patrolMeleeRange = 3.0;
+    public double patrolMeleeStopHealth = 6.0;
+    public int missionBoardPostingDays = 7;
+    public double missionBoardReach = 8.0;
+    public double resuscitationDistance = 3.0;
+
     // physical identity cards
     public boolean identityCardsEnabled = true;
     public int identityCardValidityDays = 30;
@@ -993,7 +1032,7 @@ public class StrajaPolicies {
 
     public static List<String> formatIntMap(Map<Integer, Integer> map) {
         List<String> out = new ArrayList<>();
-        map.forEach((k, v) -> out.add(k + "=" + v));
+        new java.util.TreeMap<>(map).forEach((k, v) -> out.add(k + "=" + v));
         return out;
     }
 
@@ -1014,7 +1053,7 @@ public class StrajaPolicies {
 
     public static List<String> formatStringIntMap(Map<String, Integer> map) {
         List<String> out = new ArrayList<>();
-        map.forEach((k, v) -> out.add(k + "=" + v));
+        new java.util.TreeMap<>(map).forEach((k, v) -> out.add(k + "=" + v));
         return out;
     }
 
@@ -1035,7 +1074,24 @@ public class StrajaPolicies {
 
     public static List<String> formatIntStringMap(Map<Integer, String> map) {
         List<String> out = new ArrayList<>();
-        map.forEach((k, v) -> out.add(k + "=" + v));
+        new java.util.TreeMap<>(map).forEach((k, v) -> out.add(k + "=" + v));
+        return out;
+    }
+
+    /** "key=value" entries with text on both sides; malformed entries are skipped. */
+    public static Map<String, String> parseStringMap(List<? extends String> entries) {
+        Map<String, String> out = new LinkedHashMap<>();
+        for (String entry : entries) {
+            int sep = entry.indexOf('=');
+            if (sep <= 0 || entry.substring(sep + 1).isBlank()) continue;
+            out.put(entry.substring(0, sep).trim(), entry.substring(sep + 1).trim());
+        }
+        return out;
+    }
+
+    public static List<String> formatStringMap(Map<String, String> map) {
+        List<String> out = new ArrayList<>();
+        new java.util.TreeMap<>(map).forEach((k, v) -> out.add(k + "=" + v));
         return out;
     }
 

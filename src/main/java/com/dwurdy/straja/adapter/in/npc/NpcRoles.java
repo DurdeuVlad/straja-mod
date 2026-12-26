@@ -107,8 +107,8 @@ public final class NpcRoles {
                     NpcPlayerSurface.interactionPlan(roleId).surface(), List.of());
         }
         var gw = gateway(player, level);
-        return NpcPlayerSurface.orderedFor(roleId,
-                stateAwareActions(roleId, runtime, gw), faqContext(runtime, gw));
+        return NpcPlayerSurface.orderedFor(roleId, stateAwareActions(roleId, runtime, gw),
+                faqContext(runtime, gw), action -> DisabledFeatures.hides(runtime.policies(), action));
     }
 
     /**
@@ -933,8 +933,8 @@ public final class NpcRoles {
             gw.refuse("straja.npc.menu_gone", "straja.remedy.retry");
             return;
         }
-        var ordered = NpcPlayerSurface.orderedFor(roleId,
-                stateAwareActions(roleId, runtime, gw), faqContext(runtime, gw));
+        var ordered = NpcPlayerSurface.orderedFor(roleId, stateAwareActions(roleId, runtime, gw),
+                faqContext(runtime, gw), action -> DisabledFeatures.hides(runtime.policies(), action));
         if (primaryPage || ordered.overflow().isEmpty()) {
             sendGuidance(player, ordered.surface());
             return;
@@ -2351,7 +2351,8 @@ public final class NpcRoles {
                 // FUN-11: the parole docket row for every reviewing officer —
                 // the digest's parole-review rows already reach the Comisar
                 // through the delegation console below.
-                if (runtime.parole().officerCapable(gateway)) {
+                if (runtime.parole().officerCapable(gateway)
+                        && (runtime.policies().paroleEnabled || !runtime.parole().reviewDocket().isEmpty())) {
                     actions.add(new NpcPlayerSurface.ChatAction(
                             Tr.t("Release cases"), "parole-docket"));
                 }
@@ -2404,8 +2405,7 @@ public final class NpcRoles {
                 actions.addAll(NpcPlayerSurface.guardCustodyActions(
                         runtime.playerQueries().isOnDutyGuard(gateway),
                         jailerState != null
-                                && jailerState.rank >= com.dwurdy.straja.application
-                                        .service.BountyService.MIN_POSTER_RANK
+                                && jailerState.rank >= runtime.policies().bountyMinPosterRank
                                 || runtime.playerQueries().isCommissioner(gateway)));
                 if (runtime.escapes().pendingBribeFor(paroleUuid)) {
                     actions.add(new NpcPlayerSurface.ChatAction(Tr.t("Accept the bribe"), "bribe-accept"));
@@ -2430,7 +2430,8 @@ public final class NpcRoles {
                 if (guardState != null && !guardState.fired && !guardState.suspended && !guardState.resigned
                         && guardState.rank < com.dwurdy.straja.domain.model.Rank.TRAINEE.level()
                         && (guardState.invited || "APPLIED".equals(guardState.applicationState))) {
-                    actions.add(new NpcPlayerSurface.ChatAction(Tr.t("Admission exam"), "quiz-answer"));
+                    actions.add(new NpcPlayerSurface.ChatAction(runtime.policies().quizEnabled
+                            ? Tr.t("Admission exam") : Tr.t("Join Straja"), "quiz-answer"));
                 }
                 actions.addAll(NpcPlayerSurface.trainingActions(
                         runtime.guardRecruitment().trainingView(gateway)));
@@ -2627,11 +2628,10 @@ public final class NpcRoles {
                 return;
             }
             var op = runtime.army().schedule(player.uuid().toString(), unit.unitId, kind,
-                    com.dwurdy.straja.application.service.ArmyService.MUSTER_DELAY_MS,
-                    com.dwurdy.straja.application.service.ArmyService.ACTIVE_WINDOW_MS);
+                    runtime.army().musterDelayMs(), runtime.army().activeWindowMs());
             player.tell(Tr.t("Operation planned: %s: sign-up is open, muster starts in %s min.",
                     op.kind.label(),
-                    (com.dwurdy.straja.application.service.ArmyService.MUSTER_DELAY_MS / 60_000L)));
+                    runtime.policies().armyMusterDelayMinutes));
         } catch (IllegalStateException denied) {
             armyRefuse(player, denied);
         }
@@ -2649,7 +2649,9 @@ public final class NpcRoles {
                 unit.operationsCompleted, unit.operationsFailed));
         var op = runtime.army().nextOpFor(unit.unitId);
         if (op == null) {
-            player.tell(Tr.t("The next operation schedules itself; come back soon."));
+            player.tell(runtime.policies().armyEnabled && runtime.policies().armyAutoIntervalMinutes > 0
+                    ? Tr.t("The next operation schedules itself; come back soon.")
+                    : Tr.t("No operation is planned."));
         } else if (op.status == com.dwurdy.straja.domain.model.ArmyOperation.Status.ACTIVE) {
             player.tell(Tr.t("Operation under way: %s; %s/%s present. Report in!", op.kind.label(),
                     op.ensureParticipants().size(), op.ensureSignups().size()));
@@ -2683,6 +2685,8 @@ public final class NpcRoles {
     private static void armyRefuse(com.dwurdy.straja.application.port.out.PlayerGateway player,
                                    IllegalStateException error) {
         switch (error.getMessage() == null ? "" : error.getMessage()) {
+            case com.dwurdy.straja.application.service.ArmyService.FEATURE_OFF ->
+                    player.refuse("straja.feature.off", "straja.remedy.ask_commissioner");
             case "STRAJA_MEMBER_REQUIRED" ->
                     player.refuse("straja.army.member_required", "straja.remedy.reception");
             case "MILITARY_TRACK_REQUIRED" ->

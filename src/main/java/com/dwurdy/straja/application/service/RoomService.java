@@ -231,7 +231,7 @@ public class RoomService implements RoomRoleplayUseCase {
             }
             var block = world.blockAt(dimension, point[0], point[1], point[2]);
             if (block == null) return Geometry.fail("UNREADABLE_BLOCK");
-            if (!block.traversable()) {
+            if (!block.traversable() || p().roomAllowedAccessBlocks.contains(block.id())) {
                 if (visited.isEmpty()) return Geometry.fail("SELECTION_NOT_INTERIOR");
                 continue;
             }
@@ -274,7 +274,7 @@ public class RoomService implements RoomRoleplayUseCase {
                     if (++scanned > maxBlocks) return Geometry.fail("TOO_LARGE");
                     var block = world.blockAt(dimension, x, y, z);
                     if (block == null) return Geometry.fail("UNREADABLE_BLOCK");
-                    if (block.solid()) continue;
+                    if (block.solid() || p().roomAllowedAccessBlocks.contains(block.id())) continue;
                     if (block.door()) {
                         doorCells.add(new int[]{x, y, z});
                         continue;

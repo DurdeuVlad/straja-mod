@@ -282,18 +282,27 @@ public final class NpcPlayerSurface {
      */
     static OrderedSurface orderedFor(String roleId, List<ChatAction> dynamicActions,
                                      NpcFaqSurface.Context context) {
+        return orderedFor(roleId, dynamicActions, context, actionId -> false);
+    }
+
+    /** {@code hidden} names the rows of features an admin turned off; they appear nowhere. */
+    static OrderedSurface orderedFor(String roleId, List<ChatAction> dynamicActions,
+                                     NpcFaqSurface.Context context,
+                                     java.util.function.Predicate<String> hidden) {
         RoleSurface base = surfaceFor(roleId);
         var present = new java.util.LinkedHashMap<String, ChatAction>();
         base.actions().forEach(action -> present.putIfAbsent(action.actionId(), action));
         var extras = dynamicActions == null ? List.<ChatAction>of() : dynamicActions;
         extras.forEach(action -> present.putIfAbsent(action.actionId(), action));
+        present.keySet().removeIf(hidden);
 
         SurfacePhase phase = phaseFor(context);
         String faqId = faqEntry(base.route()).actionId();
         var seen = new java.util.HashSet<String>();
         var eligible = new java.util.ArrayList<ChatAction>();
         java.util.function.Consumer<ChatAction> push = action -> {
-            if (action != null && seen.add(action.actionId())) eligible.add(action);
+            if (action != null && !hidden.test(action.actionId())
+                    && seen.add(action.actionId())) eligible.add(action);
         };
         // Open-window rows — a pending consent, muster, objection or exam —
         // always lead: burying them under «Mai multe…» costs the player the

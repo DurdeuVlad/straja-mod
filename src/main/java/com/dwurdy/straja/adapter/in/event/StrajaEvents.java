@@ -398,7 +398,7 @@ public final class StrajaEvents {
                 case ALLOW_NONLETHAL -> {
                     if (isWhip(attacker)) {
                         WhipItem.animateHit(attacker, target);
-                        event.setAmount(Math.min(event.getAmount(), WhipItem.MAX_DAMAGE));
+                        event.setAmount(Math.min(event.getAmount(), WhipItem.maxDamage()));
                     } else {
                         event.setAmount((float) runtime.custodyRoleplay()
                                 .capBatonDamage(target.getHealth(), target.getAbsorptionAmount()));

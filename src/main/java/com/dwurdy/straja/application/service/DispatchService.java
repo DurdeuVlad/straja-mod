@@ -62,6 +62,7 @@ public final class DispatchService {
                                            String placeLabel, String subjectUuid, String subjectName,
                                            String createdByUuid,
                                            String severity, String band) {
+        if (!ctx.policies().dispatchEnabled) return null;
         DispatchStore data = store();
         for (DispatchCall c : data.calls) {
             if (c != null && c.sourceType.equals(sourceType) && c.sourceId.equals(sourceId)

@@ -356,8 +356,10 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         players.save(target.uuid(), state);
         audit.record(AuditActions.INVITE, actor.name(), actor.uuid().toString(),
                 target.name(), target.uuid().toString(), AuditResults.SUCCESS, "invited");
-        target.tell(Tr.t("You were invited to join Straja, the Castle's guard. Go to the Instructor for the "
-                + "exam and training."));
+        target.tell(ctx.policies().quizEnabled
+                ? Tr.t("You were invited to join Straja, the Castle's guard. Go to the Instructor for the "
+                        + "exam and training.")
+                : Tr.t("You were invited to join Straja, the Castle's guard. Go to the Instructor to start."));
         actor.tell(Tr.t("The invitation was sent to %s.", target.name()));
         return true;
     }
@@ -412,7 +414,9 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         players.save(player.uuid(), state);
         audit.record(AuditActions.APPLICATION, player.name(), player.uuid().toString(),
                 player.name(), player.uuid().toString(), AuditResults.SUCCESS, "applied");
-        player.tell(Tr.t("Application registered at Reception. Go to the Instructor for the admission exam."));
+        player.tell(ctx.policies().quizEnabled
+                ? Tr.t("Application registered at Reception. Go to the Instructor for the admission exam.")
+                : Tr.t("Application registered at Reception. Go to the Instructor to start."));
     }
 
     @Override
@@ -424,6 +428,10 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         }
         if (state.rank >= Rank.TRAINEE.level()) {
             player.refuse("straja.duty.already_rank", "straja.remedy.instructor", ctx.policies().rankName(state.rank));
+            return;
+        }
+        if (!ctx.policies().quizEnabled) {
+            promoteToTrainee(player, state);
             return;
         }
         var question = ensureQuizOrder(state);
@@ -520,9 +528,11 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
      * Admission quiz order is the configured bank order — the exam is
      * deliberately learnable on the spot, so there is no shuffle. Any stored
      * order that no longer matches the bank (config edit, pre-remodel save)
-     * restarts the attempt.
+     * restarts the attempt. No question is left to ask when the exam is
+     * turned off, and every caller then lets the applicant in.
      */
     private StrajaPolicies.QuizQuestion ensureQuizOrder(GuardState state) {
+        if (!ctx.policies().quizEnabled) return null;
         List<StrajaPolicies.QuizQuestion> quiz = ctx.policies().quiz;
         var bankOrder = new java.util.ArrayList<String>(quiz.size());
         for (StrajaPolicies.QuizQuestion q : quiz) bankOrder.add(q.id());
@@ -565,7 +575,7 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
             trainingQuiz(player, state, answer);
             return;
         }
-        if (state.quizCooldownAt != null && state.quizCooldownAt > now()) {
+        if (ctx.policies().quizEnabled && state.quizCooldownAt != null && state.quizCooldownAt > now()) {
             player.refuse("straja.duty.cooldown", "straja.remedy.wait", prettyTime(state.quizCooldownAt));
             return;
         }
@@ -614,7 +624,7 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         if (state.rank >= Rank.TRAINEE.level() || state.quizPassed) {
             return currentTrainingPrompt(player, state);
         }
-        if (state.quizCooldownAt != null && state.quizCooldownAt > now()) {
+        if (ctx.policies().quizEnabled && state.quizCooldownAt != null && state.quizCooldownAt > now()) {
             player.refuse("straja.duty.cooldown", "straja.remedy.wait", prettyTime(state.quizCooldownAt));
             return Optional.empty();
         }
@@ -665,7 +675,7 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         if (state.rank >= Rank.TRAINEE.level() || state.quizPassed) {
             return answerTraining(player, state, expectedQuestionId, answer);
         }
-        if (state.quizCooldownAt != null && state.quizCooldownAt > now()) {
+        if (ctx.policies().quizEnabled && state.quizCooldownAt != null && state.quizCooldownAt > now()) {
             player.refuse("straja.duty.cooldown", "straja.remedy.wait", prettyTime(state.quizCooldownAt));
             return false;
         }
@@ -691,7 +701,8 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
         players.save(player.uuid(), state);
         roomAutoAssign.onPromotedToGuard(player);
         grantRankUp(player, state, Rank.TRAINEE.level());
-        player.tell(Tr.t("Quiz passed. You are now a Trainee."));
+        player.tell(ctx.policies().quizEnabled
+                ? Tr.t("Quiz passed. You are now a Trainee.") : Tr.t("You are now a Trainee."));
     }
 
     /**
@@ -1516,7 +1527,8 @@ public class GuardService implements GuardRecruitmentUseCase, GuardDutyUseCase {
             return;
         }
         // §11: an overdue activity report can block a new shift (opt-in).
-        if (ctx.policies().reportBlockDutyWhenOverdue && !players.isCommissioner(player)) {
+        if (ctx.policies().reportsEnabled && ctx.policies().reportBlockDutyWhenOverdue
+                && !players.isCommissioner(player)) {
             var reports = ctx.reports().read();
             String uuid = player.uuid().toString();
             boolean stamped = com.dwurdy.straja.domain.model.ActivityReports

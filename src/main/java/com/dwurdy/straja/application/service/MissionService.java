@@ -41,7 +41,6 @@ public class MissionService implements MissionRoleplayUseCase {
     public static final String MISSION_CARNET = "straja:mission_carnet";
     private static final long MINUTE_MS = 60_000L;
     private static final long DAY_MS = 24 * 60 * MINUTE_MS;
-    private static final int POSTING_DAYS = 7;
     /** Missions taken from a board close by themselves once their goal is met. */
     private static final String BOARD_ORIGIN = "BOARD";
 
@@ -1760,13 +1759,14 @@ public class MissionService implements MissionRoleplayUseCase {
         posting.templateId = draft.templateId;
         posting.issuerBudgetKey = budget.key();
         posting.postedAt = now();
-        posting.expiresAt = now() + POSTING_DAYS * DAY_MS;
+        posting.expiresAt = now() + ctx.policies().missionBoardPostingDays * DAY_MS;
         store.postings.add(posting);
         store.drafts.remove(playerKey(issuer));
         ctx.missions().write(store);
         audit.record(AuditActions.MISSION_POST, issuer.name(), posting.issuerUuid, "", "", AuditResults.SUCCESS,
                 "postingId=" + posting.id + " copies=" + copies);
-        issuer.tellKey("straja.board.posted", readable(posting.objective), copies, POSTING_DAYS);
+        issuer.tellKey("straja.board.posted", readable(posting.objective), copies,
+                ctx.policies().missionBoardPostingDays);
     }
 
     /** Message key of what stops the player from taking the order, or null. */

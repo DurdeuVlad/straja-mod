@@ -952,6 +952,7 @@
   "straja.remedy.armorer": "Vezi Armurierul.",
   "straja.remedy.ask_admin": "Cere ajutorul unui operator (OP 4) sau consolei.",
   "straja.remedy.ask_again": "Cere din nou o verificare.",
+  "straja.feature.off": "Această parte a Străjii este oprită pe acest server.",
   "straja.remedy.ask_commissioner": "Cere ajutorul Comisarului.",
   "straja.remedy.checkpoint_site": "Apropie-te la cel mult 24 de blocuri de un punct de control activ.",
   "straja.remedy.commander": "Vezi Comandantul unității.",

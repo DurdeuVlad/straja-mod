@@ -75,6 +75,7 @@ public class ReportService implements ReportUseCase {
 
     /** True when the member's report is past due (anchor self-stamps on first contact). */
     public boolean overdueFor(PlayerGateway player) {
+        if (!p().reportsEnabled) return false;
         String uuid = player.uuid().toString();
         ActivityReportStore store = ctx.reports().read();
         boolean stamped = ActivityReports.ensureAnchor(store, uuid, now());
@@ -169,7 +170,7 @@ public class ReportService implements ReportUseCase {
      * Returns the number filed.
      */
     public synchronized int autoFileSweep() {
-        if (!p().reportsAutoFileOverdue) return 0;
+        if (!p().reportsEnabled || !p().reportsAutoFileOverdue) return 0;
         ActivityReportStore store = ctx.reports().read();
         long now = now();
         // Ledger reads are full-store parses — hoist above the member loop.
@@ -233,9 +234,12 @@ public class ReportService implements ReportUseCase {
     public List<AvailableAction> availableActions(PlayerGateway player) {
         if (!isMember(player)) return List.of();
         var actions = new ArrayList<AvailableAction>();
-        actions.add(new AvailableAction(Action.SUBMIT, ""));
-        actions.add(new AvailableAction(Action.STATUS, ""));
-        if (players.isCommissioner(player)) {
+        boolean waiting = !ctx.reports().read().pendingReview().isEmpty();
+        if (p().reportsEnabled) {
+            actions.add(new AvailableAction(Action.SUBMIT, ""));
+            actions.add(new AvailableAction(Action.STATUS, ""));
+        }
+        if (players.isCommissioner(player) && (p().reportsEnabled || waiting)) {
             actions.add(new AvailableAction(Action.REVIEW_LIST, ""));
             for (ActivityReport r : ctx.reports().read().pendingReview()) {
                 actions.add(new AvailableAction(Action.REVIEW, r.id));
@@ -249,6 +253,10 @@ public class ReportService implements ReportUseCase {
                           String incidents, String notes) {
         if (!isMember(player)) {
             player.refuse("straja.report.members_only", "straja.remedy.reception");
+            return false;
+        }
+        if (!p().reportsEnabled) {
+            player.refuse("straja.feature.off", "straja.remedy.ask_commissioner");
             return false;
         }
         if (activity == null || activity.isBlank()) {

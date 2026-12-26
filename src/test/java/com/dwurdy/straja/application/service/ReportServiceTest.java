@@ -351,4 +351,15 @@ class ReportServiceTest {
         assertFalse(next.activity().contains("+15"),
                 "post-filing window must not count old blocks: " + next.activity());
     }
+
+    @Test
+    void withoutReportsNobodyIsLateAndNothingIsFiled() {
+        policies.reportsEnabled = false;
+        clock.advance(60 * DAY);
+        assertFalse(reports.overdueFor(member));
+        assertEquals(0, reports.autoFileSweep());
+        assertFalse(reports.submit(member, "x", "", "", ""));
+        assertTrue(reports.availableActions(member).isEmpty());
+        assertTrue(reports.availableActions(comisar).isEmpty());
+    }
 }

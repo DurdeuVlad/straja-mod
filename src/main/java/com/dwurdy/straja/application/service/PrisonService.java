@@ -280,7 +280,7 @@ public class PrisonService implements PrisonRoleplayUseCase {
                     if (!boundary) continue;
                     var block = ctx.world().blockAt(cell.dimension, x, y, z);
                     if (block == null) return new CellProblem("straja.prison.cell_unreadable");
-                    if (block.solid()) continue;
+                    if (block.solid() || ctx.policies().roomAllowedAccessBlocks.contains(block.id())) continue;
                     if (block.door()) {
                         doors.add(new int[]{x, y, z});
                         continue;
@@ -720,6 +720,10 @@ public class PrisonService implements PrisonRoleplayUseCase {
             return true;
         }
         if (custody.actionBlocked(breaker, "tamper")) return true;
+        if (!ctx.policies().escapeLockBreakingEnabled && cell.brokenUntil <= now()) {
+            breaker.refuse("straja.feature.off", "straja.remedy.ask_commissioner");
+            return true;
+        }
         if (cell.jammedUntil > now()) {
             // FUN-9: a botched pick leaves the mechanism jammed — trades or
             // time free it; nothing opens it meanwhile.
