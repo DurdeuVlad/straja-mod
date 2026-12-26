@@ -8,6 +8,7 @@ import com.dwurdy.straja.domain.model.ArmyOperation;
 import com.dwurdy.straja.domain.model.ArmyStore;
 import com.dwurdy.straja.domain.model.ArmyUnit;
 import com.dwurdy.straja.domain.model.PersonnelRecord;
+import com.dwurdy.straja.domain.model.StrajaPolicies;
 import com.dwurdy.straja.domain.model.Tr;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -31,12 +32,9 @@ import org.slf4j.LoggerFactory;
  * write — same contract as the other V2 services.
  */
 public final class ArmyService {
-    /** Delay between scheduling and muster — sign-up window. */
-    public static final long MUSTER_DELAY_MS = 5L * 60_000L;
-    /** How long an operation stays ACTIVE for members to report. */
-    public static final long ACTIVE_WINDOW_MS = 15L * 60_000L;
-    /** Cadence between auto-scheduled operations for an active unit. */
-    public static final long AUTO_INTERVAL_MS = 60L * 60_000L;
+    /** Reason code when an admin turned military units off. */
+    public static final String FEATURE_OFF = "FEATURE_OFF";
+    private static final long MINUTE_MS = 60_000L;
     /** Completed operations retained per unit for the history view. */
     public static final int HISTORY_LIMIT = 20;
     private static final int READINESS_FLOOR = 0;
@@ -55,14 +53,34 @@ public final class ArmyService {
     private final PersonnelRepository personnel;
     private final Clock clock;
     private final IdGenerator ids;
+    private final StrajaPolicies policies;
     private BiConsumer<String, Integer> awardHook = (uuid, blocks) -> {};
 
     public ArmyService(ArmyRepository repository, PersonnelRepository personnel,
-                       Clock clock, IdGenerator ids) {
+                       Clock clock, IdGenerator ids, StrajaPolicies policies) {
+        this.policies = policies;
         this.repository = repository;
         this.personnel = personnel;
         this.clock = clock;
         this.ids = ids;
+    }
+
+    public boolean enabled() {
+        return policies.armyEnabled;
+    }
+
+    /** Delay between scheduling and muster: the sign-up window. */
+    public long musterDelayMs() {
+        return policies.armyMusterDelayMinutes * MINUTE_MS;
+    }
+
+    /** How long an operation stays ACTIVE for members to report. */
+    public long activeWindowMs() {
+        return policies.armyActiveWindowMinutes * MINUTE_MS;
+    }
+
+    private void requireEnabled() {
+        if (!policies.armyEnabled) throw new IllegalStateException(FEATURE_OFF);
     }
 
     /** Installs the service-block payer after composition (like MissionV2). */
@@ -77,6 +95,7 @@ public final class ArmyService {
      * Officers take vacant command automatically. One unit per member.
      */
     public synchronized ArmyUnit enlist(String playerUuid) {
+        requireEnabled();
         PersonnelRecord person = requireMilitary(playerUuid);
         ArmyStore store = repository.read();
         String existing = store.ensureMemberIndex().get(playerUuid);
@@ -163,6 +182,7 @@ public final class ArmyService {
     public synchronized ArmyOperation schedule(String actorUuid, String unitId,
                                                ArmyOperation.Kind kind, long startDelayMs,
                                                long durationMs) {
+        requireEnabled();
         ArmyStore store = repository.read();
         ArmyUnit unit = requireUnit(store, unitId);
         PersonnelRecord actor = personnel.read().ensureRecords().get(actorUuid);
@@ -183,6 +203,7 @@ public final class ArmyService {
     public synchronized ArmyOperation scheduleAsAuthority(String unitId,
                                                ArmyOperation.Kind kind, long startDelayMs,
                                                long durationMs, String source) {
+        requireEnabled();
         ArmyStore store = repository.read();
         ArmyUnit unit = requireUnit(store, unitId);
         return create(store, unit, kind, startDelayMs, durationMs, source);
@@ -271,13 +292,14 @@ public final class ArmyService {
 
         for (ArmyUnit unit : store.ensureUnits().values()) {
             if (unit == null || unit.ensureMembers().isEmpty()) continue;
-            if (!hasOpenOp(store, unit.unitId) && now >= unit.nextAutoAt) {
+            if (policies.armyEnabled && policies.armyAutoIntervalMinutes > 0
+                    && !hasOpenOp(store, unit.unitId) && now >= unit.nextAutoAt) {
                 ArmyOperation.Kind kind = ArmyOperation.Kind.values()[
                         Math.floorMod(unit.nextAutoKind, ArmyOperation.Kind.values().length)];
                 unit.nextAutoKind++;
-                unit.nextAutoAt = now + AUTO_INTERVAL_MS;
+                unit.nextAutoAt = now + policies.armyAutoIntervalMinutes * MINUTE_MS;
                 unit.version++;
-                create(store, unit, kind, MUSTER_DELAY_MS, ACTIVE_WINDOW_MS, AUTO_SOURCE);
+                create(store, unit, kind, musterDelayMs(), activeWindowMs(), AUTO_SOURCE);
                 changed++;
             }
         }

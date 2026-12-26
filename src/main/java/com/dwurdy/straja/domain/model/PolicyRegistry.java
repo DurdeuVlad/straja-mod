@@ -33,6 +33,39 @@ public final class PolicyRegistry {
             "rank.meseriasNames", "rank.tradeRankNames",
             "rank.comisarTitle", "rank.commissionerTitle");
 
+    /** Policy keys whose setting in the config file has another name. */
+    private static final Map<String, String> BY_SETTING = Map.ofEntries(
+            Map.entry("prison.cellTamperSeconds", "cell.tamperSeconds"),
+            Map.entry("prison.cellTamperQuickSeconds", "cell.tamperQuickSeconds"),
+            Map.entry("prison.cellTamperRange", "cell.tamperRange"),
+            Map.entry("prison.cellBrokenMinutes", "cell.brokenMinutes"),
+            Map.entry("detection.artifactScanAtGates", "forgery.scanAtGates"),
+            Map.entry("cuffs.hideHeldItemWhenPossible", "cuffs.hideHeldItem"),
+            Map.entry("jailer.assaultWoundedReward", "jailer.assaultWoundedAmount"),
+            Map.entry("jailer.assaultKilledReward", "jailer.assaultKilledAmount"),
+            Map.entry("merit.promotionBonusHours", "promotion.bonusHours"),
+            Map.entry("merit.requisitionPointsPerBlock", "merit.requisitionPerBlock"),
+            Map.entry("ranks.names", "rank.names"),
+            Map.entry("ranks.meseriasNames", "rank.tradeRankNames"),
+            Map.entry("ranks.prefixChat", "rank.prefix.chat"),
+            Map.entry("ranks.prefixTab", "rank.prefix.tab"),
+            Map.entry("ranks.prefixNameplate", "rank.prefix.nameplate"),
+            Map.entry("ranks.comisarTitle", "rank.commissionerTitle"),
+            Map.entry("identity.nativeFactionMaxLength", "duty.nativeFactionMaxLength"),
+            Map.entry("equipment.foodItem", "economy.foodItem"),
+            Map.entry("equipment.foodAmount", "economy.foodAmount"));
+
+    /** The policy key that overrides a setting of the config file, or null. */
+    public static String keyOfSetting(String setting) {
+        String key = BY_SETTING.getOrDefault(setting, setting);
+        return KEYS.containsKey(key) ? key : null;
+    }
+
+    /** The settings of the config file that {@link #BY_SETTING} names; a test checks that they exist. */
+    static java.util.Set<String> renamedSettings() {
+        return BY_SETTING.keySet();
+    }
+
     /** The current name of a policy key; other keys come back unchanged. */
     public static String current(String path) {
         return path == null ? null : FORMER_KEYS.getOrDefault(path, path);

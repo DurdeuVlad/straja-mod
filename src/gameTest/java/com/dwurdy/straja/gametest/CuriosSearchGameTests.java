@@ -20,7 +20,7 @@ public final class CuriosSearchGameTests {
     @GameTest(template = "empty")
     public static void aSearchFindsAndTakesAWornRing(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
-        var gateway = new MinecraftDeepScanGateway(server);
+        var gateway = new MinecraftDeepScanGateway(server, () -> 3);
         ServerPlayer prisoner = MockPlayers.inLevel(helper);
         helper.runAfterDelay(5, () -> {
             wearRing(prisoner);

@@ -51,9 +51,10 @@ public class AudienceService implements AudienceUseCase {
     public List<AvailableAction> availableActions(PlayerGateway player) {
         if (!isMember(player)) return List.of();
         var actions = new ArrayList<AvailableAction>();
-        actions.add(new AvailableAction(Action.REQUEST, ""));
-        actions.add(new AvailableAction(Action.STATUS, ""));
-        if (players.isCommissioner(player)) {
+        boolean waiting = !ctx.audiences().read().pending().isEmpty();
+        if (p().audiencesEnabled) actions.add(new AvailableAction(Action.REQUEST, ""));
+        if (p().audiencesEnabled || waiting) actions.add(new AvailableAction(Action.STATUS, ""));
+        if (players.isCommissioner(player) && (p().audiencesEnabled || waiting)) {
             actions.add(new AvailableAction(Action.REVIEW_LIST, ""));
             for (AudienceRequest r : ctx.audiences().read().pending()) {
                 actions.add(new AvailableAction(Action.REVIEW, r.id));
@@ -66,6 +67,10 @@ public class AudienceService implements AudienceUseCase {
     public boolean request(PlayerGateway player, String reason) {
         if (!isMember(player)) {
             player.refuse("straja.audience.members_only", "straja.remedy.reception");
+            return false;
+        }
+        if (!p().audiencesEnabled) {
+            player.refuse("straja.feature.off", "straja.remedy.ask_commissioner");
             return false;
         }
         String text = Text.bounded(reason, Text.REASON_LIMIT);

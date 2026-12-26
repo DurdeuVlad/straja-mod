@@ -156,6 +156,7 @@ public final class PrisonJobService {
      */
     public boolean onPostClick(PlayerGateway player, String dimension,
                                double x, double y, double z) {
+        if (!ctx.policies().jobsEnabled) return false;
         var post = postAt(dimension, x, y, z);
         if (post == null) return false;
         JobDef job = defForPost(post);
@@ -183,6 +184,10 @@ public final class PrisonJobService {
         var rec = registerRecord(player);
         if (rec == null) {
             player.refuse("straja.job.only_prisoners", "straja.remedy.wait");
+            return;
+        }
+        if (!ctx.policies().jobsEnabled) {
+            player.refuse("straja.feature.off", "straja.remedy.ask_commissioner");
             return;
         }
         var store = store();
@@ -291,6 +296,10 @@ public final class PrisonJobService {
     public void tradeOffer(PlayerGateway seller, String buyerName, int price) {
         if (registerRecord(seller) == null) {
             seller.refuse("straja.trade.only_prisoners", "straja.remedy.wait");
+            return;
+        }
+        if (!ctx.policies().jobsTradeEnabled) {
+            seller.refuse("straja.feature.off", "straja.remedy.ask_commissioner");
             return;
         }
         if (price < 0) {
@@ -464,6 +473,10 @@ public final class PrisonJobService {
     public void iou(PlayerGateway debtor, String creditorName, String text) {
         if (registerRecord(debtor) == null) {
             debtor.refuse("straja.iou.only_prisoners", "straja.remedy.wait");
+            return;
+        }
+        if (!ctx.policies().jobsTradeEnabled) {
+            debtor.refuse("straja.feature.off", "straja.remedy.ask_commissioner");
             return;
         }
         var creditor = findPrisoner(creditorName);

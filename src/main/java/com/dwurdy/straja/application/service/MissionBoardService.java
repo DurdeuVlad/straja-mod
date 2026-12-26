@@ -26,7 +26,6 @@ public final class MissionBoardService {
     public static final String TAKE_ACTION = "board-take";
     public static final String TURN_IN_ACTION = "board-turn-in";
     public static final String REMOVE_ACTION = "board-remove";
-    private static final double REACH = 8;
     private static final long LINK_TTL_MS = 120_000;
 
     private final StrajaContext ctx;
@@ -168,11 +167,12 @@ public final class MissionBoardService {
             player.refuse("straja.board.members_only", "straja.remedy.instructor");
             return false;
         }
+        double reach = ctx.policies().missionBoardReach;
         for (StoragePoint board : ctx.missions().read().boards) {
             double dx = player.x() - board.x() - 0.5;
             double dy = player.y() - board.y() - 0.5;
             double dz = player.z() - board.z() - 0.5;
-            if (board.dimension().equals(player.dimension()) && dx * dx + dy * dy + dz * dz <= REACH * REACH) {
+            if (board.dimension().equals(player.dimension()) && dx * dx + dy * dy + dz * dz <= reach * reach) {
                 return true;
             }
         }

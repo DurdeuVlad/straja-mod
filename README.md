@@ -188,7 +188,7 @@ same custody rules: damage is capped above zero health, a lethal hit creates a
 downed state and surrender request, and cuffed, bound or already-downed players
 cannot be struck again. A successful hit plays the eight-frame whip flick,
 holding the two impact poses slightly longer alongside the normal attack swing
-and strong-hit sound. It applies 1.75 knockback strength for its low base
+and strong-hit sound. It pushes the target away (`whip.knockback`, 1.75) for its low base
 damage and +2 attack speed for faster follow-up swings.
 
 The RP expansion adds a closed incident loop: citizens report incidents at the
@@ -317,50 +317,146 @@ does not exist, Straja uses its own coin for it.
 
 ## Configuration
 
-Every tunable rule lives in `config/straja-server.toml`, editable by hand.
-Changes apply on the next server start. Sections include `identity`, `timers`, `mission`,
-`incidents`, `bolo`, `evidence`, `reputation`, `cuffs`, `restraints`, `downed`, `arrestRewards`, `economy`, `salary`,
-`promotion`, `quiz`, `jailer`, `equipment`, `trainer`, `security`, `envelope`, `archive`,
-`rooms`, `fines`, `prison`, `audit`, `complaints`, `ranks`, `reports`,
-`audiences`, `emergency`, `debug`, and `testing`.
+Everything can be changed without touching code, and most of it without a
+restart. Two ways, both editing the same file:
 
-The `ranks` section also controls the §4 display prefix: every authorized
-member (including off-duty) shows `[Rank] Name` in chat and the TAB list,
-independently of their scoreboard team — the nameplate surface is opt-in via
-`prefixNameplate`. Rank names and the Commissioner title are configurable, and
-renaming a rank never touches the persisted numeric rank.
+- **In the game, the console or a command block:** `/straja config`
+- **In a text editor:** `config/straja-server.toml`. Every setting has a comment
+  with what it does, its default and its range. Saving the file applies it.
+  Stop the server before you replace the file over FTP: Forge can read a half
+  uploaded file, put the missing settings back to their defaults and keep yours as
+  `straja-server-1.toml.bak`. The command has no such risk.
 
-Structured values use simple list encodings shown in the file's comments:
+The file stays in `config/`, not inside a world. Modpacks ship
+`config/straja-server.toml`.
+
+### `/straja config`
+
+```
+/straja config                                   # all sections, changed ones marked
+/straja config list escape                       # the settings of one section
+/straja config changed                           # everything that differs from the default
+/straja config search bribe                      # find a setting by a word
+/straja config get escape.digClicks              # value, default, range, explanation
+/straja config set quiz.enabled false
+/straja config set fines.allowedAmounts 10; 25; 50
+/straja config add escape.contrabandItems #minecraft:swords
+/straja config remove escape.contrabandItems straja:lockpick
+/straja config reset escape.digClicks
+```
+
+Changes are saved and applied at once; the answer says so when a setting needs a
+restart (`npc.providerMode` and `npc.debugTextEnabled`). Lists take entries
+separated by `;`, and `[]` empties them. Keys complete with Tab.
+
+Settings that decide who controls the server (`identity`, `security`, `debug`
+and `testing`) can be read with the command but change only in the file, and
+apply after a restart.
+
+### Switch features off
+
+Set any of these to `false`. What is already running, such as a filed parole
+case, can still be finished.
+
+| Feature | Setting |
+| --- | --- |
+| Admission exam (applicants become Trainees at once) | `quiz.enabled` |
+| Manhunts (a runner is simply wanted) | `manhunt.enabled` |
+| Parole and appeals of a sentence | `parole.enabled` |
+| Digging out, breaking locks, bribes, walking out in uniform | `escape.diggingEnabled`, `escape.lockBreakingEnabled`, `escape.bribesEnabled`, `escape.disguiseEnabled` |
+| Prison jobs, trades between prisoners | `jobs.enabled`, `jobs.tradeEnabled` |
+| Escorted transfers (the prisoner is moved at once) | `transfer.rideEnabled` |
+| Dispatch calls, incidents, whistle | `dispatch.enabled`, `incidents.enabled`, `incidents.whistleEnabled` |
+| Activity reports, audiences, delegation | `reports.enabled`, `audiences.enabled`, `delegation.enabled` |
+| Army units | `army.enabled` |
+| Bounties, wanted posters, masks | `bounty.enabled`, `poster.enabled`, `mask.enabled` |
+| Knockout instead of death | `downed.enabled` |
+| Fines, appeals, debt, reputation | `fines.enabled`, `fines.appealsEnabled`, `debt.enabled`, `reputation.enabled` |
+| ID cards, serial marks, forgeries | `identityCards.enabled`, `artifactRegistry.enabled`, `forgery.enabled` |
+| Cuffs, rope, head sack, cutters, other mods' keys | `custody.*Enabled` |
+| Archive, letters, complaints, evidence | `archive.enabled`, `envelope.enabled`, `complaints.enabled`, `evidence.enabled` |
+
+### Presets
+
+```
+/straja config preset                            # list
+/straja config preset show simple-jail           # what it would change
+/straja config preset apply simple-jail confirm
+/straja config preset apply previous confirm     # undo the last one
+/straja config preset save my-server             # keep your changes as a preset
+```
+
+`simple-jail` leaves guards, cuffs, fines, cells and sentences. `full-roleplay`
+puts every setting back to its default. Your own presets are
+`config/straja/presets/<name>.json`, so a modpack can ship some:
+
+```json
+{
+  "description": "Hard prison",
+  "settings": { "escape.digClicks": 40, "escape.bribesEnabled": false }
+}
+```
+
+A preset is never applied by itself.
+
+### Permissions
+
+Admin commands need op level 3 and setup commands op level 4.
+`commands.adminLevel` and `commands.setupLevel` change that; with `setupLevel`
+at 2, command blocks and functions can use `/straja config`.
+
+With a permission mod such as LuckPerms, every command has the node
+`straja.command.<command>`, for example `straja.command.prison` or
+`straja.command.config`. A few subcommands have their own, such as
+`straja.command.checkpoint.add`, and need the node of the command too. Without
+an answer from the permission mod, the op level decides. Commands for everyone,
+such as `/straja bribe`, have a node as well, so you can take them away:
+
+```
+/lp group moderator permission set straja.command.prison true
+/lp group default permission set straja.command.bribe false
+```
+
+In a new world Forge 1.20.1 hands permissions to LuckPerms from the second start
+on, so restart the server once after you install it.
+
+### Item and block lists
+
+`mask.itemIds`, `escape.tunnelBlocks`, `escape.contrabandItems`,
+`rooms.allowedAccessBlocks`, `artifactRegistry.regulatedItemIds` and
+`storage.watchedItems` take ids (`minecraft:dirt`), tags (`#minecraft:logs`),
+everything of one mod (`create:*`) and `*`. An id that no installed mod has is
+named in the server log at start.
+
+Other lists use the encodings shown in the file's comments:
 
 - integer tables: `"rank=coins"`, `"amount=days"`, `"severity=coins"`
 - kits: `"rank=itemId,count"`
 - service equipment: `"rank=key|itemId|count|replacementCost|label"`
 - quiz questions: `"id|minRank|question|answer1;answer2"`
 
-Empty or fully malformed structured lists fall back to the built-in defaults,
-which mirror the reference KubeJS configuration. World-dependent state
-(checkpoints, officer locations, cells, rooms, NPCs) is configured in-game by
-the Commissioner and lives in SavedData, not in this file.
+A malformed line falls back to the default. Checkpoints, officer locations,
+cells, rooms and NPCs are placed in the game and saved with the world.
 
-### Runtime overrides — `straja-policies.yaml`
+### Names and texts
 
-Day-to-day tuning doesn't need a restart: the Commissioner (or an op/console)
-edits ~120 curated keys in-game and they apply to the live services
-immediately:
+`ranks.names`, `ranks.gradeNames` and `ranks.comisarTitle` rename the ranks.
+`[Rank] Name` in chat and the player list can be switched off with
+`ranks.prefixChat` and `ranks.prefixTab`. Every other message can be reworded in
+`config/straja/lang/<language>.json`; see
+[docs/translating.md](docs/translating.md).
 
-```
-/straja policy list                          # all overridable keys by section
-/straja policy get salary.perHour           # effective value + source
-/straja policy set timers.quizCooldownMinutes 25
-/straja policy set fines.allowedAmounts 10;25;50;100;250;500
-/straja policy reset salary.perHour         # back to the TOML default
-```
+### Discord link
 
-Overrides persist in `config/straja-policies.yaml` (flat `key: "value"` YAML,
-hand-editable) and re-apply on boot — a malformed line is skipped and logged,
-never fatal. Structured values use `;`-separated entries in the same encodings
-as the TOML. Identity, security gates and debug/test flags are deliberately
-**not** overridable — they stay TOML-pinned.
+The Discord webhook link is `discordWebhookUrl` under `[outbound]` in
+`config/straja-server.toml`. On Minecraft 1.20.1 that file is never sent to
+players, and `/straja config` never shows the link.
+
+### Older overrides: `straja-policies.yaml`
+
+`/straja policy set` from earlier versions still works and wins over the config
+file. Changing the same setting with `/straja config` removes the override.
+`/straja config get` tells you when one is active.
 
 ## Building & releasing
 

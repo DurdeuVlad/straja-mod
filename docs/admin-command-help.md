@@ -1,6 +1,8 @@
 # Administrator command help
 
-The commands below are OP3 unless marked OP4. The command layer is only an
+The commands below are OP3 unless marked OP4; `commands.adminLevel` and
+`commands.setupLevel` change those levels, and a permission mod can grant or deny
+each command with the node `straja.command.<command>`. The command layer is only an
 adapter; authorization, station scope, version checks, and idempotency are
 enforced by the application services.
 
@@ -19,6 +21,16 @@ enforced by the application services.
 | `/straja outbox` | Inspect, retry and list dead-letter outbound events |
 | `/straja unit` | Inspect army units, schedule/cancel operations, disband units |
 | `/straja commissioner` | **OP4/console** — pin the commissioner identity into `straja-server.toml`: `status` (readback) and `select <online player>` |
+
+## Settings
+
+`/straja config` (OP4) shows and changes every setting: `list [section]`,
+`changed`, `search <word>`, `get <key>`, `set <key> <value>`, `reset <key>`,
+`add|remove <key> <entry>` and `preset [show|apply|save] <name>`. It writes
+`straja-server.toml` and applies at once. The README has examples.
+
+`/straja policy` is the older way. Its values live in `straja-policies.yaml`
+and win over the config file until `/straja config set` or `reset` of the same setting.
 
 ## Doctor
 

@@ -668,7 +668,7 @@ final class DeskMenuSession {
                             seniorOfficer(runtime), runtime.nowMillis())
                     : deniedPage();
             case DeskDynamicPages.BOUNTY -> DeskDynamicPages.bountyBoard(
-                    runtime.bounties().activeBounties(), seniorOfficer(runtime),
+                    runtime.bounties().activeBounties(), bountyPoster(runtime),
                     runtime.nowMillis());
             case DeskDynamicPages.V2_OFFER -> v2OfferPage(runtime, id);
             default -> DeskLayout.info("Straja",
@@ -748,12 +748,19 @@ final class DeskMenuSession {
 
     /** Locotenent+ or Comisar — the same bar the bounty/transfer verbs set. */
     private boolean seniorOfficer(com.dwurdy.straja.bootstrap.StrajaRuntime runtime) {
+        return rankAtLeast(runtime, com.dwurdy.straja.domain.model.Rank.LIEUTENANT.level());
+    }
+
+    private boolean bountyPoster(com.dwurdy.straja.bootstrap.StrajaRuntime runtime) {
+        return rankAtLeast(runtime, runtime.policies().bountyMinPosterRank);
+    }
+
+    private boolean rankAtLeast(com.dwurdy.straja.bootstrap.StrajaRuntime runtime, int rank) {
         var gw = new com.dwurdy.straja.adapter.out.minecraft.MinecraftPlayerGateway(
                 player.getServer(), player.getUUID());
         var state = runtime.playerQueries().readState(gw);
         return state != null
-                && state.rank >= com.dwurdy.straja.application.service
-                        .BountyService.MIN_POSTER_RANK
+                && state.rank >= rank
                 || runtime.playerQueries().isCommissioner(gw);
     }
 

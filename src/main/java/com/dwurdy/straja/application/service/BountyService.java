@@ -29,9 +29,6 @@ import com.dwurdy.straja.domain.model.AuditResults;
 public final class BountyService {
     /** Bound-record reason marking a bounty escort (set at applyRope time). */
     public static final String BOUNTY_CAPTURE_REASON = "bounty_capture";
-    /** Minimum posting rank: officer corps (Locotenent+). Comisar is above. */
-    public static final int MIN_POSTER_RANK =
-            com.dwurdy.straja.domain.model.Rank.LIEUTENANT.level();
 
     private final StrajaContext ctx;
     private final PlayerService players;
@@ -84,7 +81,7 @@ public final class BountyService {
             return null;
         }
         var issuerState = players.state(issuer);
-        if ((issuerState == null || issuerState.rank < MIN_POSTER_RANK)
+        if ((issuerState == null || issuerState.rank < ctx.policies().bountyMinPosterRank)
                 && !players.isCommissioner(issuer)) {
             issuer.refuse("straja.bounty.post_rank", "straja.remedy.inspector");
             audit.record(AuditActions.BOUNTY_POST, issuer.name(), uuid(issuer), target.name(),
@@ -226,7 +223,7 @@ public final class BountyService {
     public synchronized boolean cancel(PlayerGateway actor, String targetIdOrBountyId) {
         if (actor == null) return false;
         var actorState = players.state(actor);
-        if ((actorState == null || actorState.rank < MIN_POSTER_RANK)
+        if ((actorState == null || actorState.rank < ctx.policies().bountyMinPosterRank)
                 && !players.isCommissioner(actor)) {
             actor.refuse("straja.bounty.post_rank", "straja.remedy.inspector");
             return false;

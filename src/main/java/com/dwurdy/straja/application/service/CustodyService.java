@@ -47,7 +47,6 @@ public class CustodyService implements CustodyRoleplayUseCase {
     public static final String HEAD_SACK = "straja:head_sack";
     public static final String BATON = "straja:baton";
     public static final String WHIP = "straja:whip";
-    private static final double RESUSCITATION_DISTANCE_BLOCKS = 3.0;
 
     private final StrajaContext ctx;
     private final PlayerService players;
@@ -1349,7 +1348,7 @@ public class CustodyService implements CustodyRoleplayUseCase {
         if (CUFF_KEY.equals(held.id())) return "KEY";
         if (CROWBAR.equals(held.id()) || BOLT_CUTTERS.equals(held.id())) return "FANTASY_CUTTERS";
         if (KEYCHAIN.equals(held.id())) return "KEYCHAIN";
-        if (isGenericKey(held)) return "GENERIC_KEY";
+        if (ctx.policies().universalKeyEnabled && isGenericKey(held)) return "GENERIC_KEY";
         return "NONE";
     }
 
@@ -1417,6 +1416,10 @@ public class CustodyService implements CustodyRoleplayUseCase {
         String kind = releaseToolKind(issuer.mainHand());
         if ("NONE".equals(kind)) {
             issuer.refuse("straja.custody.hold_tool", "straja.remedy.fix_retry");
+            return false;
+        }
+        if ("FANTASY_CUTTERS".equals(kind) && !ctx.policies().criminalCutterEnabled) {
+            issuer.refuse("straja.feature.off", "straja.remedy.ask_commissioner");
             return false;
         }
         var store = store();
@@ -2314,8 +2317,8 @@ public class CustodyService implements CustodyRoleplayUseCase {
         double dx = first.x() - second.x();
         double dy = first.y() - second.y();
         double dz = first.z() - second.z();
-        return dx * dx + dy * dy + dz * dz <= RESUSCITATION_DISTANCE_BLOCKS
-                * RESUSCITATION_DISTANCE_BLOCKS;
+        double reach = ctx.policies().resuscitationDistance;
+        return dx * dx + dy * dy + dz * dz <= reach * reach;
     }
 
     private boolean downedAtRecordedLocation(PlayerGateway target, CustodyStore store) {

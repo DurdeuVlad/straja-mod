@@ -46,7 +46,6 @@ public final class ForgeryDetectionService {
     public static final long NEAR_MISS_BAND = 9;
 
     /** An inspection is hands-on — officer and traveler must share this radius. */
-    private static final double INSPECT_RADIUS_BLOCKS = 8.0;
 
     /** Detection depth — each rung sees everything below it. */
     public enum Expertise { NONE, JUNIOR, VETERAN, EXPERT }
@@ -183,7 +182,7 @@ public final class ForgeryDetectionService {
         }
         // A document inspection is a hands-on check — the officer must stand
         // next to the traveler, not call it in from across the map.
-        if (!near(officer, traveler, INSPECT_RADIUS_BLOCKS)) {
+        if (!near(officer, traveler, ctx.policies().documentInspectRadius)) {
             officer.refuse("straja.inspect.too_far", "straja.remedy.fix_retry");
             return new NpcInspectOutcome(List.of(), 0, false, "too_far");
         }
@@ -284,7 +283,8 @@ public final class ForgeryDetectionService {
             // A regulated artifact with no mark is "unregistered stock" —
             // legal blanks never reach this list because they aren't in
             // artifactRegulatedItemIds.
-            return policies.artifactRegulatedItemIds.contains(item.itemId)
+            return com.dwurdy.straja.domain.model.IdPatterns.matches(
+                    policies.artifactRegulatedItemIds, item.itemId)
                     ? new Finding(item, Verdict.UNREGISTERED,
                             Tr.t("regulated item without a serial mark"))
                     : null;

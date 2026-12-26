@@ -952,6 +952,7 @@
   "straja.remedy.armorer": "See the Armorer.",
   "straja.remedy.ask_admin": "Ask an operator (OP 4) or the console for help.",
   "straja.remedy.ask_again": "Ask for another search.",
+  "straja.feature.off": "This part of Straja is turned off on this server.",
   "straja.remedy.ask_commissioner": "Ask the Commissioner for help.",
   "straja.remedy.checkpoint_site": "Stand within 24 blocks of an active checkpoint site.",
   "straja.remedy.commander": "See the unit Commander.",

@@ -34,8 +34,9 @@ class StoreRoundTripTest {
                 try {
                     repository = (JsonBackedStore) type.getConstructor(StoreAccess.class).newInstance(access);
                 } catch (NoSuchMethodException retentionToo) {
-                    repository = (JsonBackedStore) type.getConstructor(StoreAccess.class, int.class)
-                            .newInstance(access, 500);
+                    repository = (JsonBackedStore) type.getConstructor(StoreAccess.class,
+                                    java.util.function.IntSupplier.class)
+                            .newInstance(access, (java.util.function.IntSupplier) () -> 500);
                 }
                 repository.store();
                 all.add(repository);

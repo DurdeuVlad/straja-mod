@@ -243,4 +243,19 @@ class ManhuntServiceTest {
         assertEquals("MH-1", reread.hunts.get(0).id);
         assertNotNull(ctx.manhunts().read().activeForRunner("u1"));
     }
+
+    @Test
+    void withoutManhuntsARunnerIsWantedAtOnce() {
+        ctx.policies().manhuntEnabled = false;
+        TestPlayer runner = server.add("runner");
+        var escaped = new ManhuntRecord.Runner();
+        escaped.uuid = runner.uuid().toString();
+        escaped.name = runner.name();
+        var hunt = manhunts.begin(List.of(escaped), "minecraft:overworld", 0, 60, 0, "cell_1", "cell_1");
+        assertNull(hunt);
+        assertTrue(ctx.manhunts().read().hunts.isEmpty());
+        assertEquals(1, ctx.bolos().read().records.stream()
+                .filter(r -> runner.uuid().toString().equals(r.subjectUuid)).count());
+        assertTrue(runner.told("arrest warrant"));
+    }
 }

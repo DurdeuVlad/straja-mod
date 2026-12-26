@@ -193,7 +193,7 @@ class PersistenceTest {
 
     @Test
     void auditIsBounded() {
-        var repo = new SavedStores.Audit(access, 5);
+        var repo = new SavedStores.Audit(access, () -> 5);
         for (int i = 0; i < 10; i++) {
             AuditEntry entry = new AuditEntry();
             entry.action = "a" + i;

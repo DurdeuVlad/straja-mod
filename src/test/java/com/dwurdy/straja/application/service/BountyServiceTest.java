@@ -289,4 +289,12 @@ class BountyServiceTest {
                 ctx.bolos().read().find(record.linkedBoloId).status,
                 "expiry resolves the linked BOLO");
     }
+
+    @Test
+    void theRankThatMayPostIsASetting() {
+        ctx.policies().bountyMinPosterRank = 6;
+        assertNull(bounties.post(inspector, crook, 128, "stole gold"));
+        ctx.policies().bountyMinPosterRank = 1;
+        assertNotNull(bounties.post(inspector, crook, 128, "stole gold"));
+    }
 }
