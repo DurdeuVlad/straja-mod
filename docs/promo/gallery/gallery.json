@@ -1,57 +1,87 @@
 [
  {
-  "file": "01-officials.jpg",
-  "title": "A station staffed by NPCs",
-  "description": "Receptionist, Instructor, Secretary, Armorer, Archivist and Comandant, with the Jailer by the cells. Each one is a desk players use."
+  "file": "01-manhunt.jpg",
+  "title": "Break the law and the police come after you",
+  "description": "Straja adds a police force to Minecraft. NPC guards hunt criminals even when no police player is online."
  },
  {
-  "file": "02-patrol.jpg",
-  "title": "Patrols that pay",
-  "description": "On duty, wages accrue every minute in real coins. Walk the checkpoint loop; patrol NPCs keep their own posts."
+  "file": "02-escape.jpg",
+  "title": "A whole prison on your heels",
+  "description": "Get out of your cell and every guard who sees you gives chase. The building is a set made for this picture."
  },
  {
-  "file": "03-bounty.jpg",
-  "title": "Post a bounty, raise the alarm",
-  "description": "A bounty goes out to every player and opens an urgent dispatch call for the officers on duty."
+  "file": "03-wanted.jpg",
+  "title": "Your face on a wanted poster",
+  "description": "Kill a player and you are marked as wanted. The poster with the bounty goes up by itself."
  },
  {
-  "file": "04-emergency.jpg",
-  "title": "Emergency mode",
-  "description": "The Comisar declares an emergency: hazard pay doubles and every new patrol must run two full rounds."
+  "file": "04-arrest.jpg",
+  "title": "Knocked out, then arrested",
+  "description": "Guards and police players knock criminals out, cuff them and bring them in."
  },
  {
-  "file": "05-desk.jpg",
-  "title": "Right-click a desk, pick an action",
-  "description": "Every official opens its own screen: labeled actions, tooltips and a yes/no page before anything costly. No commands to learn."
+  "file": "05-cell.jpg",
+  "title": "Then the cell door closes",
+  "description": "Prisoners serve their time and are let out when it runs out."
  },
  {
-  "file": "06-form.jpg",
-  "title": "Forms for anything you write",
-  "description": "Citizens report incidents, file complaints and appeal fines in native form screens. Shown here in Romanian; the text follows each player's game language, English or Romanian."
+  "file": "06-force.jpg",
+  "title": "Join the force, climb 7 ranks",
+  "description": "Trainee, Guard, Sergeant, Lieutenant, Captain, Major, Colonel. Each rank pays more and unlocks better gear."
  },
  {
-  "file": "07-exam.jpg",
-  "title": "Pass the exam, join the force",
-  "description": "Six questions at the Instructor, five to pass. New recruits become Stagiar with a kit and a signing bonus."
+  "file": "07-commissioner.jpg",
+  "title": "One player runs it all",
+  "description": "The server owner picks the Commissioner, who decides on the high ranks and can declare an emergency."
  },
  {
-  "file": "08-armorer.jpg",
-  "title": "Gear by rank",
-  "description": "The Armorer sells rank-gated equipment for coins or requisition points: batons, the Service Whip, cuffs and kits."
+  "file": "08-instructor.jpg",
+  "title": "Meet the Instructor",
+  "description": "Pass a six question exam and you are a police officer. No admin has to approve you."
  },
  {
-  "file": "09-jailer.jpg",
-  "title": "The Jailer runs custody",
-  "description": "Custody and sentence status, release files, and bail that any friend can pay for a prisoner."
+  "file": "09-receptionist.jpg",
+  "title": "The front desk",
+  "description": "Sign up for the police, report a crime or file a complaint with the Receptionist."
  },
  {
-  "file": "10-army.jpg",
-  "title": "Police and army",
-  "description": "Military members enlist at the Comandant. Units schedule drills and sweeps; turnout raises readiness and pays service points."
+  "file": "10-secretary.jpg",
+  "title": "The Secretary",
+  "description": "Handles promotions, personnel files and the orders the Commissioner leaves behind."
  },
  {
-  "file": "11-setup.jpg",
-  "title": "Three commands to a working station",
-  "description": "/straja setup walks you through it: commissioner, desk locations, patrol checkpoints, NPCs, cells and coins."
+  "file": "11-armorer.jpg",
+  "title": "The Armorer",
+  "description": "Sells batons, cuffs and kits. Your rank decides what you may buy."
+ },
+ {
+  "file": "12-jailer.jpg",
+  "title": "The Jailer",
+  "description": "Watches the cells, holds the sentence files and takes bail."
+ },
+ {
+  "file": "13-coins.jpg",
+  "title": "Get paid in real coins",
+  "description": "Police are paid by the hour in bronze, brass, silver and gold coins you can hold."
+ },
+ {
+  "file": "14-lockpick.jpg",
+  "title": "Or pick the lock",
+  "description": "Criminals can pick their cell door, hide behind a mask or try to bribe a guard."
+ },
+ {
+  "file": "15-mask.jpg",
+  "title": "Walk past them in a mask",
+  "description": "Hide your face and the guards do not recognize you."
+ },
+ {
+  "file": "16-exam.jpg",
+  "title": "The police exam",
+  "description": "Everything runs through screens like this one, in English or Romanian. No commands to learn."
+ },
+ {
+  "file": "17-promote.jpg",
+  "title": "Promote, suspend, dismiss",
+  "description": "Officials open a menu with every action, and ask before anything important."
  }
 ]
