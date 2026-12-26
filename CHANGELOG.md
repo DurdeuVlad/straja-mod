@@ -2,16 +2,28 @@
 
 ## 1.2.4 - 2026-12-26
 
-For servers that send events to Discord. Only the server needs it; players can
-stay on 1.2.3. There is no 1.2.4 for Minecraft 1.20.1.
+**If you set a Discord webhook link in Straja on Minecraft 1.21.1, update now
+and replace the webhook.** Up to 1.2.3, every player who joined your server also
+received your `straja-server.toml`, with the webhook link in it. Anyone who has
+that link can post in your Discord channel. If you never set
+`discordWebhookUrl`, you are not affected. The Minecraft 1.20.1 version is not
+affected, so there is no 1.2.4 for it.
 
-### Changed
+### What to do
 
-- The Discord webhook link has its own file now, `config/straja-common.toml`,
-  section `[outbound]`, key `discordWebhookUrl`. A link you already set moves
-  there by itself on the first start, also from a world's own `serverconfig`
-  folder. If you use a webhook, read the line about it in the server log after
-  the update.
+1. Put 1.2.4 on the server and start it. Players can stay on 1.2.3.
+2. In Discord, open the channel's settings, Integrations, Webhooks, and delete
+   the old webhook. The update cannot take back a link that players already
+   received.
+3. Make a new webhook and put its link in `config/straja-common.toml`, section
+   `[outbound]`, key `discordWebhookUrl`. Restart the server.
+
+### Fixed
+
+- The webhook link is no longer sent to players. It has its own file now,
+  `config/straja-common.toml`, which stays on the server.
+- A link you already set moves there by itself on the first start, also from a
+  world's own `serverconfig` folder. Nothing else in your settings changes.
 
 ## 1.2.3 - 2026-12-25
 
