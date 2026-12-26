@@ -1,5 +1,6 @@
 package com.dwurdy.straja;
 
+import com.dwurdy.straja.adapter.in.command.CommandAccess;
 import com.dwurdy.straja.adapter.in.command.StrajaCommands;
 import com.dwurdy.straja.adapter.in.event.StrajaEvents;
 import com.dwurdy.straja.adapter.in.form.FormPayloads;
@@ -15,6 +16,7 @@ import com.dwurdy.straja.bootstrap.StrajaRuntime;
 import com.dwurdy.straja.config.StrajaCommonConfig;
 import com.dwurdy.straja.config.StrajaServerConfig;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -42,6 +44,9 @@ public class StrajaMod {
         container.registerConfig(ModConfig.Type.COMMON, StrajaCommonConfig.SPEC);
         modBus.addListener(ModConfigEvent.Loading.class, StrajaCommonConfig::onServerConfig);
         modBus.addListener(ModConfigEvent.Reloading.class, StrajaCommonConfig::onServerConfig);
+        modBus.addListener(ModConfigEvent.Loading.class, StrajaServerConfig::onLoaded);
+        modBus.addListener(ModConfigEvent.Reloading.class, StrajaServerConfig::onLoaded);
+        modBus.addListener(ModConfigEvent.Reloading.class, StrajaRuntime::onSettingsFileChanged);
         StrajaItems.register(modBus);
         StrajaIngredients.register(modBus);
         StrajaRecipes.register(modBus);
@@ -52,6 +57,8 @@ public class StrajaMod {
         modBus.addListener(RegisterPayloadHandlersEvent.class, DeskPayloads::register);
         modBus.addListener(RegisterPayloadHandlersEvent.class, CustodyVisualPayload::register);
         NeoForge.EVENT_BUS.addListener(StrajaCommands::onRegisterCommands);
+        NeoForge.EVENT_BUS.addListener(CommandAccess::onGatherNodes);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, CommandAccess::onLogin);
         NeoForge.EVENT_BUS.register(new StrajaEvents());
         NeoForge.EVENT_BUS.addListener(ServerStartedEvent.class,
                 event -> StrajaRuntime.start(event.getServer()));

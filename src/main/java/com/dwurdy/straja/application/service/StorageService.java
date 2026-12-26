@@ -153,7 +153,8 @@ public final class StorageService {
     }
 
     private int unitValue(String itemId) {
-        return ctx.policies().storageWatchedItemUnits.getOrDefault(itemId, 0);
+        return com.dwurdy.straja.domain.model.IdPatterns.value(
+                ctx.policies().storageWatchedItemUnits, itemId, 0);
     }
 
     private boolean inZone(StorageWatchStore store, String dimension, int x, int y, int z) {

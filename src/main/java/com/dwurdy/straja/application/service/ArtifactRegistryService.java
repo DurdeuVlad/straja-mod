@@ -495,7 +495,8 @@ public class ArtifactRegistryService {
 
     private String classify(String itemId) {
         if (itemId == null) return "other";
-        if (policies.artifactRegulatedItemIds.contains(itemId)) return "weapon";
+        if (com.dwurdy.straja.domain.model.IdPatterns.matches(
+                policies.artifactRegulatedItemIds, itemId)) return "weapon";
         if (DOCUMENT_ITEMS.contains(itemId)) return "document";
         return "other";
     }

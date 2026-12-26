@@ -56,7 +56,7 @@ public final class MinecraftContainerGateway implements WorldContainerGateway {
             ItemStack stack = container.getItem(i);
             if (stack.isEmpty()) continue;
             String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
-            total += unitValues.getOrDefault(id, 0) * stack.getCount();
+            total += com.dwurdy.straja.domain.model.IdPatterns.value(unitValues, id, 0) * stack.getCount();
         }
         return total;
     }

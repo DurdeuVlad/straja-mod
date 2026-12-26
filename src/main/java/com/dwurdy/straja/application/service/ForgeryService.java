@@ -111,7 +111,8 @@ public class ForgeryService {
     public AnvilStrike planAnvilStrike(PlayerGateway actor, String itemId,
                                        boolean alreadyMarked) {
         if (!enabled() || itemId == null || alreadyMarked) return null;
-        if (!policies.artifactRegulatedItemIds.contains(itemId)) return null;
+        if (!com.dwurdy.straja.domain.model.IdPatterns.matches(
+                policies.artifactRegulatedItemIds, itemId)) return null;
         return strikeIsAuthentic(actor)
                 ? new AnvilStrike(policies.forgeryAnvilXpLicensed, true)
                 : new AnvilStrike(policies.forgeryAnvilXpUnlicensed, false);

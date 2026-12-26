@@ -283,7 +283,8 @@ public final class ForgeryDetectionService {
             // A regulated artifact with no mark is "unregistered stock" —
             // legal blanks never reach this list because they aren't in
             // artifactRegulatedItemIds.
-            return policies.artifactRegulatedItemIds.contains(item.itemId)
+            return com.dwurdy.straja.domain.model.IdPatterns.matches(
+                    policies.artifactRegulatedItemIds, item.itemId)
                     ? new Finding(item, Verdict.UNREGISTERED,
                             Tr.t("regulated item without a serial mark"))
                     : null;

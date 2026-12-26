@@ -239,8 +239,8 @@ public class PatrolService {
     private boolean isMasked(PlayerGateway t) {
         var head = t.headItem();
         return head != null && !head.isEmpty()
-                && ctx.policies().maskItemIds != null
-                && ctx.policies().maskItemIds.contains(head.id());
+                && com.dwurdy.straja.domain.model.IdPatterns
+                        .matches(ctx.policies().maskItemIds, head.id());
     }
 
     /**

@@ -58,6 +58,37 @@ public class PolicyService implements PolicyConfigUseCase {
         return failed;
     }
 
+    /**
+     * Takes over settings that changed while the game runs. {@code fresh} is
+     * the config file as it reads now; overrides keep the last word.
+     */
+    public void refresh(StrajaPolicies fresh) {
+        PolicyRefresh.apply(ctx.policies(), baseline, fresh);
+        applyPersistedOverrides();
+    }
+
+    /** The value a policy override gives this setting of the config file, or null. */
+    public String overrideOf(String setting) {
+        String key = PolicyRegistry.keyOfSetting(setting);
+        if (key == null) return null;
+        return store.read().entrySet().stream()
+                .filter(saved -> PolicyRegistry.current(saved.getKey()).equals(key))
+                .map(Map.Entry::getValue).findFirst().orElse(null);
+    }
+
+    /** Drops the overrides of these settings, so that the config file decides again. */
+    public void forgetOverrides(java.util.Collection<String> settings) {
+        Map<String, String> overrides = new LinkedHashMap<>(store.read());
+        int before = overrides.size();
+        for (String setting : settings) {
+            String key = PolicyRegistry.keyOfSetting(setting);
+            if (key == null) continue;
+            forget(overrides, key);
+            PolicyRegistry.apply(ctx.policies(), key, PolicyRegistry.read(baseline, key));
+        }
+        if (overrides.size() != before) store.write(overrides);
+    }
+
     @Override
     public void list(PlayerGateway actor) {
         if (!allowed(actor)) { actor.refuse("straja.policy.view_commissioner", "straja.remedy.ask_commissioner"); return; }

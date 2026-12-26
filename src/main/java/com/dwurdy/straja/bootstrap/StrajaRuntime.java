@@ -697,6 +697,11 @@ public final class StrajaRuntime {
 
     public static synchronized StrajaRuntime start(MinecraftServer server) {
         instance = new StrajaRuntime(server);
+        com.dwurdy.straja.domain.model.IdPatterns.useTags(StrajaRuntime::hasTag);
+        for (String unknown : unknownIds()) {
+            com.dwurdy.straja.StrajaMod.LOGGER.warn(
+                    Text.STRAJA_PREFIX + "No installed mod has the item or block in {} (straja-server.toml)", unknown);
+        }
         com.dwurdy.straja.adapter.out.network.CustodyVisualSync.reset();
         com.dwurdy.straja.adapter.in.form.FormSessionBridge.install(instance.formSessions);
         instance.npcFormRouter = new com.dwurdy.straja.adapter.in.form.FormSubmissionRouter(
@@ -754,6 +759,55 @@ public final class StrajaRuntime {
 
     public static StrajaRuntime get() {
         return instance;
+    }
+
+    /** Presets of {@code /straja config preset}; a server adds its own in this folder. */
+    public static com.dwurdy.straja.config.SettingPresets presets() {
+        return new com.dwurdy.straja.config.SettingPresets(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get()
+                .resolve("straja").resolve("presets"));
+    }
+
+    /** Somebody saved the file in an editor. The event comes from a file watcher's thread. */
+    public static void onSettingsFileChanged(net.neoforged.fml.event.config.ModConfigEvent event) {
+        StrajaRuntime runtime = instance;
+        if (runtime == null || event.getConfig().getSpec() != StrajaServerConfig.SPEC
+                || !StrajaServerConfig.isOwnFile()) return;
+        runtime.server.execute(runtime::applySettings);
+    }
+
+    /** Takes over the settings as the file has them now. Runs on the server thread. */
+    public void applySettings() {
+        int adminLevel = policies.commandAdminLevel;
+        int setupLevel = policies.commandSetupLevel;
+        policyService.refresh(StrajaServerConfig.toPolicies());
+        OptionalModCompatibility.applyFailSafe(compatibility, policies);
+        if (adminLevel == policies.commandAdminLevel && setupLevel == policies.commandSetupLevel) return;
+        server.getPlayerList().getPlayers()
+                .forEach(com.dwurdy.straja.adapter.in.command.CommandAccess::resend);
+    }
+
+    public com.dwurdy.straja.application.service.PolicyService settings() { return policyService; }
+
+    /** Items and blocks named in the settings that no installed mod adds, as {@code setting: id}. */
+    public static java.util.List<String> unknownIds() {
+        return com.dwurdy.straja.config.StrajaSettings.unknownIds(id -> {
+            var key = net.minecraft.resources.ResourceLocation.tryParse(id);
+            return key != null && (net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(key)
+                    || net.minecraft.core.registries.BuiltInRegistries.BLOCK.containsKey(key));
+        });
+    }
+
+    /** Lets lists in the settings name item and block tags. */
+    private static boolean hasTag(String tag, String id) {
+        var tagId = net.minecraft.resources.ResourceLocation.tryParse(tag);
+        var key = net.minecraft.resources.ResourceLocation.tryParse(id);
+        if (tagId == null || key == null) return false;
+        var items = net.minecraft.core.registries.BuiltInRegistries.ITEM;
+        var blocks = net.minecraft.core.registries.BuiltInRegistries.BLOCK;
+        return items.getOptional(key).map(item -> item.builtInRegistryHolder().is(
+                        net.minecraft.tags.TagKey.create(items.key(), tagId))).orElse(false)
+                || blocks.getOptional(key).map(block -> block.builtInRegistryHolder().is(
+                        net.minecraft.tags.TagKey.create(blocks.key(), tagId))).orElse(false);
     }
 
     public MinecraftServer server() { return server; }

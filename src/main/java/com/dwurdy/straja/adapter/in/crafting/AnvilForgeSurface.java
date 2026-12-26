@@ -53,7 +53,8 @@ public final class AnvilForgeSurface {
         ItemStack right = event.getRight();
         if (left.isEmpty() || !STAMP.equals(idOf(right))) return;
         String leftId = idOf(left);
-        if (!runtime.policies().artifactRegulatedItemIds.contains(leftId)) return;
+        if (!com.dwurdy.straja.domain.model.IdPatterns.matches(
+                runtime.policies().artifactRegulatedItemIds, leftId)) return;
         boolean marked = !dataOf(left, ArtifactRegistryService.SERIAL_KEY).isBlank();
         if (marked) {
             // Re-striking a marked item is a refusal, not a new serial.
@@ -89,7 +90,8 @@ public final class AnvilForgeSurface {
         if (output.isEmpty() || !STAMP.equals(idOf(right))) return;
         CustomData.update(DataComponents.CUSTOM_DATA, output, tag -> tag.remove(PENDING_KEY));
         String leftId = idOf(left);
-        if (!runtime.policies().artifactRegulatedItemIds.contains(leftId)) return;
+        if (!com.dwurdy.straja.domain.model.IdPatterns.matches(
+                runtime.policies().artifactRegulatedItemIds, leftId)) return;
         // Re-check the mark at take-time: the input actually consumed gets
         // the final say, not the preview's assumption.
         boolean marked = !dataOf(left, ArtifactRegistryService.SERIAL_KEY).isBlank();

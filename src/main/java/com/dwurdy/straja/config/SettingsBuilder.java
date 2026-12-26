@@ -1,8 +1,8 @@
 package com.dwurdy.straja.config;
 
-import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -14,9 +14,14 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  */
 final class SettingsBuilder {
     private final ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
+    private final Set<String> afterRestart = new HashSet<>();
+    private final Set<String> fileOnly = new HashSet<>();
+    private Set<String> special;
+    private String section = "";
     private boolean explained;
 
     void push(String section) {
+        this.section = section;
         builder.push(section);
     }
 
@@ -34,6 +39,28 @@ final class SettingsBuilder {
         builder.comment(lines);
         explained = true;
         return this;
+    }
+
+    /** The next setting is read once when the server starts. */
+    SettingsBuilder afterRestart(String... lines) {
+        special = afterRestart;
+        return comment(lines).comment("Applies after a server restart.");
+    }
+
+    /** The next setting decides who controls the server: no command changes it. */
+    SettingsBuilder fileOnly(String... lines) {
+        special = fileOnly;
+        return comment(lines).comment("Changes only in this file, and applies after a server restart.");
+    }
+
+    /** Settings from {@link #afterRestart}, as {@code section.key}. */
+    Set<String> settingsAfterRestart() {
+        return Set.copyOf(afterRestart);
+    }
+
+    /** Settings from {@link #fileOnly}, as {@code section.key}. */
+    Set<String> settingsFileOnly() {
+        return Set.copyOf(fileOnly);
     }
 
     ModConfigSpec.BooleanValue define(String key, boolean value) {
@@ -79,5 +106,7 @@ final class SettingsBuilder {
     private void checkExplained(String key) {
         if (!explained) throw new IllegalStateException("Setting without a comment: " + key);
         explained = false;
+        if (special != null) special.add(section + "." + key);
+        special = null;
     }
 }

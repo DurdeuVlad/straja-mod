@@ -280,7 +280,8 @@ public class PrisonService implements PrisonRoleplayUseCase {
                     if (!boundary) continue;
                     var block = ctx.world().blockAt(cell.dimension, x, y, z);
                     if (block == null) return new CellProblem("straja.prison.cell_unreadable");
-                    if (block.solid() || ctx.policies().roomAllowedAccessBlocks.contains(block.id())) continue;
+                    if (block.solid() || com.dwurdy.straja.domain.model.IdPatterns
+                            .matches(ctx.policies().roomAllowedAccessBlocks, block.id())) continue;
                     if (block.door()) {
                         doors.add(new int[]{x, y, z});
                         continue;

@@ -129,8 +129,8 @@ public final class EscapeService {
     }
 
     private boolean isTunnelBlock(String id) {
-        var allowed = ctx.policies().escapeTunnelBlocks;
-        return allowed != null && id != null && allowed.contains(id);
+        return com.dwurdy.straja.domain.model.IdPatterns
+                .matches(ctx.policies().escapeTunnelBlocks, id);
     }
 
     private com.dwurdy.straja.domain.model.Cell cellAt(String dimension, int x, int y, int z) {
@@ -641,7 +641,8 @@ public final class EscapeService {
         int taken = 0;
         for (int i = 0; i < inv.slots(); i++) {
             var stack = inv.stackAt(i);
-            if (stack == null || !list.contains(stack.id())) continue;
+            if (stack == null || !com.dwurdy.straja.domain.model.IdPatterns
+                    .matches(list, stack.id())) continue;
             var removed = inv.extract(i, stack.count());
             taken += removed.count();
         }

@@ -473,6 +473,10 @@ public final class StrajaServerConfig {
     public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> GRADE_NAMES;
 
     public static final ModConfigSpec SPEC;
+    /** {@code section.key} of the settings that are read once, when the server starts. */
+    static final java.util.Set<String> AFTER_RESTART;
+    /** {@code section.key} of the settings that no command changes. */
+    static final java.util.Set<String> FILE_ONLY;
 
     static {
         // The file ships in English; toPolicies() shows the shipped names and
@@ -498,32 +502,32 @@ public final class StrajaServerConfig {
         B.pop();
 
         B.push("identity");
-        COMMISSIONER_NAME = B.comment("Configured commissioner account name (local fallback only). "
+        COMMISSIONER_NAME = B.fileOnly("Configured commissioner account name (local fallback only). "
                         + "Prefer /straja setup commissioner; no name ships by default.")
                 .define("commissionerName", "");
-        COMMISSIONER_UUID = B.comment("Canonical commissioner UUID. Required outside local environments.")
+        COMMISSIONER_UUID = B.fileOnly("Canonical commissioner UUID. Required outside local environments.")
                 .define("commissionerUuid", "");
         COMMISSIONER_TITLE = B.comment("Display title for the commissioner in rules/status text.")
                 .define("commissionerTitle", defaults.commissionerTitle);
         NATIVE_FACTION_MAX_LENGTH = B.comment(
                         "Maximum length of a player's self-declared native faction name.")
                 .defineInRange("nativeFactionMaxLength", defaults.nativeFactionMaxLength, 4, 200);
-        REQUIRE_UUID = B.comment(
+        REQUIRE_UUID = B.fileOnly(
                         "true: the commissioner is recognised by UUID only, never by name.")
                 .define("requireUuid", false);
-        ALLOW_NAME_FALLBACK = B.comment(
+        ALLOW_NAME_FALLBACK = B.fileOnly(
                         "Lets a commissioner without a set UUID be recognised by account name in the local environment.")
                 .define("allowNameFallback", true);
-        ENVIRONMENT = B.comment("local | staging | production").define("environment", "local");
+        ENVIRONMENT = B.fileOnly("local, staging or production. Outside local, test and debug commands stay off.").define("environment", "local");
         B.pop();
 
         B.push("npc");
-        NPC_PROVIDER_MODE = B.comment(
+        NPC_PROVIDER_MODE = B.afterRestart(
                         "customnpcs is the player-facing provider. desk-menu serves canonically bound",
                         "hosts as chest-menu desks. debug-text is a diagnostic mirror only.")
                 .define("providerMode", defaults.npcProviderMode,
                         StrajaServerConfig::isNpcProviderMode);
-        NPC_DEBUG_TEXT_ENABLED = B.comment(
+        NPC_DEBUG_TEXT_ENABLED = B.afterRestart(
                         "Explicitly permits the debug-text provider; it never becomes a normal player surface.")
                 .define("debugTextEnabled", defaults.npcDebugTextEnabled);
         NPC_SOLDIER_COINS_MIN = B.comment(
@@ -577,8 +581,8 @@ public final class StrajaServerConfig {
                 .define("serialPrefix", defaults.artifactSerialPrefix,
                         StrajaServerConfig::isSafeSerialPrefix);
         ARTIFACT_REGULATED_ITEMS = B.comment(
-                        "Item ids classified as regulated weapons on registration and",
-                        "(in a later milestone) required to be registered at checkpoints.")
+                        "Items (ids, #tags, modid:*, *) that count as regulated weapons and",
+                        "have to be registered at checkpoints.")
                 .defineListAllowEmpty(List.of("regulatedItemIds"),
                         new java.util.ArrayList<>(defaults.artifactRegulatedItemIds),
                         () -> "examplemod:rifle", StrajaServerConfig::isNonBlankString);
@@ -876,7 +880,7 @@ public final class StrajaServerConfig {
                         "Inside this distance the engaging officer sees through the mask.")
                 .defineInRange("recognitionRadius", defaults.maskRecognitionRadius, 0.5, 32.0);
         MASK_ITEM_IDS = B.comment(
-                        "Items that hide the face when worn on the head. Item ids, #tags or *.")
+                        "Items that hide the face when worn on the head. Takes ids, #tags, modid:* and *.")
                 .defineListAllowEmpty(List.of("itemIds"),
                 new java.util.ArrayList<>(defaults.maskItemIds),
                 () -> "minecraft:carved_pumpkin", StrajaServerConfig::isNonBlankString);
@@ -1248,11 +1252,11 @@ public final class StrajaServerConfig {
 
         B.push("storage");
         STORAGE_WATCHED_ITEMS = B.comment(
-                        "Items the protected-storage watch tracks, valued in abstract",
-                        "units: \"item_id=units\". Breaking, picking up, or draining",
+                        "Items (ids, #tags, modid:*, *) the storage watch tracks, valued in",
+                        "units: \"item=units\". Breaking, picking up, or draining",
                         "these inside the picked zone flags the actor as a thief;",
                         "placing them back repays. Defaults mirror the legacy gold",
-                        "table; any item ids work.")
+                        "table; an exact id wins over a tag.")
                 .defineListAllowEmpty(List.of("watchedItems"),
                         StrajaPolicies.formatStringIntMap(defaults.storageWatchedItemUnits),
                         () -> "minecraft:gold_ingot=9", StrajaServerConfig::isStringIntEntry);
@@ -1764,15 +1768,15 @@ public final class StrajaServerConfig {
         B.pop();
 
         B.push("security");
-        REQUIRE_REAL_COIN_PROVIDER_OUTSIDE_LOCAL = B.comment(
+        REQUIRE_REAL_COIN_PROVIDER_OUTSIDE_LOCAL = B.fileOnly(
                         "Outside local, an unavailable coin provider is logged as a failed",
                         "deployment gate at startup; coin operations fail closed regardless.")
                 .define("requireRealCoinProviderOutsideLocal", true);
-        REQUIRE_COMMISSIONER_UUID_OUTSIDE_LOCAL = B.comment(
+        REQUIRE_COMMISSIONER_UUID_OUTSIDE_LOCAL = B.fileOnly(
                         "Outside local, the commissioner is matched by the configured UUID only;",
                         "never by name; without a pinned UUID no commissioner exists.")
                 .define("requireCommissionerUuidOutsideLocal", true);
-        REQUIRE_DEBUG_DISABLED_OUTSIDE_LOCAL = B.comment(
+        REQUIRE_DEBUG_DISABLED_OUTSIDE_LOCAL = B.fileOnly(
                         "Outside local, debug commands stay disabled while this gate is on,",
                         "regardless of debug.enabled/debug.localOnly.")
                 .define("requireDebugDisabledOutsideLocal", true);
@@ -1846,8 +1850,8 @@ public final class StrajaServerConfig {
                         "Rooms and cells must have exactly one standard two-block door.")
                 .define("requireSingleDoor", defaults.roomRequireSingleDoor);
         ROOM_ALLOWED_ACCESS_BLOCKS = B.comment(
-                        "Extra block IDs treated as allowed openings inside room walls",
-                        "(e.g. barred windows). Empty = solid walls only.")
+                        "Blocks (ids, #tags, modid:*, *) that count as wall although they are",
+                        "not solid, such as iron bars. Empty: only solid blocks are wall.")
                 .defineListAllowEmpty(List.of("allowedAccessBlocks"),
                         defaults.roomAllowedAccessBlocks, () -> "", o -> o instanceof String);
         B.pop();
@@ -2042,7 +2046,7 @@ public final class StrajaServerConfig {
                         "Minimum milliseconds between counted dig swings.")
                 .defineInRange("digCooldownMs", defaults.escapeDigCooldownMs, 0, 600000);
         ESCAPE_TUNNEL_BLOCKS = B.comment(
-                        "Block ids a prisoner can dig through inside a cell.")
+                        "Blocks (ids, #tags, modid:*, *) a prisoner can dig through in a cell.")
                 .defineListAllowEmpty(List.of("tunnelBlocks"),
                         new ArrayList<>(defaults.escapeTunnelBlocks),
                         () -> "minecraft:dirt", StrajaServerConfig::isNonBlankString);
@@ -2083,7 +2087,7 @@ public final class StrajaServerConfig {
                         "the alarm fires; real guards in radius blow it.")
                 .defineInRange("blendGraceSeconds", defaults.blendGraceSeconds, 5, 3600);
         CONTRABAND_ITEMS = B.comment(
-                        "Item ids confiscated by cell inspection and on",
+                        "Items (ids, #tags, modid:*, *) taken by cell inspection and on",
                         "detection; lockpicks, heavy tools, the uniform.")
                 .defineListAllowEmpty(List.of("contrabandItems"),
                         new ArrayList<>(defaults.contrabandItems),
@@ -2217,32 +2221,62 @@ public final class StrajaServerConfig {
         B.pop();
 
         B.push("debug");
-        DEBUG_ENABLED = B.comment("Master switch for /straja debug *. Set false in production.")
+        DEBUG_ENABLED = B.fileOnly("Master switch for /straja debug *. Set false in production.")
                 .define("enabled", true);
-        DEBUG_LOCAL_ONLY = B.comment("Restricts /straja debug * to the local environment.")
+        DEBUG_LOCAL_ONLY = B.fileOnly("Restricts /straja debug * to the local environment.")
                 .define("localOnly", true);
-        DEBUG_REVEAL_QUIZ_ANSWERS = B.comment(
+        DEBUG_REVEAL_QUIZ_ANSWERS = B.fileOnly(
                         "/straja debug may show the answers of the exam.")
                 .define("revealQuizAnswers", true);
-        DEBUG_ALLOW_GRANT_RANK = B.comment(
+        DEBUG_ALLOW_GRANT_RANK = B.fileOnly(
                         "/straja debug may give ranks.")
                 .define("allowGrantRank", true);
-        DEBUG_ALLOW_COMMISSIONER_OVERRIDE = B.comment(
+        DEBUG_ALLOW_COMMISSIONER_OVERRIDE = B.fileOnly(
                         "/straja debug may act as the commissioner.")
                 .define("allowCommissionerOverride", true);
         B.pop();
 
         B.push("testing");
-        TEST_COMMANDS_ENABLED = B.comment(
+        TEST_COMMANDS_ENABLED = B.fileOnly(
                         "Enables /straja test * (virtual players). Local environments only;",
                         "the flag has no effect when environment is not \"local\".")
                 .define("enableTestCommands", false);
         B.pop();
 
+        AFTER_RESTART = B.settingsAfterRestart();
+        FILE_ONLY = B.settingsFileOnly();
         SPEC = B.build();
     }
 
     private StrajaServerConfig() {}
+
+    private static volatile java.nio.file.Path file;
+
+    /**
+     * Remembers which file is in use: the world's own copy in {@code serverconfig/}
+     * wins over {@code config/}. A client also gets here with the settings of the
+     * server it joined; those have no file.
+     */
+    public static void onLoaded(net.neoforged.fml.event.config.ModConfigEvent event) {
+        if (event.getConfig().getSpec() != SPEC) return;
+        try {
+            file = event.getConfig().getFullPath();
+        } catch (IllegalStateException noFile) {
+            file = null;
+        }
+    }
+
+    /** The file in use, short enough to show: {@code config/straja-server.toml}. */
+    public static String fileName() {
+        var current = file;
+        if (current == null) return "straja-server.toml";
+        return current.getParent().getFileName() + "/" + current.getFileName();
+    }
+
+    /** False on a client that plays on somebody else's server. */
+    public static boolean isOwnFile() {
+        return file != null;
+    }
 
     /**
      * Pins the commissioner identity into this server config; the
