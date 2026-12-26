@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.3.0 - Unreleased
+## 1.3.0 - 2026-12-26
 
 Make Straja your own without touching code. Nothing changes on your server by
 itself: every new setting starts with what Straja did before. Only the server
