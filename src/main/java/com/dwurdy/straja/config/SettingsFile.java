@@ -2,6 +2,7 @@ package com.dwurdy.straja.config;
 
 import com.dwurdy.straja.StrajaMod;
 import com.electronwill.nightconfig.core.Config;
+import com.electronwill.nightconfig.core.UnmodifiableConfig;
 import com.electronwill.nightconfig.core.file.CommentedFileConfig;
 import com.electronwill.nightconfig.core.file.FileNotFoundAction;
 import com.electronwill.nightconfig.core.file.FileWatcher;
@@ -45,6 +46,27 @@ final class SettingsFile {
         return loaded.getConfigData() instanceof CommentedFileConfig file ? new SettingsFile(file, spec) : null;
     }
 
+    /**
+     * Adds the settings that an update brought to an older file, before Forge
+     * opens it. Forge would add them one at a time, saving the file in place each
+     * time, while its watcher reads the same file: values the owner had changed
+     * could go back to their defaults. A file that is complete needs none of that.
+     *
+     * @param shipped the file a modpack brings for a first start, used while there is no file yet
+     */
+    static void complete(Path file, Path shipped, ForgeConfigSpec spec) {
+        Path source = Files.exists(file) ? file : shipped;
+        if (!Files.exists(source)) return; // nothing to lose: Forge creates it with the defaults
+        try {
+            var settings = TomlFormat.instance().createParser().parse(source, FileNotFoundAction.THROW_ERROR);
+            if (settings.isEmpty() || spec.isCorrect(settings)) return;
+            spec.correct(settings);
+            replace(file, settings);
+        } catch (IOException | RuntimeException notDone) {
+            StrajaMod.LOGGER.warn("Could not add the new settings to {}: {}", file, notDone.toString());
+        }
+    }
+
     Path path() {
         return config.getNioPath();
     }
@@ -72,14 +94,19 @@ final class SettingsFile {
             section.set(path.get(path.size() - 1), value);
             setting.clearCache();
         });
-        Path next = path().resolveSibling(path().getFileName() + ".new");
         try {
-            Files.writeString(next, TomlFormat.instance().createWriter().writeToString(config));
-            Files.move(next, path(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            replace(path(), config);
         } catch (IOException notSaved) {
             throw new UncheckedIOException(notSaved);
         }
         seen = time();
+    }
+
+    /** The new file appears in one step, so nobody can read half of it. */
+    private static void replace(Path file, UnmodifiableConfig settings) throws IOException {
+        Path next = file.resolveSibling(file.getFileName() + ".new");
+        Files.writeString(next, TomlFormat.instance().createWriter().writeToString(settings));
+        Files.move(next, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
     }
 
     private void takeOver() {
