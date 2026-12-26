@@ -59,6 +59,7 @@ public class StrajaMod {
         NeoForge.EVENT_BUS.addListener(StrajaCommands::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(CommandAccess::onGatherNodes);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, CommandAccess::onLogin);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, CommandAccess::onRespawn);
         NeoForge.EVENT_BUS.register(new StrajaEvents());
         NeoForge.EVENT_BUS.addListener(ServerStartedEvent.class,
                 event -> StrajaRuntime.start(event.getServer()));

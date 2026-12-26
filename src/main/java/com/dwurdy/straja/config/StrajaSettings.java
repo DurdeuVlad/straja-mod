@@ -72,6 +72,10 @@ public final class StrajaSettings {
         }
 
         public boolean isChanged() {
+            // Older versions wrote these lists in a random order.
+            if (ID_LISTS.contains(path) && get() instanceof List<?> now && defaultValue() instanceof List<?> before) {
+                return !Set.copyOf(now).equals(Set.copyOf(before));
+            }
             return !SettingText.same(get(), defaultValue());
         }
 

@@ -85,6 +85,15 @@ public final class CommandAccess {
 
     /** Completes the command list of a player whose nodes say something else than the op level. */
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        completeList(event);
+    }
+
+    /** The list after a death is built before the new body is in the world, so nodes were not asked. */
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        completeList(event);
+    }
+
+    private static void completeList(PlayerEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         for (String command : NODES.keySet()) {
             int level = configured(CommandPermissions.permissionLevel(command));

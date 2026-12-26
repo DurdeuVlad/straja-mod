@@ -192,7 +192,7 @@ public class StrajaPolicies {
     // mask — a full-face cover beats casual recognition, never close scrutiny
     public boolean maskEnabled = true;
     public double maskRecognitionRadius = 3.0; // the officer sees through this close
-    public java.util.Set<String> maskItemIds = new java.util.LinkedHashSet<>(java.util.Set.of(
+    public java.util.Set<String> maskItemIds = new java.util.LinkedHashSet<>(java.util.List.of(
             "minecraft:carved_pumpkin", "straja:head_sack",
             "minecraft:zombie_head", "minecraft:creeper_head",
             "minecraft:skeleton_skull", "minecraft:wither_skeleton_skull",

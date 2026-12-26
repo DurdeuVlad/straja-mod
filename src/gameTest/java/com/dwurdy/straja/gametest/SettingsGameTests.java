@@ -85,6 +85,10 @@ public class SettingsGameTests {
             helper.assertTrue(policies.contrabandItems.contains("#minecraft:swords"), "added");
             run(helper, "config remove escape.contrabandItems #minecraft:swords");
             helper.assertFalse(policies.contrabandItems.contains("#minecraft:swords"), "removed");
+            run(helper, "config remove mask.itemIds minecraft:carved_pumpkin");
+            helper.assertTrue(StrajaSettings.find("mask.itemIds").isChanged(), "an item less is a change");
+            run(helper, "config add mask.itemIds minecraft:carved_pumpkin");
+            helper.assertFalse(StrajaSettings.find("mask.itemIds").isChanged(), "the same items in another order are not");
             run(helper, "config set testing.enableTestCommands true");
             helper.assertFalse(StrajaServerConfig.TEST_COMMANDS_ENABLED.get(), "no command opens the test surface");
             run(helper, "policy set timers.quizCooldownMinutes 25");

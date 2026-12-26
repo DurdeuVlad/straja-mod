@@ -58,12 +58,13 @@ public final class WhipItem extends Item {
     private static void applyKnockback(LivingEntity attacker, LivingEntity target) {
         double strength = policies().whipKnockback;
         if (strength <= 0) return;
-        double x = target.getX() - attacker.getX();
-        double z = target.getZ() - attacker.getZ();
+        // LivingEntity.knockback takes where the hit comes from, not where the target goes.
+        double x = attacker.getX() - target.getX();
+        double z = attacker.getZ() - target.getZ();
         if (x * x + z * z < 1.0E-6D) {
             float radians = attacker.getYRot() * ((float) Math.PI / 180F);
-            x = -Math.sin(radians);
-            z = Math.cos(radians);
+            x = Math.sin(radians);
+            z = -Math.cos(radians);
         }
         target.knockback(strength, x, z);
     }

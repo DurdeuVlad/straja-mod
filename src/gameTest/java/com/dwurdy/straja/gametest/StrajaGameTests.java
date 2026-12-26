@@ -185,6 +185,7 @@ public final class StrajaGameTests {
         attackerState.rank = Rank.GUARD.level();
         runtime.players().save(attacker.getUUID(), attackerState);
         target.setHealth(10.0f);
+        target.setPos(attacker.getX() + 2, attacker.getY(), attacker.getZ());
         var capped = new LivingIncomingDamageEvent(target,
                 new DamageContainer(target.damageSources().playerAttack(attacker), 4.0f));
         NeoForge.EVENT_BUS.post(capped);
@@ -198,6 +199,7 @@ public final class StrajaGameTests {
         var velocity = target.getDeltaMovement();
         helper.assertTrue(velocity.x * velocity.x + velocity.z * velocity.z > 0.1D,
                 "a successful whip strike must apply visible knockback");
+        helper.assertTrue(velocity.x > 0.1D, "the whip must push the target away from the attacker");
 
         target.setHealth(2.0f);
         var lethal = new LivingIncomingDamageEvent(target,
