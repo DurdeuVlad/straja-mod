@@ -2250,6 +2250,19 @@ public final class StrajaServerConfig {
 
     private static volatile SettingsFile file;
 
+    /** Brings an older file up to date; call it before Forge loads the settings. */
+    public static void completeFile() {
+        String name = com.dwurdy.straja.StrajaMod.MOD_ID + "-server.toml";
+        completeFile(net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get().resolve(name),
+                net.minecraftforge.fml.loading.FMLPaths.GAMEDIR.get()
+                        .resolve(net.minecraftforge.fml.loading.FMLConfig.defaultConfigPath()).resolve(name));
+    }
+
+    /** {@code shipped} is the file a modpack brings, used while the server has none. */
+    public static void completeFile(java.nio.file.Path file, java.nio.file.Path shipped) {
+        SettingsFile.complete(file, shipped, SPEC);
+    }
+
     /** Remembers the file in use. */
     public static void onLoaded(net.minecraftforge.fml.event.config.ModConfigEvent event) {
         if (event.getConfig().getSpec() != SPEC) return;

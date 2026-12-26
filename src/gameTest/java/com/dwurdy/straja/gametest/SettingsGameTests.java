@@ -7,6 +7,11 @@ import com.dwurdy.straja.config.StrajaSettings;
 import com.dwurdy.straja.domain.model.PolicyRegistry;
 import com.dwurdy.straja.domain.model.SettingText;
 import com.dwurdy.straja.domain.model.StrajaPolicies;
+import com.electronwill.nightconfig.core.CommentedConfig;
+import com.electronwill.nightconfig.toml.TomlFormat;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -71,6 +76,48 @@ public class SettingsGameTests {
                 .filter(key -> !List.of("economy.coinItems", "downed.durationSeconds").contains(key)).toList();
         helper.assertTrue(lost.isEmpty(), "policy keys without a setting: " + lost);
         helper.succeed();
+    }
+
+    /** Whatever is missing when Forge opens the file, Forge adds in place while its watcher reads it. */
+    @GameTest(template = "empty")
+    public static void anUpdateCompletesTheFileBeforeForgeOpensIt(GameTestHelper helper) throws Exception {
+        String older = "[escape]\n\tdigClicks = 31\n";
+        String unreadable = "[escape\ndigClicks = ";
+        Path folder = Files.createTempDirectory("straja-settings");
+        Path file = folder.resolve("own.toml");
+        Path shipped = folder.resolve("shipped.toml");
+        try {
+            StrajaServerConfig.completeFile(file, shipped);
+            helper.assertFalse(Files.exists(file), "without any file Forge creates it");
+
+            Files.writeString(shipped, older);
+            StrajaServerConfig.completeFile(file, shipped);
+            helper.assertTrue(isComplete(file, 31), "the file of a modpack is completed and keeps its values");
+            helper.assertTrue(Files.readString(shipped).equals(older), "the file of a modpack itself stays as it is");
+
+            Files.writeString(file, older.replace("31", "47"));
+            StrajaServerConfig.completeFile(file, shipped);
+            helper.assertTrue(isComplete(file, 47), "the owner's file wins and keeps its values");
+
+            String noted = Files.readString(file) + "\n#a note of the owner\n";
+            Files.writeString(file, noted);
+            StrajaServerConfig.completeFile(file, shipped);
+            helper.assertTrue(Files.readString(file).equals(noted), "a complete file is not written again");
+
+            Files.writeString(file, unreadable);
+            StrajaServerConfig.completeFile(file, shipped);
+            helper.assertTrue(Files.readString(file).equals(unreadable), "a file with a mistake stays as it is");
+        } finally {
+            Files.deleteIfExists(file);
+            Files.deleteIfExists(shipped);
+            Files.delete(folder);
+        }
+        helper.succeed();
+    }
+
+    private static boolean isComplete(Path file, int digClicks) throws IOException {
+        CommentedConfig settings = TomlFormat.instance().createParser().parse(Files.readString(file));
+        return StrajaServerConfig.SPEC.isCorrect(settings) && settings.getInt("escape.digClicks") == digClicks;
     }
 
     @GameTest(template = "empty", batch = BATCH)

@@ -42,6 +42,9 @@ or 1.2.4 for Minecraft 1.20.1: their bugs were only in the 1.21.1 version.
   `rooms.allowedAccessBlocks`. If you changed one of these before, check that it
   says what you want.
 - The whip pushes its target away. Before, it threw the target at the guard.
+- An update that brings new settings keeps the ones you changed, also on a very
+  busy server. Forge 1.20.1 adds new settings one by one to the file it reads at
+  the same moment, which could put changed ones back to their defaults.
 
 ## [1.2.2+mc1.20.1] - 2026-12-25
 
