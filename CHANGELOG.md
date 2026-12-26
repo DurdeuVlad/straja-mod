@@ -1,5 +1,43 @@
 # Changelog
 
+## 1.3.0 - 2026-12-26
+
+Make Straja your own without touching code. Nothing changes on your server by
+itself: every new setting starts with what Straja did before. Only the server
+needs the update.
+
+### Added
+
+- `/straja config` shows and changes all 400 settings from the game, the console
+  or a command block: `list`, `changed`, `search`, `get`, `set`, `reset`, `add`
+  and `remove`. A change is saved and applied at once, and so is an edit of
+  `config/straja-server.toml`. Before, that needed a restart.
+- Presets: `/straja config preset apply simple-jail confirm` leaves only guards,
+  cuffs, fines, cells and sentences. `full-roleplay` puts everything back, and
+  `previous` undoes the last preset. Save your own with `preset save`, or ship
+  them in a modpack as `config/straja/presets/<name>.json`.
+- On/off switches for the admission exam, manhunts, parole, each way to escape
+  (digging, breaking locks, bribes, disguise), prison jobs, trades between
+  prisoners, dispatch, activity reports, audiences, delegation and army units.
+- Numbers that could not be changed before: whip damage and knockback, how far witnesses
+  see a murder, how close patrol officers must be to cuff or hit, who may post a
+  bounty, how long missions stay on the board, army operation times and more.
+- A permission node for every command, `straja.command.<command>`, for LuckPerms
+  and similar mods. Without one, op levels decide as before, and
+  `commands.adminLevel` and `commands.setupLevel` change those levels.
+- Item and block lists take tags (`#minecraft:logs`), whole mods (`create:*`) and
+  `*`. The server log names ids that no installed mod has.
+- Every setting in the file now explains itself.
+
+### Fixed
+
+- Settings that had no effect now work: `custody.criminalCutterEnabled`,
+  `custody.universalKeyEnabled`, `custody.secondWeaponHitBehavior` (`CANCEL`
+  spares a knocked out player), `labor_camp.freedomPriceMode` for new camps and
+  `rooms.allowedAccessBlocks`. If you changed one of these before, check that it
+  says what you want.
+- The whip pushes its target away. Before, it threw the target at the guard.
+
 ## 1.2.4 - 2026-12-26
 
 **If you set a Discord webhook link in Straja on Minecraft 1.21.1, update now

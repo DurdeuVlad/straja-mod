@@ -239,6 +239,10 @@ public final class ParoleService implements com.dwurdy.straja.application.port.i
         if (pending != null) {
             tell(prisoner, "straja.parole.status_pending", pending.id);
         }
+        if (!ctx.policies().paroleEnabled) {
+            if (pending == null) prisoner.refuse("straja.feature.off", "straja.remedy.ask_commissioner");
+            return;
+        }
         for (Check c : eligibility(safeUuid(prisoner))) {
             tell(prisoner, c.ok() ? "straja.parole.check_ok" : "straja.parole.check_no",
                     checkLabel(c), c.detail());
@@ -267,6 +271,10 @@ public final class ParoleService implements com.dwurdy.straja.application.port.i
         var rec = reg.prisoner(uuid);
         if (rec == null || rec.status.isReleased()) {
             prisoner.refuse("straja.parole.not_prisoner", "straja.remedy.jailer");
+            return false;
+        }
+        if (!ctx.policies().paroleEnabled) {
+            prisoner.refuse("straja.feature.off", "straja.remedy.ask_commissioner");
             return false;
         }
         ParoleStore store = ctx.paroles().read();

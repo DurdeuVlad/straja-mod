@@ -23,12 +23,6 @@ import java.util.Map;
 public class PatrolService {
     private static final String AUDIT_ACTION = "patrol_book";
     private static final String SYSTEM_ISSUER = "Straja";
-    /** Arm's reach: inside this distance the officer restrains the suspect. */
-    private static final double CUFF_RANGE = 2.5;
-    /** Inside this distance the officer strikes a resisting suspect. */
-    private static final double MELEE_RANGE = 3.0;
-    /** Below this health the officer never swings — restrain, don't execute. */
-    private static final double MELEE_STOP_HEALTH = 6.0;
     /** The officer keeps station within this distance of its post. */
     private static final double POST_SETTLE = 3.0;
 
@@ -136,7 +130,7 @@ public class PatrolService {
             officer.moveTo(target);
             return;
         }
-        if (officer.distanceTo(target) <= CUFF_RANGE) {
+        if (officer.distanceTo(target) <= ctx.policies().patrolCuffRange) {
             book(officer, target);
             lastAction.put(id, now);
             return;
@@ -144,8 +138,8 @@ public class PatrolService {
         // The officer strikes only a suspect that can take the hit — a
         // wanted player is restrained, never executed on the street. Inside
         // the band a weak suspect is closed on and cuffed instead.
-        if (officer.distanceTo(target) <= MELEE_RANGE
-                && target.health() > MELEE_STOP_HEALTH) {
+        if (officer.distanceTo(target) <= ctx.policies().patrolMeleeRange
+                && target.health() > ctx.policies().patrolMeleeStopHealth) {
             officer.melee(target);
             lastAction.put(id, now);
         }
@@ -245,8 +239,8 @@ public class PatrolService {
     private boolean isMasked(PlayerGateway t) {
         var head = t.headItem();
         return head != null && !head.isEmpty()
-                && ctx.policies().maskItemIds != null
-                && ctx.policies().maskItemIds.contains(head.id());
+                && com.dwurdy.straja.domain.model.IdPatterns
+                        .matches(ctx.policies().maskItemIds, head.id());
     }
 
     /**

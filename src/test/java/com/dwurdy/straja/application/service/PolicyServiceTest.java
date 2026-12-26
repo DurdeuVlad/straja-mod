@@ -155,4 +155,37 @@ class PolicyServiceTest {
         policies.reset(c, "rank.names");
         assertEquals("Trainee", ctx.policies().rankName(1), "reset restores TOML baseline");
     }
+
+    @Test
+    void changedSettingsReachTheRunningGameAndTheRestStays() {
+        var heldByAnAdapter = ctx.policies().contrabandItems;
+        ctx.policies().downedEnabled = false; // another mod takes over; the file still says true
+        ctx.policies().commissionerUuid = "set-in-game";
+        var fresh = Fakes.policies();
+        fresh.quizEnabled = false;
+        fresh.contrabandItems = new java.util.ArrayList<>(List.of("minecraft:tnt"));
+        fresh.commissionerUuid = "typed-into-the-file";
+
+        policies.refresh(fresh);
+
+        assertFalse(ctx.policies().quizEnabled);
+        assertEquals(List.of("minecraft:tnt"), heldByAnAdapter, "the same list object holds the new entries");
+        assertFalse(ctx.policies().downedEnabled, "an unchanged setting keeps what the game made of it");
+        assertEquals("set-in-game", ctx.policies().commissionerUuid, "who is in charge is read at start only");
+    }
+
+    @Test
+    void anOverrideWinsUntilTheSettingItselfIsChanged() {
+        policies.set(commissioner(), "rank.commissionerTitle", "Boss");
+        assertEquals("Boss", policies.overrideOf("ranks.comisarTitle"));
+        var fresh = Fakes.policies();
+        fresh.commissionerPrefix = "Chief";
+        policies.refresh(fresh);
+        assertEquals("Boss", PolicyRegistry.read(ctx.policies(), "rank.commissionerTitle"));
+
+        policies.forgetOverrides(List.of("ranks.comisarTitle"));
+        assertTrue(store.map.isEmpty());
+        assertNull(policies.overrideOf("ranks.comisarTitle"));
+        assertNotEquals("Boss", PolicyRegistry.read(ctx.policies(), "rank.commissionerTitle"));
+    }
 }

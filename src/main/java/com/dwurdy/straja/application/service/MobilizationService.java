@@ -17,7 +17,7 @@ public final class MobilizationService {
     private final Clock clock;
     private final IdGenerator ids;
     private SettlementService settlements;
-    private long settlementAmount;
+    private java.util.function.LongSupplier settlementAmount = () -> 0L;
 
     public MobilizationService(MobilizationRepository repository, PersonnelRepository personnel,
                                AuthorizationService authorization, Clock clock, IdGenerator ids) {
@@ -29,9 +29,9 @@ public final class MobilizationService {
     }
 
     /** Installs the exactly-once pay ledger after composition is complete. */
-    public void useSettlementService(SettlementService settlements, long amount) {
+    public void useSettlementService(SettlementService settlements, java.util.function.LongSupplier amount) {
         this.settlements = settlements;
-        this.settlementAmount = Math.max(0, amount);
+        this.settlementAmount = amount;
     }
 
     public synchronized MobilizationOrder authorize(String actorUuid, String specialistUuid, String stationId,
@@ -183,11 +183,12 @@ public final class MobilizationService {
 
     private void createSettlement(MobilizationOrder order) {
         if (settlements == null || order == null || order.settlementId != null && !order.settlementId.isBlank()) return;
+        long amount = Math.max(0, settlementAmount.getAsLong());
         var settlement = settlements.create(order.specialistUuid,
                 com.dwurdy.straja.domain.model.Settlement.SettlementCategory.MOBILIZATION,
-                settlementAmount, "MOBILIZATION:" + order.mobilizationId + ":" + order.specialistUuid,
+                amount, "MOBILIZATION:" + order.mobilizationId + ":" + order.specialistUuid,
                 order.mobilizationId);
         order.settlementId = settlement.settlementId;
-        order.settlementAmount = settlementAmount;
+        order.settlementAmount = amount;
     }
 }

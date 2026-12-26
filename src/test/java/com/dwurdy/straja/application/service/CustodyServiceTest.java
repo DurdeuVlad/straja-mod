@@ -1303,4 +1303,27 @@ class CustodyServiceTest {
         assertEquals(PlayerCondition.CONSCIOUS_RESTRAINED,
                 ctx.custody().read().states.get(civilian.uuid().toString()).condition);
     }
+
+    @Test
+    void cuttersAndUniversalKeysCanBeTurnedOff() {
+        ctx.policies().criminalCutterEnabled = false;
+        hold(boss, CustodyService.ROPE);
+        assertTrue(custody.applyRope(boss, civilian));
+        hold(guard, CustodyService.BOLT_CUTTERS);
+        assertFalse(custody.release(guard, civilian));
+        assertTrue(custody.isBound(civilian));
+        ctx.policies().criminalCutterEnabled = true;
+        assertTrue(custody.release(guard, civilian));
+
+        custody.requestCuffs(guard, civilian);
+        assertTrue(custody.accept(civilian,
+                ctx.custody().read().cuffRequests.values().iterator().next().id));
+        ctx.policies().genericKeyTokens = new java.util.ArrayList<>(java.util.List.of("key"));
+        ctx.policies().universalKeyEnabled = false;
+        hold(guard, "othermod:brass_key");
+        assertFalse(custody.release(guard, civilian));
+        assertTrue(custody.isCuffed(civilian));
+        ctx.policies().universalKeyEnabled = true;
+        assertTrue(custody.release(guard, civilian));
+    }
 }

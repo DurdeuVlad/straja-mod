@@ -43,7 +43,7 @@ public final class StrajaCommands {
 
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         CommandDispatcher<CommandSourceStack> dispatcher = event.getDispatcher();
-        dispatcher.register(answering(root()));
+        dispatcher.register(answering(gated(root())));
         // Legacy prototype surface: live CustomNPCs quest commands still call
         // /strajastorage deposit — keep the alias alive (perm 2, as scripted).
         dispatcher.register(answering(storageAlias()));
@@ -81,6 +81,18 @@ public final class StrajaCommands {
         // Children are built already; adding a node again only merges its command.
         for (var child : children) node.then(answeringChild(child));
         return node;
+    }
+
+    /** Commands for everyone have a permission node too, so a server can take one away. */
+    private static LiteralArgumentBuilder<CommandSourceStack> gated(LiteralArgumentBuilder<CommandSourceStack> root) {
+        var gated = Commands.literal(root.getLiteral()).executes(root.getCommand());
+        for (var child : root.getArguments()) {
+            String name = child.getName();
+            boolean open = CommandPermissions.permissionLevel(name) == 0
+                    && CommandPermissions.rootLevels().containsKey(name) && !name.equals("npc-action");
+            gated.then(open ? copy(child).requires(child.getRequirement().and(CommandAccess.of(name))).build() : child);
+        }
+        return gated;
     }
 
     private static com.mojang.brigadier.tree.CommandNode<CommandSourceStack> answeringChild(
@@ -131,7 +143,7 @@ public final class StrajaCommands {
                 .executes(c -> player(c, p -> StrajaRuntime.get().missionBoard()
                         .remove(p, StringArgumentType.getString(c, "id"))))));
         root.then(board);
-        var payroll = Commands.literal("payroll").requires(source -> source.hasPermission(2));
+        var payroll = Commands.literal("payroll").requires(CommandAccess.of("payroll"));
         payrollVerbs(payroll);
         root.then(payroll);
         root.then(letterTree(adminOnly(Commands.literal("letter")), "send", "templates", "queue", "cancel", "held"));
@@ -436,10 +448,10 @@ public final class StrajaCommands {
         root.then(adminOnly(setCheckpoint));
         var checkpoint = Commands.literal("checkpoint")
                 .then(Commands.literal("add")
-                        .requires(source -> source.hasPermission(CommandPermissions.SETUP))
+                        .requires(CommandAccess.of("checkpoint add"))
                         .executes(c -> adminActor(c, p -> StrajaRuntime.get().guards().addCheckpoint(p))))
                 .then(Commands.literal("remove")
-                        .requires(source -> source.hasPermission(CommandPermissions.SETUP))
+                        .requires(CommandAccess.of("checkpoint remove"))
                         .then(Commands.argument("id", StringArgumentType.word())
                                 .executes(c -> adminActor(c, p -> StrajaRuntime.get().guards()
                                         .removeCheckpoint(p, StringArgumentType.getString(c, "id"))))));
@@ -612,6 +624,8 @@ public final class StrajaCommands {
                             runtime.v2Consistency().check("consistency"));
                 })));
         root.then(adminOnly(setup));
+
+        root.then(adminOnly(ConfigCommand.node()));
 
         // runtime policy overrides (persisted YAML layer, live apply)
         var policy = Commands.literal("policy");
@@ -1619,18 +1633,18 @@ public final class StrajaCommands {
     private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> inspectorNode() {
         var node = Commands.literal("inspector");
         var grants = Commands.literal("grant")
-                .requires(source -> source.hasPermission(CommandPermissions.ADMIN));
+                .requires(CommandAccess.of("inspector grant"));
         grants.then(Commands.argument("player", EntityArgument.player())
                 .executes(c -> adminActor(c, p -> StrajaRuntime.get().artifactRegistry()
                         .grantLicense(p, target(c, "player"), "INSPECTOR"))));
         var revokes = Commands.literal("revoke")
-                .requires(source -> source.hasPermission(CommandPermissions.ADMIN));
+                .requires(CommandAccess.of("inspector revoke"));
         revokes.then(Commands.argument("player", EntityArgument.player())
                 .executes(c -> adminActor(c, p -> StrajaRuntime.get().artifactRegistry()
                         .revokeLicense(p, target(c, "player"), "INSPECTOR"))));
         node.then(grants).then(revokes);
         node.then(Commands.literal("list")
-                .requires(source -> source.hasPermission(CommandPermissions.ADMIN))
+                .requires(CommandAccess.of("inspector list"))
                 .executes(c -> adminActor(c, p -> StrajaRuntime.get().artifactRegistry()
                         .listLicenses(p))));
         node.then(Commands.literal("status")
@@ -1649,18 +1663,18 @@ public final class StrajaCommands {
     private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> transporterNode() {
         var node = Commands.literal("transporter");
         var grants = Commands.literal("grant")
-                .requires(source -> source.hasPermission(CommandPermissions.ADMIN));
+                .requires(CommandAccess.of("transporter grant"));
         grants.then(Commands.argument("player", EntityArgument.player())
                 .executes(c -> adminActor(c, p -> StrajaRuntime.get().artifactRegistry()
                         .grantLicense(p, target(c, "player"), "TRANSPORTER"))));
         var revokes = Commands.literal("revoke")
-                .requires(source -> source.hasPermission(CommandPermissions.ADMIN));
+                .requires(CommandAccess.of("transporter revoke"));
         revokes.then(Commands.argument("player", EntityArgument.player())
                 .executes(c -> adminActor(c, p -> StrajaRuntime.get().artifactRegistry()
                         .revokeLicense(p, target(c, "player"), "TRANSPORTER"))));
         node.then(grants).then(revokes);
         node.then(Commands.literal("list")
-                .requires(source -> source.hasPermission(CommandPermissions.ADMIN))
+                .requires(CommandAccess.of("transporter list"))
                 .executes(c -> adminActor(c, p -> StrajaRuntime.get().artifactRegistry()
                         .listLicenses(p))));
         node.then(Commands.literal("status")
@@ -1741,7 +1755,7 @@ public final class StrajaCommands {
 
     // ------------------------------------------------------------ plumbing
 
-    private static StrajaRuntime runtime(CommandSourceStack source) {
+    static StrajaRuntime runtime(CommandSourceStack source) {
         StrajaRuntime runtime = StrajaRuntime.get();
         if (runtime == null) source.sendFailure(refusal("straja.cmd.runtime_down", "straja.remedy.wait"));
         return runtime;
@@ -1749,9 +1763,7 @@ public final class StrajaCommands {
 
     private static PlayerGateway actor(CommandContext<CommandSourceStack> ctx) {
         ServerPlayer player = ctx.getSource().getPlayer();
-        return player != null
-                ? new MinecraftPlayerGateway(ctx.getSource().getServer(), player.getUUID())
-                : new ConsolePlayerGateway(ctx.getSource());
+        return player != null ? gateway(ctx, player) : new ConsolePlayerGateway(ctx.getSource());
     }
 
     private static PlayerGateway target(CommandContext<CommandSourceStack> ctx, String name) {
@@ -1808,8 +1820,34 @@ public final class StrajaCommands {
             ctx.getSource().sendFailure(refusal("straja.cmd.player_only", "straja.remedy.fix_retry"));
             return 0;
         }
-        op.accept(new MinecraftPlayerGateway(ctx.getSource().getServer(), player.getUUID()));
+        op.accept(gateway(ctx, player));
         return 1;
+    }
+
+    /**
+     * The player who runs the command. The services ask for an operator or the
+     * Commissioner; somebody who was given this command by its permission node
+     * counts as an operator for it, and only for it.
+     */
+    private static MinecraftPlayerGateway gateway(CommandContext<CommandSourceStack> ctx, ServerPlayer player) {
+        var server = ctx.getSource().getServer();
+        String command = commandOf(ctx);
+        if (!CommandAccess.isGrantedByNode(ctx.getSource(), command)) {
+            return new MinecraftPlayerGateway(server, player.getUUID());
+        }
+        return new MinecraftPlayerGateway(server, player.getUUID()) {
+            @Override public boolean isOp() { return true; }
+        };
+    }
+
+    /** The command as the permission list names it: "prison", or "checkpoint add". */
+    private static String commandOf(CommandContext<CommandSourceStack> ctx) {
+        var nodes = ctx.getNodes();
+        if (nodes.size() < 2) return "";
+        String command = nodes.get(1).getNode().getName();
+        if (nodes.size() < 3) return command;
+        String longer = command + " " + nodes.get(2).getNode().getName();
+        return CommandPermissions.rootLevels().containsKey(longer) ? longer : command;
     }
 
     private static int npcAction(CommandContext<CommandSourceStack> ctx) {
@@ -1894,7 +1932,7 @@ public final class StrajaCommands {
         if (permission < CommandPermissions.ADMIN) {
             throw new IllegalArgumentException("Unclassified admin command: " + node.getLiteral());
         }
-        return node.requires(source -> source.hasPermission(permission));
+        return node.requires(CommandAccess.of(node.getLiteral()));
     }
 
     private static int backup(CommandContext<CommandSourceStack> ctx) {
@@ -3008,31 +3046,31 @@ public final class StrajaCommands {
                     (station.budgetAccounts.isEmpty() ? Tr.t("empty") : station.budgetAccounts.toString()))));
             return 1;
         }));
-        node.then(Commands.literal("validate").requires(source -> source.hasPermission(CommandPermissions.SETUP))
+        node.then(Commands.literal("validate").requires(CommandAccess.of("station validate"))
                 .executes(c -> {
                     var errors = StrajaRuntime.get().v2Stations().validateFallbacks();
                     c.getSource().sendSystemMessage(Component.literal(errors.isEmpty() ? Tr.t("The stations are valid.") : String.join(", ", errors)));
                     return errors.isEmpty() ? 1 : 0;
                 }));
-        node.then(Commands.literal("create").requires(source -> source.hasPermission(CommandPermissions.SETUP))
+        node.then(Commands.literal("create").requires(CommandAccess.of("station create"))
                 .then(Commands.argument("id", StringArgumentType.word())
                         .then(Commands.argument("name", StringArgumentType.greedyString())
                                 .executes(c -> { StrajaRuntime.get().v2Stations().create(
                                         StringArgumentType.getString(c, "id"), StringArgumentType.getString(c, "name")); return done(c); }))));
-        node.then(Commands.literal("remove").requires(source -> source.hasPermission(CommandPermissions.SETUP))
+        node.then(Commands.literal("remove").requires(CommandAccess.of("station remove"))
                 .then(Commands.argument("id", StringArgumentType.word())
                         .executes(c -> { StrajaRuntime.get().v2Stations().remove(StringArgumentType.getString(c, "id")); return done(c); })));
-        node.then(Commands.literal("set-fallback").requires(source -> source.hasPermission(CommandPermissions.SETUP))
+        node.then(Commands.literal("set-fallback").requires(CommandAccess.of("station set-fallback"))
                 .then(Commands.argument("id", StringArgumentType.word())
                         .then(Commands.argument("fallback", StringArgumentType.word())
                                 .executes(c -> { StrajaRuntime.get().v2Stations().setFallback(
                                         StringArgumentType.getString(c, "id"), StringArgumentType.getString(c, "fallback")); return done(c); }))));
-        node.then(Commands.literal("set-jurisdiction").requires(source -> source.hasPermission(CommandPermissions.SETUP))
+        node.then(Commands.literal("set-jurisdiction").requires(CommandAccess.of("station set-jurisdiction"))
                 .then(Commands.argument("id", StringArgumentType.word())
                         .then(Commands.argument("jurisdiction", StringArgumentType.greedyString())
                                 .executes(c -> { StrajaRuntime.get().v2Stations().setJurisdictions(
                                  StringArgumentType.getString(c, "id"), java.util.List.of(StringArgumentType.getString(c, "jurisdiction"))); return done(c); }))));
-        node.then(Commands.literal("set-location").requires(source -> source.hasPermission(CommandPermissions.SETUP))
+        node.then(Commands.literal("set-location").requires(CommandAccess.of("station set-location"))
                 .then(Commands.argument("id", StringArgumentType.word())
                         .then(Commands.argument("role", StringArgumentType.word())
                                 .executes(c -> {
@@ -3045,14 +3083,14 @@ public final class StrajaCommands {
                                             StringArgumentType.getString(c, "role"), location);
                                     return done(c);
                                 }))));
-        node.then(Commands.literal("set-message-template").requires(source -> source.hasPermission(CommandPermissions.SETUP))
+        node.then(Commands.literal("set-message-template").requires(CommandAccess.of("station set-message-template"))
                 .then(Commands.argument("id", StringArgumentType.word())
                         .then(Commands.argument("key", StringArgumentType.word())
                                 .then(Commands.argument("template", StringArgumentType.greedyString())
                                         .executes(c -> { StrajaRuntime.get().v2Stations().setMessageTemplate(
                                                 StringArgumentType.getString(c, "id"), StringArgumentType.getString(c, "key"),
                                                 StringArgumentType.getString(c, "template")); return done(c); })))));
-        node.then(Commands.literal("bind-npc").requires(source -> source.hasPermission(CommandPermissions.SETUP))
+        node.then(Commands.literal("bind-npc").requires(CommandAccess.of("station bind-npc"))
                 .then(Commands.argument("npc", StringArgumentType.word())
                         .then(Commands.argument("station", StringArgumentType.word())
                                 .executes(c -> { StrajaRuntime.get().npcs().bindStation(
@@ -3099,7 +3137,7 @@ public final class StrajaCommands {
                 c.getSource().sendSystemMessage(Component.literal(event.eventId + " " + event.eventType + " attempts=" + event.attempts));
             return 1;
         }));
-        node.then(Commands.literal("test").requires(source -> source.hasPermission(CommandPermissions.SETUP)).executes(c -> {
+        node.then(Commands.literal("test").requires(CommandAccess.of("outbox test")).executes(c -> {
             String key = "outbox-test:" + StrajaRuntime.get().nowMillis();
             var event = StrajaRuntime.get().v2Outbox().enqueue("MAJOR_INCIDENT", key,
                     new com.dwurdy.straja.application.service.OutboxService.SafePayload(

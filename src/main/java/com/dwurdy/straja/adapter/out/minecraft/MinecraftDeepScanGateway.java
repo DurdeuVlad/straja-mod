@@ -23,17 +23,18 @@ import net.neoforged.neoforge.items.IItemHandler;
 /**
  * Live deep-scan: ports the prototype's {@code cpSubStacks}/{@code cpDeepScan}/
  * {@code cpScanContraband} traversal. Every non-empty stack (inventory, armor,
- * offhand, nested container items to depth 3, plus serialized-NBT fallback
+ * offhand, nested container items to the configured depth, plus serialized-NBT fallback
  * hits that enumerable APIs miss) becomes a {@link SnapshotItem} with a slot
  * path like {@code main:4>2} or {@code offhand:0>deep}.
  */
 public final class MinecraftDeepScanGateway implements DeepScanGateway {
-    private static final int MAX_DEPTH = 3;
     private static final int MAX_TAG_DEPTH = 8;
     private final MinecraftServer server;
+    private final java.util.function.IntSupplier maxDepth;
 
-    public MinecraftDeepScanGateway(MinecraftServer server) {
+    public MinecraftDeepScanGateway(MinecraftServer server, java.util.function.IntSupplier maxDepth) {
         this.server = server;
+        this.maxDepth = maxDepth;
     }
 
     @Override
@@ -253,7 +254,7 @@ public final class MinecraftDeepScanGateway implements DeepScanGateway {
     }
 
     private void scan(ItemStack stack, String slotPath, int depth, List<SnapshotItem> out) {
-        if (stack == null || stack.isEmpty() || depth > MAX_DEPTH) return;
+        if (stack == null || stack.isEmpty() || depth > maxDepth.getAsInt()) return;
         String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
         SnapshotItem row = new SnapshotItem(slotPath, id, stack.getCount(),
                 componentsTag(stack), stack.getHoverName().getString());

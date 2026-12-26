@@ -110,7 +110,8 @@ public final class LethalEventResolver {
         boolean downedOrResuscitating = event.condition() == PlayerCondition.DOWNED
                 || event.condition() == PlayerCondition.RESUSCITATING;
         if (downedOrResuscitating) {
-            if (event.category() == DamageCategory.SECOND_WEAPON_HIT) {
+            if (event.category() == DamageCategory.SECOND_WEAPON_HIT
+                    && policies.damageBehavior(event.category()) != DamageBehavior.CANCEL) {
                 return new Decision(Outcome.STRAJA_DEATH,
                         "SECOND_WEAPON_HIT_FINISHES_UNRESTRAINED_DOWNED", false);
             }

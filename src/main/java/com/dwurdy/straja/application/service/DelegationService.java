@@ -102,7 +102,7 @@ public final class DelegationService implements DelegationUseCase {
 
     @Override
     public SurfaceView surface(PlayerGateway viewer) {
-        if (!canDelegate(viewer)) {
+        if (!canDelegate(viewer) || !ctx.policies().delegationEnabled) {
             return SurfaceView.empty();
         }
         List<DigestEntry> digest = new ArrayList<>();
@@ -177,6 +177,7 @@ public final class DelegationService implements DelegationUseCase {
 
     @Override
     public synchronized void cycleMode(PlayerGateway actor, String actionName) {
+        if (delegationOff(actor)) return;
         DelegableAction action = requireAction(actor, actionName);
         if (action == null || !canDelegate(actor)) {
             if (action != null) actor.refuse("straja.delegation.not_authority", "straja.remedy.ask_commissioner");
@@ -196,6 +197,7 @@ public final class DelegationService implements DelegationUseCase {
 
     @Override
     public synchronized void cycleTimeout(PlayerGateway actor, String actionName) {
+        if (delegationOff(actor)) return;
         DelegableAction action = requireAction(actor, actionName);
         if (action == null || !canDelegate(actor)) {
             if (action != null) actor.refuse("straja.delegation.not_authority", "straja.remedy.ask_commissioner");
@@ -220,6 +222,7 @@ public final class DelegationService implements DelegationUseCase {
 
     @Override
     public synchronized void issueOrder(PlayerGateway actor, String actionName, String filter) {
+        if (delegationOff(actor)) return;
         DelegableAction action = requireAction(actor, actionName);
         if (action == null || !canDelegate(actor)) {
             if (action != null) actor.refuse("straja.delegation.not_authority", "straja.remedy.ask_commissioner");
@@ -289,8 +292,15 @@ public final class DelegationService implements DelegationUseCase {
     // The sweep
     // ------------------------------------------------------------------
 
+    private boolean delegationOff(PlayerGateway actor) {
+        if (ctx.policies().delegationEnabled) return false;
+        actor.refuse("straja.feature.off", "straja.remedy.ask_commissioner");
+        return true;
+    }
+
     @Override
     public synchronized void tick() {
+        if (!ctx.policies().delegationEnabled) return;
         long now = now();
         long sweepMillis = Math.max(5, ctx.policies().delegationSweepSeconds) * 1000L;
         if (lastSweepAt >= 0 && now - lastSweepAt < sweepMillis) return;

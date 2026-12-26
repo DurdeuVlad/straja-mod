@@ -1,4 +1,4 @@
-![Straja](https://media.forgecdn.net/attachments/2500/273/straja-banner-versions-png.png)
+![Straja](https://media.forgecdn.net/attachments/2448/619/banner-png.png)
 
 **Straja turns a roleplay server's police into a working institution.** NPC officials staff a station, players apply, sit an exam and earn wages in real coins, patrols arrest wanted players, and prisoners serve sentences, pay bail or appeal. It keeps running when no admin is online.
 
@@ -41,19 +41,31 @@ Most police mods add handcuffs and a `/jail` command. Straja adds everything aro
 
 - **Setup in three commands:** `/straja setup here`, `/straja setup patrol`, `/straja setup npcs`. `/straja setup` always shows a checklist of what is left.
 - **Admin tools as items:** NPC Wand, Patrol Wand, Survey Rod, Prison Marker, Room Marker and NPC Cloner. Every use is re-checked on the server, so a stolen wand does nothing.
-- **Tune it live:** about 120 rules change in game with `/straja policy set`, no restart. Everything else is in `straja-server.toml`.
+- **Change it from the game:** `/straja config` shows, explains and changes over 400 settings, from the console and command blocks too. Changes apply at once.
 - **Coins included, or bring your own:** Straja has bronze, brass, silver and gold coins. Set any four item IDs to use another mod's coins or vanilla items.
 - **Payroll for anyone:** put a judge, a mayor or a builder on a wage with `/straja payroll`.
 - **Letters:** send a summons, an order or a parcel with `/straja letter`. It waits until the player is online.
 - **Audited and backed up:** arrests, payments, promotions and admin actions go to an audit log; `/straja backup` snapshots the data.
-- **No scripting runtime:** native NeoForge. No KubeJS, no CustomNPCs needed. CustomNPCs hosts are supported if you already use them.
+- **No scripting runtime:** a native mod. No KubeJS, no CustomNPCs needed. CustomNPCs hosts are supported if you already use them.
 - **Console and RCON** can arrest, release, change policies, declare an emergency and make backups.
+
+## Make it your own
+
+You need no code and no scripts, and an update never changes how your server plays.
+
+- **Switch off what you don't want:** the exam, manhunts, parole, bribes, digging out, prison jobs, activity reports, army units, bounties and more each have a switch.
+- **Presets:** `/straja config preset apply simple-jail confirm` leaves just guards, cuffs, fines, cells and sentences. Undo it with one command.
+- **Modpacks:** ship `config/straja-server.toml`, or your own presets in `config/straja/presets/`.
+- **Permissions:** every command has a node for LuckPerms and similar mods, such as `straja.command.prison`. Without one, op levels decide.
+- **Your words:** reword any message in `config/straja/lang/<language>.json`.
+- **Your items:** contraband, masks, coins and diggable blocks take item ids, tags and whole mods.
 
 ## Requirements
 
-- Minecraft **1.21.1**, NeoForge **21.1.x**, Java 21
+- Minecraft **1.21.1** with NeoForge **21.1.x** and Java 21, or
+- Minecraft **1.20.1** with Forge **47.1.10** or newer (or NeoForge for 1.20.1) and Java 17
 - No other mod is required
-- Optional: [Envelope](https://www.curseforge.com/minecraft/mc-mods/envelope) 0.6.2+, to deliver official mail to mailboxes
+- Optional: [Envelope](https://www.curseforge.com/minecraft/mc-mods/envelope) 0.6.2+, to deliver official mail to mailboxes (1.21.1 only)
 - Optional: Vampirism. When it is present, vampires use Vampirism's own downed and resurrection rules.
 
 Install Straja on the server and on every client: it adds items, NPCs and screens.

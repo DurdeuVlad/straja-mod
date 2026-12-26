@@ -511,4 +511,14 @@ class LaborCampServiceTest {
         prison.tick();
         assertEquals(PrisonerStatus.IN_CAMP, reg().status); // still in custody
     }
+
+    @Test
+    void newCampsStartWithTheConfiguredFreedomPrice() {
+        assertTrue(camps.register(boss, "before", "Before", "0,50,0", "10,60,10"));
+        ctx.policies().laborFreedomPriceMode = "fines_multiplier";
+        assertTrue(camps.register(boss, "after", "After", "20,50,0", "30,60,10"));
+        var store = ctx.laborCamps().read();
+        assertEquals("FLAT", String.valueOf(store.camp("before").freedomMode));
+        assertEquals("FINES_MULTIPLIER", String.valueOf(store.camp("after").freedomMode));
+    }
 }

@@ -1802,7 +1802,7 @@ final class TestCommands {
         // lift the surface outside local, regardless of configuration.
         if (runtime == null || !runtime.policies().testCommandsEnabled
                 || !runtime.policies().isLocalEnvironment()
-                || !ctx.getSource().hasPermission(StrajaCommands.requiredPermission("test"))) {
+                || !CommandAccess.may(ctx.getSource(), "test")) {
             ctx.getSource().sendFailure(Component.literal(
                     "Test commands disabled (testing.enableTestCommands, local environment only)."));
             return null;

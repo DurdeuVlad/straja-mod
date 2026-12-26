@@ -308,4 +308,23 @@ class PrisonJobServiceTest {
         assertTrue(ctx.dispatch().read().calls.stream().noneMatch(
                 c -> c.sourceId.startsWith("inspect:")));
     }
+
+    @Test
+    void jobsAndTradesCanBeTurnedOffOneByOne() {
+        ctx.policies().jobsTradeEnabled = false;
+        var other = secondPrisoner();
+        jobs.tradeOffer(inmate, other.name(), 5);
+        assertTrue(inmate.lastMessage().contains("turned off"), inmate.lastMessage());
+        jobs.iou(inmate, other.name(), "a favor");
+        assertTrue(inmate.lastMessage().contains("turned off"), inmate.lastMessage());
+
+        inmate.give(ItemSpec.of("minecraft:bread", 8));
+        assertTrue(jobs.onPostClick(inmate, "minecraft:overworld", 4, 61, 4), "work still pays");
+        assertEquals(6, laborOf(inmate));
+
+        ctx.policies().jobsEnabled = false;
+        assertFalse(jobs.onPostClick(inmate, "minecraft:overworld", 4, 61, 4), "the block acts normally");
+        jobs.jobStatus(inmate);
+        assertTrue(inmate.lastMessage().contains("turned off"), inmate.lastMessage());
+    }
 }

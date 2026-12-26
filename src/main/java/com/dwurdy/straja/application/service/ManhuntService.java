@@ -52,6 +52,10 @@ public final class ManhuntService {
                                             String dimension, double x, double y, double z,
                                             String originLabel, String sourceId) {
         if (runners == null || runners.isEmpty()) return null;
+        if (!ctx.policies().manhuntEnabled) {
+            flagWithoutHunt(runners);
+            return null;
+        }
         ManhuntStore data = store();
         ManhuntRecord hunt = new ManhuntRecord();
         hunt.id = data.nextHuntId();
@@ -91,6 +95,18 @@ public final class ManhuntService {
                     + "order: %s min.", hunt.id, Math.max(1, ctx.policies().manhuntMinutes)));
         }
         return hunt;
+    }
+
+    /** Manhunts are off: the runners are wanted at once, as after a hunt that went cold. */
+    private void flagWithoutHunt(List<ManhuntRecord.Runner> runners) {
+        for (ManhuntRecord.Runner r : runners) {
+            if (r == null || r.uuid == null || r.uuid.isBlank()) continue;
+            if (bolos != null) {
+                bolos.flagSystem(r.uuid, r.name, Tr.t("escape from custody"));
+            }
+            PlayerGateway p = onlineByUuid(r.uuid);
+            if (p != null) p.tell(Tr.t("§cYou are on the run; there is an arrest warrant for you."));
+        }
     }
 
     /** Periodic sweep (20-tick): decaying hints, cool-off, closure. */

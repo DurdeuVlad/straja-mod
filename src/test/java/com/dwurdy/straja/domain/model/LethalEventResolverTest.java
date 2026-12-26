@@ -122,4 +122,13 @@ class LethalEventResolverTest {
         assertEquals(LethalEventResolver.Outcome.STRAJA_DOWNED,
                 LethalEventResolver.resolve(fall, policies).outcome());
     }
+
+    @Test
+    void secondHitCanBeSetToSpareTheTarget() {
+        policies.secondWeaponHitBehavior = "CANCEL";
+        var decision = resolve(PlayerCondition.DOWNED, CustodyStatus.FREE,
+                RestraintStatus.NONE, DamageCategory.SECOND_WEAPON_HIT, false, false, false);
+
+        assertTrue(decision.cancelVanillaDeath());
+    }
 }

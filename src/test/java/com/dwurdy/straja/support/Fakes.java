@@ -647,7 +647,7 @@ public final class Fakes {
                 policies, clock, new SeqIds(), server,
                 new SavedPlayerStateRepository(access),
                 new SavedStores.Setup(access),
-                new SavedStores.Audit(access, policies.auditRetentionLimit),
+                new SavedStores.Audit(access, () -> policies.auditRetentionLimit),
                 new SavedStores.Inbox(access),
                 new SavedStores.Missions(access),
                 new SavedStores.Fines(access),

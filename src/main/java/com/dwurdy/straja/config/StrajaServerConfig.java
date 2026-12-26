@@ -13,7 +13,7 @@ import java.util.List;
  * (checkpoints, locations) live in SavedData, not here.
  */
 public final class StrajaServerConfig {
-    private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
+    private static final SettingsBuilder B = new SettingsBuilder();
 
     public static final ModConfigSpec.ConfigValue<String> LANGUAGE;
     public static final ModConfigSpec.BooleanValue PLAYER_LANGUAGE;
@@ -435,19 +435,63 @@ public final class StrajaServerConfig {
     public static final ModConfigSpec.BooleanValue DEBUG_ALLOW_COMMISSIONER_OVERRIDE;
     public static final ModConfigSpec.BooleanValue TEST_COMMANDS_ENABLED;
 
+    public static final ModConfigSpec.IntValue COMMAND_ADMIN_LEVEL;
+    public static final ModConfigSpec.IntValue COMMAND_SETUP_LEVEL;
+    public static final ModConfigSpec.BooleanValue QUIZ_ENABLED;
+    public static final ModConfigSpec.BooleanValue MANHUNT_ENABLED;
+    public static final ModConfigSpec.IntValue MANHUNT_RETENTION_LIMIT;
+    public static final ModConfigSpec.IntValue TRANSFER_RETENTION_LIMIT;
+    public static final ModConfigSpec.BooleanValue PAROLE_ENABLED;
+    public static final ModConfigSpec.BooleanValue ESCAPE_DISGUISE_ENABLED;
+    public static final ModConfigSpec.BooleanValue ESCAPE_BRIBES_ENABLED;
+    public static final ModConfigSpec.BooleanValue ESCAPE_LOCK_BREAKING_ENABLED;
+    public static final ModConfigSpec.BooleanValue ESCAPE_DIGGING_ENABLED;
+    public static final ModConfigSpec.BooleanValue JOBS_TRADE_ENABLED;
+    public static final ModConfigSpec.BooleanValue JOBS_ENABLED;
+    public static final ModConfigSpec.BooleanValue DISPATCH_ENABLED;
+    public static final ModConfigSpec.BooleanValue REPORTS_ENABLED;
+    public static final ModConfigSpec.BooleanValue AUDIENCES_ENABLED;
+    public static final ModConfigSpec.BooleanValue DELEGATION_ENABLED;
+    public static final ModConfigSpec.IntValue DELEGATION_SWEEP_SECONDS;
+    public static final ModConfigSpec.IntValue DELEGATION_TIMEOUT_HOURS;
+    public static final ModConfigSpec.BooleanValue ARMY_ENABLED;
+    public static final ModConfigSpec.IntValue ARMY_AUTO_INTERVAL_MINUTES;
+    public static final ModConfigSpec.IntValue ARMY_MUSTER_DELAY_MINUTES;
+    public static final ModConfigSpec.IntValue ARMY_ACTIVE_WINDOW_MINUTES;
+    public static final ModConfigSpec.DoubleValue WHIP_DAMAGE;
+    public static final ModConfigSpec.DoubleValue WHIP_KNOCKBACK;
+    public static final ModConfigSpec.IntValue NESTED_CONTAINER_DEPTH;
+    public static final ModConfigSpec.DoubleValue DOCUMENT_INSPECT_RADIUS;
+    public static final ModConfigSpec.DoubleValue WITNESS_RADIUS;
+    public static final ModConfigSpec.IntValue BOUNTY_MIN_POSTER_RANK;
+    public static final ModConfigSpec.DoubleValue PATROL_CUFF_RANGE;
+    public static final ModConfigSpec.DoubleValue PATROL_MELEE_RANGE;
+    public static final ModConfigSpec.DoubleValue PATROL_MELEE_STOP_HEALTH;
+    public static final ModConfigSpec.IntValue BOARD_POSTING_DAYS;
+    public static final ModConfigSpec.DoubleValue BOARD_REACH;
+    public static final ModConfigSpec.DoubleValue RESUSCITATION_DISTANCE;
+    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> GRADE_NAMES;
+
     public static final ModConfigSpec SPEC;
+    /** {@code section.key} of the settings that are read once, when the server starts. */
+    static final java.util.Set<String> AFTER_RESTART;
+    /** {@code section.key} of the settings that no command changes. */
+    static final java.util.Set<String> FILE_ONLY;
 
     static {
         // The file ships in English; toPolicies() shows the shipped names and
         // questions in the configured language and keeps custom ones.
         var defaults = new StrajaPolicies();
 
-        B.push("general");
+        B.sectionComment(
+                "Change settings in this file, or in game with /straja config.",
+                "Every setting applies at once, unless its comment names a restart.",
+                "Item, block and entity lists take ids, #tags, modid:* and *.").push("general");
         LANGUAGE = B.comment(
                         "Language of the text everyone shares: books, letters, records.",
                         "en_us and ro_ro ship with the mod. For another language, or to reword",
                         "messages, add config/straja/lang/<language>.json: it maps the English",
-                        "text of a message to your text. Applies after a server restart.")
+                        "text of a message to your text. Books already written keep their language.")
                 .define("language", StrajaLanguage.ENGLISH, StrajaLanguage::isLanguageCode);
         PLAYER_LANGUAGE = B.comment(
                         "Show desks, forms and chat in the language of each player's",
@@ -458,34 +502,40 @@ public final class StrajaServerConfig {
         B.pop();
 
         B.push("identity");
-        COMMISSIONER_NAME = B.comment("Configured commissioner account name (local fallback only). "
-                        + "Prefer /straja setup commissioner — no name ships by default.")
+        COMMISSIONER_NAME = B.fileOnly("Configured commissioner account name (local fallback only). "
+                        + "Prefer /straja setup commissioner; no name ships by default.")
                 .define("commissionerName", "");
-        COMMISSIONER_UUID = B.comment("Canonical commissioner UUID. Required outside local environments.")
+        COMMISSIONER_UUID = B.fileOnly("Canonical commissioner UUID. Required outside local environments.")
                 .define("commissionerUuid", "");
         COMMISSIONER_TITLE = B.comment("Display title for the commissioner in rules/status text.")
                 .define("commissionerTitle", defaults.commissionerTitle);
         NATIVE_FACTION_MAX_LENGTH = B.comment(
                         "Maximum length of a player's self-declared native faction name.")
                 .defineInRange("nativeFactionMaxLength", defaults.nativeFactionMaxLength, 4, 200);
-        REQUIRE_UUID = B.define("requireUuid", false);
-        ALLOW_NAME_FALLBACK = B.define("allowNameFallback", true);
-        ENVIRONMENT = B.comment("local | staging | production").define("environment", "local");
+        REQUIRE_UUID = B.fileOnly(
+                        "true: the commissioner is recognised by UUID only, never by name.")
+                .define("requireUuid", false);
+        ALLOW_NAME_FALLBACK = B.fileOnly(
+                        "Lets a commissioner without a set UUID be recognised by account name in the local environment.")
+                .define("allowNameFallback", true);
+        ENVIRONMENT = B.fileOnly("local, staging or production. Outside local, test and debug commands stay off.").define("environment", "local");
         B.pop();
 
         B.push("npc");
-        NPC_PROVIDER_MODE = B.comment(
+        NPC_PROVIDER_MODE = B.afterRestart(
                         "customnpcs is the player-facing provider. desk-menu serves canonically bound",
                         "hosts as chest-menu desks. debug-text is a diagnostic mirror only.")
                 .define("providerMode", defaults.npcProviderMode,
                         StrajaServerConfig::isNpcProviderMode);
-        NPC_DEBUG_TEXT_ENABLED = B.comment(
+        NPC_DEBUG_TEXT_ENABLED = B.afterRestart(
                         "Explicitly permits the debug-text provider; it never becomes a normal player surface.")
                 .define("debugTextEnabled", defaults.npcDebugTextEnabled);
         NPC_SOLDIER_COINS_MIN = B.comment(
-                        "Brass coins a fallen officer drops — farming soldiers pays.")
+                        "Brass coins a fallen officer drops; farming soldiers pays.")
                 .defineInRange("soldierCoinsMin", defaults.npcSoldierCoinsMin, 0, 640);
-        NPC_SOLDIER_COINS_MAX = B.defineInRange("soldierCoinsMax", defaults.npcSoldierCoinsMax, 0, 640);
+        NPC_SOLDIER_COINS_MAX = B.comment(
+                        "Most Brass coins a fallen officer drops.")
+                .defineInRange("soldierCoinsMax", defaults.npcSoldierCoinsMax, 0, 640);
         NPC_SOLDIER_XP = B.comment("Experience a fallen officer yields.")
                 .defineInRange("soldierXp", defaults.npcSoldierXp, 0, 1000);
         B.pop();
@@ -527,12 +577,12 @@ public final class StrajaServerConfig {
                 .defineInRange("pendingMaturationHours", defaults.artifactPendingHours, 0, 8760);
         ARTIFACT_SERIAL_PREFIX = B.comment(
                         "Serial prefix for authentic registry marks (displayed as #<prefix><n>).",
-                        "Must not be FRG- — that namespace belongs to forged shadow records.")
+                        "Must not be FRG-; that namespace belongs to forged shadow records.")
                 .define("serialPrefix", defaults.artifactSerialPrefix,
                         StrajaServerConfig::isSafeSerialPrefix);
         ARTIFACT_REGULATED_ITEMS = B.comment(
-                        "Item ids classified as regulated weapons on registration and",
-                        "(in a later milestone) required to be registered at checkpoints.")
+                        "Items (ids, #tags, modid:*, *) that count as regulated weapons and",
+                        "have to be registered at checkpoints.")
                 .defineListAllowEmpty(List.of("regulatedItemIds"),
                         new java.util.ArrayList<>(defaults.artifactRegulatedItemIds),
                         () -> "examplemod:rifle", StrajaServerConfig::isNonBlankString);
@@ -558,7 +608,7 @@ public final class StrajaServerConfig {
                 .defineInRange("anvilXpUnlicensed", defaults.forgeryAnvilXpUnlicensed, 0, 30);
         FORGERY_EXEMPLAR_REQUIRED = B.comment(
                         "Document forgery requires a genuine registered document in",
-                        "the smithing table's template slot — can't fake what's never",
+                        "the smithing table's template slot; can't fake what's never",
                         "been held. Disable to allow free-form copying.")
                 .define("exemplarRequired", defaults.forgeryExemplarRequired);
         B.pop();
@@ -568,8 +618,14 @@ public final class StrajaServerConfig {
                         "Gate scanners validate carried artifact markings: unmarked",
                         "regulated items, malformed marks, and crude forgeries get",
                         "flagged/seized and their holders flagged wanted. Plausible-",
-                        "format marks still pass — only trained eyes catch those.")
+                        "format marks still pass; only trained eyes catch those.")
                 .define("artifactScanAtGates", defaults.artifactScanAtGates);
+        NESTED_CONTAINER_DEPTH = B.comment(
+                        "How deep checkpoints look into containers inside containers. 0: only the inventory itself.")
+                .defineInRange("nestedContainerDepth", defaults.nestedContainerDepth, 0, 8);
+        DOCUMENT_INSPECT_RADIUS = B.comment(
+                        "How close a guard must stand to check the documents of a player, in blocks.")
+                .defineInRange("inspectRadiusBlocks", defaults.documentInspectRadius, 1.0, 64.0);
         B.pop();
 
         B.push("timers");
@@ -577,7 +633,9 @@ public final class StrajaServerConfig {
                         "Pause before the next checkpoint opens. The first round of a shift has no pause",
                         "in FREE_BEAT mode, unless an emergency limits the rounds.")
                 .defineInRange("checkpointUnlockMinutes", 5, 1, 1440);
-        CHECKPOINT_DEADLINE_MINUTES = B.defineInRange("checkpointDeadlineMinutes", 30, 1, 1440);
+        CHECKPOINT_DEADLINE_MINUTES = B.comment(
+                        "Minutes a guard has to reach the next checkpoint once it is open.")
+                .defineInRange("checkpointDeadlineMinutes", 30, 1, 1440);
         PATROL_MIN_CHECKPOINTS = B.comment(
                         "Minimum placed checkpoints required before a patrol shift can start.")
                 .defineInRange("patrolMinCheckpoints", 2, 1, 64);
@@ -593,99 +651,211 @@ public final class StrajaServerConfig {
                 .defineInRange("patrolMaxCheckpoints", 16, 1, 128);
         SERVICE_BLOCK_MINUTES = B.comment(
                         "Duty-time interval that earns one service point",
-                        "(promotion credit). Salary accrues separately — see [salary].")
+                        "(promotion credit). Salary accrues separately; see [salary].")
                 .defineInRange("serviceBlockMinutes", 10, 1, 60);
-        FOOD_COOLDOWN_MINUTES = B.defineInRange("foodCooldownMinutes", 30, 1, 1440);
-        QUIZ_COOLDOWN_MINUTES = B.defineInRange("quizCooldownMinutes", 10, 0, 1440);
-        RESIGNATION_COOLDOWN_DAYS = B.defineInRange("resignationCooldownDays", 7, 0, 365);
-        RESIGNATION_NOTICE_MINUTES = B.defineInRange("resignationNoticeMinutes", 15, 0, 1440);
+        FOOD_COOLDOWN_MINUTES = B.comment(
+                        "Minutes between two food rations from the Secretary.")
+                .defineInRange("foodCooldownMinutes", 30, 1, 1440);
+        QUIZ_COOLDOWN_MINUTES = B.comment(
+                        "Minutes a player waits after a failed exam before trying again. 0: no wait.")
+                .defineInRange("quizCooldownMinutes", 10, 0, 1440);
+        RESIGNATION_COOLDOWN_DAYS = B.comment(
+                        "Real days a member who resigned waits before applying again. 0: no wait.")
+                .defineInRange("resignationCooldownDays", 7, 0, 365);
+        RESIGNATION_NOTICE_MINUTES = B.comment(
+                        "Minutes of notice between asking to resign and signing it. 0: no notice.")
+                .defineInRange("resignationNoticeMinutes", 15, 0, 1440);
         B.pop();
 
         B.push("mission");
-        MISSION_MIN_MINUTES = B.defineInRange("minMinutes", 1, 1, 10080);
-        MISSION_MAX_MINUTES = B.defineInRange("maxMinutes", 240, 1, 10080);
-        MISSION_MAX_SCHEDULE_DAYS = B.defineInRange("maxScheduleDays", 7, 0, 365);
-        MISSION_MAX_REWARD = B.defineInRange("maxReward", defaults.missionMaxReward, 0, 1000000);
-        MISSION_MAX_XP_REWARD = B.defineInRange("maxXpReward", 12, 0, 100000);
-        MISSION_MAX_COPIES_PER_DRAFT = B.defineInRange("maxCopiesPerDraft", 4, 1, 64);
-        MISSION_MAX_REWARD_POOL = B.defineInRange("maxRewardPool", defaults.missionMaxRewardPool, 0, 1000000);
-        MISSION_MAX_REWARD_PER_ISSUER_PER_DAY = B.defineInRange("maxRewardPerIssuerPerDay",
+        MISSION_MIN_MINUTES = B.comment(
+                        "Shortest time limit a mission may have, in minutes.")
+                .defineInRange("minMinutes", 1, 1, 10080);
+        MISSION_MAX_MINUTES = B.comment(
+                        "Longest time limit a mission may have, in minutes.")
+                .defineInRange("maxMinutes", 240, 1, 10080);
+        MISSION_MAX_SCHEDULE_DAYS = B.comment(
+                        "How many days ahead a mission may be scheduled. 0: only for now.")
+                .defineInRange("maxScheduleDays", 7, 0, 365);
+        MISSION_MAX_REWARD = B.comment(
+                        "Highest coin reward of one mission, in base units (bronze = 1).")
+                .defineInRange("maxReward", defaults.missionMaxReward, 0, 1000000);
+        MISSION_MAX_XP_REWARD = B.comment(
+                        "Highest experience reward of one mission.")
+                .defineInRange("maxXpReward", 12, 0, 100000);
+        MISSION_MAX_COPIES_PER_DRAFT = B.comment(
+                        "How many players one mission draft can be handed to.")
+                .defineInRange("maxCopiesPerDraft", 4, 1, 64);
+        MISSION_MAX_REWARD_POOL = B.comment(
+                        "Highest total reward of all copies of one mission draft, in base units.")
+                .defineInRange("maxRewardPool", defaults.missionMaxRewardPool, 0, 1000000);
+        MISSION_MAX_REWARD_PER_ISSUER_PER_DAY = B.comment(
+                        "Most reward one officer may promise per day, in base units.")
+                .defineInRange("maxRewardPerIssuerPerDay",
                 defaults.missionMaxRewardPerIssuerPerDay, 0, 1000000);
-        MISSION_MAX_ACTIVE_PER_PLAYER = B.defineInRange("maxActivePerPlayer", 3, 1, 64);
-        MISSION_DEFAULT_MIN_RANK = B.defineInRange("defaultMinimumRank", 1, 0, 4);
-        MISSION_MAX_ASSIGNEES = B.defineInRange("maxAssignees", 4, 1, 64);
-        MISSION_RETENTION_LIMIT = B.defineInRange("retentionLimit", 200, 1, 10000);
+        MISSION_MAX_ACTIVE_PER_PLAYER = B.comment(
+                        "How many missions a player may have open at the same time.")
+                .defineInRange("maxActivePerPlayer", 3, 1, 64);
+        MISSION_DEFAULT_MIN_RANK = B.comment(
+                        "Rank a new mission asks for unless its author changes it (0 = anyone, 4 = Captain).")
+                .defineInRange("defaultMinimumRank", 1, 0, 4);
+        MISSION_MAX_ASSIGNEES = B.comment(
+                        "How many players may work on one shared mission.")
+                .defineInRange("maxAssignees", 4, 1, 64);
+        MISSION_RETENTION_LIMIT = B.comment(
+                        "How many finished missions are kept before the oldest are dropped.")
+                .defineInRange("retentionLimit", 200, 1, 10000);
         MISSION_QUICK_CREATE_ENABLED = B.comment("Enables /straja mission create (one-step secretary issue).")
                 .define("quickCreateEnabled", true);
         MISSION_QUICK_CREATE_LOCAL_ONLY = B.comment("Restricts quick create to the local environment.")
                 .define("quickCreateLocalOnly", true);
         MISSION_REWARD_OVERRIDE_MARGIN = B.comment(
-                        "Fraction above the §13 calculated reward that triggers",
+                        "Fraction above the calculated reward that triggers",
                         "the mandatory-reason override gate (0.25 = +25%).")
                 .defineInRange("rewardOverrideMargin", defaults.missionRewardOverrideMargin, 0.0, 10.0);
+        BOARD_POSTING_DAYS = B.comment(
+                        "Real days a mission hangs on the mission board.")
+                .defineInRange("boardPostingDays", defaults.missionBoardPostingDays, 1, 365);
+        BOARD_REACH = B.comment(
+                        "How close a player must stand to the mission board to use it, in blocks.")
+                .defineInRange("boardReachBlocks", defaults.missionBoardReach, 1.0, 64.0);
         B.pop();
 
         B.push("incidents");
-        INCIDENTS_ENABLED = B.define("enabled", defaults.incidentsEnabled);
-        INCIDENT_CITIZEN_REPORT_COOLDOWN_SECONDS = B.defineInRange(
+        INCIDENTS_ENABLED = B.comment(
+                        "Incident reports: players report trouble and guards respond to it.")
+                .define("enabled", defaults.incidentsEnabled);
+        INCIDENT_CITIZEN_REPORT_COOLDOWN_SECONDS = B.comment(
+                        "Seconds a player waits between two incident reports. 0: no wait.")
+                .defineInRange(
                 "citizenReportCooldownSeconds", defaults.incidentCitizenReportCooldownSeconds, 0, 86400);
-        INCIDENT_MAX_ACTIVE_CITIZEN_REPORTS = B.defineInRange(
+        INCIDENT_MAX_ACTIVE_CITIZEN_REPORTS = B.comment(
+                        "How many open incident reports one player may have.")
+                .defineInRange(
                 "maxActiveCitizenReports", defaults.incidentMaxActiveCitizenReports, 1, 100);
-        INCIDENT_DEFAULT_EXPIRATION_SECONDS = B.defineInRange(
+        INCIDENT_DEFAULT_EXPIRATION_SECONDS = B.comment(
+                        "Seconds until an incident that nobody took closes by itself.")
+                .defineInRange(
                 "defaultExpirationSeconds", defaults.incidentDefaultExpirationSeconds, 30, 604800);
-        INCIDENT_MAX_SUPPORTING_GUARDS = B.defineInRange(
+        INCIDENT_MAX_SUPPORTING_GUARDS = B.comment(
+                        "How many guards may join the one who leads an incident.")
+                .defineInRange(
                 "maxSupportingGuards", defaults.incidentMaxSupportingGuards, 0, 32);
-        INCIDENT_MAX_DESCRIPTION_LENGTH = B.defineInRange(
+        INCIDENT_MAX_DESCRIPTION_LENGTH = B.comment(
+                        "Longest description of an incident, in characters.")
+                .defineInRange(
                 "maxDescriptionLength", defaults.incidentMaxDescriptionLength, 1, 4000);
-        WHISTLE_ENABLED = B.define("whistleEnabled", defaults.whistleEnabled);
-        WHISTLE_COOLDOWN_SECONDS = B.defineInRange(
+        WHISTLE_ENABLED = B.comment(
+                        "The alarm whistle calls other guards for help.")
+                .define("whistleEnabled", defaults.whistleEnabled);
+        WHISTLE_COOLDOWN_SECONDS = B.comment(
+                        "Seconds between two blows of the alarm whistle. 0: no wait.")
+                .defineInRange(
                 "whistleCooldownSeconds", defaults.whistleCooldownSeconds, 0, 86400);
-        WHISTLE_SOUND_RADIUS = B.defineInRange(
+        WHISTLE_SOUND_RADIUS = B.comment(
+                        "How far the alarm whistle is heard, in blocks.")
+                .defineInRange(
                 "whistleSoundRadius", defaults.whistleSoundRadius, 1.0, 256.0);
         B.pop();
 
         B.push("bolo");
-        BOLOS_ENABLED = B.define("enabled", defaults.bolosEnabled);
-        BOLO_MINIMUM_ISSUER_RANK = B.defineInRange(
+        BOLOS_ENABLED = B.comment(
+                        "Wanted notices (BOLO): guards mark players that should be watched or arrested.")
+                .define("enabled", defaults.bolosEnabled);
+        BOLO_MINIMUM_ISSUER_RANK = B.comment(
+                        "Lowest rank that may write a wanted notice (1 = Trainee, 2 = Guard, 3 = Lieutenant, 4 = Captain).")
+                .defineInRange(
                 "minimumIssuerRank", defaults.boloMinimumIssuerRank, 1, 4);
-        BOLO_CANCELLATION_MINIMUM_RANK = B.defineInRange(
+        BOLO_CANCELLATION_MINIMUM_RANK = B.comment(
+                        "Lowest rank that may cancel a wanted notice (1 = Trainee, 2 = Guard, 3 = Lieutenant, 4 = Captain).")
+                .defineInRange(
                 "cancellationMinimumRank", defaults.boloCancellationMinimumRank, 1, 4);
-        BOLO_DEFAULT_EXPIRATION_SECONDS = B.defineInRange(
+        BOLO_DEFAULT_EXPIRATION_SECONDS = B.comment(
+                        "Seconds until a wanted notice runs out.")
+                .defineInRange(
                 "defaultExpirationSeconds", defaults.boloDefaultExpirationSeconds, 30, 604800);
-        BOLO_MAX_REASON_LENGTH = B.defineInRange(
+        BOLO_MAX_REASON_LENGTH = B.comment(
+                        "Longest reason on a wanted notice, in characters.")
+                .defineInRange(
                 "maxReasonLength", defaults.boloMaxReasonLength, 1, 4000);
-        BOLO_MAX_ACTIVE_PER_SUBJECT = B.defineInRange(
+        BOLO_MAX_ACTIVE_PER_SUBJECT = B.comment(
+                        "How many wanted notices one player may have at the same time.")
+                .defineInRange(
                 "maxActivePerSubject", defaults.boloMaxActivePerSubject, 1, 100);
         B.pop();
 
         B.push("evidence");
-        EVIDENCE_ENABLED = B.define("enabled", defaults.evidenceEnabled);
-        SEARCH_RANGE_BLOCKS = B.defineInRange(
+        EVIDENCE_ENABLED = B.comment(
+                        "Guards can seize items as evidence and keep a chain of custody.")
+                .define("enabled", defaults.evidenceEnabled);
+        SEARCH_RANGE_BLOCKS = B.comment(
+                        "How close a guard must stand to a player to search them, in blocks.")
+                .defineInRange(
                 "searchRangeBlocks", defaults.searchRangeBlocks, 1.0, 32.0);
-        EVIDENCE_MAX_REASON_LENGTH = B.defineInRange(
+        EVIDENCE_MAX_REASON_LENGTH = B.comment(
+                        "Longest note on a piece of evidence, in characters.")
+                .defineInRange(
                 "maxReasonLength", defaults.evidenceMaxReasonLength, 1, 4000);
         B.pop();
 
         B.push("automark");
-        AUTO_MARK_KILLS = B.define("kills", defaults.autoMarkKills);
-        AUTO_MARK_WITNESS_ONLY = B.define("witnessOnly", defaults.autoMarkWitnessOnly);
-        AUTO_BOUNTY_ENABLED = B.define("bountyEnabled", defaults.autoBountyEnabled);
-        AUTO_BOUNTY_AMOUNT = B.defineInRange("bountyAmount", defaults.autoBountyAmount, 0, 1000000);
-        AUTO_BOUNTY_AFTER_HOURS = B.defineInRange("bountyAfterHours", defaults.autoBountyAfterHours, 0, 720);
+        AUTO_MARK_KILLS = B.comment(
+                        "A player who kills another player unlawfully becomes wanted by itself.")
+                .define("kills", defaults.autoMarkKills);
+        AUTO_MARK_WITNESS_ONLY = B.comment(
+                        "Only mark the killer when a guard or another player was near enough to see it.")
+                .define("witnessOnly", defaults.autoMarkWitnessOnly);
+        AUTO_BOUNTY_ENABLED = B.comment(
+                        "A player who stays wanted long enough gets a bounty by itself.")
+                .define("bountyEnabled", defaults.autoBountyEnabled);
+        AUTO_BOUNTY_AMOUNT = B.comment(
+                        "Size of that automatic bounty, in base units. Kept inside bounty.minAmount and bounty.maxAmount.")
+                .defineInRange("bountyAmount", defaults.autoBountyAmount, 0, 1000000);
+        AUTO_BOUNTY_AFTER_HOURS = B.comment(
+                        "Real hours a player must stay wanted before the automatic bounty is posted.")
+                .defineInRange("bountyAfterHours", defaults.autoBountyAfterHours, 0, 720);
+        WITNESS_RADIUS = B.comment(
+                        "How close somebody must be to a killing to have seen it, in blocks.")
+                .defineInRange("witnessRadiusBlocks", defaults.witnessRadius, 1.0, 256.0);
         B.pop();
 
         B.push("frisk");
-        FRISK_ENABLED = B.define("enabled", defaults.friskEnabled);
-        FRISK_RANGE = B.defineInRange("range", defaults.friskRange, 1.0, 32.0);
-        FRISK_OFFER_SECONDS = B.defineInRange("offerSeconds", defaults.friskOfferSeconds, 5, 300);
-        FRISK_COOLDOWN_SECONDS = B.defineInRange("cooldownSeconds", defaults.friskCooldownSeconds, 0, 600);
+        FRISK_ENABLED = B.comment(
+                        "Guards can ask a player for a search, and the player can agree or refuse.")
+                .define("enabled", defaults.friskEnabled);
+        FRISK_RANGE = B.comment(
+                        "How close the guard must stand to ask, in blocks.")
+                .defineInRange("range", defaults.friskRange, 1.0, 32.0);
+        FRISK_OFFER_SECONDS = B.comment(
+                        "Seconds the player has to answer.")
+                .defineInRange("offerSeconds", defaults.friskOfferSeconds, 5, 300);
+        FRISK_COOLDOWN_SECONDS = B.comment(
+                        "Seconds before the same player can be asked again.")
+                .defineInRange("cooldownSeconds", defaults.friskCooldownSeconds, 0, 600);
         B.pop();
 
         B.push("patrol");
-        PATROL_ENABLED = B.define("enabled", defaults.patrolOfficerEnabled);
-        PATROL_POST_RADIUS = B.defineInRange("postRadius", defaults.patrolPostRadius, 4.0, 128.0);
-        PATROL_SCAN_RANGE = B.defineInRange("scanRange", defaults.patrolScanRange, 4.0, 128.0);
-        PATROL_ENGAGE_COOLDOWN_SECONDS = B.defineInRange("engageCooldownSeconds", defaults.patrolEngageCooldownSeconds, 1, 60);
+        PATROL_ENABLED = B.comment(
+                        "Patrol officer NPCs chase and arrest wanted players near their post.")
+                .define("enabled", defaults.patrolOfficerEnabled);
+        PATROL_POST_RADIUS = B.comment(
+                        "How far from their post patrol officers may go, in blocks.")
+                .defineInRange("postRadius", defaults.patrolPostRadius, 4.0, 128.0);
+        PATROL_SCAN_RANGE = B.comment(
+                        "How far patrol officers see wanted players, in blocks.")
+                .defineInRange("scanRange", defaults.patrolScanRange, 4.0, 128.0);
+        PATROL_ENGAGE_COOLDOWN_SECONDS = B.comment(
+                        "Seconds between two actions (hit or arrest) of a patrol officer.")
+                .defineInRange("engageCooldownSeconds", defaults.patrolEngageCooldownSeconds, 1, 60);
+        PATROL_CUFF_RANGE = B.comment(
+                        "A patrol officer arrests a wanted player within this many blocks.")
+                .defineInRange("cuffRangeBlocks", defaults.patrolCuffRange, 1.0, 8.0);
+        PATROL_MELEE_RANGE = B.comment(
+                        "A patrol officer hits a wanted player within this many blocks. 0: never hits.")
+                .defineInRange("meleeRangeBlocks", defaults.patrolMeleeRange, 0.0, 8.0);
+        PATROL_MELEE_STOP_HEALTH = B.comment(
+                        "A patrol officer stops hitting at this much health and only arrests. 2.0 = one heart.")
+                .defineInRange("meleeStopHealth", defaults.patrolMeleeStopHealth, 0.0, 1024.0);
         B.pop();
 
         B.push("poster");
@@ -703,24 +873,26 @@ public final class StrajaServerConfig {
 
         B.push("mask");
         MASK_ENABLED = B.comment(
-                        "A covered face beats casual recognition — patrols must",
+                        "A covered face beats casual recognition; patrols must",
                         "close in to see through it. Marks and BOLOs unaffected.")
                 .define("enabled", defaults.maskEnabled);
         MASK_RECOGNITION_RADIUS = B.comment(
                         "Inside this distance the engaging officer sees through the mask.")
                 .defineInRange("recognitionRadius", defaults.maskRecognitionRadius, 0.5, 32.0);
-        MASK_ITEM_IDS = B.defineListAllowEmpty(List.of("itemIds"),
+        MASK_ITEM_IDS = B.comment(
+                        "Items that hide the face when worn on the head. Takes ids, #tags, modid:* and *.")
+                .defineListAllowEmpty(List.of("itemIds"),
                 new java.util.ArrayList<>(defaults.maskItemIds),
                 () -> "minecraft:carved_pumpkin", StrajaServerConfig::isNonBlankString);
         B.pop();
 
         B.push("surrender");
         SURRENDER_ENABLED = B.comment(
-                        "A wanted player may turn themselves in — debts settle,",
+                        "A wanted player may turn themselves in; debts settle,",
                         "violent marks book a sentence, no officer required.")
                 .define("enabled", defaults.surrenderEnabled);
         SURRENDER_DISCOUNT_PERCENT = B.comment(
-                        "Sentence reduction for voluntary surrender — turning",
+                        "Sentence reduction for voluntary surrender; turning",
                         "yourself in is always cheaper than being dragged in.")
                 .defineInRange("discountPercent", defaults.surrenderDiscountPercent, 0, 90);
         SURRENDER_OFFER_SECONDS = B.comment(
@@ -742,23 +914,49 @@ public final class StrajaServerConfig {
         B.pop();
 
         B.push("cuffs");
-        CUFF_REQUEST_TIMEOUT_SECONDS = B.defineInRange("requestTimeoutSeconds", 60, 5, 600);
-        SURRENDER_TIMEOUT_SECONDS = B.defineInRange("surrenderTimeoutSeconds", 15, 1, 300);
-        CUFF_SLOWNESS_TICKS = B.defineInRange("slownessTicks", 40, 1, 1200);
-        CUFF_SLOWNESS_AMPLIFIER = B.defineInRange("slownessAmplifier", 0, 0, 255);
-        CUFF_BREAK_DISTANCE = B.defineInRange("breakDistance", 32, 4, 256);
-        CUFF_BREAK_GRACE_SECONDS = B.defineInRange("breakGraceSeconds", 10, 0, 300);
-        CUFF_ACTION_LOCK = B.define("actionLock", true);
-        HIDE_HELD_ITEM_WHEN_POSSIBLE = B.define("hideHeldItemWhenPossible", true);
-        GENERIC_KEY_TOKENS = B.defineListAllowEmpty(List.of("genericKeyTokens"),
+        CUFF_REQUEST_TIMEOUT_SECONDS = B.comment(
+                        "Seconds a player has to answer a request to be cuffed.")
+                .defineInRange("requestTimeoutSeconds", 60, 5, 600);
+        SURRENDER_TIMEOUT_SECONDS = B.comment(
+                        "Seconds an offered surrender stays open.")
+                .defineInRange("surrenderTimeoutSeconds", 15, 1, 300);
+        CUFF_SLOWNESS_TICKS = B.comment(
+                        "How long the slowness of cuffs lasts each time it is renewed, in ticks (20 = 1 second).")
+                .defineInRange("slownessTicks", 40, 1, 1200);
+        CUFF_SLOWNESS_AMPLIFIER = B.comment(
+                        "Strength of the slowness of cuffs. 0 = Slowness I.")
+                .defineInRange("slownessAmplifier", 0, 0, 255);
+        CUFF_BREAK_DISTANCE = B.comment(
+                        "The cuffs come off when the guard and the cuffed player are further apart than this, in blocks.")
+                .defineInRange("breakDistance", 32, 4, 256);
+        CUFF_BREAK_GRACE_SECONDS = B.comment(
+                        "Seconds they may be that far apart before the cuffs come off.")
+                .defineInRange("breakGraceSeconds", 10, 0, 300);
+        CUFF_ACTION_LOCK = B.comment(
+                        "Cuffed players cannot use items, blocks or attack.")
+                .define("actionLock", true);
+        HIDE_HELD_ITEM_WHEN_POSSIBLE = B.comment(
+                        "Puts the held item of a cuffed player away when there is a free slot.")
+                .define("hideHeldItemWhenPossible", true);
+        GENERIC_KEY_TOKENS = B.comment(
+                        "Items of other mods open cuffs when their id contains one of these words. See custody.universalKeyEnabled.")
+                .defineListAllowEmpty(List.of("genericKeyTokens"),
                 List.of("key", "keycard", "lockpick"), () -> "", o -> o instanceof String);
         B.pop();
 
         B.push("restraints");
-        ROPE_SLOWNESS_TICKS = B.defineInRange("ropeSlownessTicks", 40, 1, 1200);
-        ROPE_SLOWNESS_AMPLIFIER = B.defineInRange("ropeSlownessAmplifier", 1, 0, 255);
-        HEAD_SACK_BLINDNESS_TICKS = B.defineInRange("headSackBlindnessTicks", 40, 1, 1200);
-        RESTRAINT_ACTION_LOCK = B.define("actionLock", true);
+        ROPE_SLOWNESS_TICKS = B.comment(
+                        "How long the slowness of the rope lasts each time it is renewed, in ticks (20 = 1 second).")
+                .defineInRange("ropeSlownessTicks", 40, 1, 1200);
+        ROPE_SLOWNESS_AMPLIFIER = B.comment(
+                        "Strength of the slowness of the rope. 1 = Slowness II.")
+                .defineInRange("ropeSlownessAmplifier", 1, 0, 255);
+        HEAD_SACK_BLINDNESS_TICKS = B.comment(
+                        "How long the blindness of the head sack lasts each time it is renewed, in ticks (20 = 1 second).")
+                .defineInRange("headSackBlindnessTicks", 40, 1, 1200);
+        RESTRAINT_ACTION_LOCK = B.comment(
+                        "Tied players cannot use items, blocks or attack.")
+                .define("actionLock", true);
         B.pop();
 
         B.push("downed");
@@ -769,71 +967,148 @@ public final class StrajaServerConfig {
                         "other causes kill as usual. Set to false to knock players out on any lethal hit.",
                         "/kill and the void always kill.")
                 .define("onlyFromPeople", defaults.downedOnlyFromPeople);
-        DOWNED_COOLDOWN_SECONDS = B.defineInRange("cooldownSeconds", 60, 1, 3600);
-        DOWNED_SLOWNESS_TICKS = B.defineInRange("slownessTicks", 40, 1, 1200);
-        DOWNED_SLOWNESS_AMPLIFIER = B.defineInRange("slownessAmplifier", 255, 0, 255);
-        DOWNED_WAKE_HEALTH_RATIO = B.defineInRange("wakeHealthRatio", 0.5, 0.0, 1.0);
-        DOWNED_FREEZE_IN_PLACE = B.define("freezeInPlace", true);
-        DOWNED_ACTION_LOCK = B.define("actionLock", true);
+        DOWNED_COOLDOWN_SECONDS = B.comment(
+                        "Seconds a knocked out player lies on the ground before waking up.")
+                .defineInRange("cooldownSeconds", 60, 1, 3600);
+        DOWNED_SLOWNESS_TICKS = B.comment(
+                        "How long the slowness of a knocked out player lasts each time it is renewed, in ticks (20 = 1 second).")
+                .defineInRange("slownessTicks", 40, 1, 1200);
+        DOWNED_SLOWNESS_AMPLIFIER = B.comment(
+                        "Strength of the slowness of a knocked out player. 255 = cannot move.")
+                .defineInRange("slownessAmplifier", 255, 0, 255);
+        DOWNED_WAKE_HEALTH_RATIO = B.comment(
+                        "Part of their full health a player wakes up with (0.5 = half).")
+                .defineInRange("wakeHealthRatio", 0.5, 0.0, 1.0);
+        DOWNED_FREEZE_IN_PLACE = B.comment(
+                        "Knocked out players stay where they fell.")
+                .define("freezeInPlace", true);
+        DOWNED_ACTION_LOCK = B.comment(
+                        "Knocked out players cannot use items, blocks or attack.")
+                .define("actionLock", true);
         B.pop();
 
         B.push("custody");
         CARRY_TRANSPORT_DEADLINE_SECONDS = B.comment(
                         "Maximum time a carried player may remain in transport without delivery.")
                 .defineInRange("carryTransportDeadlineSeconds", defaults.carryTransportDeadlineSeconds, 1, 86400);
-        RESUSCITATION_TIMEOUT_SECONDS = B.defineInRange(
+        RESUSCITATION_TIMEOUT_SECONDS = B.comment(
+                        "Seconds until an unfinished attempt to revive a player lapses.")
+                .defineInRange(
                 "resuscitationTimeoutSeconds", defaults.resuscitationTimeoutSeconds, 1, 3600);
-        RESUSCITATION_PROGRESS_PERCENT = B.defineInRange(
+        RESUSCITATION_PROGRESS_PERCENT = B.comment(
+                        "Progress needed to revive a knocked out player, in percent.")
+                .defineInRange(
                 "resuscitationProgressPercent", defaults.resuscitationProgressPercent, 1, 100);
-        UNCONSCIOUS_CUSTODY_DURATION_SECONDS = B.defineInRange(
+        UNCONSCIOUS_CUSTODY_DURATION_SECONDS = B.comment(
+                        "Seconds a prisoner delivered unconscious stays unconscious.")
+                .defineInRange(
                 "unconsciousCustodyDurationSeconds", defaults.unconsciousCustodyDurationSeconds, 1, 86400);
-        JAIL_DELIVERY_DEADLINE_SECONDS = B.defineInRange(
+        JAIL_DELIVERY_DEADLINE_SECONDS = B.comment(
+                        "Seconds guards have to bring an arrested player to the jail.")
+                .defineInRange(
                 "jailDeliveryDeadlineSeconds", defaults.jailDeliveryDeadlineSeconds, 1, 86400);
-        JAIL_AUTOMATIC_REVIVAL_ENABLED = B.define(
+        JAIL_AUTOMATIC_REVIVAL_ENABLED = B.comment(
+                        "Unconscious prisoners wake up by themselves in jail.")
+                .define(
                 "jailAutomaticRevivalEnabled", defaults.jailAutomaticRevivalEnabled);
-        JAIL_AUTOMATIC_REVIVAL_DELAY_SECONDS = B.defineInRange(
+        JAIL_AUTOMATIC_REVIVAL_DELAY_SECONDS = B.comment(
+                        "Seconds until they wake up.")
+                .defineInRange(
                 "jailAutomaticRevivalDelaySeconds", defaults.jailAutomaticRevivalDelaySeconds, 1, 86400);
-        SECOND_WEAPON_HIT_BEHAVIOR = B.define("secondWeaponHitBehavior", defaults.secondWeaponHitBehavior,
+        SECOND_WEAPON_HIT_BEHAVIOR = B.comment(
+                        "What a second weapon hit does to a knocked out player nobody has tied up.",
+                        "CANCEL: they survive it. Every other value: they die.")
+                .define("secondWeaponHitBehavior", defaults.secondWeaponHitBehavior,
                 StrajaServerConfig::isDamageBehavior);
-        ORDINARY_DAMAGE_BEHAVIOR = B.define("ordinaryDamageBehavior", defaults.ordinaryDamageBehavior,
+        ORDINARY_DAMAGE_BEHAVIOR = B.comment(
+                        "What a lethal hit does.",
+                        "ALLOW: knocks the player out when [downed] allows it, and does nothing to a player already down.",
+                        "KILL: always kills. CANCEL: the hit does nothing.")
+                .define("ordinaryDamageBehavior", defaults.ordinaryDamageBehavior,
                 StrajaServerConfig::isDamageBehavior);
-        NON_WEAPON_DAMAGE_BEHAVIOR = B.define("nonWeaponDamageBehavior", defaults.nonWeaponDamageBehavior,
+        NON_WEAPON_DAMAGE_BEHAVIOR = B.comment(
+                        "The same for lethal damage without a weapon (ALLOW, KILL or CANCEL).")
+                .define("nonWeaponDamageBehavior", defaults.nonWeaponDamageBehavior,
                 StrajaServerConfig::isDamageBehavior);
-        EXCEPTIONAL_DAMAGE_BEHAVIOR = B.define("exceptionalDamageBehavior", defaults.exceptionalDamageBehavior,
+        EXCEPTIONAL_DAMAGE_BEHAVIOR = B.comment(
+                        "What /kill, the void and executions do.",
+                        "CANCEL: nothing to a player in custody. Every other value: they kill.")
+                .define("exceptionalDamageBehavior", defaults.exceptionalDamageBehavior,
                 StrajaServerConfig::isDamageBehavior);
-        CRIMINAL_ROPE_ENABLED = B.define("criminalRopeEnabled", defaults.criminalRopeEnabled);
-        CRIMINAL_CUTTER_ENABLED = B.define("criminalCutterEnabled", defaults.criminalCutterEnabled);
-        POLICE_CUFFS_ENABLED = B.define("policeCuffsEnabled", defaults.policeCuffsEnabled);
-        UNIVERSAL_KEY_ENABLED = B.define("universalKeyEnabled", defaults.universalKeyEnabled);
-        BLACK_SACK_APPLICATION_ENABLED = B.define(
+        CRIMINAL_ROPE_ENABLED = B.comment(
+                        "Anyone can tie up knocked out players with a rope.")
+                .define("criminalRopeEnabled", defaults.criminalRopeEnabled);
+        CRIMINAL_CUTTER_ENABLED = B.comment(
+                        "Bolt cutters and crowbars cut the rope off a tied player.")
+                .define("criminalCutterEnabled", defaults.criminalCutterEnabled);
+        POLICE_CUFFS_ENABLED = B.comment(
+                        "Guards can use cuffs.")
+                .define("policeCuffsEnabled", defaults.policeCuffsEnabled);
+        UNIVERSAL_KEY_ENABLED = B.comment(
+                        "Keys of other mods open cuffs. cuffs.genericKeyTokens says which items count.")
+                .define("universalKeyEnabled", defaults.universalKeyEnabled);
+        BLACK_SACK_APPLICATION_ENABLED = B.comment(
+                        "Players can pull a sack over the head of a tied player.")
+                .define(
                 "blackSackApplicationEnabled", defaults.blackSackApplicationEnabled);
-        BLACK_SACK_REMOVAL_ENABLED = B.define(
+        BLACK_SACK_REMOVAL_ENABLED = B.comment(
+                        "Players can take the sack off another player.")
+                .define(
                 "blackSackRemovalEnabled", defaults.blackSackRemovalEnabled);
-        BLACK_SACK_SELF_REMOVAL = B.define("blackSackSelfRemoval", defaults.blackSackSelfRemoval);
+        BLACK_SACK_SELF_REMOVAL = B.comment(
+                        "Players can take the sack off their own head once their hands are free.")
+                .define("blackSackSelfRemoval", defaults.blackSackSelfRemoval);
+        RESUSCITATION_DISTANCE = B.comment(
+                        "How close a player must stay to the one they revive, in blocks.")
+                .defineInRange("resuscitationDistanceBlocks", defaults.resuscitationDistance, 1.0, 32.0);
         B.pop();
 
         B.push("recovery");
-        LOGOUT_RECOVERY_BEHAVIOR = B.define("logout", defaults.logoutRecoveryBehavior,
+        LOGOUT_RECOVERY_BEHAVIOR = B.comment(
+                        "What happens to cuffs, rope and knock-out when a player logs out.",
+                        "RETAIN: nothing changes. CLEAR_ALL: all of it ends. RELEASE_RESTRAINTS: cuffs and rope come off.",
+                        "RELEASE_TRANSPORT: only carrying ends. WAKE: the player wakes up.")
+                .define("logout", defaults.logoutRecoveryBehavior,
                 StrajaServerConfig::isRecoveryBehavior);
-        RESTART_RECOVERY_BEHAVIOR = B.define("restart", defaults.restartRecoveryBehavior,
+        RESTART_RECOVERY_BEHAVIOR = B.comment(
+                        "The same for a server restart: RETAIN, CLEAR_ALL, RELEASE_RESTRAINTS, RELEASE_TRANSPORT or WAKE.")
+                .define("restart", defaults.restartRecoveryBehavior,
                 StrajaServerConfig::isRecoveryBehavior);
-        DEATH_RECOVERY_BEHAVIOR = B.define("death", defaults.deathRecoveryBehavior,
+        DEATH_RECOVERY_BEHAVIOR = B.comment(
+                        "The same for a player who dies: RETAIN, CLEAR_ALL, RELEASE_RESTRAINTS, RELEASE_TRANSPORT or WAKE.")
+                .define("death", defaults.deathRecoveryBehavior,
                 StrajaServerConfig::isRecoveryBehavior);
-        DIMENSION_CHANGE_RECOVERY_BEHAVIOR = B.define(
+        DIMENSION_CHANGE_RECOVERY_BEHAVIOR = B.comment(
+                        "The same for a player who changes dimension: RETAIN, CLEAR_ALL, RELEASE_RESTRAINTS, RELEASE_TRANSPORT or WAKE.")
+                .define(
                 "dimensionChange", defaults.dimensionChangeRecoveryBehavior,
                 StrajaServerConfig::isRecoveryBehavior);
-        MISSING_DESTINATION_RECOVERY_BEHAVIOR = B.define(
+        MISSING_DESTINATION_RECOVERY_BEHAVIOR = B.comment(
+                        "The same when the place a prisoner should go to is gone: RETAIN, CLEAR_ALL, RELEASE_RESTRAINTS, RELEASE_TRANSPORT or WAKE.")
+                .define(
                 "missingDestination", defaults.missingDestinationRecoveryBehavior,
                 StrajaServerConfig::isRecoveryBehavior);
         B.pop();
 
         B.push("arrestRewards");
-        ARREST_REWARD_MIN = B.defineInRange("minimum", 25, 0, 1000000);
-        ARREST_REWARD_MAX = B.defineInRange("maximum", 1000, 0, 1000000);
-        ARREST_REWARD_MAX_DAILY = B.defineInRange("maxDailyPayout", 1000, 0, 1000000);
-        ARREST_MINOR_DIVIDER = B.defineInRange("minorDivider", 5, 1, 100);
-        ARREST_ALIVE_MULTIPLIER = B.defineInRange("aliveMultiplier", 4, 1, 100);
-        ARREST_DEATH_MULTIPLIER = B.defineInRange("deathMultiplier", 1, 0, 100);
+        ARREST_REWARD_MIN = B.comment(
+                        "Lowest reward for an arrest, in base units (bronze = 1).")
+                .defineInRange("minimum", 25, 0, 1000000);
+        ARREST_REWARD_MAX = B.comment(
+                        "Highest reward for an arrest, in base units.")
+                .defineInRange("maximum", 1000, 0, 1000000);
+        ARREST_REWARD_MAX_DAILY = B.comment(
+                        "Most arrest rewards one guard can earn per day, in base units.")
+                .defineInRange("maxDailyPayout", 1000, 0, 1000000);
+        ARREST_MINOR_DIVIDER = B.comment(
+                        "The reward for a minor offence is divided by this.")
+                .defineInRange("minorDivider", 5, 1, 100);
+        ARREST_ALIVE_MULTIPLIER = B.comment(
+                        "The reward is multiplied by this when the suspect was brought in alive.")
+                .defineInRange("aliveMultiplier", 4, 1, 100);
+        ARREST_DEATH_MULTIPLIER = B.comment(
+                        "The reward is multiplied by this when the suspect died. 0: no reward.")
+                .defineInRange("deathMultiplier", 1, 0, 100);
         B.pop();
 
         B.push("economy");
@@ -842,25 +1117,35 @@ public final class StrajaServerConfig {
                         "Any mod's items work. An ID that no installed mod provides falls",
                         "back to Straja's own coin.")
                 .define("bronzeCoin", "straja:bronze_coin", StrajaServerConfig::isItemId);
-        COIN_BRASS_ITEM = B.define("brassCoin", "straja:brass_coin", StrajaServerConfig::isItemId);
-        COIN_SILVER_ITEM = B.define("silverCoin", "straja:silver_coin", StrajaServerConfig::isItemId);
-        COIN_GOLD_ITEM = B.define("goldCoin", "straja:gold_coin", StrajaServerConfig::isItemId);
+        COIN_BRASS_ITEM = B.comment(
+                        "Item id of the second coin.")
+                .define("brassCoin", "straja:brass_coin", StrajaServerConfig::isItemId);
+        COIN_SILVER_ITEM = B.comment(
+                        "Item id of the third coin.")
+                .define("silverCoin", "straja:silver_coin", StrajaServerConfig::isItemId);
+        COIN_GOLD_ITEM = B.comment(
+                        "Item id of the fourth coin.")
+                .define("goldCoin", "straja:gold_coin", StrajaServerConfig::isItemId);
         COIN_TIER_RATIO = B.comment(
-                        "Value multiplier between consecutive coin tiers (default 64 —",
+                        "Value multiplier between consecutive coin tiers (default 64;",
                         "bronze=1, brass=64, silver=4096, gold=262144).")
                 .defineInRange("tierRatio", 64, 2, 256);
         COIN_BRASS_VALUE = B.comment(
                         "Explicit base-unit values per tier; 0 = derive from tierRatio.")
                 .defineInRange("brassValue", 0, 0, Integer.MAX_VALUE);
-        COIN_SILVER_VALUE = B.defineInRange("silverValue", 0, 0, Integer.MAX_VALUE);
-        COIN_GOLD_VALUE = B.defineInRange("goldValue", 0, 0, Integer.MAX_VALUE);
+        COIN_SILVER_VALUE = B.comment(
+                        "Value of the third coin in base units; 0 = worked out from tierRatio.")
+                .defineInRange("silverValue", 0, 0, Integer.MAX_VALUE);
+        COIN_GOLD_VALUE = B.comment(
+                        "Value of the fourth coin in base units; 0 = worked out from tierRatio.")
+                .defineInRange("goldValue", 0, 0, Integer.MAX_VALUE);
         B.pop();
 
         B.push("labor_camp");
         LABOR_FREEDOM_MODE = B.comment(
                         "How penal freedom prices compute: \"flat\" (fixed base-coin price)",
                         "or \"fines_multiplier\" (outstanding fines x multiplier).",
-                        "Per-camp overrides live on the camp record.")
+                        "Used for new camps; /straja prison camp set-freedom-price changes one camp.")
                 .define("freedomPriceMode", "flat", StrajaServerConfig::isFreedomPriceMode);
         LABOR_FREEDOM_FLAT_PRICE = B.comment(
                         "Default flat buyout price in base units (bronze = 1).",
@@ -919,14 +1204,17 @@ public final class StrajaServerConfig {
                         "Empty picks the first registered camp; if none exists",
                         "the prisoner keeps cell custody.")
                 .define("defaultCampId", "");
+        BOUNTY_MIN_POSTER_RANK = B.comment(
+                        "Lowest rank that may post or cancel a bounty (1 = Trainee, 2 = Guard, 3 = Lieutenant, 4 = Captain, 5 = Colonel).")
+                .defineInRange("minPosterRank", defaults.bountyMinPosterRank, 1, 5);
         B.pop();
 
         B.push("debt");
         DEBT_ENABLED = B.comment(
                         "Prisoner debt enforcement: a prisoner owing payable",
-                        "fines cannot hold coins — a levy sweeps live inventory,",
+                        "fines cannot hold coins; a levy sweeps live inventory,",
                         "personal locker chests and pending-locker reservations",
-                        "oldest-first — and cannot leave custody while the balance",
+                        "oldest-first; and cannot leave custody while the balance",
                         "exceeds releaseBlockThreshold.")
                 .define("enabled", true);
         DEBT_RELEASE_BLOCK_THRESHOLD = B.comment(
@@ -964,11 +1252,11 @@ public final class StrajaServerConfig {
 
         B.push("storage");
         STORAGE_WATCHED_ITEMS = B.comment(
-                        "Items the protected-storage watch tracks, valued in abstract",
-                        "units: \"item_id=units\". Breaking, picking up, or draining",
+                        "Items (ids, #tags, modid:*, *) the storage watch tracks, valued in",
+                        "units: \"item=units\". Breaking, picking up, or draining",
                         "these inside the picked zone flags the actor as a thief;",
                         "placing them back repays. Defaults mirror the legacy gold",
-                        "table; any item ids work.")
+                        "table; an exact id wins over a tag.")
                 .defineListAllowEmpty(List.of("watchedItems"),
                         StrajaPolicies.formatStringIntMap(defaults.storageWatchedItemUnits),
                         () -> "minecraft:gold_ingot=9", StrajaServerConfig::isStringIntEntry);
@@ -990,13 +1278,29 @@ public final class StrajaServerConfig {
                         "Scoreboard team that receives the hunt quest when a",
                         "thief is flagged.")
                 .define("huntTeam", "Straja");
-        STORAGE_HUNT_QUEST_ID = B.defineInRange("huntQuestId", 2035, 0, 1000000);
-        STORAGE_FACTION_ID = B.defineInRange("factionId", 12, 0, 1000);
-        STORAGE_AGGRO_PERIOD_TICKS = B.defineInRange("aggroPeriodTicks", 20, 1, 1200);
-        STORAGE_CHEST_POLL_TICKS = B.defineInRange("chestPollTicks", 10, 1, 1200);
-        STORAGE_ENFORCE_PERIOD_TICKS = B.defineInRange("enforcePeriodTicks", 200, 1, 20000);
-        STORAGE_SUSPECT_RANGE = B.defineInRange("suspectRange", 8, 1, 128);
-        STORAGE_AGGRO_RANGE = B.defineInRange("aggroRange", 16, 1, 256);
+        STORAGE_HUNT_QUEST_ID = B.comment(
+                        "Number of the CustomNPCs quest that guards get while a thief is on the run.",
+                        "Only used with CustomNPCs. A number without a quest does nothing.")
+                .defineInRange("huntQuestId", 2035, 0, 1000000);
+        STORAGE_FACTION_ID = B.comment(
+                        "Number of the CustomNPCs faction your guard NPCs belong to. Thieves lose their standing with it.",
+                        "Only used with CustomNPCs.")
+                .defineInRange("factionId", 12, 0, 1000);
+        STORAGE_AGGRO_PERIOD_TICKS = B.comment(
+                        "How often guard NPCs look for thieves, in ticks (20 = 1 second).")
+                .defineInRange("aggroPeriodTicks", 20, 1, 1200);
+        STORAGE_CHEST_POLL_TICKS = B.comment(
+                        "How often the watched chests are counted, in ticks (20 = 1 second).")
+                .defineInRange("chestPollTicks", 10, 1, 1200);
+        STORAGE_ENFORCE_PERIOD_TICKS = B.comment(
+                        "How often the lost standing of thieves is applied again, in ticks (20 = 1 second).")
+                .defineInRange("enforcePeriodTicks", 200, 1, 20000);
+        STORAGE_SUSPECT_RANGE = B.comment(
+                        "The nearest player within this many blocks of an emptied chest is the suspect.")
+                .defineInRange("suspectRange", 8, 1, 128);
+        STORAGE_AGGRO_RANGE = B.comment(
+                        "Guard NPCs attack thieves within this many blocks.")
+                .defineInRange("aggroRange", 16, 1, 256);
         STORAGE_UNARMED_GUARDS_PASSIVE = B.comment(
                         "Faction NPCs holding no weapon never fight: the",
                         "aggro sweep ignores them and retaliation is vetoed.")
@@ -1005,9 +1309,9 @@ public final class StrajaServerConfig {
 
         B.push("salary");
         SALARY_PER_HOUR = B.comment(
-                        "Hourly wage in Bronze coins, per legacy rank level (§10):",
+                        "Hourly wage in Bronze coins, per legacy rank level:",
                         "Trainee 64 (1 Brass), Guard 128 (2), Lieutenant 512 (8),",
-                        "Captain 1024 (16), Colonel 2048 (32) by default — the",
+                        "Captain 1024 (16), Colonel 2048 (32) by default; the",
                         "announced rates at 64 Bronze = 1 Brass.",
                         "Accrues continuously in granularitySeconds chunks.",
                         "Entries: \"rank=coinsPerHour\".")
@@ -1015,7 +1319,7 @@ public final class StrajaServerConfig {
                         StrajaPolicies.formatIntMap(defaults.salaryPerHour),
                         () -> "1=64", StrajaServerConfig::isIntMapEntry);
         SALARY_PER_GRADE = B.comment(
-                        "Hourly wage in Bronze per V2 career grade — the",
+                        "Hourly wage in Bronze per V2 career grade; the",
                         "announced rates: part-time 1/2/4 Brass (64/128/256",
                         "Bronze), officers 8/16/24/32 Brass (512–2048 Bronze).",
                         "Unmapped grades fall back to the perHour map at their",
@@ -1030,34 +1334,50 @@ public final class StrajaServerConfig {
                 .defineInRange("commissionerPerHour", 2560, 0, 100000);
         SALARY_GRANULARITY_SECONDS = B.comment(
                         "Accrual chunk size in seconds; sub-chunk duty time and",
-                        "sub-coin fractions carry forward — nothing is truncated.")
+                        "sub-coin fractions carry forward; nothing is truncated.")
                 .defineInRange("granularitySeconds", 60, 1, 3600);
-        SALARY_MAX_PAID_MINUTES_PER_DAY = B.defineInRange("maxPaidMinutesPerDay", 240, 0, 100000);
-        SALARY_WINDOW_MINUTES = B.defineInRange("windowMinutes", 1440, 1, 100000);
+        SALARY_MAX_PAID_MINUTES_PER_DAY = B.comment(
+                        "Most minutes on duty that are paid per window (see windowMinutes).")
+                .defineInRange("maxPaidMinutesPerDay", 240, 0, 100000);
+        SALARY_WINDOW_MINUTES = B.comment(
+                        "Length of that window in minutes. 1440 = one day.")
+                .defineInRange("windowMinutes", 1440, 1, 100000);
         SALARY_ACTIVITY_GRACE_SECONDS = B.comment(
                         "Anti-AFK window in seconds: the wage pauses after this",
-                        "long without movement. RP-friendly default — standing",
+                        "long without movement. RP-friendly default; standing",
                         "and talking is presence; chat also counts as activity.")
                 .defineInRange("activityGraceSeconds", 900, 5, 86400);
-        SALARY_ACTIVITY_MOVE_THRESHOLD = B.defineInRange("activityMoveThreshold", 0.15, 0.0, 10.0);
+        SALARY_ACTIVITY_MOVE_THRESHOLD = B.comment(
+                        "How far a guard must move to count as active, in blocks.")
+                .defineInRange("activityMoveThreshold", 0.15, 0.0, 10.0);
         DUTY_AUTO_END_OFFLINE_MINUTES = B.comment(
                         "A disconnect pauses the shift (wage already stops via",
                         "the activity gate); offline longer than this ends it",
-                        "on next login — earned wages stay claimable. 0 disables.")
+                        "on next login; earned wages stay claimable. 0 disables.")
                 .defineInRange("dutyAutoEndOfflineMinutes", 5, 0, 1440);
         B.pop();
 
         B.push("v2Settlements");
-        WEEKLY_STIPEND_ENABLED = B.define("weeklyStipendEnabled", true);
-        WEEKLY_STIPEND_AMOUNT = B.defineInRange("weeklyStipendAmount", 0, 0, 1000000);
-        WEEKLY_STIPEND_REQUIRED_SERVICE_BLOCKS = B.defineInRange("weeklyStipendRequiredServiceBlocks", 0, 0, 1000000);
+        WEEKLY_STIPEND_ENABLED = B.comment(
+                        "Pays members a fixed amount every week. Needs weeklyStipendAmount above 0.")
+                .define("weeklyStipendEnabled", true);
+        WEEKLY_STIPEND_AMOUNT = B.comment(
+                        "The weekly amount in base units (bronze = 1). 0: nothing is paid.")
+                .defineInRange("weeklyStipendAmount", 0, 0, 1000000);
+        WEEKLY_STIPEND_REQUIRED_SERVICE_BLOCKS = B.comment(
+                        "Service points a member needs to get the weekly amount.")
+                .defineInRange("weeklyStipendRequiredServiceBlocks", 0, 0, 1000000);
         WEEKLY_INACTIVITY_DAYS = B.comment(
                         "Announced weekly minimum: days of silence before a",
                         "member's dossier flags INACTIVE (0 disables).",
                         "A declared absence notice covers the window.")
                 .defineInRange("weeklyInactivityDays", 7, 0, 365);
-        ABSENCE_MAX_NOTICE_DAYS = B.defineInRange("absenceMaxNoticeDays", 30, 1, 365);
-        MOBILIZATION_PAY = B.defineInRange("mobilizationPay", 0, 0, 1000000);
+        ABSENCE_MAX_NOTICE_DAYS = B.comment(
+                        "Longest absence a member can announce, in real days.")
+                .defineInRange("absenceMaxNoticeDays", 30, 1, 365);
+        MOBILIZATION_PAY = B.comment(
+                        "Pay for answering a mobilization, in base units. 0: none.")
+                .defineInRange("mobilizationPay", 0, 0, 1000000);
         B.pop();
 
         B.push("ranks");
@@ -1075,6 +1395,12 @@ public final class StrajaServerConfig {
                 .defineListAllowEmpty(List.of("meseriasNames"),
                         StrajaPolicies.formatIntStringMap(defaults.tradeRankNames),
                         () -> "1=Day Laborer", StrajaServerConfig::isIntStringMapEntry);
+        GRADE_NAMES = B.comment(
+                        "Names of the grades that have no level of their own.",
+                        "Entries: \"GRADE=name\". A grade named here ignores names and meseriasNames.")
+                .defineListAllowEmpty(List.of("gradeNames"),
+                        StrajaPolicies.formatStringMap(defaults.gradeNames),
+                        () -> "OFFICER_MAJOR=Major", StrajaServerConfig::isGradeNameEntry);
         RANK_PREFIX_CHAT = B.comment(
                         "Show the [Rank] prefix on chat messages.")
                 .define("prefixChat", defaults.rankPrefixChat);
@@ -1091,8 +1417,12 @@ public final class StrajaServerConfig {
         B.pop();
 
         B.push("reports");
+        REPORTS_ENABLED = B.comment(
+                        "Members write activity reports.",
+                        "false: nobody has to, and none are written for them.")
+                .define("enabled", defaults.reportsEnabled);
         REPORT_INTERVAL_DAYS = B.comment(
-                        "Days between a member's activity reports (§11).")
+                        "Days between a member's activity reports.")
                 .defineInRange("intervalDays", defaults.reportIntervalDays, 1, 365);
         REPORT_BLOCK_DUTY_WHEN_OVERDUE = B.comment(
                         "Refuse duty start at the Secretary while the member's",
@@ -1100,14 +1430,17 @@ public final class StrajaServerConfig {
                 .define("blockDutyWhenOverdue", defaults.reportBlockDutyWhenOverdue);
         REPORT_AUTO_FILE_OVERDUE = B.comment(
                         "File a ledger-drafted AUTO_FILED report when a member's",
-                        "reporting deadline passes unsigned (FUN-4).")
+                        "reporting deadline passes unsigned.")
                 .define("autoFileOverdue", defaults.reportsAutoFileOverdue);
         B.pop();
 
         B.push("audiences");
+        AUDIENCES_ENABLED = B.comment(
+                        "Members can ask the commissioner for an audience.")
+                .define("enabled", defaults.audiencesEnabled);
         AUDIENCE_NOTIFY_COOLDOWN = B.comment(
                         "Minimum seconds between Commissioner notifications for new",
-                        "audience requests (§12) — notifications are coalesced.")
+                        "audience requests; notifications are coalesced.")
                 .defineInRange("notifyCooldownSeconds", defaults.audienceNotifyCooldownSeconds, 0, 3600);
         B.pop();
 
@@ -1123,7 +1456,7 @@ public final class StrajaServerConfig {
         B.push("duty");
         FREE_DUTY_MIN_RANK = B.comment(
                         "Guards at or above this rank (and the commissioner) start and",
-                        "end shifts at will — no patrol route or checkpoints required.")
+                        "end shifts at will; no patrol route or checkpoints required.")
                 .defineInRange("freeDutyMinRank", defaults.freeDutyMinRank, 1,
                         com.dwurdy.straja.domain.model.Rank.COLONEL.level());
         SECRETARY_RADIUS_BLOCKS = B.comment(
@@ -1141,7 +1474,7 @@ public final class StrajaServerConfig {
         DUTY_ROUTE_MODE = B.comment(
                         "ROUTE keeps the legacy checkpoint-deadline shift: missing",
                         "a checkpoint window ends duty. FREE_BEAT (default) keeps the",
-                        "route as guidance only — a missed beat is a reminder, never",
+                        "route as guidance only; a missed beat is a reminder, never",
                         "a termination. Presence plus response work earns the wage.")
                 .define("routeMode", defaults.dutyRouteMode);
         DUTY_CHECKPOINT_GUIDE = B.comment(
@@ -1153,11 +1486,17 @@ public final class StrajaServerConfig {
                         "Accepting or joining another member's incident grants",
                         "responseCreditMinutes minutes of multiplied pay.")
                 .defineInRange("responseMultiplier", defaults.dutyResponseMultiplier, 1.0, 10.0);
-        DUTY_RESPONSE_CREDIT_MINUTES = B.defineInRange("responseCreditMinutes",
+        DUTY_RESPONSE_CREDIT_MINUTES = B.comment(
+                        "Minutes of multiplied pay for answering somebody else's incident.")
+                .defineInRange("responseCreditMinutes",
                 defaults.dutyResponseCreditMinutes, 1, 240);
         B.pop();
 
         B.push("dispatch");
+        DISPATCH_ENABLED = B.comment(
+                        "Crimes, bounties and escapes call guards on duty through the dispatch board.",
+                        "false: no calls. Reports, wanted notices and bounties still work.")
+                .define("enabled", defaults.dispatchEnabled);
         DISPATCH_PUSH_MIN_SEVERITY = B.comment(
                         "Calls at or above this severity push to on-duty members:",
                         "URGENT (default) or ROUTINE. Below the threshold calls",
@@ -1169,7 +1508,7 @@ public final class StrajaServerConfig {
                 .defineInRange("callTtlMinutes", defaults.dispatchCallTtlMinutes, 1, 1440);
         DISPATCH_MAX_PUSH_TARGETS = B.comment(
                         "Bound on how many on-duty members a call pushes to",
-                        "at once — nearest first.")
+                        "at once; nearest first.")
                 .defineInRange("maxPushTargets", defaults.dispatchMaxPushTargets, 1, 64);
         DISPATCH_ENLISTED_MAX_RANK = B.comment(
                         "ENLISTED-band calls push to members at or below this",
@@ -1185,7 +1524,7 @@ public final class StrajaServerConfig {
         B.push("emergency");
         EMERGENCY_URGENCY_TTL = B.comment(
                         "Minutes an urgency call stays live; members logging in while",
-                        "it is live still receive it (§25).")
+                        "it is live still receive it.")
                 .defineInRange("urgencyTtlMinutes", defaults.emergencyUrgencyTtlMinutes, 1, 1440);
         EMERGENCY_PAY_MULTIPLIER = B.comment(
                         "Default hazard-pay multiplier applied to hourly wages while",
@@ -1204,6 +1543,10 @@ public final class StrajaServerConfig {
         B.pop();
 
         B.push("quiz");
+        QUIZ_ENABLED = B.comment(
+                        "New members take an exam at the Instructor.",
+                        "false: the Instructor lets every applicant start as a Trainee. Exams for promotions are not affected.")
+                .define("enabled", defaults.quizEnabled);
         QUIZ_PASS_THRESHOLD = B.comment(
                         "Correct answers needed to pass the admission quiz.",
                         "Questions are asked in the configured order; a failed",
@@ -1212,7 +1555,7 @@ public final class StrajaServerConfig {
                 .defineInRange("passThreshold", defaults.quizPassThreshold, 1, 64);
         QUIZ_QUESTIONS = B.comment(
                         "Recruitment quiz questions asked by the trainer, in order.",
-                        "Entries: \"id|minRank|question|answer1;answer2\" — any listed answer accepts.")
+                        "Entries: \"id|minRank|question|answer1;answer2\"; any listed answer accepts.")
                 .defineListAllowEmpty(List.of("questions"),
                         StrajaPolicies.formatQuiz(defaults.quiz),
                         () -> "id|0|question|answer", StrajaServerConfig::isQuizEntry);
@@ -1225,66 +1568,116 @@ public final class StrajaServerConfig {
         B.pop();
 
         B.push("jailer");
-        JAILER_NAME = B.define("name", defaults.jailerName);
+        JAILER_NAME = B.comment(
+                        "Name of the jailer.")
+                .define("name", defaults.jailerName);
         JAILER_GUARD_IMMUNITY = B.comment(
                         "When true, on-duty guards cannot damage the jailer.")
                 .define("guardImmunity", defaults.jailerGuardImmunity);
-        JAILER_ASSAULT_WOUNDED = B.defineInRange("assaultWoundedReward",
+        JAILER_ASSAULT_WOUNDED = B.comment(
+                        "Reward for catching a player who hurt the jailer, in base units.")
+                .defineInRange("assaultWoundedReward",
                 defaults.jailerAssaultWoundedAmount, 0, 1000000);
-        JAILER_ASSAULT_KILLED = B.defineInRange("assaultKilledReward",
+        JAILER_ASSAULT_KILLED = B.comment(
+                        "Reward for catching a player who killed the jailer, in base units.")
+                .defineInRange("assaultKilledReward",
                 defaults.jailerAssaultKilledAmount, 0, 1000000);
-        JAILER_ASSAULT_SENTENCE_DAYS = B.defineInRange("assaultSentenceDays",
+        JAILER_ASSAULT_SENTENCE_DAYS = B.comment(
+                        "Sentence for attacking the jailer, in days (see prison.activeMinutesPerMinecraftDay).")
+                .defineInRange("assaultSentenceDays",
                 defaults.jailerAssaultSentenceDays, 1, 365);
-        JAILER_ASSAULT_MISSION_MAX_ASSIGNEES = B.defineInRange("assaultMissionMaxAssignees",
+        JAILER_ASSAULT_MISSION_MAX_ASSIGNEES = B.comment(
+                        "How many guards may hunt a player who attacked the jailer.")
+                .defineInRange("assaultMissionMaxAssignees",
                 defaults.jailerAssaultMissionMaxAssignees, 1, 64);
         B.pop();
 
         B.push("reputation");
-        REPUTATION_ENABLED = B.define("enabled", defaults.reputationEnabled);
-        REPUTATION_MIN_SCORE = B.defineInRange("minScore", defaults.reputationMinScore, -100000, 0);
-        REPUTATION_MAX_SCORE = B.defineInRange("maxScore", defaults.reputationMaxScore, 0, 100000);
-        REPUTATION_ORDINARY_KILL_DELTA = B.defineInRange(
+        REPUTATION_ENABLED = B.comment(
+                        "Straja keeps a reputation score for each player.")
+                .define("enabled", defaults.reputationEnabled);
+        REPUTATION_MIN_SCORE = B.comment(
+                        "Lowest possible score.")
+                .defineInRange("minScore", defaults.reputationMinScore, -100000, 0);
+        REPUTATION_MAX_SCORE = B.comment(
+                        "Highest possible score.")
+                .defineInRange("maxScore", defaults.reputationMaxScore, 0, 100000);
+        REPUTATION_ORDINARY_KILL_DELTA = B.comment(
+                        "Score change for killing a player.")
+                .defineInRange(
                 "ordinaryKillDelta", defaults.reputationOrdinaryKillDelta, -100000, 0);
-        REPUTATION_RESTRAINED_KILL_DELTA = B.defineInRange(
+        REPUTATION_RESTRAINED_KILL_DELTA = B.comment(
+                        "Score change for killing a tied or cuffed player.")
+                .defineInRange(
                 "restrainedKillDelta", defaults.reputationRestrainedKillDelta, -100000, 0);
-        REPUTATION_KILL_ON_DUTY_GUARD_DELTA = B.defineInRange(
+        REPUTATION_KILL_ON_DUTY_GUARD_DELTA = B.comment(
+                        "Score change for killing a guard on duty.")
+                .defineInRange(
                 "killOnDutyGuardDelta", defaults.reputationKillOnDutyGuardDelta, -100000, 0);
-        REPUTATION_JAILER_KILL_DELTA = B.defineInRange(
+        REPUTATION_JAILER_KILL_DELTA = B.comment(
+                        "Score change for killing the jailer.")
+                .defineInRange(
                 "jailerKillDelta", defaults.reputationJailerKillDelta, -100000, 0);
-        REPUTATION_JAILER_ASSAULT_DELTA = B.defineInRange(
+        REPUTATION_JAILER_ASSAULT_DELTA = B.comment(
+                        "Score change for hurting the jailer.")
+                .defineInRange(
                 "jailerAssaultDelta", defaults.reputationJailerAssaultDelta, -100000, 0);
-        REPUTATION_GUARD_EXECUTION_DELTA = B.defineInRange(
+        REPUTATION_GUARD_EXECUTION_DELTA = B.comment(
+                        "Score change for a guard who kills a player in custody.")
+                .defineInRange(
                 "guardExecutionDelta", defaults.reputationGuardExecutionDelta, -100000, 0);
-        REPUTATION_PRISON_ESCAPE_DELTA = B.defineInRange(
+        REPUTATION_PRISON_ESCAPE_DELTA = B.comment(
+                        "Score change for escaping from prison.")
+                .defineInRange(
                 "prisonEscapeDelta", defaults.reputationPrisonEscapeDelta, -100000, 0);
-        REPUTATION_CUSTODY_ESCAPE_DELTA = B.defineInRange(
+        REPUTATION_CUSTODY_ESCAPE_DELTA = B.comment(
+                        "Score change for escaping from a guard.")
+                .defineInRange(
                 "custodyEscapeDelta", defaults.reputationCustodyEscapeDelta, -100000, 0);
-        REPUTATION_FINE_REFUSAL_DELTA = B.defineInRange(
+        REPUTATION_FINE_REFUSAL_DELTA = B.comment(
+                        "Score change for refusing a fine.")
+                .defineInRange(
                 "fineRefusalDelta", defaults.reputationFineRefusalDelta, -100000, 0);
-        REPUTATION_SENTENCE_COMPLETION_DELTA = B.defineInRange(
+        REPUTATION_SENTENCE_COMPLETION_DELTA = B.comment(
+                        "Score change for serving a whole sentence.")
+                .defineInRange(
                 "sentenceCompletionDelta", defaults.reputationSentenceCompletionDelta, 0, 100000);
-        REPUTATION_PRISON_TASK_DELTA = B.defineInRange(
+        REPUTATION_PRISON_TASK_DELTA = B.comment(
+                        "Score change for a finished task in prison.")
+                .defineInRange(
                 "prisonTaskDelta", defaults.reputationPrisonTaskDelta, 0, 100000);
-        REPUTATION_PRISON_TASK_CAP = B.defineInRange(
+        REPUTATION_PRISON_TASK_CAP = B.comment(
+                        "Most score one sentence can earn through tasks.")
+                .defineInRange(
                 "prisonTaskCap", defaults.reputationPrisonTaskCap, 0, 100000);
-        REPUTATION_FINE_PAYMENT_DELTA = B.defineInRange(
+        REPUTATION_FINE_PAYMENT_DELTA = B.comment(
+                        "Score change for paying a fine.")
+                .defineInRange(
                 "finePaymentDelta", defaults.reputationFinePaymentDelta, 0, 100000);
-        RECRUITMENT_MIN_REPUTATION = B.defineInRange(
+        RECRUITMENT_MIN_REPUTATION = B.comment(
+                        "Lowest score a player needs to join the guard.")
+                .defineInRange(
                 "recruitmentMinReputation", defaults.recruitmentMinReputation, -100000, 100000);
-        LAWFUL_HOSTILITY_WINDOW_SECONDS = B.defineInRange(
+        LAWFUL_HOSTILITY_WINDOW_SECONDS = B.comment(
+                        "Seconds after being attacked in which killing the attacker counts as self-defence.")
+                .defineInRange(
                 "lawfulHostilityWindowSeconds", defaults.lawfulHostilityWindowSeconds, 1, 3600);
         B.pop();
 
         B.push("equipment");
         KITS = B.comment(
                         "Permanent rank kits granted at rank-up; gear is owned, never reclaimed.",
-                        "Entries: \"rank=itemId,count\" — one entry per item.",
+                        "Entries: \"rank=itemId,count\"; one entry per item.",
                         "An empty or fully malformed list falls back to the built-in defaults.")
                 .defineListAllowEmpty(List.of("kits"),
                         StrajaPolicies.formatKits(defaults.kits),
                         () -> "1=minecraft:iron_sword,1", StrajaServerConfig::isKitEntry);
-        FOOD_ITEM = B.define("foodItem", defaults.foodItem, StrajaServerConfig::isItemId);
-        FOOD_AMOUNT = B.defineInRange("foodAmount", defaults.foodAmount, 1, 64);
+        FOOD_ITEM = B.comment(
+                        "Item id of the food ration guards get.")
+                .define("foodItem", defaults.foodItem, StrajaServerConfig::isItemId);
+        FOOD_AMOUNT = B.comment(
+                        "How many of it they get.")
+                .defineInRange("foodAmount", defaults.foodAmount, 1, 64);
         B.pop();
 
         B.push("armory");
@@ -1325,71 +1718,184 @@ public final class StrajaServerConfig {
                 .define("manualItem", defaults.trainingManualItem, StrajaServerConfig::isItemId);
         B.pop();
 
+        B.push("commands");
+        COMMAND_ADMIN_LEVEL = B.comment(
+                        "Operator level for the commands of admins and for the guard's leadership (/straja help admin lists them).",
+                        "Players with the matching permission node do not need it, see README.")
+                .defineInRange("adminLevel", defaults.commandAdminLevel, 2, 4);
+        COMMAND_SETUP_LEVEL = B.comment(
+                        "Operator level for /straja setup, /straja config, /straja policy and other commands that change the server.",
+                        "Set it to 2 to let command blocks use them.")
+                .defineInRange("setupLevel", defaults.commandSetupLevel, 2, 4);
+        B.pop();
+
+        B.push("delegation");
+        DELEGATION_ENABLED = B.comment(
+                        "The commissioner can let requests be decided by standing orders or after a time.",
+                        "false: every request waits for the commissioner.")
+                .define("enabled", defaults.delegationEnabled);
+        DELEGATION_SWEEP_SECONDS = B.comment(
+                        "Seconds between two looks at the waiting requests.")
+                .defineInRange("sweepSeconds", defaults.delegationSweepSeconds, 5, 3600);
+        DELEGATION_TIMEOUT_HOURS = B.comment(
+                        "Hours until a request is decided by itself, when the commissioner has not set another time.")
+                .defineInRange("timeoutHours", defaults.delegationTimeoutHours, 1, 8760);
+        B.pop();
+
+        B.push("army");
+        ARMY_ENABLED = B.comment(
+                        "Members can join a military unit and take part in its operations.",
+                        "false: nobody can join, and no operations are planned.")
+                .define("enabled", defaults.armyEnabled);
+        ARMY_AUTO_INTERVAL_MINUTES = B.comment(
+                        "Minutes between two operations a unit gets by itself. 0: only officers plan them.")
+                .defineInRange("autoIntervalMinutes", defaults.armyAutoIntervalMinutes, 0, 10080);
+        ARMY_MUSTER_DELAY_MINUTES = B.comment(
+                        "Minutes to sign up before an operation starts.")
+                .defineInRange("musterDelayMinutes", defaults.armyMusterDelayMinutes, 0, 1440);
+        ARMY_ACTIVE_WINDOW_MINUTES = B.comment(
+                        "Minutes members have to report for an operation once it started.")
+                .defineInRange("activeWindowMinutes", defaults.armyActiveWindowMinutes, 1, 1440);
+        B.pop();
+
+        B.push("whip");
+        WHIP_DAMAGE = B.comment(
+                        "Most damage one hit with the whip does to a player. 2.0 = one heart.")
+                .defineInRange("damage", defaults.whipDamage, 0.0, 100.0);
+        WHIP_KNOCKBACK = B.comment(
+                        "How hard the whip pushes. 0: not at all.")
+                .defineInRange("knockback", defaults.whipKnockback, 0.0, 10.0);
+        B.pop();
+
         B.push("security");
-        REQUIRE_REAL_COIN_PROVIDER_OUTSIDE_LOCAL = B.comment(
+        REQUIRE_REAL_COIN_PROVIDER_OUTSIDE_LOCAL = B.fileOnly(
                         "Outside local, an unavailable coin provider is logged as a failed",
                         "deployment gate at startup; coin operations fail closed regardless.")
                 .define("requireRealCoinProviderOutsideLocal", true);
-        REQUIRE_COMMISSIONER_UUID_OUTSIDE_LOCAL = B.comment(
-                        "Outside local, the commissioner is matched by the configured UUID only —",
+        REQUIRE_COMMISSIONER_UUID_OUTSIDE_LOCAL = B.fileOnly(
+                        "Outside local, the commissioner is matched by the configured UUID only;",
                         "never by name; without a pinned UUID no commissioner exists.")
                 .define("requireCommissionerUuidOutsideLocal", true);
-        REQUIRE_DEBUG_DISABLED_OUTSIDE_LOCAL = B.comment(
+        REQUIRE_DEBUG_DISABLED_OUTSIDE_LOCAL = B.fileOnly(
                         "Outside local, debug commands stay disabled while this gate is on,",
                         "regardless of debug.enabled/debug.localOnly.")
                 .define("requireDebugDisabledOutsideLocal", true);
         B.pop();
 
         B.push("envelope");
-        ENVELOPE_ENABLED = B.define("enabled", true);
-        ENVELOPE_FALLBACK_TO_CHAT = B.define("fallbackToChat", true);
-        ENVELOPE_MAX_BODY_LENGTH = B.defineInRange("maxBodyLength", 900, 1, 32000);
+        ENVELOPE_ENABLED = B.comment(
+                        "Sends letters as sealed envelopes when the Envelope mod is installed.")
+                .define("enabled", true);
+        ENVELOPE_FALLBACK_TO_CHAT = B.comment(
+                        "Shows the text in chat when an envelope cannot be delivered.")
+                .define("fallbackToChat", true);
+        ENVELOPE_MAX_BODY_LENGTH = B.comment(
+                        "Longest letter, in characters.")
+                .defineInRange("maxBodyLength", 900, 1, 32000);
         B.pop();
 
         B.push("archive");
-        ARCHIVE_ENABLED = B.define("enabled", true);
-        ARCHIVE_COMMISSIONER_ALWAYS = B.define("commissionerAlways", true);
-        ARCHIVE_MAX_FOLDERS_PER_OWNER = B.defineInRange("maxFoldersPerOwner", 10, 1, 1000);
-        ARCHIVE_MAX_SHEETS_PER_FOLDER = B.defineInRange("maxSheetsPerFolder", 100, 1, 10000);
-        ARCHIVE_MAX_CATALOG_PER_FOLDER = B.defineInRange("maxCatalogEntriesPerFolder", 200, 1, 10000);
-        ARCHIVE_MAX_TITLE_LENGTH = B.defineInRange("maxTitleLength", 80, 1, 1000);
-        ARCHIVE_MAX_CONTENT_LENGTH = B.defineInRange("maxContentLength", 4000, 1, 100000);
-        ARCHIVE_MAX_RECIPIENTS = B.defineInRange("maxRecipients", 8, 1, 100);
-        ARCHIVE_MAX_COPIES_PER_OPERATION = B.defineInRange("maxCopiesPerOperation", 16, 1, 64);
+        ARCHIVE_ENABLED = B.comment(
+                        "The Archivist keeps folders and signed documents.")
+                .define("enabled", true);
+        ARCHIVE_COMMISSIONER_ALWAYS = B.comment(
+                        "The commissioner can always open the archive.")
+                .define("commissionerAlways", true);
+        ARCHIVE_MAX_FOLDERS_PER_OWNER = B.comment(
+                        "How many folders one member may own.")
+                .defineInRange("maxFoldersPerOwner", 10, 1, 1000);
+        ARCHIVE_MAX_SHEETS_PER_FOLDER = B.comment(
+                        "How many sheets a folder may hold.")
+                .defineInRange("maxSheetsPerFolder", 100, 1, 10000);
+        ARCHIVE_MAX_CATALOG_PER_FOLDER = B.comment(
+                        "How many entries the list of a folder may hold.")
+                .defineInRange("maxCatalogEntriesPerFolder", 200, 1, 10000);
+        ARCHIVE_MAX_TITLE_LENGTH = B.comment(
+                        "Longest title, in characters.")
+                .defineInRange("maxTitleLength", 80, 1, 1000);
+        ARCHIVE_MAX_CONTENT_LENGTH = B.comment(
+                        "Longest sheet, in characters.")
+                .defineInRange("maxContentLength", 4000, 1, 100000);
+        ARCHIVE_MAX_RECIPIENTS = B.comment(
+                        "How many recipients a sheet may have.")
+                .defineInRange("maxRecipients", 8, 1, 100);
+        ARCHIVE_MAX_COPIES_PER_OPERATION = B.comment(
+                        "How many copies can be made at once.")
+                .defineInRange("maxCopiesPerOperation", 16, 1, 64);
         B.pop();
 
         B.push("rooms");
-        ROOM_RETENTION_LIMIT = B.defineInRange("retentionLimit", 32, 1, 1024);
-        ROOM_MAX_DIMENSION = B.defineInRange("maxDimension", 8, 1, 64);
-        ROOM_MAX_BLOCKS = B.defineInRange("maxBlocks", 512, 1, 65536);
-        ROOM_WAITLIST_RETENTION_DAYS = B.defineInRange("waitlistRetentionDays", 30, 1, 365);
-        ROOM_MIN_INTERIOR_X = B.defineInRange("minInteriorX", defaults.roomMinInteriorX, 1, 32);
-        ROOM_MIN_INTERIOR_Y = B.defineInRange("minInteriorY", defaults.roomMinInteriorY, 1, 32);
-        ROOM_MIN_INTERIOR_Z = B.defineInRange("minInteriorZ", defaults.roomMinInteriorZ, 1, 32);
+        ROOM_RETENTION_LIMIT = B.comment(
+                        "How many staff rooms are kept.")
+                .defineInRange("retentionLimit", 32, 1, 1024);
+        ROOM_MAX_DIMENSION = B.comment(
+                        "Longest side of a room or cell with its walls, in blocks.")
+                .defineInRange("maxDimension", 8, 1, 64);
+        ROOM_MAX_BLOCKS = B.comment(
+                        "Largest room or cell with its walls, in blocks.")
+                .defineInRange("maxBlocks", 512, 1, 65536);
+        ROOM_WAITLIST_RETENTION_DAYS = B.comment(
+                        "Real days a player stays on the waiting list for a room.")
+                .defineInRange("waitlistRetentionDays", 30, 1, 365);
+        ROOM_MIN_INTERIOR_X = B.comment(
+                        "Smallest inside of a room or cell along X, in blocks.")
+                .defineInRange("minInteriorX", defaults.roomMinInteriorX, 1, 32);
+        ROOM_MIN_INTERIOR_Y = B.comment(
+                        "Smallest inside of a room or cell in height, in blocks.")
+                .defineInRange("minInteriorY", defaults.roomMinInteriorY, 1, 32);
+        ROOM_MIN_INTERIOR_Z = B.comment(
+                        "Smallest inside of a room or cell along Z, in blocks.")
+                .defineInRange("minInteriorZ", defaults.roomMinInteriorZ, 1, 32);
         ROOM_REQUIRE_SINGLE_DOOR = B.comment(
                         "Rooms and cells must have exactly one standard two-block door.")
                 .define("requireSingleDoor", defaults.roomRequireSingleDoor);
         ROOM_ALLOWED_ACCESS_BLOCKS = B.comment(
-                        "Extra block IDs treated as allowed openings inside room walls",
-                        "(e.g. barred windows). Empty = solid walls only.")
+                        "Blocks (ids, #tags, modid:*, *) that count as wall although they are",
+                        "not solid, such as iron bars. Empty: only solid blocks are wall.")
                 .defineListAllowEmpty(List.of("allowedAccessBlocks"),
                         defaults.roomAllowedAccessBlocks, () -> "", o -> o instanceof String);
         B.pop();
 
         B.push("fines");
-        FINES_ENABLED = B.define("enabled", true);
-        APPEALS_ENABLED = B.define("appealsEnabled", true);
-        FINE_ONLINE_DAYS_UNTIL_ESCALATION = B.defineInRange("onlineDaysUntilEscalation", 14, 1, 365);
-        FINE_MINECRAFT_DAY_MINUTES = B.defineInRange("minecraftDayMinutes", 20, 1, 1440);
-        FINE_MAX_LAW_LENGTH = B.defineInRange("maxLawLength", 80, 1, 1000);
-        FINE_MAX_DESCRIPTION_LENGTH = B.defineInRange("maxDescriptionLength", 240, 1, 4000);
-        FINE_PAYMENT_REQUIRES_RECEPTION = B.define("paymentRequiresReception", true);
-        APPEAL_DECISION_TIMEOUT_REAL_DAYS = B.defineInRange("appealDecisionTimeoutRealDays", 5, 1, 365);
-        APPEAL_MAX_REASON_LENGTH = B.defineInRange("appealMaxReasonLength", 240, 1, 4000);
-        APPEAL_MAX_PER_WINDOW = B.defineInRange("appealMaxPerWindow", 5, 1, 100);
-        APPEAL_ABUSE_WINDOW_DAYS = B.defineInRange("appealAbuseWindowRealDays", 30, 1, 365);
-        APPEAL_ABUSE_BLOCK_DAYS = B.defineInRange("appealAbuseBlockRealDays", 7, 0, 365);
-        FINE_ESCALATION_MISSION_MINUTES = B.defineInRange("escalationMissionMinutes", 30, 1, 10080);
+        FINES_ENABLED = B.comment(
+                        "Guards can write fines.")
+                .define("enabled", true);
+        APPEALS_ENABLED = B.comment(
+                        "Players can appeal against a fine.")
+                .define("appealsEnabled", true);
+        FINE_ONLINE_DAYS_UNTIL_ESCALATION = B.comment(
+                        "Unpaid fines turn into an arrest after this many days on the server (see minecraftDayMinutes).")
+                .defineInRange("onlineDaysUntilEscalation", 14, 1, 365);
+        FINE_MINECRAFT_DAY_MINUTES = B.comment(
+                        "Minutes online that count as one of those days.")
+                .defineInRange("minecraftDayMinutes", 20, 1, 1440);
+        FINE_MAX_LAW_LENGTH = B.comment(
+                        "Longest name of the broken law, in characters.")
+                .defineInRange("maxLawLength", 80, 1, 1000);
+        FINE_MAX_DESCRIPTION_LENGTH = B.comment(
+                        "Longest description on a fine, in characters.")
+                .defineInRange("maxDescriptionLength", 240, 1, 4000);
+        FINE_PAYMENT_REQUIRES_RECEPTION = B.comment(
+                        "Fines can only be paid near the Receptionist.")
+                .define("paymentRequiresReception", true);
+        APPEAL_DECISION_TIMEOUT_REAL_DAYS = B.comment(
+                        "Real days the commissioner has to decide an appeal.")
+                .defineInRange("appealDecisionTimeoutRealDays", 5, 1, 365);
+        APPEAL_MAX_REASON_LENGTH = B.comment(
+                        "Longest reason of an appeal, in characters.")
+                .defineInRange("appealMaxReasonLength", 240, 1, 4000);
+        APPEAL_MAX_PER_WINDOW = B.comment(
+                        "How many appeals a player may file per window before they are blocked for a while.")
+                .defineInRange("appealMaxPerWindow", 5, 1, 100);
+        APPEAL_ABUSE_WINDOW_DAYS = B.comment(
+                        "Length of that window, in real days.")
+                .defineInRange("appealAbuseWindowRealDays", 30, 1, 365);
+        APPEAL_ABUSE_BLOCK_DAYS = B.comment(
+                        "Real days a player who files too many appeals is blocked.")
+                .defineInRange("appealAbuseBlockRealDays", 7, 0, 365);
+        FINE_ESCALATION_MISSION_MINUTES = B.comment(
+                        "Minutes guards have to bring in a player with an overdue fine.")
+                .defineInRange("escalationMissionMinutes", 30, 1, 10080);
         FINE_ALLOWED_AMOUNTS = B.comment(
                         "Fine amounts a draft may select, in coins.")
                 .defineListAllowEmpty(List.of("allowedAmounts"),
@@ -1404,18 +1910,42 @@ public final class StrajaServerConfig {
         B.pop();
 
         B.push("prison");
-        PRISON_ENABLED = B.define("enabled", true);
-        PRISON_MAX_CELLS = B.defineInRange("maxCells", 32, 1, 1024);
-        PRISON_ACTIVE_MINUTES_PER_DAY = B.defineInRange("activeMinutesPerMinecraftDay", 20, 1, 1440);
-        PRISON_DEFAULT_SENTENCE_DAYS = B.defineInRange("defaultSentenceDays", 1, 1, 365);
-        PRISON_AFK_GRACE_SECONDS = B.defineInRange("afkGraceSeconds", 60, 5, 3600);
-        PRISON_MAX_SENTENCE_DAYS = B.defineInRange("maxSentenceDays", 7, 1, 365);
-        PRISON_ARREST_RADIUS = B.defineInRange("arrestRadius", 6, 1, 64);
-        PRISON_RETENTION_LIMIT = B.defineInRange("retentionLimit", 32, 1, 10000);
-        ESCORT_TETHER_RADIUS = B.defineInRange("escortTetherRadius", 4.5, 1.0, 64.0);
-        ESCORT_GATE_BYPASS_RADIUS = B.defineInRange("escortGateBypassRadius", 3.0, 1.0, 32.0);
-        ESCORT_TELEPORT_DISTANCE = B.defineInRange("escortTeleportDistance", 14.0, 4.0, 128.0);
-        LOCKER_CHESTS_PER_PRISONER = B.defineInRange("lockerChestsPerPrisoner", 2, 1, 8);
+        PRISON_ENABLED = B.comment(
+                        "Cells, sentences and everything that belongs to them.")
+                .define("enabled", true);
+        PRISON_MAX_CELLS = B.comment(
+                        "How many cells a server may have.")
+                .defineInRange("maxCells", 32, 1, 1024);
+        PRISON_ACTIVE_MINUTES_PER_DAY = B.comment(
+                        "Minutes online that count as one day of a sentence.")
+                .defineInRange("activeMinutesPerMinecraftDay", 20, 1, 1440);
+        PRISON_DEFAULT_SENTENCE_DAYS = B.comment(
+                        "Sentence when nothing else sets one, in days.")
+                .defineInRange("defaultSentenceDays", 1, 1, 365);
+        PRISON_AFK_GRACE_SECONDS = B.comment(
+                        "Seconds a prisoner may stand still before the time stops counting. At least 10 are used.")
+                .defineInRange("afkGraceSeconds", 60, 5, 3600);
+        PRISON_MAX_SENTENCE_DAYS = B.comment(
+                        "Longest sentence, in days.")
+                .defineInRange("maxSentenceDays", 7, 1, 365);
+        PRISON_ARREST_RADIUS = B.comment(
+                        "How close the prisoner must be to the arrest point or guard, in blocks.")
+                .defineInRange("arrestRadius", 6, 1, 64);
+        PRISON_RETENTION_LIMIT = B.comment(
+                        "How many finished sentences are kept.")
+                .defineInRange("retentionLimit", 32, 1, 10000);
+        ESCORT_TETHER_RADIUS = B.comment(
+                        "How far an escorted prisoner may drift from the guard before being pulled along, in blocks.")
+                .defineInRange("escortTetherRadius", 4.5, 1.0, 64.0);
+        ESCORT_GATE_BYPASS_RADIUS = B.comment(
+                        "An escorted prisoner this close to the guard passes checkpoints, in blocks.")
+                .defineInRange("escortGateBypassRadius", 3.0, 1.0, 32.0);
+        ESCORT_TELEPORT_DISTANCE = B.comment(
+                        "An escorted prisoner further away than this is teleported to the guard, in blocks.")
+                .defineInRange("escortTeleportDistance", 14.0, 4.0, 128.0);
+        LOCKER_CHESTS_PER_PRISONER = B.comment(
+                        "How many locker chests keep the things of one prisoner.")
+                .defineInRange("lockerChestsPerPrisoner", 2, 1, 8);
         CELL_TAMPER_SECONDS = B.comment(
                         "Seconds of uninterrupted channel before bolt cutters",
                         "open a cell lock.")
@@ -1428,15 +1958,19 @@ public final class StrajaServerConfig {
                         "mid-channel before the attempt fails.")
                 .defineInRange("cellTamperRange", defaults.cellTamperRange, 1.0, 64.0);
         CELL_BROKEN_MINUTES = B.comment(
-                        "Minutes a sprung lock stays broken — until then the",
+                        "Minutes a sprung lock stays broken; until then the",
                         "door does not hold anyone.")
                 .defineInRange("cellBrokenMinutes", defaults.cellBrokenMinutes, 1, 1440);
         B.pop();
 
         B.push("manhunt");
+        MANHUNT_ENABLED = B.comment(
+                        "A prison break starts a manhunt with hints about where the runners are.",
+                        "false: the runners get an arrest warrant at once.")
+                .define("enabled", defaults.manhuntEnabled);
         MANHUNT_GUARD_DETECT_RADIUS = B.comment(
                         "Tamper fails when an on-duty guard stands within this",
-                        "radius of the cell door — presence is the counterplay.")
+                        "radius of the cell door; presence is the counterplay.")
                 .defineInRange("guardDetectRadius", defaults.manhuntGuardDetectRadius, 1.0, 128.0);
         MANHUNT_MINUTES = B.comment(
                         "Minutes an active hunt runs before cooling into",
@@ -1446,16 +1980,19 @@ public final class StrajaServerConfig {
                         "Seconds between hunter position hints.")
                 .defineInRange("hintSeconds", defaults.manhuntHintSeconds, 5, 3600);
         MANHUNT_HINT_BASE_RADIUS = B.comment(
-                        "Base fuzz radius for hints in blocks — hints never",
+                        "Base fuzz radius for hints in blocks; hints never",
                         "pinpoint closer than this.")
                 .defineInRange("hintBaseRadius", defaults.manhuntHintBaseRadius, 0, 4096);
         MANHUNT_HINT_GROWTH_PER_MINUTE = B.comment(
-                        "Extra hint fuzz per elapsed minute — hints degrade",
+                        "Extra hint fuzz per elapsed minute; hints degrade",
                         "with age.")
                 .defineInRange("hintGrowthPerMinute", defaults.manhuntHintGrowthPerMinute, 0.0, 512.0);
         MANHUNT_RECAPTURE_PENALTY_DAYS = B.comment(
                         "Extra sentence days a recaptured manhunt runner serves.")
                 .defineInRange("recapturePenaltyDays", defaults.manhuntRecapturePenaltyDays, 0, 365);
+        MANHUNT_RETENTION_LIMIT = B.comment(
+                        "How many finished manhunts are kept.")
+                .defineInRange("retentionLimit", defaults.manhuntRetentionLimit, 1, 10000);
         B.pop();
 
         B.push("transfer");
@@ -1466,14 +2003,14 @@ public final class StrajaServerConfig {
                 .define("rideEnabled", defaults.transferRideEnabled);
         TRANSFER_MIN_RIDE_BLOCKS = B.comment(
                         "Origin-to-destination hops shorter than this stay",
-                        "instant — same-station moves are not rides.")
+                        "instant; same-station moves are not rides.")
                 .defineInRange("minRideBlocks", defaults.transferMinRideBlocks, 0.0, 100000.0);
         TRANSFER_ESCORT_WAIT_MINUTES = B.comment(
                         "Minutes an unclaimed ride waits for an escort before",
                         "the prisoner returns to custody.")
                 .defineInRange("escortWaitMinutes", defaults.transferEscortWaitMinutes, 1, 240);
         TRANSFER_MAX_ESCORTS = B.comment(
-                        "Escorts paid per ride — the lead plus co-escorts",
+                        "Escorts paid per ride; the lead plus co-escorts",
                         "who join before delivery.")
                 .defineInRange("maxEscorts", defaults.transferMaxEscorts, 1, 16);
         TRANSFER_WALK_BLOCKS_PER_HOUR = B.comment(
@@ -1481,12 +2018,27 @@ public final class StrajaServerConfig {
                         "estimated-hours term of the mission budget formula.")
                 .defineInRange("walkBlocksPerHour", defaults.transferWalkBlocksPerHour, 100.0, 1000000.0);
         TRANSFER_RISK_MULTIPLIER = B.comment(
-                        "Risk multiplier on the escort transport reward —",
+                        "Risk multiplier on the escort transport reward;",
                         "rides through risk zones can go wrong.")
                 .defineInRange("riskMultiplier", defaults.transferRiskMultiplier, 0.1, 100.0);
+        TRANSFER_RETENTION_LIMIT = B.comment(
+                        "How many finished transfers are kept.")
+                .defineInRange("retentionLimit", defaults.transferRetentionLimit, 1, 10000);
         B.pop();
 
         B.push("escape");
+        ESCAPE_DIGGING_ENABLED = B.comment(
+                        "Prisoners can dig through the walls of a cell. tunnelBlocks says which blocks give way.")
+                .define("diggingEnabled", defaults.escapeDiggingEnabled);
+        ESCAPE_LOCK_BREAKING_ENABLED = B.comment(
+                        "Cell doors can be forced with bolt cutters, crowbar or lockpick.")
+                .define("lockBreakingEnabled", defaults.escapeLockBreakingEnabled);
+        ESCAPE_BRIBES_ENABLED = B.comment(
+                        "Prisoners can offer guards a bribe.")
+                .define("bribesEnabled", defaults.escapeBribesEnabled);
+        ESCAPE_DISGUISE_ENABLED = B.comment(
+                        "A prisoner who carries a guard uniform can walk out unnoticed for a while.")
+                .define("disguiseEnabled", defaults.escapeDisguiseEnabled);
         ESCAPE_DIG_CLICKS = B.comment(
                         "Swings needed to dig one tunnel block inside a cell.")
                 .defineInRange("digClicks", defaults.escapeDigClicks, 1, 1000);
@@ -1494,12 +2046,12 @@ public final class StrajaServerConfig {
                         "Minimum milliseconds between counted dig swings.")
                 .defineInRange("digCooldownMs", defaults.escapeDigCooldownMs, 0, 600000);
         ESCAPE_TUNNEL_BLOCKS = B.comment(
-                        "Block ids a prisoner can dig through inside a cell.")
+                        "Blocks (ids, #tags, modid:*, *) a prisoner can dig through in a cell.")
                 .defineListAllowEmpty(List.of("tunnelBlocks"),
                         new ArrayList<>(defaults.escapeTunnelBlocks),
                         () -> "minecraft:dirt", StrajaServerConfig::isNonBlankString);
         CELL_PICK_SECONDS = B.comment(
-                        "Seconds the lockpick channel takes — faster than",
+                        "Seconds the lockpick channel takes; faster than",
                         "the heavy tools, but strong locks can jam on it.")
                 .defineInRange("cellPickSeconds", defaults.cellPickSeconds, 1, 600);
         CELL_PICK_JAM_PERCENT = B.comment(
@@ -1509,7 +2061,7 @@ public final class StrajaServerConfig {
                         "Minutes a jammed lock refuses all tamper attempts.")
                 .defineInRange("cellJammedMinutes", defaults.cellJammedMinutes, 1, 10080);
         CELL_PICK_OPEN_MINUTES = B.comment(
-                        "Minutes a picked lock stays open — shorter than a",
+                        "Minutes a picked lock stays open; shorter than a",
                         "broken lock, the quiet option costs endurance.")
                 .defineInRange("cellPickOpenMinutes", defaults.cellPickOpenMinutes, 1, 720);
         BRIBE_POST_PRICE = B.comment(
@@ -1527,16 +2079,16 @@ public final class StrajaServerConfig {
                         "Milliseconds a player-guard bribe offer stays pending.")
                 .defineInRange("bribeOfferMs", defaults.bribeOfferMs, 5000, 600000);
         BRIBE_NPC_ACCEPT_PERCENT = B.comment(
-                        "Percent of NPC officers whose trait accepts a coin bribe —",
+                        "Percent of NPC officers whose trait accepts a coin bribe;",
                         "honesty is a stable per-officer trait, not a roll.")
                 .defineInRange("npcBribeAcceptPercent", defaults.npcBribeAcceptPercent, 0, 100);
         BLEND_GRACE_SECONDS = B.comment(
                         "Seconds a uniformed walk-out stays unflagged before",
-                        "the alarm fires — real guards in radius blow it.")
+                        "the alarm fires; real guards in radius blow it.")
                 .defineInRange("blendGraceSeconds", defaults.blendGraceSeconds, 5, 3600);
         CONTRABAND_ITEMS = B.comment(
-                        "Item ids confiscated by cell inspection and on",
-                        "detection — lockpicks, heavy tools, the uniform.")
+                        "Items (ids, #tags, modid:*, *) taken by cell inspection and on",
+                        "detection; lockpicks, heavy tools, the uniform.")
                 .defineListAllowEmpty(List.of("contrabandItems"),
                         new ArrayList<>(defaults.contrabandItems),
                         () -> "straja:lockpick", StrajaServerConfig::isNonBlankString);
@@ -1545,7 +2097,7 @@ public final class StrajaServerConfig {
                         "inspection or a fill finds their tunnel.")
                 .defineInRange("tunnelFoundPenaltyMinutes", defaults.tunnelFoundPenaltyMinutes, 0, 10080);
         INSPECTION_RADIUS = B.comment(
-                        "Guard inspection reach — the cell door must be this",
+                        "Guard inspection reach; the cell door must be this",
                         "close for /straja inspect to search it.")
                 .defineInRange("inspectionRadius", defaults.inspectionRadius, 1.0, 32.0);
         ESCAPE_RETENTION_LIMIT = B.comment(
@@ -1555,6 +2107,12 @@ public final class StrajaServerConfig {
         B.pop();
 
         B.push("jobs");
+        JOBS_ENABLED = B.comment(
+                        "Prisoners can work for pay at the job posts.")
+                .define("enabled", defaults.jobsEnabled);
+        JOBS_TRADE_ENABLED = B.comment(
+                        "Prisoners can trade with each other and sign IOUs.")
+                .define("tradeEnabled", defaults.jobsTradeEnabled);
         JOB_DEFS = B.comment(
                         "Posted camp job quotas, one per line:",
                         "id|label|item:count+item:count|pay|standing|cooldownSeconds")
@@ -1583,8 +2141,12 @@ public final class StrajaServerConfig {
         B.pop();
 
         B.push("parole");
+        PAROLE_ENABLED = B.comment(
+                        "Prisoners can ask to be released early.",
+                        "false: no new requests. Requests and paroles that already run go on to their end.")
+                .define("enabled", defaults.paroleEnabled);
         PAROLE_MIN_STANDING = B.comment(
-                        "FUN-10 standing needed before a prisoner may file.")
+                        "Standing needed before a prisoner may file.")
                 .defineInRange("minStanding", defaults.paroleMinStanding, 0, 100000);
         PAROLE_MIN_SERVED_PERCENT = B.comment(
                         "Percent of active sentence time already served.")
@@ -1613,21 +2175,43 @@ public final class StrajaServerConfig {
         B.pop();
 
         B.push("audit");
-        AUDIT_ENABLED = B.define("enabled", true);
-        AUDIT_RETENTION_LIMIT = B.defineInRange("retentionLimit", 500, 10, 100000);
+        AUDIT_ENABLED = B.comment(
+                        "Keeps a log of what members and admins do.")
+                .define("enabled", true);
+        AUDIT_RETENTION_LIMIT = B.comment(
+                        "How many log entries are kept.")
+                .defineInRange("retentionLimit", 500, 10, 100000);
         B.pop();
 
         B.push("complaints");
-        COMPLAINTS_ENABLED = B.define("enabled", true);
-        COMPLAINT_MAX_DESCRIPTION_LENGTH = B.defineInRange("maxDescriptionLength", 400, 1, 4000);
-        COMPLAINT_MAX_EVIDENCE_LENGTH = B.defineInRange("maxEvidenceLength", 400, 1, 4000);
-        COMPLAINT_MAX_ACTIVE_PER_COMPLAINANT = B.defineInRange("maxActivePerComplainant", 3, 1, 100);
-        COMPLAINT_MAX_PARTICIPANTS = B.defineInRange("maxParticipants", 4, 1, 100);
-        COMPLAINT_DEFAULT_SEVERITY = B.defineInRange("defaultSeverity",
+        COMPLAINTS_ENABLED = B.comment(
+                        "Players can file complaints at the Receptionist.")
+                .define("enabled", true);
+        COMPLAINT_MAX_DESCRIPTION_LENGTH = B.comment(
+                        "Longest description of a complaint, in characters.")
+                .defineInRange("maxDescriptionLength", 400, 1, 4000);
+        COMPLAINT_MAX_EVIDENCE_LENGTH = B.comment(
+                        "Longest evidence text of a complaint, in characters.")
+                .defineInRange("maxEvidenceLength", 400, 1, 4000);
+        COMPLAINT_MAX_ACTIVE_PER_COMPLAINANT = B.comment(
+                        "How many open complaints one player may have.")
+                .defineInRange("maxActivePerComplainant", 3, 1, 100);
+        COMPLAINT_MAX_PARTICIPANTS = B.comment(
+                        "How many guards may work on one complaint.")
+                .defineInRange("maxParticipants", 4, 1, 100);
+        COMPLAINT_DEFAULT_SEVERITY = B.comment(
+                        "Severity of a new complaint, 1 (low) to 4 (grave).")
+                .defineInRange("defaultSeverity",
                 defaults.complaintDefaultSeverity, 1, 4);
-        COMPLAINT_MAX_REWARD = B.defineInRange("maxReward", 250, 0, 1000000);
-        COMPLAINT_MAX_REWARD_PER_REVIEWER_PER_DAY = B.defineInRange("maxRewardPerReviewerPerDay", 1000, 0, 1000000);
-        COMPLAINT_SLA_DAYS = B.defineInRange("slaDays", 7, 1, 3650);
+        COMPLAINT_MAX_REWARD = B.comment(
+                        "Highest reward for solving a complaint, in base units.")
+                .defineInRange("maxReward", 250, 0, 1000000);
+        COMPLAINT_MAX_REWARD_PER_REVIEWER_PER_DAY = B.comment(
+                        "Most complaint rewards one reviewer may approve per day, in base units.")
+                .defineInRange("maxRewardPerReviewerPerDay", 1000, 0, 1000000);
+        COMPLAINT_SLA_DAYS = B.comment(
+                        "Real days until an unanswered complaint goes to the commissioner.")
+                .defineInRange("slaDays", 7, 1, 3650);
         COMPLAINT_REWARD_BY_SEVERITY = B.comment(
                         "Investigator reward per complaint severity.",
                         "Entries: \"severity=coins\".")
@@ -1637,29 +2221,65 @@ public final class StrajaServerConfig {
         B.pop();
 
         B.push("debug");
-        DEBUG_ENABLED = B.comment("Master switch for /straja debug *. Set false in production.")
+        DEBUG_ENABLED = B.fileOnly("Master switch for /straja debug *. Set false in production.")
                 .define("enabled", true);
-        DEBUG_LOCAL_ONLY = B.comment("Restricts /straja debug * to the local environment.")
+        DEBUG_LOCAL_ONLY = B.fileOnly("Restricts /straja debug * to the local environment.")
                 .define("localOnly", true);
-        DEBUG_REVEAL_QUIZ_ANSWERS = B.define("revealQuizAnswers", true);
-        DEBUG_ALLOW_GRANT_RANK = B.define("allowGrantRank", true);
-        DEBUG_ALLOW_COMMISSIONER_OVERRIDE = B.define("allowCommissionerOverride", true);
+        DEBUG_REVEAL_QUIZ_ANSWERS = B.fileOnly(
+                        "/straja debug may show the answers of the exam.")
+                .define("revealQuizAnswers", true);
+        DEBUG_ALLOW_GRANT_RANK = B.fileOnly(
+                        "/straja debug may give ranks.")
+                .define("allowGrantRank", true);
+        DEBUG_ALLOW_COMMISSIONER_OVERRIDE = B.fileOnly(
+                        "/straja debug may act as the commissioner.")
+                .define("allowCommissionerOverride", true);
         B.pop();
 
         B.push("testing");
-        TEST_COMMANDS_ENABLED = B.comment(
-                        "Enables /straja test * (virtual players). Local environments only —",
+        TEST_COMMANDS_ENABLED = B.fileOnly(
+                        "Enables /straja test * (virtual players). Local environments only;",
                         "the flag has no effect when environment is not \"local\".")
                 .define("enableTestCommands", false);
         B.pop();
 
+        AFTER_RESTART = B.settingsAfterRestart();
+        FILE_ONLY = B.settingsFileOnly();
         SPEC = B.build();
     }
 
     private StrajaServerConfig() {}
 
+    private static volatile java.nio.file.Path file;
+
     /**
-     * Pins the commissioner identity into this server config — the
+     * Remembers which file is in use: the world's own copy in {@code serverconfig/}
+     * wins over {@code config/}. A client also gets here with the settings of the
+     * server it joined; those have no file.
+     */
+    public static void onLoaded(net.neoforged.fml.event.config.ModConfigEvent event) {
+        if (event.getConfig().getSpec() != SPEC) return;
+        try {
+            file = event.getConfig().getFullPath();
+        } catch (IllegalStateException noFile) {
+            file = null;
+        }
+    }
+
+    /** The file in use, short enough to show: {@code config/straja-server.toml}. */
+    public static String fileName() {
+        var current = file;
+        if (current == null) return "straja-server.toml";
+        return current.getParent().getFileName() + "/" + current.getFileName();
+    }
+
+    /** False on a client that plays on somebody else's server. */
+    public static boolean isOwnFile() {
+        return file != null;
+    }
+
+    /**
+     * Pins the commissioner identity into this server config; the
      * authoritative {@code straja-server.toml} identity section. Both values
      * land in a single {@code save()} so the file never carries a UUID with a
      * stale name; the return value is a readback so callers can surface a
@@ -1668,7 +2288,7 @@ public final class StrajaServerConfig {
     public static boolean pinCommissioner(String uuid, String name) {
         COMMISSIONER_UUID.set(uuid);
         COMMISSIONER_NAME.set(name);
-        // ConfigValue.set() only mutates the loaded in-memory config — the file
+        // ConfigValue.set() only mutates the loaded in-memory config; the file
         // write must be requested explicitly. One save covers both values.
         COMMISSIONER_UUID.save();
         return uuid.equals(COMMISSIONER_UUID.get());
@@ -2107,6 +2727,44 @@ public final class StrajaServerConfig {
         p.debugAllowGrantRank = DEBUG_ALLOW_GRANT_RANK.get();
         p.debugAllowCommissionerOverride = DEBUG_ALLOW_COMMISSIONER_OVERRIDE.get();
         p.testCommandsEnabled = TEST_COMMANDS_ENABLED.get();
+
+        p.commandAdminLevel = COMMAND_ADMIN_LEVEL.get();
+        p.commandSetupLevel = COMMAND_SETUP_LEVEL.get();
+        p.quizEnabled = QUIZ_ENABLED.get();
+        p.manhuntEnabled = MANHUNT_ENABLED.get();
+        p.manhuntRetentionLimit = MANHUNT_RETENTION_LIMIT.get();
+        p.transferRetentionLimit = TRANSFER_RETENTION_LIMIT.get();
+        p.paroleEnabled = PAROLE_ENABLED.get();
+        p.escapeDisguiseEnabled = ESCAPE_DISGUISE_ENABLED.get();
+        p.escapeBribesEnabled = ESCAPE_BRIBES_ENABLED.get();
+        p.escapeLockBreakingEnabled = ESCAPE_LOCK_BREAKING_ENABLED.get();
+        p.escapeDiggingEnabled = ESCAPE_DIGGING_ENABLED.get();
+        p.jobsTradeEnabled = JOBS_TRADE_ENABLED.get();
+        p.jobsEnabled = JOBS_ENABLED.get();
+        p.dispatchEnabled = DISPATCH_ENABLED.get();
+        p.reportsEnabled = REPORTS_ENABLED.get();
+        p.audiencesEnabled = AUDIENCES_ENABLED.get();
+        p.delegationEnabled = DELEGATION_ENABLED.get();
+        p.delegationSweepSeconds = DELEGATION_SWEEP_SECONDS.get();
+        p.delegationTimeoutHours = DELEGATION_TIMEOUT_HOURS.get();
+        p.armyEnabled = ARMY_ENABLED.get();
+        p.armyAutoIntervalMinutes = ARMY_AUTO_INTERVAL_MINUTES.get();
+        p.armyMusterDelayMinutes = ARMY_MUSTER_DELAY_MINUTES.get();
+        p.armyActiveWindowMinutes = ARMY_ACTIVE_WINDOW_MINUTES.get();
+        p.whipDamage = WHIP_DAMAGE.get();
+        p.whipKnockback = WHIP_KNOCKBACK.get();
+        p.nestedContainerDepth = NESTED_CONTAINER_DEPTH.get();
+        p.documentInspectRadius = DOCUMENT_INSPECT_RADIUS.get();
+        p.witnessRadius = WITNESS_RADIUS.get();
+        p.bountyMinPosterRank = BOUNTY_MIN_POSTER_RANK.get();
+        p.patrolCuffRange = PATROL_CUFF_RANGE.get();
+        p.patrolMeleeRange = PATROL_MELEE_RANGE.get();
+        p.patrolMeleeStopHealth = PATROL_MELEE_STOP_HEALTH.get();
+        p.missionBoardPostingDays = BOARD_POSTING_DAYS.get();
+        p.missionBoardReach = BOARD_REACH.get();
+        p.resuscitationDistance = RESUSCITATION_DISTANCE.get();
+        p.gradeNames = mapOrDefault(StrajaPolicies.parseStringMap(GRADE_NAMES.get()),
+                defaults().gradeNames);
         p.mapTexts(Tr::data);
         return p;
     }
@@ -2215,6 +2873,14 @@ public final class StrajaServerConfig {
         } catch (NumberFormatException e) {
             return false;
         }
+    }
+
+    private static boolean isGradeNameEntry(Object o) {
+        if (!(o instanceof String s)) return false;
+        int sep = s.indexOf('=');
+        return sep > 0 && !s.substring(sep + 1).isBlank() && java.util.Arrays.stream(
+                com.dwurdy.straja.domain.model.CareerGrade.values())
+                .anyMatch(grade -> grade.name().equals(s.substring(0, sep).trim()));
     }
 
     private static boolean isKitEntry(Object o) {
