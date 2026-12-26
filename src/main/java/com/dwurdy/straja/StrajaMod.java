@@ -12,12 +12,14 @@ import com.dwurdy.straja.bootstrap.StrajaRecipes;
 import com.dwurdy.straja.bootstrap.StrajaMenus;
 import com.dwurdy.straja.bootstrap.NpcPresentationRuntime;
 import com.dwurdy.straja.bootstrap.StrajaRuntime;
+import com.dwurdy.straja.config.StrajaCommonConfig;
 import com.dwurdy.straja.config.StrajaServerConfig;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
@@ -37,6 +39,9 @@ public class StrajaMod {
 
     public StrajaMod(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, StrajaServerConfig.SPEC);
+        container.registerConfig(ModConfig.Type.COMMON, StrajaCommonConfig.SPEC);
+        modBus.addListener(ModConfigEvent.Loading.class, StrajaCommonConfig::onServerConfig);
+        modBus.addListener(ModConfigEvent.Reloading.class, StrajaCommonConfig::onServerConfig);
         StrajaItems.register(modBus);
         StrajaIngredients.register(modBus);
         StrajaRecipes.register(modBus);

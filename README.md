@@ -330,6 +330,10 @@ independently of their scoreboard team — the nameplate surface is opt-in via
 `prefixNameplate`. Rank names and the Commissioner title are configurable, and
 renaming a rank never touches the persisted numeric rank.
 
+The Discord webhook link is the one exception: it is `discordWebhookUrl` under
+`[outbound]` in `config/straja-common.toml`, a file that stays on the server.
+A link set in `straja-server.toml` by an older version moves there by itself.
+
 Structured values use simple list encodings shown in the file's comments:
 
 - integer tables: `"rank=coins"`, `"amount=days"`, `"severity=coins"`
