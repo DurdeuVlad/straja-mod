@@ -62,7 +62,7 @@ O2='/tmp/promo/straja/gallery/'
 import shutil; shutil.rmtree(O2,ignore_errors=True)
 only=sys.argv[1:]
 J=[(*c,O2+f'gallery-{k}.png') for k,c in cards if not only or k in only]
-B2=dict(BRAND,tagline='A law institution for roleplay servers that runs itself.',chips=["NeoForge 1.21.1","Police","Prison","Army"])
+B2=dict(BRAND,tagline='A law institution for roleplay servers that runs itself.',chips=["NeoForge 1.21.1","Forge 1.20.1","Police","Prison","Army"])
 if not only: J.append((*header_banner(B2,HERO),O2+'banner.png'))
 render_all(J)
 from PIL import Image
