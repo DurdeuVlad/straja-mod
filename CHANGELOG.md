@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- A setting changed with `/straja config` could fall back to its old value when
+  another one was changed half a second earlier, for example by command blocks.
+
 ## 1.3.0 - 2026-12-26
 
 Make Straja your own without touching code. Nothing changes on your server by
