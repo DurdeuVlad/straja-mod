@@ -42,6 +42,7 @@ public class StrajaMod {
     public StrajaMod(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, StrajaServerConfig.SPEC);
         container.registerConfig(ModConfig.Type.COMMON, StrajaCommonConfig.SPEC);
+        modBus.addListener(ModConfigEvent.Reloading.class, com.dwurdy.straja.config.RecentChanges::onReload);
         modBus.addListener(ModConfigEvent.Loading.class, StrajaCommonConfig::onServerConfig);
         modBus.addListener(ModConfigEvent.Reloading.class, StrajaCommonConfig::onServerConfig);
         modBus.addListener(ModConfigEvent.Loading.class, StrajaServerConfig::onLoaded);

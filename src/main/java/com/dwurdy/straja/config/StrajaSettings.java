@@ -134,7 +134,7 @@ public final class StrajaSettings {
 
     /** Writes the values into the file in one go. The caller has checked them. */
     public static void write(Map<Setting, Object> values) {
-        values.forEach((setting, value) -> setting.value.set(value));
+        values.forEach((setting, value) -> RecentChanges.set(StrajaServerConfig.SPEC, setting.value, value));
         StrajaServerConfig.SPEC.save();
     }
 

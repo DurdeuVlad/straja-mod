@@ -2286,8 +2286,8 @@ public final class StrajaServerConfig {
      * persisted-vs-volatile warning.
      */
     public static boolean pinCommissioner(String uuid, String name) {
-        COMMISSIONER_UUID.set(uuid);
-        COMMISSIONER_NAME.set(name);
+        RecentChanges.set(SPEC, COMMISSIONER_UUID, uuid);
+        RecentChanges.set(SPEC, COMMISSIONER_NAME, name);
         // ConfigValue.set() only mutates the loaded in-memory config; the file
         // write must be requested explicitly. One save covers both values.
         COMMISSIONER_UUID.save();
