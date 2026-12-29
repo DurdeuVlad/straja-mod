@@ -9,6 +9,8 @@ guard the prison. It keeps running when no admin is online.
 "Straja" (say STRAH-zhah) is Romanian for "the watch". In the game it is the
 name of the force, like a proper name; everything else is in plain English.
 
+**[Read the wiki](https://durdeuvlad.github.io/straja-mod/)**: guides for recruits, prisoners and admins.
+
 - **Minecraft** 1.21.1, **NeoForge** 21.1.x, **Java** 21
 - **Required mods:** none. Install Straja on the server and on every client.
 - **Optional:** Envelope (mailboxes for official mail), Vampirism (vampires keep
