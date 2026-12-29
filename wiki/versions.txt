@@ -1,0 +1,119 @@
+# The page "Version history" (/history/) is made from this file, newest version first.
+#
+#   = version | date | Minecraft versions        leave the date empty before the release:
+#                                                the version stays hidden until its tag exists
+#   ~ one sentence about it       & what a player has to do, such as "Server and players need it."
+#   + new     * changed     ! fixed, so the versions below can still have it
+#   ? above the first version: a problem the newest version still has
+#
+#   [1.20.1]       right after the sign: only on this Minecraft version
+#   [since 1.2.0]  versions before 1.2.0 did not have this problem
+#   | nolink       at the end of a = line: GitHub shows no release page for it
+#
+# Facts come from the release notes. Write for players, in plain words.
+
+name Straja
+main 1.21.1
+
+? Commands with a `,` or a `:` in a name can't be typed: parts of `camp register`, `checkpoint`, `desk set-price`, `desk sell`, `storage deposit`, `equipment`, `campaign fulfill`, `npc set-skin` and missions with a date. The pages about camps, boards, hunting and bail say what to do instead.
+? [1.21.1] Two settings changed by command within half a second: one of them can go back to its old value. Wait a second between two commands.
+
+= 1.3.0 | 2026-12-26 | 1.21.1 1.20.1
+~ More than 400 settings, all of them changeable in the game.
++ `/straja config` shows and changes every setting.
++ Presets: `simple-jail` for a plain prison, `full-roleplay` for everything.
++ Switches for whole parts of the mod, and a permission for each command.
++ Lists take tags and items of other mods.
+! These settings did nothing: `criminalCutterEnabled`, `universalKeyEnabled`, `secondWeaponHitBehavior`, `freedomPriceMode` and `allowedAccessBlocks`.
+! The whip pulled its target to the guard.
+! [1.20.1] An update could reset the settings.
+
+= 1.2.4 | 2026-12-26 | 1.21.1
+& Did you use the Discord webhook with an older version on 1.21.1? Update, then make a new webhook and delete the old one. Its link is now in `config/straja-common.toml`.
+! [1.21.1] **Security:** the link of the Discord webhook was sent to every player who joined.
+
+= 1.2.3 | 2026-12-25 | 1.21.1
+! [1.21.1] Monsters near officials lost data of their gear after a world moved from 1.20.1.
+! [1.21.1] Old wanted posters stayed on the wall.
+
+= 1.2.2 | 2026-12-25 | 1.21.1 1.20.1
+! A cell door that was picked, forced or opened by a bribe stayed shut.
+! Digging out of a cell did nothing.
+! A prisoner close to a wall counted as escaped.
+! Wanted posters showed the back of the head, or several copies.
+! The evidence chest copied items.
+! Notes about debts were empty.
+! [1.21.1] Parcels and stored belongings became plain items after a world moved from 1.20.1.
+
+= 1.2.1 | 2026-12-25 | 1.21.1 1.20.1
+~ The first version for Minecraft 1.20.1.
+! Forging papers at a smithing table by hand did not work.
+! A stamped weapon lost its mark when you shift-clicked it.
+! For a camp without a spawn point the distance was wrong: a prisoner could be moved to a far camp at once, or need an escort to one next door.
+! Texts on the screens of CustomNPCs could not be read.
+
+= 1.2.0 | 2026-12-23 | 1.21.1
++ Every player reads the mod in the language of their own game.
++ Language files that you can change, and English names for all commands.
+
+= 1.1.2 | 2026-12-22 | 1.21.1
+* Fewer messages about pay in chat.
+! The server paused when prisoners were moved between dimensions.
+
+= 1.1.1 | 2026-12-22 | 1.21.1
++ The setup makes a Jailer too, and the first round starts without waiting.
+! A refused staff command answered "unexpected error".
+
+= 1.1.0 | 2026-12-22 | 1.21.1
++ A guide for patrols, and faces for the officials.
++ A checkpoint counts as soon as you arrive.
++ The exam has answers to choose from.
++ The Prison Marker finds the room by itself.
+! An arrest without a locker threw the items on the ground.
+! After a release, players had only 10 health.
+
+= 1.0.2 | 2026-12-22 | 1.21.1
+! Typing the letter E closed a form.
+
+= 1.0.1 | 2026-12-22 | 1.21.1
+! There were Romanian words in the English texts.
+
+= 1.0.0 | 2026-12-22 | 1.21.1
+! The mod got slow with many records.
+! The backup was not complete.
+
+= 0.8.0 | 2026-12-22 | 1.21.1
+~ The mod speaks English, and needs no other mod.
++ Coins of its own, mission boards, a payroll and letters.
+! A player who died while knocked out could never be killed again.
+! A late salary was paid twice.
+
+= 0.7.4 | 2026-12-21 | 1.21.1
+~ New icons.
+
+= 0.7.3 | 2026-12-21 | 1.21.1
+! The desk of the Secretary kicked players from the server.
+
+= 0.7.2 | 2026-11-30 | 1.21.1
+! Dying while knocked down deleted your inventory.
+
+= 0.7.1 | 2026-11-08 | 1.21.1
+~ Small fixes.
+
+= 0.7.0 | 2026-11-05 | 1.21.1
++ Wanted posters and masks.
+
+= 0.6.0 | 2026-10-26 | 1.21.1
++ Screens for the institutions, and the commissioner.
+
+= 0.5.0 | 2026-10-24 | 1.21.1
++ Careers, shifts, paid hours, desks, life in prison and escapes.
+
+= 0.3.1 | 2026-10-05 | 1.21.1
+~ Small fixes.
+
+= 0.3.0 | 2026-10-05 | 1.21.1
++ `/straja help`, and a checklist for the setup.
+
+= 0.2.0 | 2026-09-28 | 1.21.1
++ The first version.

@@ -87,3 +87,5 @@ nav:
       - Papers: settings/papers.md
       - Server: settings/server.md
       - For modpacks: settings/modpacks.md
+  - Versions:
+      - Version history: history.md
