@@ -171,7 +171,7 @@
  "Registers a camp with the given bounds (minX,minY,minZ maxX,maxY,maxZ).": "Înregistrează un lagăr cu perimetrul dat (minX,minY,minZ maxX,maxY,maxZ).",
  "Links the quartermaster desk to the camp.": "Leagă biroul intendent de lagăr.",
  "Links the exit checkpoint that turns prisoners back.": "Leagă checkpoint-ul de ieșire care respinge deținuții.",
- "Price of freedom: flat '1g 32s' or a fine multiplier.": "Prețul libertății: flat '1g 32s' sau multiplicator de amendă.",
+ "Price of freedom: flat 1g 32s or a fine multiplier.": "Prețul libertății: flat 1g 32s sau multiplicator de amendă.",
  "Sets the intake/release/dormitory spawn at your position.": "Setează spawn-ul intake/release/dormitory la poziția ta.",
  "Transfers a prisoner from a cell into camp custody.": "Transferă un deținut din celulă în custodia lagărului.",
  "Shows work credit and the freedom target.": "Afișează creditul de muncă și ținta de libertate.",

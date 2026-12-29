@@ -16,11 +16,17 @@ import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.NbtPathArgument;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.RegisterCommandsEvent;
@@ -38,6 +44,11 @@ public final class StrajaCommands {
 
     private static final String AUDIT_SOURCE_COMMAND = "COMMAND";
     private StrajaCommands() {}
+
+    private static RequiredArgumentBuilder<CommandSourceStack, ResourceLocation> itemArgument() {
+        return Commands.argument("item", ResourceLocationArgument.id())
+                .suggests((c, b) -> SharedSuggestionProvider.suggestResource(BuiltInRegistries.ITEM.keySet(), b));
+    }
 
     private static final int MAX_BRASS_PER_HOUR = 4096;
 
@@ -463,12 +474,12 @@ public final class StrajaCommands {
         for (boolean add : new boolean[]{true, false}) {
             String verb = add ? "add" : "remove";
             checkpoint.then(Commands.literal("illegal").then(Commands.literal(verb)
-                    .then(Commands.argument("item", StringArgumentType.word())
+                    .then(itemArgument()
                             .executes(c -> player(c, p -> StrajaRuntime.get().checkpoints()
-                                    .setIllegalItem(p, StringArgumentType.getString(c, "item"), null, add)))
+                                    .setIllegalItem(p, ResourceLocationArgument.getId(c, "item").toString(), null, add)))
                             .then(Commands.argument("site", StringArgumentType.word())
                                     .executes(c -> player(c, p -> StrajaRuntime.get().checkpoints()
-                                            .setIllegalItem(p, StringArgumentType.getString(c, "item"),
+                                            .setIllegalItem(p, ResourceLocationArgument.getId(c, "item").toString(),
                                                     StringArgumentType.getString(c, "site"), add)))))));
             checkpoint.then(Commands.literal("roleban").then(Commands.literal(verb)
                     .then(Commands.argument("site", StringArgumentType.word())
@@ -479,11 +490,11 @@ public final class StrajaCommands {
             checkpoint.then(Commands.literal("carryban").then(Commands.literal(verb)
                     .then(Commands.argument("site", StringArgumentType.word())
                             .then(Commands.argument("role", StringArgumentType.word())
-                                    .then(Commands.argument("item", StringArgumentType.word())
+                                    .then(itemArgument()
                                             .executes(c -> player(c, p -> StrajaRuntime.get().checkpoints()
                                                     .setCarryBan(p, StringArgumentType.getString(c, "site"),
                                                             StringArgumentType.getString(c, "role"),
-                                                            StringArgumentType.getString(c, "item"), add))))))));
+                                                            ResourceLocationArgument.getId(c, "item").toString(), add))))))));
             checkpoint.then(Commands.literal("exempt").then(Commands.literal(verb)
                     .then(Commands.argument("scope", StringArgumentType.word())
                             .then(Commands.argument("subject", StringArgumentType.word())
@@ -510,7 +521,13 @@ public final class StrajaCommands {
         // back to the prison cells (CELL / empty).
         checkpoint.then(Commands.literal("arrestdest")
                 .then(Commands.argument("site", StringArgumentType.word())
-                        .then(Commands.argument("destination", StringArgumentType.word())
+                        .then(Commands.argument("destination", StringArgumentType.greedyString())
+                                .suggests((c, b) -> {
+                                    var camps = StrajaRuntime.get().context().laborCamps().read().camps();
+                                    return SharedSuggestionProvider.suggest(java.util.stream.Stream.concat(
+                                            java.util.stream.Stream.of("CELL"),
+                                            camps.keySet().stream().map(id -> "CAMP:" + id)), b);
+                                })
                                 .executes(c -> player(c, p -> StrajaRuntime.get().checkpoints()
                                         .setArrestDestination(p,
                                                 StringArgumentType.getString(c, "site"),
@@ -861,12 +878,14 @@ public final class StrajaCommands {
         draft.then(Commands.literal("status").executes(c -> player(c, StrajaRuntime.get().missions()::draftStatus)));
         draft.then(Commands.literal("write")
                 .then(Commands.argument("minutes", IntegerArgumentType.integer())
-                        .then(Commands.argument("start", StringArgumentType.word())
+                        // A vanilla unquoted path name keeps the colon in YYYY-MM-DDTHH:MM
+                        // and stops at the space before the reward. parseStart validates the date.
+                        .then(Commands.argument("start", NbtPathArgument.nbtPath())
                                 .then(Commands.argument("reward", IntegerArgumentType.integer(0))
                                         .then(Commands.argument("objective", StringArgumentType.greedyString())
                                                 .executes(c -> player(c, p -> StrajaRuntime.get().missions()
                                                         .draftWrite(p, IntegerArgumentType.getInteger(c, "minutes"),
-                                                                StringArgumentType.getString(c, "start"),
+                                                                NbtPathArgument.getPath(c, "start").toString(),
                                                                 IntegerArgumentType.getInteger(c, "reward"),
                                                                 -1,
                                                                 StringArgumentType.getString(c, "objective")))))))));
@@ -1211,11 +1230,11 @@ public final class StrajaCommands {
                         .executes(c -> StrajaRuntime.get().desks().setPickMode(actor(c), "off") ? 1 : 0)));
         node.then(Commands.literal("set-price")
                 .then(Commands.argument("id", StringArgumentType.word())
-                        .then(Commands.argument("item", StringArgumentType.word())
+                        .then(itemArgument()
                                 .then(Commands.argument("price", IntegerArgumentType.integer(0))
                                         .executes(c -> StrajaRuntime.get().desks().setPrice(actor(c),
                                                 StringArgumentType.getString(c, "id"),
-                                                StringArgumentType.getString(c, "item"),
+                                                ResourceLocationArgument.getId(c, "item").toString(),
                                                 IntegerArgumentType.getInteger(c, "price")) ? 1 : 0)))));
         node.then(Commands.literal("labor")
                 .then(Commands.argument("id", StringArgumentType.word())
@@ -1229,14 +1248,14 @@ public final class StrajaCommands {
                 .then(Commands.argument("id", StringArgumentType.word())
                         .executes(c -> player(c, p -> StrajaRuntime.get().desks()
                                 .sell(p, StringArgumentType.getString(c, "id"), null, 0)))
-                        .then(Commands.argument("item", StringArgumentType.word())
+                        .then(itemArgument()
                                 .executes(c -> player(c, p -> StrajaRuntime.get().desks()
                                         .sell(p, StringArgumentType.getString(c, "id"),
-                                                StringArgumentType.getString(c, "item"), 0)))
+                                                ResourceLocationArgument.getId(c, "item").toString(), 0)))
                                 .then(Commands.argument("count", IntegerArgumentType.integer(1))
                                         .executes(c -> player(c, p -> StrajaRuntime.get().desks()
                                                 .sell(p, StringArgumentType.getString(c, "id"),
-                                                        StringArgumentType.getString(c, "item"),
+                                                        ResourceLocationArgument.getId(c, "item").toString(),
                                                         IntegerArgumentType.getInteger(c, "count"))))))));
         node.then(Commands.literal("ledger")
                 .then(Commands.argument("id", StringArgumentType.word())
@@ -1260,6 +1279,11 @@ public final class StrajaCommands {
         return node;
     }
 
+    private static int badCampBounds(CommandContext<CommandSourceStack> c) {
+        actor(c).refuse("straja.camp.bad_bounds", "straja.remedy.fix_retry");
+        return 0;
+    }
+
     /**
      * LAW-006 labor camps. Not adminOnly-wrapped: {@code status} is the
      * player-facing labor-account readout; setup verbs authorize inside the
@@ -1271,13 +1295,16 @@ public final class StrajaCommands {
         node.then(Commands.literal("register")
                 .then(Commands.argument("id", StringArgumentType.word())
                         .then(Commands.argument("name", StringArgumentType.word())
-                                .then(Commands.argument("min", StringArgumentType.word())
-                                        .then(Commands.argument("max", StringArgumentType.word())
-                                                .executes(c -> StrajaRuntime.get().laborCamps().register(actor(c),
-                                                        StringArgumentType.getString(c, "id"),
-                                                        StringArgumentType.getString(c, "name"),
-                                                        StringArgumentType.getString(c, "min"),
-                                                        StringArgumentType.getString(c, "max")) ? 1 : 0))))));
+                                .executes(StrajaCommands::badCampBounds)
+                                .then(Commands.argument("corners", StringArgumentType.greedyString())
+                                        .executes(c -> {
+                                            var corners = CampCorners.split(StringArgumentType.getString(c, "corners"));
+                                            if (corners == null) return badCampBounds(c);
+                                            return StrajaRuntime.get().laborCamps().register(actor(c),
+                                                    StringArgumentType.getString(c, "id"),
+                                                    StringArgumentType.getString(c, "name"),
+                                                    corners.min(), corners.max()) ? 1 : 0;
+                                        })))));
         node.then(Commands.literal("link-desk")
                 .then(Commands.argument("camp", StringArgumentType.word())
                         .then(Commands.argument("desk", StringArgumentType.word())
@@ -1691,11 +1718,11 @@ public final class StrajaCommands {
     private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> artifactNode() {
         var node = adminOnly(Commands.literal("artifact"));
         node.then(Commands.literal("check")
-                .then(Commands.argument("serial", StringArgumentType.word())
+                .then(Commands.argument("serial", StringArgumentType.greedyString())
                         .executes(c -> adminActor(c, p -> StrajaRuntime.get().artifactRegistry()
                                 .info(p, StringArgumentType.getString(c, "serial"))))));
         node.then(Commands.literal("revoke")
-                .then(Commands.argument("serial", StringArgumentType.word())
+                .then(Commands.argument("serial", StringArgumentType.greedyString())
                         .executes(c -> adminActor(c, p -> StrajaRuntime.get().artifactRegistry()
                                 .revokeArtifact(p, StringArgumentType.getString(c, "serial"))))));
         return node;
@@ -1998,7 +2025,7 @@ public final class StrajaCommands {
             boolean adminSurface, String usage) {
         node.then(Commands.literal("deposit")
                 .then(Commands.argument("player", EntityArgument.player())
-                .then(Commands.argument("item", StringArgumentType.word())
+                .then(itemArgument()
                 .then(Commands.argument("count", IntegerArgumentType.integer(1))
                 .executes(c -> {
                     String name;
@@ -2009,7 +2036,7 @@ public final class StrajaCommands {
                                 "straja.storage.player_unknown", "straja.remedy.fix_retry"));
                         return 0;
                     }
-                    String item = StringArgumentType.getString(c, "item");
+                    String item = ResourceLocationArgument.getId(c, "item").toString();
                     int count = IntegerArgumentType.getInteger(c, "count");
                     var result = StrajaRuntime.get().storage().deposit(name, item, count);
                     if (result.success()) {
@@ -2558,7 +2585,7 @@ public final class StrajaCommands {
                 })));
         node.then(Commands.literal("issue").then(Commands.argument("player", EntityArgument.player())
                 .then(Commands.argument("instrument", StringArgumentType.word())
-                        .then(Commands.argument("item", StringArgumentType.word())
+                        .then(itemArgument()
                                 .then(Commands.argument("quantity", IntegerArgumentType.integer(1))
                                         .then(Commands.argument("operation", StringArgumentType.word())
                                                 .executes(c -> {
@@ -2567,7 +2594,7 @@ public final class StrajaCommands {
                                                             actor(c).uuid().toString(), target(c, "player").uuid().toString(),
                                                             "hq", "none".equalsIgnoreCase(instrument) ? "" : instrument, "",
                                                             java.util.List.of(new com.dwurdy.straja.application.service.EquipmentLedgerService.RequestedLine(
-                                                                    StringArgumentType.getString(c, "item"), IntegerArgumentType.getInteger(c, "quantity"))),
+                                                                    ResourceLocationArgument.getId(c, "item").toString(), IntegerArgumentType.getInteger(c, "quantity"))),
                                                             StringArgumentType.getString(c, "operation"));
                                                     c.getSource().sendSuccess(() -> Component.literal(Tr.t("Equipment %s reserved.",
                                                             issue.issueId)), false);
@@ -2577,7 +2604,7 @@ public final class StrajaCommands {
                 .then(Commands.argument("line", StringArgumentType.word())
                         .then(Commands.argument("quantity", IntegerArgumentType.integer(1))
                                 .then(Commands.argument("asset", StringArgumentType.word())
-                                        .then(Commands.argument("operation", StringArgumentType.word())
+                                        .then(Commands.argument("operation", StringArgumentType.greedyString())
                                                 .executes(c -> {
                                                     StrajaRuntime.get().v2EquipmentLedger().fulfillLine(
                                                             StringArgumentType.getString(c, "issue"), StringArgumentType.getString(c, "line"),
@@ -2586,32 +2613,33 @@ public final class StrajaCommands {
                                                     return done(c);
                                                 })))))));
         node.then(Commands.literal("return").then(Commands.argument("player", EntityArgument.player())
-                .then(Commands.argument("item", StringArgumentType.word())
+                .then(itemArgument()
                         .then(Commands.argument("quantity", IntegerArgumentType.integer(1))
                                 .then(Commands.argument("operation", StringArgumentType.word())
                                         .executes(c -> {
                                             var result = StrajaRuntime.get().v2EquipmentLedger().returnQuantity(
                                                     actor(c).uuid().toString(), target(c, "player").uuid().toString(),
-                                                    StringArgumentType.getString(c, "item"), IntegerArgumentType.getInteger(c, "quantity"),
+                                                    ResourceLocationArgument.getId(c, "item").toString(), IntegerArgumentType.getInteger(c, "quantity"),
                                                     StringArgumentType.getString(c, "operation"));
                                             return result.accepted() ? 1 : 0;
                                         }))))));
-        node.then(Commands.literal("lost").then(Commands.argument("id", StringArgumentType.word())
+        // A colon joins the issue and line IDs in an obligation key.
+        node.then(Commands.literal("lost").then(Commands.argument("id", NbtPathArgument.nbtPath())
                 .then(Commands.argument("debt", IntegerArgumentType.integer(0))
                         .executes(c -> { StrajaRuntime.get().v2EquipmentLedger().markLost(actor(c).uuid().toString(),
-                                StringArgumentType.getString(c, "id"), IntegerArgumentType.getInteger(c, "debt")); return done(c); }))));
-        node.then(Commands.literal("destroyed").then(Commands.argument("id", StringArgumentType.word())
+                                NbtPathArgument.getPath(c, "id").toString(), IntegerArgumentType.getInteger(c, "debt")); return done(c); }))));
+        node.then(Commands.literal("destroyed").then(Commands.argument("id", NbtPathArgument.nbtPath())
                 .then(Commands.argument("debt", IntegerArgumentType.integer(0))
                         .executes(c -> { StrajaRuntime.get().v2EquipmentLedger().markDestroyed(actor(c).uuid().toString(),
-                                StringArgumentType.getString(c, "id"), IntegerArgumentType.getInteger(c, "debt")); return done(c); }))));
-        node.then(Commands.literal("waive").then(Commands.argument("id", StringArgumentType.word())
+                                NbtPathArgument.getPath(c, "id").toString(), IntegerArgumentType.getInteger(c, "debt")); return done(c); }))));
+        node.then(Commands.literal("waive").then(Commands.argument("id", NbtPathArgument.nbtPath())
                 .then(Commands.argument("waiver", StringArgumentType.word())
                         .executes(c -> { StrajaRuntime.get().v2EquipmentLedger().waive(actor(c).uuid().toString(),
-                                 StringArgumentType.getString(c, "id"), StringArgumentType.getString(c, "waiver")); return done(c); }))));
-        node.then(Commands.literal("debt").then(Commands.argument("id", StringArgumentType.word())
+                                 NbtPathArgument.getPath(c, "id").toString(), StringArgumentType.getString(c, "waiver")); return done(c); }))));
+        node.then(Commands.literal("debt").then(Commands.argument("id", NbtPathArgument.nbtPath())
                 .executes(c -> {
                     var obligation = StrajaRuntime.get().v2EquipmentLedger().obligationsFor(actor(c).uuid().toString()).stream()
-                            .filter(value -> value.obligationId.equals(StringArgumentType.getString(c, "id"))).findFirst().orElse(null);
+                            .filter(value -> value.obligationId.equals(NbtPathArgument.getPath(c, "id").toString())).findFirst().orElse(null);
                     if (obligation == null) { c.getSource().sendFailure(refusal("straja.cmd.obligation_unknown", "straja.remedy.fix_retry")); return 0; }
                     c.getSource().sendSystemMessage(Component.literal(Tr.t("Debt: %s, status: %s", obligation.debtAmount, obligation.status))); return 1;
                 })));
@@ -2817,7 +2845,7 @@ public final class StrajaCommands {
             c.getSource().sendSystemMessage(Component.literal(String.join(", ", StrajaRuntime.get().v2Generators().professions()))); return 1;
         }).then(Commands.literal("publish").then(Commands.argument("profession", StringArgumentType.word())
                 .then(Commands.argument("beneficiary", EntityArgument.player())
-                        .then(Commands.argument("offer", StringArgumentType.word())
+                        .then(Commands.argument("offer", StringArgumentType.greedyString())
                                 .executes(c -> {
                                     var mission = StrajaRuntime.get().v2Generators().publishFor(
                                             StringArgumentType.getString(c, "profession"), target(c, "beneficiary").uuid().toString(),
@@ -2907,7 +2935,7 @@ public final class StrajaCommands {
                                                 })))))));
         node.then(Commands.literal("fulfill").then(Commands.argument("reservation", StringArgumentType.word())
                 .then(Commands.argument("quantity", LongArgumentType.longArg(1))
-                        .then(Commands.argument("operation", StringArgumentType.word())
+                        .then(Commands.argument("operation", StringArgumentType.greedyString())
                                 .executes(c -> {
                                     var reservation = StrajaRuntime.get().v2Campaigns().fulfill(
                                             StringArgumentType.getString(c, "reservation"),
@@ -3023,6 +3051,15 @@ public final class StrajaCommands {
                         java.util.Arrays.stream(values).map(Enum::name), builder));
     }
 
+    private static RequiredArgumentBuilder<CommandSourceStack, String> stationTemplate(String literalKey) {
+        return Commands.argument("template", StringArgumentType.greedyString()).executes(c -> {
+            String key = literalKey == null ? StringArgumentType.getString(c, "key") : literalKey;
+            StrajaRuntime.get().v2Stations().setMessageTemplate(StringArgumentType.getString(c, "id"),
+                    key, StringArgumentType.getString(c, "template"));
+            return done(c);
+        });
+    }
+
     private static LiteralArgumentBuilder<CommandSourceStack> v2StationCommands() {
         var node = adminOnly(Commands.literal("station"));
         node.then(Commands.literal("status").executes(c -> {
@@ -3083,13 +3120,15 @@ public final class StrajaCommands {
                                             StringArgumentType.getString(c, "role"), location);
                                     return done(c);
                                 }))));
+        var templateStation = Commands.argument("id", StringArgumentType.word())
+                .then(Commands.argument("key", StringArgumentType.word()).then(stationTemplate(null)));
+        // StationService lets these FAQ substitutions be overridden alongside dotted message keys.
+        for (String key : List.of("{receptionist}", "{secretariat}", "{armorer}", "{trainer}",
+                "{commissionerOffice}", "{prison}")) {
+            templateStation.then(Commands.literal(key).then(stationTemplate(key)));
+        }
         node.then(Commands.literal("set-message-template").requires(CommandAccess.of("station set-message-template"))
-                .then(Commands.argument("id", StringArgumentType.word())
-                        .then(Commands.argument("key", StringArgumentType.word())
-                                .then(Commands.argument("template", StringArgumentType.greedyString())
-                                        .executes(c -> { StrajaRuntime.get().v2Stations().setMessageTemplate(
-                                                StringArgumentType.getString(c, "id"), StringArgumentType.getString(c, "key"),
-                                                StringArgumentType.getString(c, "template")); return done(c); })))));
+                .then(templateStation));
         node.then(Commands.literal("bind-npc").requires(CommandAccess.of("station bind-npc"))
                 .then(Commands.argument("npc", StringArgumentType.word())
                         .then(Commands.argument("station", StringArgumentType.word())

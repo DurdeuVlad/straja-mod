@@ -20,6 +20,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.NbtPathArgument;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -177,6 +178,8 @@ final class TestCommands {
                 .then(Commands.argument("id", StringArgumentType.word())
                         .then(Commands.argument("item",
                                         net.minecraft.commands.arguments.ResourceLocationArgument.id())
+                                .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggestResource(
+                                        net.minecraft.core.registries.BuiltInRegistries.ITEM.keySet(), b))
                                 .then(Commands.argument("count", IntegerArgumentType.integer(1))
                                         .executes(ctx -> {
                                             var runtime = gated(ctx);
@@ -580,13 +583,13 @@ final class TestCommands {
                                     }
                                 }))
                                 .then(Commands.argument("minutes", IntegerArgumentType.integer())
-                                        .then(Commands.argument("start", StringArgumentType.word())
+                                        .then(Commands.argument("start", NbtPathArgument.nbtPath())
                                                 .then(Commands.argument("reward", IntegerArgumentType.integer(0))
                                                         .then(Commands.argument("objective", StringArgumentType.greedyString())
                                                                 .executes(ctx -> run(ctx, runtime ->
                                                                         runtime.missions().draftWrite(player(ctx, runtime),
                                                                                 IntegerArgumentType.getInteger(ctx, "minutes"),
-                                                                                StringArgumentType.getString(ctx, "start"),
+                                                                                NbtPathArgument.getPath(ctx, "start").toString(),
                                                                                 IntegerArgumentType.getInteger(ctx, "reward"),
                                                                                 -1,
                                                                                 StringArgumentType.getString(ctx, "objective")))))))))));
@@ -1469,11 +1472,11 @@ final class TestCommands {
         test.then(Commands.literal("tool-wand-skin")
                 .then(Commands.argument("id", StringArgumentType.word())
                         .then(Commands.argument("entity", StringArgumentType.word())
-                                .then(Commands.argument("skin", StringArgumentType.word())
+                                .then(Commands.argument("skin", net.minecraft.commands.arguments.ResourceLocationArgument.id())
                                         .executes(ctx -> run(ctx, runtime ->
                                                 runtime.adminTools().npcSetSkin(player(ctx, runtime),
                                                         StringArgumentType.getString(ctx, "entity"),
-                                                        StringArgumentType.getString(ctx, "skin"))))))));
+                                                        NpcCommands.skinName(ctx))))))));
         test.then(Commands.literal("tool-wand-remove")
                 .then(Commands.argument("id", StringArgumentType.word())
                         .then(Commands.argument("entity", StringArgumentType.word())

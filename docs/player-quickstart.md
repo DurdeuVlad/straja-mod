@@ -28,11 +28,10 @@ clickable lines in chat.
 
 ## Join
 
-1. Go to the **Receptionist** and choose **Apply to join**. Fill in the form.
-2. The Commissioner reads your application.
-3. Once accepted, take the exam at the **Instructor**: 6 questions about the
+1. Go to the **Receptionist** and choose **Apply to join**.
+2. Go straight to the exam at the **Instructor**: 6 questions about the
    rules, 5 to pass. If you fail, you can try again after a break.
-4. You are now a **Trainee**. Start your shift at the **Secretary**.
+3. You are now a **Trainee**. Start your shift at the **Secretary**.
 
 ## Careers
 
