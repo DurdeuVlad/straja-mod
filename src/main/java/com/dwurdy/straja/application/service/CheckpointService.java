@@ -959,13 +959,21 @@ public final class CheckpointService {
 
     // ------------------------------------------------------------ admin policy (LAW-003)
 
+    // Old commands stored bare paths. Foreign container scans can still report these verbatim.
+    private static String legacyItemKey(String itemId) {
+        return itemId.startsWith("minecraft:") ? itemId.substring("minecraft:".length()) : itemId;
+    }
+
     /** `illegal add|remove <item> [site]` — blank/"global" site edits the global list. */
     public void setIllegalItem(PlayerGateway admin, String itemId, String siteId, boolean add) {
         var store = ctx.lawCheckpoints().read();
         String scope;
         if (siteId == null || siteId.isBlank() || "global".equalsIgnoreCase(siteId)) {
             if (add) store.globalIllegalItems().put(itemId, true);
-            else store.globalIllegalItems().remove(itemId);
+            else {
+                store.globalIllegalItems().remove(itemId);
+                store.globalIllegalItems().remove(legacyItemKey(itemId));
+            }
             scope = "global";
         } else {
             var site = store.checkpoint(siteId);
@@ -980,6 +988,7 @@ public final class CheckpointService {
                     s.localAllowedItems.remove(itemId); // illegal wins over allowed
                 } else {
                     s.localIllegalItems.remove(itemId);
+                    s.localIllegalItems.remove(legacyItemKey(itemId));
                 }
             }
             scope = scopeName(targets);
@@ -1025,6 +1034,7 @@ public final class CheckpointService {
                 if (list.stream().noneMatch(itemId::equalsIgnoreCase)) list.add(itemId);
             } else {
                 list.removeIf(itemId::equalsIgnoreCase);
+                list.removeIf(legacyItemKey(itemId)::equalsIgnoreCase);
                 if (list.isEmpty()) s.roleCarryBans.remove(normalized);
             }
         }

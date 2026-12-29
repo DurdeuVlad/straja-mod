@@ -73,7 +73,7 @@ start without a Commissioner, so appoint one first.
    stand around that spot. Move one with
    `/straja set-location <name>`.
 3. **Patrol checkpoints.** `/straja setup patrol` lays a ring around you. Adjust
-   it with `/straja set-checkpoint <id>` and `/straja checkpoint add|remove`.
+   it with `/straja set-checkpoint <id>` and `/straja checkpoint add` or `/straja checkpoint remove <id>`.
 4. **NPCs.** `/straja setup npcs` spawns the officials that are missing. The
    Jailer stands next to the `prisonRelease` location. Move
    them, or turn another mod's NPC into one, with the NPC Wand.
@@ -117,7 +117,8 @@ Do the same on that chest again to remove a board or deposit.
 
 ```
 /straja payroll rank add <rank> <brass per hour>
-/straja payroll rank set|del <rank> ...
+/straja payroll rank set <rank> <brass per hour>
+/straja payroll rank del <rank>
 /straja payroll member add <player> <rank>
 /straja payroll member del <player>
 /straja payroll members | payday | ledger
@@ -168,7 +169,8 @@ reaches the price of freedom.
 /straja camp spawn <id> intake|release|dormitory
 /straja camp link-exit <id> <checkpoint>
 /straja camp link-desk <id> <desk>
-/straja camp set-freedom-price <id> flat "1g 32s"      or: fines_multiplier <x>
+/straja camp set-freedom-price <id> flat 1g 32s
+/straja camp set-freedom-price <id> fines_multiplier <x>
 /straja checkpoint arrestdest <site> CAMP:<id>
 /straja camp transfer <player> <id>
 /straja camp status [player] | list | unregister <id>
@@ -197,7 +199,7 @@ Officers (Lieutenant and above) and the Commissioner can post a bounty:
 - Anyone can catch the target with a Rope once they are knocked out or have
   surrendered (`/straja surrender`), then bring them to an arrest checkpoint.
 - The hunter is paid. The prisoner gets bail of twice the bounty, which anyone
-  can pay with `/straja bail`. After `bailWindowHours` they go to the camp.
+  can pay with `/straja bail <player>`. After `bailWindowHours` they go to the camp.
 - You cannot collect a bounty you posted.
 
 ## 10. Prisoners' debts

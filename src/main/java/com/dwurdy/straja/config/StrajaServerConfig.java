@@ -1145,7 +1145,7 @@ public final class StrajaServerConfig {
         LABOR_FREEDOM_MODE = B.comment(
                         "How penal freedom prices compute: \"flat\" (fixed base-coin price)",
                         "or \"fines_multiplier\" (outstanding fines x multiplier).",
-                        "Used for new camps; /straja prison camp set-freedom-price changes one camp.")
+                        "Used for new camps; /straja camp set-freedom-price changes one camp.")
                 .define("freedomPriceMode", "flat", StrajaServerConfig::isFreedomPriceMode);
         LABOR_FREEDOM_FLAT_PRICE = B.comment(
                         "Default flat buyout price in base units (bronze = 1).",
