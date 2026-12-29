@@ -764,6 +764,34 @@ class CheckpointServiceTest {
         assertTrue(player.told("straja.checkpoint.quartermaster"));
     }
 
+    @Test
+    void removalClearsBareDeepScanKeysOnlyForTheDefaultNamespace() {
+        var admin = server.add("admin");
+        var gate = site("gate", CheckpointMode.ARREST);
+        gate.stage1 = LawBounds.of(DIM, 0, 55, 0, 10, 65, 10);
+        save(gate);
+        personnel.enrollProfessional(player.uuid.toString(), "miner");
+        for (String item : List.of("dirt", "minecraft:dirt", "other:dirt")) {
+            checkpoints.setIllegalItem(admin, item, null, true);
+            checkpoints.setIllegalItem(admin, item, "gate", true);
+            checkpoints.setCarryBan(admin, "gate", "miner", item, true);
+        }
+        deepScan.inventories.put(player.uuid, List.of(new SnapshotItem("main:0>deep", "dirt", 1, "", "dirt")));
+        move(5, 60, 5);
+        assertEquals(CrossingOutcome.WARN, lastEntry().outcome);
+        assertTrue(lastEntry().contrabandSummary.stream().anyMatch(line -> line.contains("MINER")));
+
+        checkpoints.setIllegalItem(admin, "minecraft:dirt", null, false);
+        checkpoints.setIllegalItem(admin, "minecraft:dirt", "gate", false);
+        checkpoints.setCarryBan(admin, "gate", "miner", "minecraft:dirt", false);
+        var store = ctx.lawCheckpoints().read();
+        assertFalse(store.globalIllegalItems().containsKey("dirt"));
+        assertFalse(store.globalIllegalItems().containsKey("minecraft:dirt"));
+        assertTrue(store.globalIllegalItems().containsKey("other:dirt"));
+        assertEquals(List.of("other:dirt"), store.checkpoint("gate").localIllegalItems);
+        assertEquals(List.of("other:dirt"), store.checkpoint("gate").roleCarryBans.get("MINER"));
+    }
+
     /** Admin policy commands mutate the store and propagate to linked gates. */
     @Test
     void adminPolicyCommandsApplyAndPropagateToLinkedSites() {

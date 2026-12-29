@@ -2,6 +2,21 @@
 
 This branch is the Minecraft 1.20.1 line. The 1.21.1 line lives on `main`.
 
+## Unreleased
+
+### Fixed
+
+- Commands that could not be typed now work: `/straja camp register` with its
+  two corners, `/straja checkpoint arrestdest <site> CAMP:<id>`,
+  `/straja desk set-price` and `sell`, `/straja checkpoint illegal` and
+  `carryban`, storage deposits, equipment, NPC skins such as
+  `straja:textures/entity/npc/guard.png`, and a mission start with a date.
+- `/straja camp register` takes its corners as `100,40,100 160,80,160` or as
+  `100 40 100 160 80 160`. Item names and arrest destinations complete with Tab.
+- The admin guide writes the price of freedom the way the command takes it,
+  `flat 1g 32s` without quotes. The player guide no longer says that the
+  Commissioner must accept a soldier's application.
+
 ## [1.3.0+mc1.20.1] - 2026-12-26
 
 Make Straja your own without touching code. Nothing changes on your server by
