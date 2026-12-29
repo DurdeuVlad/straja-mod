@@ -187,20 +187,19 @@ class History:
 
 
 STYLE = """<style>
-.history .mine{display:flex;flex-wrap:wrap;gap:14px 22px;background:var(--panel);clip-path:var(--cut);padding:18px 20px;margin:16px 0 0;max-width:46em}
+.history .mine{display:flex;flex-wrap:wrap;gap:.875rem 1.375rem;background:var(--panel);clip-path:var(--cut);padding:1.125rem 1.25rem;margin:1rem 0 0}
 .history [hidden]{display:none!important}
-.history .mine label{display:grid;gap:4px;flex:1 1 170px;color:var(--soft);font-size:15px}
-.history select{font:18px/1.3 var(--body);color:var(--ink);background:var(--bg);border:2px solid var(--soft);border-radius:0;height:46px;padding:0 10px;width:100%}
-.history .yours{max-width:46em;margin:0 0 30px;padding:4px 20px 14px;border:4px solid var(--panel);border-top:0}
-.history .yours details{border-top:2px solid var(--panel);padding:10px 0}
-.history .yours summary{font:22px/1.2 var(--heading);cursor:pointer}
-.history li{max-width:44em}
-.history .v{padding:0 0 14px;border-bottom:2px solid var(--panel);max-width:46em}
-.history .v :is(h3,h4){font:34px/1.1 var(--heading);margin:26px 0 2px}
-.history .when{color:var(--soft);font-size:15.5px;margin:0 0 8px}
-.history .say{margin:6px 0}.history .need{margin:6px 0;font-weight:650}
-.history .kind{font:21px/1.2 var(--heading);margin:14px 0 0;color:var(--soft)}
-.history ul{margin:4px 0 10px;padding-left:22px}
+.history .mine label{display:grid;gap:.25rem;flex:1 1 10.625rem;color:var(--soft);font-size:.9375rem}
+.history select{font:1.125rem/1.3 var(--body);color:var(--ink);background:var(--bg);border:2px solid var(--soft);border-radius:0;height:2.875rem;padding:0 .625rem;width:100%}
+.history .yours{margin:0 0 1.875rem;padding:.25rem 1.25rem .875rem;border:4px solid var(--panel);border-top:0}
+.history .yours details{border-top:2px solid var(--panel);padding:.625rem 0}
+.history .yours summary{font:1.375rem/1.2 var(--heading);cursor:pointer}
+.history .v{padding:0 0 .875rem;border-bottom:2px solid var(--panel)}
+.history .v :is(h3,h4){font:2.125rem/1.1 var(--heading);margin:1.625rem 0 2px}
+.history .when{color:var(--soft);font-size:.9688rem;margin:0 0 .5rem}
+.history .say{margin:.375rem 0}.history .need{margin:.375rem 0;font-weight:650}
+.history .kind{font:1.3125rem/1.2 var(--heading);margin:.875rem 0 0;color:var(--soft)}
+.history ul{margin:.25rem 0 .625rem;padding-left:1.375rem}
 .history .got{color:var(--soft);white-space:nowrap}
 </style>"""
 

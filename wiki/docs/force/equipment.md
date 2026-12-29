@@ -1,6 +1,6 @@
 ---
 title: Equipment
-description: What the Armorer sells, what every tool does, and where the tools come from that nobody sells.
+description: What the Armorer sells, what every tool does, and where the other tools come from.
 keywords: [armorer, baton, whip, cuffs, handcuffs, rope, lockpick, crowbar, bolt cutters, key, head sack, give, craft, recipe, buy, get]
 ---
 
@@ -23,7 +23,7 @@ You pay with coins, or with requisition points: one for every service point you 
 
 ## Tools that nobody sells
 
-These have no recipe, and no chest or mob holds them. The server hands them out.
+These have no recipe and no chest or mob has them. The server hands them out.
 
 | Item | What it is for |
 |---|---|

@@ -22,7 +22,7 @@ You earn 25 to 1000 bronze per arrest, and at most 1000 a day. Bringing somebody
 - A player with an unpaid fine that has turned into an arrest task.
 - A player with a **warrant**.
 
-A **BOLO** is only a notice: keep your eyes open. It is no permission to arrest. From Lieutenant on, you can write one.
+A **BOLO** is only a notice, no permission to arrest. From Lieutenant on, you can write one.
 
 !!! warning "Never kill a prisoner"
     Killing somebody who is tied or cuffed costs you 250 reputation and goes on your record.
@@ -51,7 +51,7 @@ It finds tunnels, and takes lockpicks, cutters, crowbars and uniforms.
 
 ## Take somebody to a camp
 
-A prisoner on the way to a labour camp needs an escort, up to two guards. It pays, and it can go wrong.
+A prisoner on the way to a labour camp needs an escort, up to two guards. It pays, but the prisoner can break loose.
 
 ```text
 /straja transfer list

@@ -4,6 +4,6 @@ description: Settings for sentences, escapes, manhunts, jobs, parole, camps and 
 keywords: [sentence, escape, lockpick, dig, parole, camp, fine, debt, config, setting]
 ---
 
-Change one with `/straja config set <key> <value>`. More on [Change a setting](index.md).
+`/straja config set <key> <value>` changes one. [More](index.md)
 
 {{ settings("prison") }}

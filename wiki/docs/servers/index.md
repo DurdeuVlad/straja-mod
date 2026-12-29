@@ -52,11 +52,11 @@ You need operator level 4.
     /straja setup verify
     ```
 
-At any time, `/straja setup` shows what is done and the one next step.
+`/straja setup` shows what is done and the next step.
 
 ## Before the first players come
 
-- [ID, exam, parole: too much?](simple-jail.md) Switch off what you do not want.
+- [Switch off what you do not want](simple-jail.md), such as ID cards, the exam or parole.
 - **Tools.** Ropes, lockpicks and crowbars have no recipe. Decide [who gets them and how](../force/equipment.md#tools-that-nobody-sells).
 - **Language.** English and Romanian are included. [Other languages](languages.md)
 - **Give your players this link:** [Your first shift](../force/start.md)

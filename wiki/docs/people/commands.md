@@ -4,7 +4,7 @@ description: Every command that works without operator rights.
 keywords: [commands, slash, help, list, straja help]
 ---
 
-Almost everything also works at an official. The commands are the shortcut.
+Almost everything also works at an official.
 
 ## Everybody
 
@@ -64,4 +64,4 @@ Almost everything also works at an official. The commands are the shortcut.
 | `/straja manhunt off <id>` | Call off a manhunt |
 | `/straja parole docket` | Cases that wait |
 
-A server can [take any of them away](../servers/permissions.md). What admins type is on [Staff commands](../servers/commands.md).
+A server can [take any of them away](../servers/permissions.md). [Staff commands](../servers/commands.md)

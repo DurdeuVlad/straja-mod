@@ -18,7 +18,7 @@ Start at the **Secretary**, and end there too: up to Sergeant you have to stand 
 2. When you have been there, the next one opens. After the first round, that takes 5 minutes.
 3. After one full round the patrol is complete. A patrol lasts an hour at most.
 
-Being late is not a failure. You only get a reminder, unless your server uses the strict [route mode](../settings/force.md#duty).
+If you are late you only get a reminder, unless your server uses the strict [route mode](../settings/force.md#duty).
 
 ## What stops your wage
 

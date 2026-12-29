@@ -4,7 +4,7 @@ description: Place, move, rename and dress the officials, and add patrol officer
 keywords: [npc, wand, spawn, skin, name, patrol officer, guard npc, customnpcs, villager, checkpoint, route, cloner, survey rod]
 ---
 
-`/straja setup tools` gives you all the tools below. They work only for operators and the Commissioner. In other hands they do nothing.
+`/straja setup tools` gives you all the tools below. They work only for operators and the Commissioner.
 
 | Tool | What it does |
 |---|---|

@@ -6,7 +6,7 @@ keywords: [how to escape, get out, escape, break out, lockpick, pick lock, crowb
 
 {{ shot("14-lockpick", "An open door is only the start.") }}
 
-**First rule:** none of this works while a guard on duty is within **16 blocks** of the door.
+None of this works while a guard on duty is within **16 blocks** of the door.
 
 <div class="stack" markdown="1">
 
@@ -28,13 +28,13 @@ A picked door stays open for 8 minutes, a broken one for 30. Friends can open yo
 
 {{ picture("dig", "The last swing opens the wall.", "A prisoner breaks a tunnel through a dirt wall opposite the iron bars") }}
 
-**Digging:** hit the same block 12 times, and leave a second and a half between the swings. Clicking faster gains nothing. If your tunnel is found, you stay 30 minutes longer.
+**Digging:** hit the same block 12 times, and leave a second and a half between the swings. If your tunnel is found, you stay 30 minutes longer.
 
 ## The manhunt
 
 {{ shot("02-escape", "Every guard who sees you gives chase. The building was made for this picture.") }}
 
-The alarm starts a hunt of **15 minutes**. Every 30 seconds the guards get a hint where you are. It is never closer than 24 blocks, and it gets worse with every minute. So the first minutes are the hardest.
+The alarm starts a hunt of **15 minutes**. Every 30 seconds the guards get a hint where you are. It is never closer than 24 blocks, and it gets worse with every minute.
 
 ```text
 /straja manhunt

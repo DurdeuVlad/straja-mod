@@ -4,7 +4,7 @@ description: How to find and change any setting, in the game or in the file.
 keywords: [config, configuration, toml, straja-server.toml, options, straja config]
 ---
 
-Straja has {{ setting_count() }} settings. You rarely need the list: search for a word instead.
+Straja has {{ setting_count() }} settings. Search for a word:
 
 ```text
 /straja config search bribe

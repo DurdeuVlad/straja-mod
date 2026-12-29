@@ -86,6 +86,17 @@ def on_env(env, config, files):
     return env
 
 
+FENCE = re.compile(r"^( +)```\w*[ \t]*\n(.*?)^\1```[ \t]*$", re.S | re.M)
+
+
+def fences(markdown):
+    """Code between ``` inside a list. MkDocs only knows it at the start of a line."""
+    def block(m):
+        code = "\n".join("    " + line if line.strip() else "" for line in m[2].rstrip("\n").split("\n"))
+        return "\n" + code + "\n"
+    return FENCE.sub(block, markdown)
+
+
 def on_page_markdown(markdown, page, config, files):
     def link(path):
         """Site path such as "species/phoenix/" as seen from this page."""
@@ -101,7 +112,7 @@ def on_page_markdown(markdown, page, config, files):
                     {"__builtins__": {}, "dict": dict})["a"]
         return macro(link, *args)
 
-    return MACRO.sub(run, markdown)
+    return MACRO.sub(run, fences(markdown))
 
 
 class Sections(HTMLParser):

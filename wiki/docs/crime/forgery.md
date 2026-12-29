@@ -24,7 +24,7 @@ At an **anvil**: the weapon on the left, a {{ item("seal_stamp", 22) }} seal sta
 
 ## How good is it?
 
-The dice fall when you take the result. The preview tells you nothing.
+That is decided when you take the result. The preview does not show it.
 
 | Quality | Chance | What gives it away |
 |---|---|---|

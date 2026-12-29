@@ -44,7 +44,7 @@
 </header>
 <div class="frame">
   <nav class="side" id="side" aria-label="Pages">{{ tree(nav.items) }}
-    <p>Facts from version {{ data.version }}. <a href="{{ 'history/'|url }}" style="display:inline;padding:0;text-decoration:underline">Is yours older?</a></p>
+    <p>Version {{ data.version }}. <a href="{{ 'history/'|url }}" style="display:inline;padding:0;text-decoration:underline">Is yours older?</a></p>
   </nav>
   <main id="content">
   {% block hero %}<div class="top"><h1>{{ title }}</h1>{% if page and page.meta.description %}<p>{{ page.meta.description }}</p>{% endif %}</div>{% endblock %}
@@ -64,7 +64,7 @@
   {% endif %}
 </div>
 <footer class="foot">
-  <p>Everything here is true for {{ brand.name }} {{ data.version }}, the newest version you can download. Is yours older? <a href="{{ 'history/'|url }}">See what it has</a>. Something wrong? <a href="{{ brand.issues }}">Tell us on GitHub</a>.</p>
+  <p>{{ brand.name }} {{ data.version }}, the newest version. <a href="{{ 'history/'|url }}">Older versions</a>. <a href="{{ brand.issues }}">Report a mistake</a>.</p>
   <p>{{ brand.name }} is made by Dwurdy Studios. Not an official Minecraft product, and not approved by or associated with Mojang or Microsoft.</p>
 </footer>
 <dialog class="search" aria-label="Search">

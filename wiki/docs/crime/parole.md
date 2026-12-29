@@ -40,7 +40,7 @@ Miss one and you are wanted again.
 
 ## Appeal
 
-You think the sentence is wrong? File an appeal instead. It needs the same list and goes through the same hearing, so it is no way out in the first minutes.
+If you think the sentence is wrong, file an appeal instead. It needs the same list and the same hearing.
 
 ```text
 /straja parole appeal I was not even online

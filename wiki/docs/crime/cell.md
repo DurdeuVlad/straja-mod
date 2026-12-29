@@ -8,7 +8,7 @@ keywords: [cell, jail, prison, sentence, time, days, job, work, trade, iou, pris
 
 ## How long
 
-- **One day is 20 minutes online.** Without another rule you get one day, and never more than seven.
+- **One day is 20 minutes online.** You normally get one day, and never more than seven.
 - **Standing still stops the clock** after 60 seconds.
 - Offline time does not count.
 

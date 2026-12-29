@@ -4,6 +4,6 @@ description: Settings for language, coins, the Commissioner, command levels, gua
 keywords: [language, coins, currency, commissioner, op level, discord, treasury, theft, config, setting]
 ---
 
-Change one with `/straja config set <key> <value>`. More on [Change a setting](index.md).
+`/straja config set <key> <value>` changes one. [More](index.md)
 
 {{ settings("server") }}

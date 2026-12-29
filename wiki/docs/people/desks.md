@@ -4,7 +4,7 @@ description: The officials of the station and what you can do at each desk.
 keywords: [npc, receptionist, instructor, secretary, armorer, jailer, archivist, inspector, commander, desk, station, official]
 ---
 
-Right-click an official and a desk with buttons opens. Hold the mouse over a button to see what it does. Before anything that costs you, you are asked again.
+Right-click an official to open the desk. Hold the mouse over a button to see what it does. Before anything that costs you, you are asked again.
 
 | Official | Go there for |
 |---|---|
@@ -15,7 +15,7 @@ Right-click an official and a desk with buttons opens. Hold the mouse over a but
 | **Jailer** | Your time in prison, debts, bail, the labour camp |
 | **Archivist** | Folders, signed documents, evidence |
 | **Commander** | [The army](../force/army.md) |
-| **Inspector** | Has your papers checked, if you dare |
+| **Inspector** | Has your papers checked |
 
 <div class="shots" markdown="1">
 {{ shot("09-receptionist", "The Receptionist, for everybody.") }}
