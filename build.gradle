@@ -234,7 +234,21 @@ dependencies {
     gameTestImplementation sourceSets.main.output
 }
 
+// GitHub's builds use Forge's signed classes with Minecraft patched into them, so Java refuses
+// them outside the game ("SHA-256 digest error"). The unit tests read a copy without the signature.
+def forgeJarName = "forge-${project.minecraft_version}-${project.forge_version}".toString()
+def isForgeJar = { File file -> file.name.startsWith(forgeJarName) }
+def unsignedForgeJar = tasks.register('unsignedForgeJar', Zip) {
+    dependsOn 'createMinecraftArtifacts'
+    from zipTree(layout.buildDirectory.file("moddev/artifacts/${forgeJarName}.jar"))
+    exclude 'META-INF/*.SF', 'META-INF/*.RSA'
+    archiveFileName = 'forge-unsigned.jar'
+    destinationDirectory = layout.buildDirectory.dir('unsignedForge')
+    zip64 = true
+}
+
 test {
+    classpath = sourceSets.test.runtimeClasspath.filter { !isForgeJar(it) } + files(unsignedForgeJar)
     inputs.file('docs/admin-quickstart.md')
     useJUnitPlatform()
     testLogging { events 'passed', 'failed', 'skipped' }
