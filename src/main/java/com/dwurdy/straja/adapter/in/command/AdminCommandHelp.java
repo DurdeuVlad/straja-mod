@@ -195,7 +195,7 @@ final class AdminCommandHelp {
             Map.entry("camp register", Tr.n("Registers a camp with the given bounds (minX,minY,minZ maxX,maxY,maxZ).")),
             Map.entry("camp link-desk", Tr.n("Links the quartermaster desk to the camp.")),
             Map.entry("camp link-exit", Tr.n("Links the exit checkpoint that turns prisoners back.")),
-            Map.entry("camp set-freedom-price", Tr.n("Price of freedom: flat '1g 32s' or a fine multiplier.")),
+            Map.entry("camp set-freedom-price", Tr.n("Price of freedom: flat 1g 32s or a fine multiplier.")),
             Map.entry("camp spawn", Tr.n("Sets the intake/release/dormitory spawn at your position.")),
             Map.entry("camp transfer", Tr.n("Transfers a prisoner from a cell into camp custody.")),
             Map.entry("camp status", Tr.n("Shows work credit and the freedom target.")),
