@@ -32,6 +32,11 @@ import net.minecraft.world.level.Level;
 final class NpcCommands {
     private NpcCommands() {}
 
+    // Short skin names resolve under Straja's NPC textures, not the minecraft namespace.
+    static String skinName(CommandContext<CommandSourceStack> ctx) {
+        return ctx.getNodes().getLast().getRange().get(ctx.getInput());
+    }
+
     private static com.mojang.brigadier.builder.RequiredArgumentBuilder<CommandSourceStack, String> roleArgument() {
         return Commands.argument("role", StringArgumentType.word())
                 .suggests((ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
@@ -153,13 +158,13 @@ final class NpcCommands {
 
         npc.then(Commands.literal("set-skin")
                 .then(Commands.argument("npc", StringArgumentType.word())
-                        .then(Commands.argument("skin", StringArgumentType.word())
+                        .then(Commands.argument("skin", net.minecraft.commands.arguments.ResourceLocationArgument.id())
                                 .executes(ctx -> {
                                     var runtime = StrajaRuntime.get();
                                     if (runtime == null) return 0;
                                     var record = record(ctx, runtime);
                                     if (record == null) return 0;
-                                    String skin = StringArgumentType.getString(ctx, "skin");
+                                    String skin = skinName(ctx);
                                     runtime.npcs().setSkin(record.entityUuid, skin);
                                     var entity = loaded(ctx, record.entityUuid);
                                     if (entity != null) entity.setSkin(skin);
