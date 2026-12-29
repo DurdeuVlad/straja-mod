@@ -31,8 +31,8 @@
 <meta name="theme-color" content="{{ brand.theme_colour }}">
 <link rel="icon" href="{{ 'logo.png'|url }}">
 <link rel="preload" href="{{ ('brand/' ~ brand.heading_font)|url }}" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="{{ 'brand/brand.css'|url }}">
 <link rel="stylesheet" href="{{ 'shell.css'|url }}">
+<link rel="stylesheet" href="{{ 'brand/brand.css'|url }}">
 </head>
 <body class="{% block kind %}{% endblock %}"{% if page and page.meta.colour %} style="--c:{{ page.meta.colour }}"{% endif %} data-root="{{ '.'|url }}">
 <a class="skip" href="#content">Skip to the text</a>
@@ -47,7 +47,7 @@
     <p>Version {{ data.version }}. <a href="{{ 'history/'|url }}" style="display:inline;padding:0;text-decoration:underline">Is yours older?</a></p>
   </nav>
   <main id="content">
-  {% block hero %}<div class="top"><h1>{{ title }}</h1>{% if page and page.meta.description %}<p>{{ page.meta.description }}</p>{% endif %}</div>{% endblock %}
+  {% block hero %}<div class="top">{% if page and page.ancestors %}<small>{{ page.ancestors[0].title }}</small>{% endif %}<h1>{{ title }}</h1>{% if page and page.meta.description %}<p>{{ page.meta.description }}</p>{% endif %}</div>{% endblock %}
   <article class="text">{% block content %}{{ page.content }}{% endblock %}</article>
   {% if page and not page.is_homepage %}
   <nav class="next" aria-label="Next pages">
@@ -56,7 +56,7 @@
   </nav>
   {% endif %}
   </main>
-  {% if page and not page.is_homepage and (page.toc.items|length > 1 or (page.toc.items and page.toc.items[0].children|length > 1)) %}
+  {% if page and not page.is_homepage and page.toc.items %}
   <nav class="toc" aria-label="On this page"><b>On this page</b><ul>
   {%- for h in page.toc %}<li><a href="{{ h.url }}">{{ h.title }}</a>
     {%- if h.children and h.children|length < 14 %}<ul>{% for s in h.children %}<li><a href="{{ s.url }}">{{ s.title }}</a></li>{% endfor %}</ul>{% endif %}</li>{% endfor %}
