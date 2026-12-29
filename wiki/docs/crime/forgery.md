@@ -6,6 +6,8 @@ keywords: [forge, forgery, fake, counterfeit, seal stamp, serial, inspector, id 
 
 ## Copy a document
 
+{{ picture("forgery", "A real card, an archive document and carbon paper.", "A player at a smithing table with an ID card and carbon paper beside a lantern") }}
+
 At a **smithing table**:
 
 | Slot | What goes in |

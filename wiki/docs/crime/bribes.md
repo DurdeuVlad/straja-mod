@@ -6,6 +6,8 @@ keywords: [bribe, corruption, corrupt, denounce, report guard, pay guard, open c
 
 ## Pay
 
+{{ picture("bribe", "One coin through the bars, and hope for the right guard.", "A prisoner reaches through iron bars with a brass coin while a guard looks at it") }}
+
 In your cell, with somebody bribable within 6 blocks:
 
 ```text

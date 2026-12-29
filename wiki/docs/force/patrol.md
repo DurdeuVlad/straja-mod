@@ -12,6 +12,8 @@ Start at the **Secretary**, and end there too: up to Sergeant you have to stand 
 
 ## The round
 
+{{ picture("patrol", "Two guards on their round at dusk.", "A guard with a baton and a second guard walk along a street with lanterns") }}
+
 1. Follow the arrow above your hotbar to the next checkpoint.
 2. When you have been there, the next one opens. After the first round, that takes 5 minutes.
 3. After one full round the patrol is complete. A patrol lasts an hour at most.

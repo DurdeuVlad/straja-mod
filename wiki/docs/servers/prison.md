@@ -10,6 +10,8 @@ keywords: [unjail, unarrest, release prisoner, free prisoner, cell not working, 
 - Inside at least **2 by 3 blocks, and 3 high**.
 - Outside at most **8 blocks** on each side.
 
+{{ picture("cell-build", "Four wide, three deep, three high, with one iron door. The near wall is left out so that you can see inside. Yours needs it.", "A small stone room with a barred wall and one iron door, open at the front") }}
+
 Then take the {{ item("prison_marker", 22) }} Prison Marker (`/straja setup tools`), click two opposite corners and confirm in the chat.
 
 You can also type the corners:

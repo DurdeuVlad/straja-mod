@@ -6,6 +6,8 @@ keywords: [bounty, hunter, hunt, rope, capture, reward, bounty hunter, catch, ch
 
 You do not have to be a guard. You need a {{ item("rope", 22) }} rope, and that is [handed out by the server](../force/equipment.md#tools-that-nobody-sells).
 
+{{ picture("hunter", "To the nearest guard, and don't get too far ahead.", "A bounty hunter with a coil of rope walks a captive to a guarded iron door") }}
+
 1. **See who is wanted:** `/straja bounty list`
 2. **Knock them out**, or make them surrender. A deadly hit does it.
 3. **Use the rope on them** from close by. It works on nobody who is still on their feet, unless they gave up.

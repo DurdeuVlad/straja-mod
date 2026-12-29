@@ -20,9 +20,13 @@ keywords: [how to escape, get out, escape, break out, lockpick, pick lock, crowb
 
 </div>
 
+{{ picture("uniform", "Out the front way, with a Guard Uniform in your hands. An officer who is a player and on duty would notice.", "A prisoner carries a folded blue uniform past an officer who faces the other way") }}
+
 The sixth way is [money](bribes.md).
 
 A picked door stays open for 8 minutes, a broken one for 30. Friends can open your door from outside too. A guard on duty cannot.
+
+{{ picture("dig", "The last swing opens the wall.", "A prisoner breaks a tunnel through a dirt wall opposite the iron bars") }}
 
 **Digging:** hit the same block 12 times, and leave a second and a half between the swings. Clicking faster gains nothing. If your tunnel is found, you stay 30 minutes longer.
 

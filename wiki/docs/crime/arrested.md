@@ -6,6 +6,8 @@ keywords: [remove cuffs, uncuff, downed, knocked out, unconscious, revive, resus
 
 ## You lie on the ground
 
+{{ picture("downed", "A friend has 60 seconds to get you back on your feet.", "A player in blue crouches beside a fallen player in red while a guard runs up the path") }}
+
 A lethal hit by a player, a guard or a patrol officer knocks you out. Falls, mobs and lava still kill you.
 
 You have **60 seconds**. Then one of these happens:

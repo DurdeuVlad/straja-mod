@@ -12,6 +12,8 @@ keywords: [arrest, cuff, handcuff, escort, search, frisk, evidence, warrant, bol
 4. **Walk them to the station.** They follow you. Beyond 32 blocks for 10 seconds the cuffs come off.
 5. **Hand them to the Jailer.** You have 5 minutes for the way.
 
+{{ picture("arrest", "To the station, on foot.", "A guard with handcuffs leads a player in a red hood down a street at night") }}
+
 You earn 25 to 1000 bronze per arrest, and at most 1000 a day. Bringing somebody in alive pays four times as much.
 
 ## Who you may arrest

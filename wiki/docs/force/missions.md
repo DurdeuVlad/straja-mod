@@ -6,6 +6,8 @@ keywords: [mission, quest, order, board, kill, fetch, reward, job, carnet]
 
 A mission board is a chest with orders on it, for members of the Straja.
 
+{{ picture("board", "An order book and a board that needs one more order.", "Two guards beside a wooden chest, one holds a blue order book") }}
+
 1. **Right-click the board**, or stand within 8 blocks and type `/straja board`.
 2. **Take an order.** You can have three open at a time.
 3. **Do it.** Kills and items count by themselves.
