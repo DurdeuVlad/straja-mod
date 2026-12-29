@@ -25,48 +25,49 @@
   --mono:Mono,"Courier New",monospace;
   --cut:none;
   --cut-small:none;
+  --hs:1.36;            /* size of the heading font against the shared layout */
+  --round:.25rem;--round-small:.25rem;
 }
-body .bar{height:3.75rem;background:var(--navy);color:#fff6e6;border-bottom:3px solid #b98f2f}
-body .bar .home,body .bar .links a{color:#fff6e6}body .bar .home span{color:#c3cce4}body .home{font-size:2.1875rem;text-transform:uppercase;letter-spacing:.02em}
+body .bar{background:var(--navy);color:#fff6e6;border-bottom:3px solid #b98f2f}
+body .bar .home,body .bar .links a{color:#fff6e6}body .bar .home span{color:#c3cce4}body .home{text-transform:uppercase;letter-spacing:.02em}
 body .bar .find{background:#16264b;color:#d5dcee;border:1px solid #4c619a}body .bar .find:hover{background:#2a4480;color:#fff}
 body .bar .links .get{background:var(--mark)}body .menu i{background:#fff6e6}
 body h1,body h2,body h3{text-transform:uppercase;letter-spacing:.012em}
-/* the folder */
-body .frame{--shelf:#dcc68f}
-body .side{border-right:1px solid #b79d61}
-body .side summary{font-size:1.6875rem;text-transform:uppercase;border-top:1px solid #b79d61;margin-top:.5rem;padding-top:.875rem}
-body .side details:first-of-type summary{border:0;margin:0}
+body .side summary{text-transform:uppercase;border-top:1px solid #b79d61}
+body .side details:first-of-type summary{border:0}
 body .side summary::after,body .side a,body .side p{color:#4f4022}
 body .side a:hover{background:#cfb676;color:var(--ink)}
-body .side [aria-current]{background:var(--bg);color:var(--ink);margin-right:-.75rem;border-left:4px solid var(--mark)}
-body .toc b{font-size:1.5rem;text-transform:uppercase}
+body .side [aria-current]{background:var(--bg);color:var(--ink);border-left:4px solid var(--mark)}
+body .toc b{text-transform:uppercase}
 /* the form: a printed head with a line under it */
-.frame .top{margin:0 var(--side);padding:clamp(1.625rem,3.4vw,2.75rem) 0 1.125rem;border-bottom:4px double var(--navy)}
-body .frame .top h1{font-size:clamp(2.875rem,5.6vw,4.625rem);line-height:.95;color:var(--navy)}
-body .frame .top p{font-size:1.25rem}
-body .text h2{font-size:2.625rem;color:var(--navy)}body .text h3{font-size:1.875rem}
-body .text{font-size:1.125rem}
-body th{font-size:1.4375rem;text-transform:uppercase;background:none;color:var(--navy);border-bottom:2px solid var(--navy)}
-body td{border-bottom:1px solid #cdbb91}
-body code{background:#eadcb8;font-size:.95em}body pre{background:#fffaf0;border:1px solid #cdbb91}
+.frame .top{border-bottom:4px double var(--navy)}
+body .frame .top h1{color:var(--navy)}
+body .text h2{color:var(--navy)}
+body th{text-transform:uppercase;color:var(--navy)}
+body code{background:#eadcb8}body pre{background:#fffaf0;border:1px solid #cdbb91}
 body .code button{background:var(--panel)}
 body kbd{font:1rem/1 var(--mono);background:#fffaf0;color:var(--ink);box-shadow:0 2px 0 #a89468;border:1px solid #a89468}
 body .admonition{background:#fffaf0;border:1px solid #cdbb91;border-top:5px solid var(--navy)}
-body .admonition-title{font-size:1.6875rem;text-transform:uppercase;color:var(--navy)}
+body .admonition-title{text-transform:uppercase;color:var(--navy)}
 body .admonition.warning{border-top-color:var(--mark)}body .admonition.warning .admonition-title{color:var(--mark)}
-body .answer{background:#fffaf0;border:1px solid #cdbb91}body .answer h3{font-size:2rem;text-transform:none;letter-spacing:0;color:var(--navy)}
+body .answer{background:#fffaf0;border:1px solid #cdbb91}body .answer h3{text-transform:none;letter-spacing:0;color:var(--navy)}
 body .card{background:#fffaf0;border:1px solid #cdbb91}body .card:hover{background:#fff;border-color:var(--navy)}
-body .card b{font-size:1.75rem;text-transform:uppercase}
-body .text .setting h3{text-transform:none;letter-spacing:0;font-size:1.125rem;color:var(--navy)}
-body .setting :is(h3,p,code){overflow-wrap:anywhere}
-body .setting,body .ability{border-bottom:1px solid #cdbb91}body .section{color:var(--soft);margin:-.375rem 0 .25rem!important;font-size:1rem}
-body .next a{background:#fffaf0;border:1px solid #cdbb91;font-size:1.8125rem;text-transform:uppercase}body .next a:hover{background:#fff;border-color:var(--navy)}
+body .card b{text-transform:uppercase}
+body .text .setting h3{text-transform:none;letter-spacing:0;color:var(--navy)}
+body .setting :is(h3,p,code){overflow-wrap:anywhere}body .section{color:var(--soft);margin:-.375rem 0 .25rem!important;font-size:1rem}
+body .next a{background:#fffaf0;border:1px solid #cdbb91;text-transform:uppercase}body .next a:hover{background:#fff;border-color:var(--navy)}
 body .next span{text-transform:none}
 body .shot img{border:8px solid #fffaf0;outline:1px solid #cdbb91;outline-offset:-1px}
 body .foot{background:var(--navy);color:#d5dcee}body .foot a{color:#fff6e6}
 body .search{background:var(--bg);border:3px solid var(--navy)}body .search input{background:#fffaf0;border:1px solid #cdbb91}
-body .search li b{font-size:1.5625rem;text-transform:uppercase}body .search::backdrop{background:#1a1008c0}
+body .search li b{text-transform:uppercase}body .search::backdrop{background:#1a1008c0}
 body .links .get,body .button{font-weight:650}
+body .top small{font-family:var(--mono)}
+body .side a[aria-current]{background:var(--panel);box-shadow:inset 3px 0 var(--mark)}
+body .side a:hover{background:var(--panel)}
+body .side summary::after{border-color:var(--soft)}
+body .scroll{background:#fffaf0}
+body .next a{background:#fffaf0}
 
 /* Front page: the notice board */
 .board{background:
@@ -99,5 +100,8 @@ body .orders a:hover{text-decoration:underline}
 body .orders img{flex:none}
 body .runs{grid-column:1/-1;color:#f3e6c4;margin:0;font-size:1.0625rem}
 @media(max-width:860px){body .board{display:block}body .notice{transform:none!important;margin-bottom:1.75rem}body .runs{margin-top:0}body .wanted h1{font-size:min(34vw,15.625rem)}body .join h2{font-size:clamp(3.5rem,17vw,7.5rem)}body .orders{display:grid}}
-@media(max-width:560px){body .home{font-size:1.875rem!important}body .home span{display:none}body .side [aria-current]{margin-right:0}body .text{font-size:1.0625rem}}
+@media(max-width:560px){body .home span{display:none}body .side [aria-current]{margin-right:0}body .text{font-size:1.0625rem}}
 body .search li a[href*='settings/'] b{text-transform:none}
+
+body .join h2{color:#fff6e6}
+body .frame .top{padding:3rem 0 1.5rem}
