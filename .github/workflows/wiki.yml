@@ -1,0 +1,65 @@
+name: Wiki
+
+# Builds wiki/ and publishes it to GitHub Pages, together with the download page for
+# testers (tools/ci/changelog_site.py) in downloads/. Pull requests only build.
+on:
+  push:
+    branches: [main]
+    paths: &wiki
+      - "wiki/**"
+      - "docs/promo/gallery/**"
+      - "src/main/resources/straja_logo.png"
+      - "tools/ci/changelog_site.py"
+      - ".github/workflows/wiki.yml"
+  pull_request:
+    paths: *wiki
+  # After a release the numbers come from the new tag. (A `release` trigger would
+  # run on the tag, which may not publish to Pages.)
+  workflow_run:
+    workflows: ["Stable release promotion", "Release candidate"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wiki-${{ github.event_name == 'pull_request' && github.ref || 'live' }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # with the release tags
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: wiki/requirements.txt
+      - run: pip install -r wiki/requirements.txt
+      - run: mkdocs build
+        working-directory: wiki
+      - name: Download page for testers
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 tools/ci/changelog_site.py --repo "$GITHUB_REPOSITORY" --out wiki/site/downloads/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: wiki/site
+
+  publish:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
