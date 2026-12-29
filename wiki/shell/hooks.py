@@ -27,6 +27,11 @@ DASHES = ("\u2014", "\u2015")
 wiki = None
 sections = []
 
+_spec = importlib.util.spec_from_file_location(
+    "shell_history", Path(__file__).with_name("history.py"))
+history = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(history)
+
 
 def on_config(config):
     global wiki
@@ -60,6 +65,9 @@ def on_files(files, config):
     root = Path(config.config_file_path).parent
     for path, text in wiki.pages().items():
         files.append(File.generated(config, path, content=text))
+    if text := history.page(root, config):      # versions.txt gives "Version history"
+        files.append(File.generated(config, "history.md", content=text))
+        files.append(File.generated(config, "history.js", content=history.SCRIPT))
     for path, data in wiki.files().items():
         files.append(File.generated(config, path, content=data))
     for f in sorted((root / "brand").rglob("*")):
