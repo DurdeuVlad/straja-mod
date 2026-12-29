@@ -1,0 +1,40 @@
+{% extends "main.html" %}
+{% block kind %}wide{% endblock %}
+{% macro order(item, url, text) %}<a href="{{ url|url }}"><img class="px" src="{{ ('items/' ~ item ~ '.png')|url }}" alt="" width="32" height="32">{{ text }}</a>{% endmacro %}
+{% block hero %}
+<section class="board">
+  <div class="notice wanted">
+    <h1>Wanted</h1>
+    <img src="{{ 'shots/01-manhunt.webp'|url }}" alt="A player in a red mask runs down a street, a crowd of guards behind" width="1280" height="720">
+    <p class="for">For killing another player</p>
+    <p class="sum">Reward: 200 bronze</p>
+    <p>Kill somebody without a reason and there is a price on your head. Then the hunt starts.</p>
+    <p><a class="button" href="{{ 'crime/wanted/'|url }}">What happens to you now</a></p>
+  </div>
+  <div class="notice join">
+    <h2>Join the Straja</h2>
+    <img src="{{ 'shots/06-force.webp'|url }}" alt="Guards in green uniforms stand in rows in front of a fortress" width="1280" height="720" loading="lazy">
+    <p>Six questions, a uniform and a wage paid in coins you can hold. Seven ranks from Trainee to Colonel.</p>
+    <p><a class="button" href="{{ 'force/start/'|url }}">Your first shift</a></p>
+  </div>
+  <div class="notice memo">
+    <h2>To the server owner</h2>
+    <pre><code>/straja setup here
+/straja setup patrol
+/straja setup npcs</code></pre>
+    <p>Three commands place the station, the patrol route and the officials. <a href="{{ 'servers/'|url }}">Set it up</a>, or keep <a href="{{ 'servers/simple-jail/'|url }}">only a simple jail</a>.</p>
+  </div>
+  <div class="notice orders">
+    <h2>I am looking for...</h2>
+    {{ order('lockpick', 'crime/escape/', 'a way out of my cell') }}
+    {{ order('cuffs', 'force/arrest/', 'how to arrest somebody') }}
+    {{ order('rope', 'people/hunting/', 'a bounty to collect') }}
+    {{ order('gold_coin', 'force/ranks/', 'ranks and pay') }}
+    {{ order('order_book', 'force/missions/', 'missions that pay') }}
+    {{ order('fine_notice', 'people/fines/', 'help with a fine') }}
+    {{ order('prison_marker', 'servers/prison/', 'how to build a cell') }}
+    {{ order('archive_document', 'settings/', 'one of the ' ~ data.m_setting_count(none) ~ ' settings') }}
+  </div>
+  <p class="runs">{{ config.extra.brand.runs_on }}</p>
+</section>
+{% endblock %}

@@ -1,0 +1,89 @@
+# Straja wiki. How it is built: README.md in this folder.
+site_name: Straja Wiki
+site_description: The police, the crimes, the prison and every setting of Straja for Minecraft.
+site_url: https://durdeuvlad.github.io/straja-mod/
+docs_dir: docs
+site_dir: site
+strict: true
+
+theme:
+  name: null
+  custom_dir: shell/theme
+  static_templates: [404.html]
+
+hooks: [shell/hooks.py]
+
+extra:
+  data_module: straja_data.py
+  brand:
+    name: Straja
+    theme_colour: "#3a2412"
+    heading_font: fonts/league-gothic.woff2
+    picture: shots/01-manhunt.webp
+    search_hint: bounty, lockpick, setup...
+    runs_on: "For Minecraft 1.21.1 on NeoForge and 1.20.1 on Forge. The server and every player need it. No other mod is required."
+    download: https://www.curseforge.com/minecraft/mc-mods/straja
+    source: https://github.com/DurdeuVlad/straja-mod
+    issues: https://github.com/DurdeuVlad/straja-mod/issues
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: "#"
+      toc_depth: 2-3
+
+validation:
+  links:
+    anchors: warn
+
+nav:
+  - Home: index.md
+  - Join the force:
+      - Your first shift: force/start.md
+      - Shifts and patrols: force/patrol.md
+      - Ranks and pay: force/ranks.md
+      - Equipment: force/equipment.md
+      - Make an arrest: force/arrest.md
+      - Mission boards: force/missions.md
+      - The army: force/army.md
+  - On the wrong side:
+      - Wanted: crime/wanted.md
+      - Knocked out and arrested: crime/arrested.md
+      - Life in a cell: crime/cell.md
+      - Break out: crime/escape.md
+      - Bail, debt and the camp: crime/bail.md
+      - Parole: crime/parole.md
+      - Bribes: crime/bribes.md
+      - Forged papers: crime/forgery.md
+  - For everybody:
+      - Who does what: people/desks.md
+      - Report a crime: people/reports.md
+      - Fines: people/fines.md
+      - Hunt a bounty: people/hunting.md
+      - ID cards: people/id-cards.md
+      - Player commands: people/commands.md
+      - Questions and problems: people/faq.md
+  - Run a server:
+      - Set it up: servers/index.md
+      - Cells and prison: servers/prison.md
+      - Officials and patrols: servers/npcs.md
+      - Only a simple jail: servers/simple-jail.md
+      - Coins and payroll: servers/payroll.md
+      - Boards, desks and posts: servers/boards.md
+      - Labour camps: servers/camps.md
+      - Emergency: servers/emergency.md
+      - Languages and wording: servers/languages.md
+      - Staff commands: servers/commands.md
+      - Permissions: servers/permissions.md
+      - Discord and backups: servers/upkeep.md
+  - All settings:
+      - Change a setting: settings/index.md
+      - The force: settings/force.md
+      - Crime and arrest: settings/crime.md
+      - Prison: settings/prison.md
+      - Papers: settings/papers.md
+      - Server: settings/server.md
+      - For modpacks: settings/modpacks.md

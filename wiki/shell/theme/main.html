@@ -1,0 +1,77 @@
+{%- macro tree(items) -%}
+<ul>
+{%- for item in items %}
+{%- if item.children %}
+<li><details{% if item.active or page is none or page.is_homepage %} open{% endif %}><summary>{{ item.title }}</summary>{{ tree(item.children) }}</details></li>
+{%- elif not item.is_link and not item.is_homepage %}
+{%- set icon = data.nav_icon(item.url) %}
+<li><a href="{{ item.url|url }}"{% if item.active %} aria-current="page"{% endif %}>
+{%- if icon %}<img class="px" src="{{ icon|url }}" width="16" height="16" alt="">{% endif %}{{ item.title }}</a></li>
+{%- endif %}
+{%- endfor %}
+</ul>
+{%- endmacro -%}
+{%- set brand = config.extra.brand -%}
+{%- set title = (page.meta.title or page.title) if page else "Page not found" -%}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% if page and page.is_homepage %}{{ config.site_name }}{% else %}{{ title }} | {{ config.site_name }}{% endif %}</title>
+<meta name="description" content="{{ (page.meta.description if page) or config.site_description }}">
+{% if page and page.canonical_url %}<link rel="canonical" href="{{ page.canonical_url }}">
+<meta property="og:url" content="{{ page.canonical_url }}">{% endif %}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{ config.site_name }}">
+<meta property="og:title" content="{{ title }}">
+<meta property="og:description" content="{{ (page.meta.description if page) or config.site_description }}">
+<meta property="og:image" content="{{ config.site_url }}{{ (page.meta.picture if page) or brand.picture }}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="{{ brand.theme_colour }}">
+<link rel="icon" href="{{ 'logo.png'|url }}">
+<link rel="preload" href="{{ ('brand/' ~ brand.heading_font)|url }}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{ 'brand/brand.css'|url }}">
+<link rel="stylesheet" href="{{ 'shell.css'|url }}">
+</head>
+<body class="{% block kind %}{% endblock %}"{% if page and page.meta.colour %} style="--c:{{ page.meta.colour }}"{% endif %} data-root="{{ '.'|url }}">
+<a class="skip" href="#content">Skip to the text</a>
+<header class="bar">
+  <button class="menu" type="button" aria-expanded="false" aria-controls="side" aria-label="Menu"><i></i><i></i><i></i></button>
+  <a class="home" href="{{ nav.homepage.url|url }}"><img class="px" src="{{ 'logo.png'|url }}" width="32" height="32" alt=""><b>{{ brand.name }}</b> <span>Wiki</span></a>
+  <button class="find" type="button" aria-haspopup="dialog"><svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 1h5v2H4zM2 3h2v6H2zM9 3h2v6H9zM4 9h5v2H4zM11 11h2v2h-2zM13 13h2v2h-2zM10 10h1v1h-1z"/></svg><span>Search</span><kbd>/</kbd></button>
+  <nav class="links" aria-label="{{ brand.name }} elsewhere"><a href="{{ brand.source }}">GitHub</a><a class="get" href="{{ brand.download }}">Download</a></nav>
+</header>
+<div class="frame">
+  <nav class="side" id="side" aria-label="Pages">{{ tree(nav.items) }}
+    <p>Facts from version {{ data.version }}</p>
+  </nav>
+  <main id="content">
+  {% block hero %}<div class="top"><h1>{{ title }}</h1>{% if page and page.meta.description %}<p>{{ page.meta.description }}</p>{% endif %}</div>{% endblock %}
+  <article class="text">{% block content %}{{ page.content }}{% endblock %}</article>
+  {% if page and not page.is_homepage %}
+  <nav class="next" aria-label="Next pages">
+    {% if page.previous_page and not page.previous_page.is_homepage %}<a href="{{ page.previous_page.url|url }}"><span>Before</span>{{ page.previous_page.title }}</a>{% endif %}
+    {% if page.next_page %}<a class="to" href="{{ page.next_page.url|url }}"><span>Next</span>{{ page.next_page.title }}</a>{% endif %}
+  </nav>
+  {% endif %}
+  </main>
+  {% if page and not page.is_homepage and (page.toc.items|length > 1 or (page.toc.items and page.toc.items[0].children|length > 1)) %}
+  <nav class="toc" aria-label="On this page"><b>On this page</b><ul>
+  {%- for h in page.toc %}<li><a href="{{ h.url }}">{{ h.title }}</a>
+    {%- if h.children and h.children|length < 14 %}<ul>{% for s in h.children %}<li><a href="{{ s.url }}">{{ s.title }}</a></li>{% endfor %}</ul>{% endif %}</li>{% endfor %}
+  </ul></nav>
+  {% endif %}
+</div>
+<footer class="foot">
+  <p>Everything here is true for {{ brand.name }} {{ data.version }}, the newest version you can download. Something wrong? <a href="{{ brand.issues }}">Tell us on GitHub</a>.</p>
+  <p>{{ brand.name }} is made by Dwurdy Studios. Not an official Minecraft product, and not approved by or associated with Mojang or Microsoft.</p>
+</footer>
+<dialog class="search" aria-label="Search">
+  <form method="dialog"><input id="q" type="search" placeholder="{{ brand.search_hint }}" autocomplete="off" spellcheck="false" aria-label="Search the wiki" aria-controls="hits"><button>Close</button></form>
+  <ol id="hits"></ol>
+  <p class="none" role="status"></p>
+</dialog>
+<script src="{{ 'shell.js'|url }}" defer></script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+/* Every rule starts with `body` to win over shell.css, which is loaded later. */
+/* How Straja looks: the notice board at the station, and the paperwork behind
+   the desk. Cream paper, a manila folder, navy ink and red sealing wax. */
+@font-face{font-family:Heading;src:url(fonts/league-gothic.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Body;src:url(fonts/source-serif-4.woff2) format("woff2");font-weight:200 900;font-display:swap}
+@font-face{font-family:Mono;src:url(fonts/courier-prime.woff2) format("woff2");font-display:swap}
+:root{
+  color-scheme:light;
+  --bg:#f6efdd;
+  --panel:#ebdfc2;
+  --raised:#dfcfa8;
+  --deep:#e9ddc1;
+  --ink:#241d18;
+  --soft:#635443;
+  --link:#1f3f8f;
+  --mark:#a82119;      /* sealing wax */
+  --on-mark:#fff6e6;
+  --good:#2f6b34;
+  --bad:#a82119;
+  --c:#1f3566;
+  --navy:#1f3566;
+  --wood:#3a2412;
+  --heading:Heading,"Arial Narrow",Impact,sans-serif;
+  --body:Body,Georgia,serif;
+  --mono:Mono,"Courier New",monospace;
+  --cut:none;
+  --cut-small:none;
+}
+body .bar{height:60px;background:var(--navy);color:#fff6e6;border-bottom:3px solid #b98f2f}
+body .bar .home,body .bar .links a{color:#fff6e6}body .bar .home span{color:#c3cce4}body .home{font-size:35px;text-transform:uppercase;letter-spacing:.02em}
+body .bar .find{background:#16264b;color:#d5dcee;border:1px solid #4c619a}body .bar .find:hover{background:#2a4480;color:#fff}
+body .bar .links .get{background:var(--mark)}body .menu i{background:#fff6e6}
+body h1,body h2,body h3{text-transform:uppercase;letter-spacing:.012em}
+/* the folder */
+body .side{background:#dcc68f;border-right:1px solid #b79d61}
+body .side summary{font-size:27px;text-transform:uppercase;border-top:1px solid #b79d61;margin-top:8px;padding-top:14px}
+body .side details:first-of-type summary{border:0;margin:0}
+body .side summary::after,body .side a,body .side p{color:#4f4022}
+body .side a:hover{background:#cfb676;color:var(--ink)}
+body .side [aria-current]{background:var(--bg);color:var(--ink);margin-right:-12px;border-left:4px solid var(--mark)}
+body .toc b{font-size:24px;text-transform:uppercase}
+/* the form: a printed head with a line under it */
+.frame .top{margin:0 var(--side);padding:clamp(26px,3.4vw,44px) 0 18px;border-bottom:4px double var(--navy)}
+body .frame .top h1{font-size:clamp(46px,5.6vw,74px);line-height:.95;color:var(--navy)}
+body .frame .top p{font-size:20px}
+body .text h2{font-size:42px;color:var(--navy)}body .text h3{font-size:30px}
+body .text{font-size:18px}
+body th{font-size:23px;text-transform:uppercase;background:none;color:var(--navy);border-bottom:2px solid var(--navy)}
+body td{border-bottom:1px solid #cdbb91}
+body code{background:#eadcb8;font-size:.95em}body pre{background:#fffaf0;border:1px solid #cdbb91}
+body .code button{background:var(--panel)}
+body kbd{font:16px/1 var(--mono);background:#fffaf0;color:var(--ink);box-shadow:0 2px 0 #a89468;border:1px solid #a89468}
+body .admonition{background:#fffaf0;border:1px solid #cdbb91;border-top:5px solid var(--navy)}
+body .admonition-title{font-size:27px;text-transform:uppercase;color:var(--navy)}
+body .admonition.warning{border-top-color:var(--mark)}body .admonition.warning .admonition-title{color:var(--mark)}
+body .answer{background:#fffaf0;border:1px solid #cdbb91}body .answer h3{font-size:32px;text-transform:none;letter-spacing:0;color:var(--navy)}
+body .card{background:#fffaf0;border:1px solid #cdbb91}body .card:hover{background:#fff;border-color:var(--navy)}
+body .card b{font-size:28px;text-transform:uppercase}
+body .text .setting h3{text-transform:none;letter-spacing:0;font-size:18px;color:var(--navy)}
+body .setting :is(h3,p,code){overflow-wrap:anywhere}
+body .setting,body .ability{border-bottom:1px solid #cdbb91}body .section{color:var(--soft);margin:-6px 0 4px!important;font-size:16px}
+body .next a{background:#fffaf0;border:1px solid #cdbb91;font-size:29px;text-transform:uppercase}body .next a:hover{background:#fff;border-color:var(--navy)}
+body .next span{text-transform:none}
+body .shot img{border:8px solid #fffaf0;outline:1px solid #cdbb91;outline-offset:-1px}
+body .foot{background:var(--navy);color:#d5dcee}body .foot a{color:#fff6e6}
+body .search{background:var(--bg);border:3px solid var(--navy)}body .search input{background:#fffaf0;border:1px solid #cdbb91}
+body .search li b{font-size:25px;text-transform:uppercase}body .search::backdrop{background:#1a1008c0}
+body .links .get,body .button{font-weight:650}
+
+/* Front page: the notice board */
+.board{background:
+  repeating-linear-gradient(180deg,#0000 0 92px,#1d1007 92px 96px),
+  repeating-linear-gradient(90deg,#ffffff05 0 3px,#0000 3px 11px,#00000014 11px 13px,#0000 13px 29px),
+  linear-gradient(#4a2f18,#3a2412);
+  border-bottom:14px solid #25150a;padding:clamp(28px,4vw,60px) clamp(14px,4vw,64px) clamp(36px,5vw,76px);
+  display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(22px,2.6vw,42px);align-items:start}
+body .notice{position:relative;background:#f3e6c4;color:#241d18;padding:38px 24px 24px;box-shadow:0 10px 22px #0009;min-width:0}
+body .notice::before{content:"";position:absolute;top:9px;left:50%;width:14px;height:14px;margin-left:-7px;background:#c9322a;box-shadow:inset -4px -4px #7e1610,inset 3px 3px #ff8a80,3px 5px 5px #0007}
+body .notice h2,body .notice h1{margin:0;line-height:.88}
+body .notice p{margin:12px 0 0;font-size:18px;line-height:1.45}
+body .notice a:not(.button){color:#1f3f8f}
+body .notice .button{display:inline-block;margin-top:4px}
+body .wanted{grid-column:1/span 7;grid-row:1/span 2;transform:rotate(-.7deg);text-align:center;padding:34px clamp(18px,3vw,44px) 30px}
+body .wanted h1{font-size:clamp(100px,16.5vw,258px);color:#241d18;letter-spacing:.015em}
+body .wanted img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;object-position:35% 50%;margin:14px 0 0;border:3px solid #241d18}
+body .wanted .for{font:clamp(28px,3.1vw,46px)/1 var(--heading);text-transform:uppercase;margin-top:18px}
+body .wanted .sum{font:clamp(40px,5.4vw,80px)/.95 var(--heading);text-transform:uppercase;color:#a82119;margin-top:4px}
+body .join{grid-column:8/span 5;grid-row:1;transform:rotate(.9deg);background:#1f3566;color:#fff6e6;padding-top:36px}
+body .join h2{font-size:clamp(56px,6.6vw,104px)}body .join img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;margin:18px 0 0;border:3px solid #fff6e6}
+body .join .button{background:#fff6e6;color:#1f3566}
+body .memo{grid-column:8/span 5;grid-row:2;background:#fffaf0;transform:rotate(-.5deg);margin-top:4px}
+body .memo h2{font-size:42px;color:#1f3566}
+body .memo pre{border:0;background:none;padding:0;margin:12px 0 0;font:17px/1.75 var(--mono);white-space:pre-wrap}body .memo pre code{font:inherit}
+body .orders{grid-column:1/span 12;background:#fffaf0;padding-top:34px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:6px 34px}
+body .orders h2{grid-column:1/-1;font-size:42px;color:#1f3566;margin-bottom:8px}
+body .orders a{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #cdbb91;text-decoration:none;font-size:18px}
+body .orders a:hover{text-decoration:underline}
+body .orders img{flex:none}
+body .runs{grid-column:1/-1;color:#f3e6c4;margin:0;font-size:17px}
+@media(max-width:860px){body .board{display:block}body .notice{transform:none!important;margin-bottom:28px}body .runs{margin-top:0}body .wanted h1{font-size:min(34vw,250px)}body .join h2{font-size:clamp(56px,17vw,120px)}body .orders{display:grid}}
+@media(max-width:560px){body .home{font-size:30px!important}body .home span{display:none}body .side [aria-current]{margin-right:0}body .text{font-size:17px}}
+body .search li a[href*='settings/'] b{text-transform:none}
