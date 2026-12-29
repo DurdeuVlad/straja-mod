@@ -54,4 +54,4 @@ Look first, or change your mind:
 | Calls to guards | `dispatch.enabled` |
 | Complaints | `complaints.enabled` |
 
-What is already running, for example a parole, goes on to its end.
+What is already running, such as a parole, goes on to its end.

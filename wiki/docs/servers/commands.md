@@ -4,7 +4,7 @@ description: All commands for admins, by the operator level they need.
 keywords: [admin commands, op, operator, staff, console, rcon, command list]
 ---
 
-In the game, `/straja help` lists them with their parts. What players can type is on [Player commands](../people/commands.md).
+In the game, `/straja help` lists them. [Player commands](../people/commands.md)
 
 ## Operator level 4
 

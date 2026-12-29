@@ -16,7 +16,7 @@ In your cell, with somebody bribable within 6 blocks:
 
 It costs **64 bronze**, unless a post has its own price. The door is open for **90 seconds**.
 
-- **An officer who is not a player** takes it or reports you. About 4 in 10 take it. It is part of their character: who refused once will always refuse.
+- **An officer who is not a player** takes it or reports you. About 4 in 10 take it. Who refused once will always refuse.
 - **A guard who is a player** gets an offer and has a minute to answer.
 
 ## Take
@@ -26,7 +26,7 @@ It costs **64 bronze**, unless a post has its own price. The door is open for **
 /straja bribe decline
 ```
 
-If a second guard on duty stands within 8 blocks, both of you are caught. And every bribe leaves a trail in the books.
+If a second guard on duty stands within 8 blocks, both of you are caught. Every bribe leaves a trail in the books.
 
 ## Report a corrupt guard
 

@@ -10,7 +10,7 @@ keywords: [remove cuffs, uncuff, downed, knocked out, unconscious, revive, resus
 
 A lethal hit by a player, a guard or a patrol officer knocks you out. Falls, mobs and lava still kill you.
 
-You have **60 seconds**. Then one of these happens:
+You have **60 seconds**:
 
 - A friend **resuscitates** you. They stay within 3 blocks until it is done.
 - A guard **cuffs** you, or a hunter **ties** you.
@@ -33,4 +33,4 @@ Logging out does not free you: you are still cuffed when you come back.
 
 Your personal belongings go into a locker and you get them back when you are released. Lockpicks, cutters, crowbars and guard uniforms are kept as evidence. If you owe fines, your coins pay for them first.
 
-You also get a written report: who arrested you, why, and for how long.
+You also get a report: who arrested you, why, and for how long.

@@ -4,7 +4,7 @@ description: From stranger to Trainee, with a kit and your first wage.
 keywords: [join, apply, recruit, exam, quiz, become police, guard, trainee, how to start]
 ---
 
-You do this at three officials in the station. Right-click one to open the desk. If you do not find them, ask the server owner where the station is.
+You do this at three officials in the station. Right-click one to open the desk.
 
 {{ shot("08-instructor", "The Instructor holds the exam.") }}
 

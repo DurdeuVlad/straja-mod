@@ -35,13 +35,13 @@ It shows the active bounties one after another.
 Players sell goods to an NPC, and the goods land in your chests.
 
 !!! warning "Prices do not work in version 1.3.0"
-    The game refuses `/straja desk set-price`, because it does not accept the `:` in the name of an item. A desk without prices buys nothing. This is a bug of the mod, and it is reported. Until it is fixed, use the shop of another mod.
+    The game refuses `/straja desk set-price`, because it does not accept the `:` in the name of an item. A desk without prices buys nothing. It is a bug of the mod. Until it is fixed, use the shop of another mod.
 
 1. `/straja desk create <id> <npc>`
 2. `/straja desk add-chest <id>`, then right-click the chests
 3. `/straja desk set-price <id> <item> <bronze>`. A price of 0 takes the item off the list.
 
-Players type `/straja desk sell <id>` next to the desk and sell everything it takes. If the chests are full, nothing is sold and nobody loses anything.
+Players type `/straja desk sell <id>` next to the desk and sell everything it takes. If the chests are full, nothing is sold.
 
 ## Prison jobs
 

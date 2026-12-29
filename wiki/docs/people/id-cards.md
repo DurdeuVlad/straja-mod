@@ -10,6 +10,4 @@ keywords: [id, identity card, papers, document, passport, revoke, expired]
 
 **Check your own:** hold it and use it, or choose **Check my ID cards** at the Receptionist.
 
-Guards on duty can check any card. The card only carries a number. Who it belongs to, and whether it is still valid, is in the books of the station. Renaming or copying it changes nothing there.
-
-People still [try](../crime/forgery.md).
+Guards on duty can check any card. The card only carries a number, the rest is in the books of the station. Renaming it changes nothing there. See [Forged papers](../crime/forgery.md).

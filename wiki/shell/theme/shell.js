@@ -179,3 +179,18 @@ addEventListener("keydown", e => {
   }
 });
 }
+
+/* A table wider than its column becomes a list, at any screen width */
+const wide = [...document.querySelectorAll(".text .scroll")];
+for (const box of wide) {
+  const heads = [...box.querySelectorAll("thead th")].map((th) => th.textContent.trim());
+  for (const tr of box.querySelectorAll("tbody tr"))
+    [...tr.children].forEach((td, i) => { if (heads[i]) td.dataset.head = heads[i]; });
+}
+function fit() {
+  for (const box of wide) box.classList.remove("list");
+  for (const box of wide.filter((b) => b.scrollWidth > b.clientWidth + 1)) box.classList.add("list");
+}
+fit();
+document.fonts.ready.then(fit);
+addEventListener("resize", fit);

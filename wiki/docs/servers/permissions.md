@@ -34,4 +34,4 @@ They have operator level 2. To let them use `/straja config`, set `commands.setu
 
 ## The Commissioner
 
-This office is not a permission. The Commissioner uses the desk of the Secretary and needs no operator rights.
+The Commissioner uses the desk of the Secretary and needs no operator rights.

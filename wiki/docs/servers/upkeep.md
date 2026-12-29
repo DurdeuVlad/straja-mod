@@ -22,7 +22,7 @@ discordWebhookUrl = "https://discord.com/api/webhooks/..."
 /straja backup
 ```
 
-saves the data of Straja inside the world. It does not replace a backup of the world itself.
+saves the data of Straja inside the world. Back up the world too.
 
 ## Something looks wrong
 

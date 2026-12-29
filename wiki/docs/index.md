@@ -12,7 +12,7 @@ template: home.html
 
 ### Where do I get a lockpick or a rope?
 
-You cannot craft them, and no chest or mob drops them. Your server hands them out: from a shop, a kit, or `/give`.
+You cannot craft or find them. Your server hands them out: from a shop, a kit, or `/give`.
 
 [Tools and where they come from](force/equipment.md#tools-that-nobody-sells)
 

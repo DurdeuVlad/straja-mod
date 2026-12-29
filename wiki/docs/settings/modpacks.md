@@ -4,7 +4,7 @@ description: Ship your own settings and presets, hand out the tools, and use ite
 keywords: [modpack, pack, preset, ship, default config, license, permission, items, integration]
 ---
 
-You may put Straja into any modpack, public or private. You do not have to ask.
+You may put Straja into any modpack, public or private, without asking.
 
 ## Ship your settings
 
@@ -12,7 +12,7 @@ Put `straja-server.toml` into the `config` folder of the pack. Only the lines yo
 
 ## Ship a choice
 
-Your own presets show up beside the built-in ones. Make them in the game:
+Your own presets show up beside the built-in ones:
 
 ```text
 /straja config preset save hard-prison

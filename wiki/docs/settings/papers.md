@@ -4,6 +4,6 @@ description: Settings for ID cards, serial marks, forgery, complaints, the archi
 keywords: [id card, forgery, serial, complaint, archive, letter, config, setting]
 ---
 
-Change one with `/straja config set <key> <value>`. More on [Change a setting](index.md).
+`/straja config set <key> <value>` changes one. [More](index.md)
 
 {{ settings("papers") }}

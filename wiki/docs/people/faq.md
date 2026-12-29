@@ -18,7 +18,7 @@ Read the training manual the Instructor gives you and try again after 10 minutes
 - Did you stand still for 15 minutes?
 - Did you work 4 hours today already? More is not paid.
 
-The money does not come by itself. Collect it at the Secretary.
+Collect the money at the Secretary.
 
 ## I cannot stop my shift
 
@@ -50,4 +50,4 @@ They are in a locker and come back when you are released. Tools for breaking out
 
 ## I found a bug
 
-Write it down at [GitHub](https://github.com/DurdeuVlad/straja-mod/issues) with the version of Straja and what you did.
+Tell us on [GitHub](https://github.com/DurdeuVlad/straja-mod/issues), with the version of Straja and what you did.
