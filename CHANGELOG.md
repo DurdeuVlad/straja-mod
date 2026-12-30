@@ -2,7 +2,7 @@
 
 This branch is the Minecraft 1.20.1 line. The 1.21.1 line lives on `main`.
 
-## Unreleased
+## [1.3.1+mc1.20.1] - 2026-12-30
 
 ### Fixed
 
